@@ -735,6 +735,50 @@ export interface Database {
         updated_at?: string;
       };
     };
+    empleados: {
+      Row: {
+        id: string;
+        nombre: string;
+        apellido_paterno: string;
+        apellido_materno: string | null;
+        rfc: string | null;
+        curp: string | null;
+        empresa: string | null;
+        telefono: string | null;
+        usuario_asociado: string | null;
+        activo: boolean;
+        created_at: string;
+        updated_at: string;
+      };
+      Insert: {
+        id?: string;
+        nombre: string;
+        apellido_paterno: string;
+        apellido_materno?: string | null;
+        rfc?: string | null;
+        curp?: string | null;
+        empresa?: string | null;
+        telefono?: string | null;
+        usuario_asociado?: string | null;
+        activo?: boolean;
+        created_at?: string;
+        updated_at?: string;
+      };
+      Update: {
+        id?: string;
+        nombre?: string;
+        apellido_paterno?: string;
+        apellido_materno?: string | null;
+        rfc?: string | null;
+        curp?: string | null;
+        empresa?: string | null;
+        telefono?: string | null;
+        usuario_asociado?: string | null;
+        activo?: boolean;
+        created_at?: string;
+        updated_at?: string;
+      };
+    };
     Views: {
       [_ in never]: never;
     };

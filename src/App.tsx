@@ -33,6 +33,7 @@ import { EstadoTraspaso } from './pages/Almacen/EstadoTraspaso';
 import { ListadoTaras } from './pages/Almacen/ListadoTaras';
 import { Usuarios } from './pages/Almacen/Usuarios';
 import { ListadoSublineas } from './pages/Almacen/ListadoSublineas';
+import { Empleados } from './pages/Empleados/Empleados';
 import { ListadoRemisiones } from './pages/Ventas/ListadoRemisiones';
 import { ReporteInventarioVentas } from './pages/Ventas/ReporteInventarioVentas';
 import { ReporteVentasCaja } from './pages/Ventas/ReporteVentasCaja';
@@ -176,6 +177,11 @@ function AppRoutes() {
       <Route path="/almacen/listado-sublineas" element={
         <ProtectedERPRoute>
           <ListadoSublineas />
+        </ProtectedERPRoute>
+      } />
+      <Route path="/almacen/empleados" element={
+        <ProtectedERPRoute>
+          <Empleados />
         </ProtectedERPRoute>
       } />
       

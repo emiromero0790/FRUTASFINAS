@@ -56,6 +56,7 @@ export interface POSOrder {
   is_external: boolean;
   observations: string;
   driver: string;
+  seller: string;
   route: string;
   created_by: string;
   created_at: string;

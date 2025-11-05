@@ -75,6 +75,10 @@ CÓDIGO DE BARRAS: ${selectedOrder.id}
           <div class="header">FECHA: ${new Date(selectedOrder.date).toLocaleDateString('es-MX')}</div>
           <br>
           <div>CLIENTE: ${selectedOrder.client_name}</div>
+          ${selectedOrder.driver ? `<div>CHOFER: ${selectedOrder.driver}</div>` : ''}
+          ${selectedOrder.seller ? `<div>VENDEDOR: ${selectedOrder.seller}</div>` : ''}
+          ${selectedOrder.route ? `<div>RUTA: ${selectedOrder.route}</div>` : ''}
+          ${selectedOrder.observations ? `<div>OBSERVACIONES: ${selectedOrder.observations}</div>` : ''}
           <div class="separator">=====================================</div>
           <div>UM   ARTÍCULO           PRECIO   IMPORTE</div>
           <div class="separator">-------------------------------------</div>

@@ -22,6 +22,7 @@ interface CompraDetallada {
   fecha: string;
   almacen_entrada: string;
   proveedor: string;
+  productos: string;
   monto_total: number;
   estatus: string;
   usuario: string;
@@ -122,18 +123,25 @@ export function ListadoCompras() {
   }, []);
 
   // Convertir órdenes de compra a formato de compras detalladas
-  const comprasDetalladas: CompraDetallada[] = orders.map((order, index) => ({
-    id: order.id,
-    id_factura: `FAC-${order.id.slice(-6)}`,
-    folio_factura: `${index + 1}`.padStart(6, '0'),
-    fecha: order.date,
-    almacen_entrada: warehouses.length > 0 ? warehouses[0].name : 'Sin almacén',
-    proveedor: order.supplier_name,
-    monto_total: order.total,
-    estatus: 'Activo',
-    usuario: 'Admin',
-    fecha_captura: order.created_at
-  }));
+  const comprasDetalladas: CompraDetallada[] = orders.map((order, index) => {
+    const productNames = order.items && order.items.length > 0
+      ? order.items.map(item => `${item.product_name} (${item.quantity})`).join(', ')
+      : 'Sin productos';
+    
+    return {
+      id: order.id,
+      id_factura: `FAC-${order.id.slice(-6)}`,
+      folio_factura: `${index + 1}`.padStart(6, '0'),
+      fecha: order.date,
+      almacen_entrada: warehouses.length > 0 ? warehouses[0].name : 'Sin almacén',
+      proveedor: order.supplier_name,
+      productos: productNames,
+      monto_total: order.total,
+      estatus: 'Activo',
+      usuario: 'Admin',
+      fecha_captura: order.created_at || order.date
+    };
+  });
 
   const comprasFiltradas = comprasDetalladas.filter(compra => {
     if (filtros.almacen_entrada && compra.almacen_entrada !== filtros.almacen_entrada) return false;
@@ -260,33 +268,31 @@ export function ListadoCompras() {
 
       console.log('Using warehouse:', warehouseData);
 
-      // Check if product with this code already exists
-      const productCode = newDetalle.codigo_barras || `PROD-${Date.now()}`;
+      // First, try to find an existing product by name (case-insensitive)
       const { data: existingProduct, error: checkError } = await supabase
         .from('products')
         .select()
-        .eq('code', productCode)
+        .ilike('name', newDetalle.producto)
         .maybeSingle();
 
-      if (checkError) throw checkError;
+      if (checkError && checkError.code !== 'PGRST116') throw checkError;
 
       let productId;
       
       if (existingProduct) {
-        // Update existing product
+        // Product exists - update stock and prices
         const { data: updatedProduct, error: updateError } = await supabase
           .from('products')
           .update({
-            name: newDetalle.producto,
-            line: newDetalle.marca,
-            unit: newDetalle.unidad_medida,
             stock: existingProduct.stock + newDetalle.cantidad,
             cost: newDetalle.costo_unitario,
             price1: newDetalle.precio1,
             price2: newDetalle.precio2,
             price3: newDetalle.precio3,
             price4: newDetalle.precio4,
-            price5: newDetalle.precio5
+            price5: newDetalle.precio5,
+            line: newDetalle.marca || existingProduct.line,
+            unit: newDetalle.unidad_medida || existingProduct.unit
           })
           .eq('id', existingProduct.id)
           .select()
@@ -294,8 +300,10 @@ export function ListadoCompras() {
 
         if (updateError) throw updateError;
         productId = existingProduct.id;
+        console.log(`✅ Producto existente actualizado: ${newDetalle.producto}`);
       } else {
-        // Create new product
+        // Product doesn't exist - create new one
+        const productCode = newDetalle.codigo_barras || `PROD-${Date.now()}`;
         const { data: newProduct, error: productError } = await supabase
           .from('products')
           .insert({
@@ -318,6 +326,7 @@ export function ListadoCompras() {
 
         if (productError) throw productError;
         productId = newProduct.id;
+        console.log(`✅ Nuevo producto creado: ${newDetalle.producto} (código: ${productCode})`);
       }
 
       // Update or create stock in the selected warehouse
@@ -466,13 +475,29 @@ export function ListadoCompras() {
   };
 
   const columns = [
-    { key: 'id_factura', label: 'Id Factura', sortable: true },
-    { key: 'folio_factura', label: 'Folio Factura', sortable: true },
+    { key: 'folio_factura', label: 'Folio', sortable: true },
     { 
       key: 'fecha', 
       label: 'Fecha', 
       sortable: true,
       render: (value: string) => new Date(value).toLocaleDateString('es-MX')
+    },
+    { key: 'proveedor', label: 'Proveedor', sortable: true },
+    { 
+      key: 'productos', 
+      label: 'Productos', 
+      sortable: false,
+      render: (value: string) => (
+        <div className="max-w-xs truncate" title={value}>
+          {value}
+        </div>
+      )
+    },
+    { 
+      key: 'monto_total', 
+      label: 'Total', 
+      sortable: true,
+      render: (value: number) => `$${value.toFixed(2)}`
     },
     {
       key: 'estatus',
@@ -483,22 +508,22 @@ export function ListadoCompras() {
         </span>
       )
     },
-    { key: 'usuario', label: 'Usuario', sortable: true },
-    { 
-      key: 'fecha_captura', 
-      label: 'Fecha Captura', 
-      sortable: true,
-      render: (value: string) => new Date(value).toLocaleDateString('es-MX')
-    },
     {
-      key: 'edicion',
-      label: 'Edición',
+      key: 'acciones',
+      label: 'Acciones',
       render: (_, compra: CompraDetallada) => (
         <div className="flex items-center space-x-2">
           <button
+            onClick={() => handleEdit(compra)}
+            className="p-1 text-blue-600 hover:text-blue-800"
+            title="Editar compra"
+          >
+            <Edit size={16} />
+          </button>
+          <button
             onClick={() => handleViewDetail(compra)}
             className="p-1 text-green-600 hover:text-green-800"
-            title="Ver documento"
+            title="Ver detalles"
           >
             <FileText size={16} />
           </button>

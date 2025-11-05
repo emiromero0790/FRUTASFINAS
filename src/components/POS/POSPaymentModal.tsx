@@ -528,6 +528,7 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
     // Get order details with proper validation
     const observations = order.observations && order.observations.trim() ? order.observations : 'ninguna';
     const driver = order.driver && order.driver.trim() ? order.driver : 'Sin chofer';
+    const seller = order.seller && order.seller.trim() ? order.seller : 'Sin vendedor';
     const route = order.route && order.route.trim() ? order.route : 'Sin ruta';
     const userAvatar = user?.avatar || 'Sin avatar';
 
@@ -593,6 +594,7 @@ ${isAlreadyPaid ? `SALDO ANTERIOR: $${amountPaid.toFixed(2)}\nPAGO ACTUAL: $${am
 ${paymentMethod === 'vales' && selectedVale ? `\n*** PAGO CON VALE DE DEVOLUCION ***\nVALE: ${selectedVale.folio_vale}\nVALE ANTES: $${selectedVale.disponible.toFixed(2)}\nVALE DESPUES: $${Math.max(0, selectedVale.disponible - Math.min(selectedVale.disponible, amountToPay)).toFixed(2)}\n*** NO SUMA A VENTAS TOTALES ***\n` : ''}
 OBSERVACIONES: ${observations || 'ninguna'}
 CHOFER: ${driver || 'Sin chofer'}
+VENDEDOR: ${seller || 'Sin vendedor'}
 RUTA: ${route || 'Sin ruta'}
 
 LE ATENDIO: ${user?.name || 'Usuario'}
@@ -622,7 +624,8 @@ SISTEMA ERP DURAN
 
     const observations = order.observations && order.observations.trim() ? order.observations : 'ninguna';
     const driver = order.driver && order.driver.trim() ? order.driver : 'Sin chofer';
-    const route = order.route && order.route.trim() ? route : 'Sin ruta';
+    const seller = order.seller && order.seller.trim() ? order.seller : 'Sin vendedor';
+    const route = order.route && order.route.trim() ? order.route : 'Sin ruta';
     const userAvatar = user?.avatar || 'Sin avatar';
 
     // Ticket para el Cliente
@@ -654,6 +657,7 @@ METODO DE PAGO: CREDITO
 ${isAlreadyPaid ? `SALDO ANTERIOR: $${amountPaid.toFixed(2)}\nPAGO ACTUAL: $${amountToPay.toFixed(2)}\n` : ''}
 OBSERVACIONES: ${observations || 'ninguna'}
 CHOFER: ${driver || 'Sin chofer'}
+VENDEDOR: ${seller || 'Sin vendedor'}
 RUTA: ${route || 'Sin ruta'}
 
 LE ATENDIO: ${user?.name || 'Usuario'}
@@ -695,6 +699,7 @@ METODO DE PAGO: CREDITO
 ${isAlreadyPaid ? `SALDO ANTERIOR: $${amountPaid.toFixed(2)}\nPAGO ACTUAL: $${amountToPay.toFixed(2)}\n` : ''}
 OBSERVACIONES: ${observations || 'ninguna'}
 CHOFER: ${driver || 'Sin chofer'}
+VENDEDOR: ${seller || 'Sin vendedor'}
 RUTA: ${route || 'Sin ruta'}
 
 LE ATENDIO: ${user?.name || 'Usuario'}

@@ -85,3 +85,18 @@ export interface InventoryMovement {
   reference: string;
   user: string;
 }
+
+export interface Empleado {
+  id: string;
+  nombre: string;
+  apellido_paterno: string;
+  apellido_materno?: string;
+  rfc?: string;
+  curp?: string;
+  empresa?: string;
+  telefono?: string;
+  usuario_asociado?: string;
+  activo: boolean;
+  created_at?: string;
+  updated_at?: string;
+}

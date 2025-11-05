@@ -140,6 +140,10 @@ export function usePOS() {
       is_invoice: false,
       is_quote: false,
       is_external: false,
+      observations: '',
+      driver: '',
+      seller: '',
+      route: '',
       created_by: user?.id || '',
       created_at: new Date().toISOString()
     };

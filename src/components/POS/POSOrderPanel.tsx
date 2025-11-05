@@ -4,6 +4,7 @@ import { POSOrder, POSOrderItem, POSClient } from '../../types/pos';
 import { POSEditItemModal } from './POSEditItemModal';
 import { PermissionModal } from '../Common/PermissionModal';
 import { useAuth } from '../../context/AuthContext';
+import { useEmpleados } from '../../hooks/useEmpleados';
 
 interface POSOrderPanelProps {
   order: POSOrder | null;
@@ -45,10 +46,12 @@ export function POSOrderPanel({
   onUpdateOrder
 }: POSOrderPanelProps) {
   const { hasPermission } = useAuth();
+  const { empleados } = useEmpleados();
   const [showClientModal, setShowClientModal] = useState(false);
   const [searchClient, setSearchClient] = useState('');
   const [observations, setObservations] = useState('');
   const [driver, setDriver] = useState('');
+  const [seller, setSeller] = useState('');
   const [route, setRoute] = useState('');
   const [isCredit, setIsCredit] = useState(false);
   const [isInvoice, setIsInvoice] = useState(false);
@@ -72,6 +75,7 @@ export function POSOrderPanel({
     if (order) {
       setObservations(order.observations || '');
       setDriver(order.driver || '');
+      setSeller(order.seller || '');
       setRoute(order.route || '');
     }
   }, [order?.id]); // Only update when order ID changes
@@ -83,11 +87,12 @@ export function POSOrderPanel({
         ...order,
         observations,
         driver,
+        seller,
         route
       };
       onUpdateOrder(updatedOrder);
     }
-  }, [observations, driver, route, order?.id, onUpdateOrder]);
+  }, [observations, driver, seller, route, order?.id, onUpdateOrder]);
 
   const filteredClients = clients.filter(c =>
     c.name.toLowerCase().includes(searchClient.toLowerCase()) ||
@@ -538,32 +543,54 @@ export function POSOrderPanel({
         />
       </div>
       
-      {/* Chofer y Ruta */}
+      {/* Chofer y Vendedor */}
       <div className="grid grid-cols-2 gap-1 sm:gap-2">
         <div>
           <label className="block text-gray-600 text-[8px] sm:text-[10px] mb-0.5 sm:mb-1 font-medium">Chofer</label>
-          <input
-            type="text"
+          <select
             value={driver}
             onChange={(e) => setDriver(e.target.value)}
             className="w-full bg-white border border-orange-200 text-gray-900 px-1 py-0.5 sm:py-1 rounded-md text-[10px] sm:text-xs focus:outline-none focus:ring-1 focus:ring-orange-500"
-            placeholder="Nombre del chofer..."
-          />
-        </div>
-        <div>
-          <label className="block text-gray-600 text-[8px] sm:text-[10px] mb-0.5 sm:mb-1 font-medium">Ruta</label>
-          <select
-            value={route}
-            onChange={(e) => setRoute(e.target.value)}
-            className="w-full bg-white border border-orange-200 text-gray-900 px-1 py-0.5 sm:py-1 rounded-md text-[10px] sm:text-xs focus:outline-none focus:ring-1 focus:ring-orange-500"
           >
-            <option value="">Sin ruta</option>
-            <option value="Centro">Centro</option>
-            <option value="Norte">Norte</option>
-            <option value="Sur">Sur</option>
-            <option value="Foránea">Foránea</option>
+            <option value="">Sin chofer</option>
+            {empleados.map(empleado => (
+              <option key={empleado.id} value={`${empleado.nombre} ${empleado.apellido_paterno}`}>
+                {empleado.nombre} {empleado.apellido_paterno} {empleado.apellido_materno}
+              </option>
+            ))}
           </select>
         </div>
+        <div>
+          <label className="block text-gray-600 text-[8px] sm:text-[10px] mb-0.5 sm:mb-1 font-medium">Vendedor</label>
+          <select
+            value={seller}
+            onChange={(e) => setSeller(e.target.value)}
+            className="w-full bg-white border border-orange-200 text-gray-900 px-1 py-0.5 sm:py-1 rounded-md text-[10px] sm:text-xs focus:outline-none focus:ring-1 focus:ring-orange-500"
+          >
+            <option value="">Sin vendedor</option>
+            {empleados.map(empleado => (
+              <option key={empleado.id} value={`${empleado.nombre} ${empleado.apellido_paterno}`}>
+                {empleado.nombre} {empleado.apellido_paterno} {empleado.apellido_materno}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+      
+      {/* Ruta */}
+      <div>
+        <label className="block text-gray-600 text-[8px] sm:text-[10px] mb-0.5 sm:mb-1 font-medium">Ruta</label>
+        <select
+          value={route}
+          onChange={(e) => setRoute(e.target.value)}
+          className="w-full bg-white border border-orange-200 text-gray-900 px-1 py-0.5 sm:py-1 rounded-md text-[10px] sm:text-xs focus:outline-none focus:ring-1 focus:ring-orange-500"
+        >
+          <option value="">Sin ruta</option>
+          <option value="Centro">Centro</option>
+          <option value="Norte">Norte</option>
+          <option value="Sur">Sur</option>
+          <option value="Foránea">Foránea</option>
+        </select>
       </div>
     </div>
   )}
