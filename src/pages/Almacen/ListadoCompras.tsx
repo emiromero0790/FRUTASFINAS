@@ -72,6 +72,7 @@ export function ListadoCompras() {
   const [currentPage, setCurrentPage] = useState(1);
   const [showForm, setShowForm] = useState(false);
   const [editingCompra, setEditingCompra] = useState<CompraDetallada | null>(null);
+  const [originalWarehouseId, setOriginalWarehouseId] = useState<string | null>(null);
   const [showDetailModal, setShowDetailModal] = useState(false);
   const [selectedCompra, setSelectedCompra] = useState<CompraDetallada | null>(null);
 
@@ -162,6 +163,7 @@ export function ListadoCompras() {
     const loadPurchaseOrderForEdit = async () => {
       if (!editingCompra) {
         // Reset form si no hay compra para editar
+        setOriginalWarehouseId(null);
         setNewDetalle({
           producto: '',
           codigo_barras: '',
@@ -206,6 +208,18 @@ export function ListadoCompras() {
             .eq('id', firstItem.product_id)
             .single();
 
+          // Buscar el stock_almacenes para obtener el warehouse original
+          const { data: stockData } = await supabase
+            .from('stock_almacenes')
+            .select('almacen_id, almacenes(nombre)')
+            .eq('product_id', firstItem.product_id)
+            .maybeSingle();
+
+          // Guardar el warehouse_id original
+          if (stockData) {
+            setOriginalWarehouseId(stockData.almacen_id);
+          }
+
           setNewDetalle({
             producto: firstItem.product_name,
             codigo_barras: productData?.barcode || '',
@@ -220,7 +234,7 @@ export function ListadoCompras() {
             tasa_impuestos: 16,
             ieps: 0,
             promedio_precio: false,
-            ubicacion_fisica: productData?.location || '',
+            ubicacion_fisica: stockData?.almacenes?.nombre || productData?.location || '',
             precio1: productData?.price_1 || 0,
             precio2: productData?.price_2 || 0,
             precio3: productData?.price_3 || 0,
@@ -322,7 +336,18 @@ export function ListadoCompras() {
       const originalAmount = originalPurchase.total;
       const originalQuantity = originalItem.quantity || 0;
 
-      // 2. Buscar el producto
+      // 2. Verificar que se seleccionó un almacén
+      if (!newDetalle.ubicacion_fisica) {
+        throw new Error('Debe seleccionar un almacén');
+      }
+
+      // Buscar el warehouse por nombre
+      const selectedWarehouse = warehouses.find(w => w.name === newDetalle.ubicacion_fisica);
+      if (!selectedWarehouse) {
+        throw new Error(`No se encontró el almacén ${newDetalle.ubicacion_fisica}`);
+      }
+
+      // 3. Buscar el producto
       const { data: existingProduct } = await supabase
         .from('products')
         .select()
@@ -333,8 +358,10 @@ export function ListadoCompras() {
         throw new Error('Producto no encontrado');
       }
 
-      // 3. Ajustar stock: restar cantidad anterior, sumar nueva cantidad
+      // 4. Ajustar stock: restar cantidad anterior, sumar nueva cantidad
       const stockAdjustment = newDetalle.cantidad - originalQuantity;
+      
+      // Actualizar stock del producto
       await supabase
         .from('products')
         .update({
@@ -348,7 +375,104 @@ export function ListadoCompras() {
         })
         .eq('id', existingProduct.id);
 
-      // 4. Actualizar purchase order
+      // 5. Actualizar stock_almacenes
+      const warehouseChanged = originalWarehouseId && originalWarehouseId !== selectedWarehouse.id;
+
+      if (warehouseChanged) {
+        // Cambió de almacén - restar del original y sumar al nuevo
+        
+        // Restar del almacén original
+        const { data: originalStock } = await supabase
+          .from('stock_almacenes')
+          .select()
+          .eq('almacen_id', originalWarehouseId)
+          .eq('product_id', existingProduct.id)
+          .maybeSingle();
+
+        if (originalStock) {
+          const newOriginalStock = originalStock.stock - originalQuantity;
+          if (newOriginalStock < 0) {
+            throw new Error('No hay suficiente stock en el almacén original para realizar esta operación');
+          }
+          
+          if (newOriginalStock === 0) {
+            // Eliminar si queda en 0
+            await supabase
+              .from('stock_almacenes')
+              .delete()
+              .eq('id', originalStock.id);
+          } else {
+            // Actualizar con el nuevo valor
+            await supabase
+              .from('stock_almacenes')
+              .update({ stock: newOriginalStock })
+              .eq('id', originalStock.id);
+          }
+        }
+
+        // Agregar al nuevo almacén
+        const { data: newStock } = await supabase
+          .from('stock_almacenes')
+          .select()
+          .eq('almacen_id', selectedWarehouse.id)
+          .eq('product_id', existingProduct.id)
+          .maybeSingle();
+
+        if (newStock) {
+          await supabase
+            .from('stock_almacenes')
+            .update({ stock: newStock.stock + newDetalle.cantidad })
+            .eq('id', newStock.id);
+        } else {
+          await supabase
+            .from('stock_almacenes')
+            .insert({
+              almacen_id: selectedWarehouse.id,
+              product_id: existingProduct.id,
+              stock: newDetalle.cantidad
+            });
+        }
+      } else {
+        // Mismo almacén - solo aplicar el ajuste
+        const { data: existingStockAlmacen } = await supabase
+          .from('stock_almacenes')
+          .select()
+          .eq('almacen_id', selectedWarehouse.id)
+          .eq('product_id', existingProduct.id)
+          .maybeSingle();
+
+        if (existingStockAlmacen) {
+          const newStock = existingStockAlmacen.stock + stockAdjustment;
+          if (newStock < 0) {
+            throw new Error('No hay suficiente stock en el almacén para realizar esta operación');
+          }
+
+          if (newStock === 0) {
+            // Eliminar si queda en 0
+            await supabase
+              .from('stock_almacenes')
+              .delete()
+              .eq('id', existingStockAlmacen.id);
+          } else {
+            // Actualizar stock existente en almacén
+            await supabase
+              .from('stock_almacenes')
+              .update({ stock: newStock })
+              .eq('id', existingStockAlmacen.id);
+          }
+        } else if (newDetalle.cantidad > 0) {
+          // Crear nuevo registro si no existe y la cantidad es positiva
+          await supabase
+            .from('stock_almacenes')
+            .insert({
+              almacen_id: selectedWarehouse.id,
+              product_id: existingProduct.id,
+              stock: newDetalle.cantidad
+            });
+        }
+      }
+
+      // 6. Actualizar purchase order
       await supabase
         .from('purchase_orders')
         .update({
@@ -358,7 +482,7 @@ export function ListadoCompras() {
         })
         .eq('id', editingCompra.id);
 
-      // 5. Actualizar purchase order items
+      // 7. Actualizar purchase order items
       await supabase
         .from('purchase_order_items')
         .update({
@@ -370,14 +494,14 @@ export function ListadoCompras() {
         })
         .eq('purchase_order_id', editingCompra.id);
 
-      // 6. Eliminar gasto anterior
+      // 8. Eliminar gasto anterior
       await supabase
         .from('expenses')
         .delete()
         .ilike('concept', `%Compra de ${originalItem.product_name}%${originalPurchase.supplier_name}%`)
         .eq('amount', originalAmount);
 
-      // 7. Crear nuevo gasto
+      // 9. Crear nuevo gasto
       await supabase
         .from('expenses')
         .insert({
