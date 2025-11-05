@@ -157,6 +157,86 @@ export function ListadoCompras() {
   const startIndex = (currentPage - 1) * itemsPerPage;
   const paginatedCompras = comprasFiltradas.slice(startIndex, startIndex + itemsPerPage);
 
+  // Cargar datos de la compra para editar
+  useEffect(() => {
+    const loadPurchaseOrderForEdit = async () => {
+      if (!editingCompra) {
+        // Reset form si no hay compra para editar
+        setNewDetalle({
+          producto: '',
+          codigo_barras: '',
+          marca: '',
+          proveedor_id: '',
+          cantidad: 1,
+          unidad_medida: '',
+          costo_unitario: 0,
+          importe: 0,
+          lista: '',
+          precio_iva: 0,
+          tasa_impuestos: 16,
+          ieps: 0,
+          promedio_precio: false,
+          ubicacion_fisica: '',
+          precio1: 0,
+          precio2: 0,
+          precio3: 0,
+          precio4: 0,
+          precio5: 0
+        });
+        return;
+      }
+
+      try {
+        // Obtener la purchase order completa con sus items
+        const { data: purchaseOrder, error: poError } = await supabase
+          .from('purchase_orders')
+          .select('*, purchase_order_items(*)')
+          .eq('id', editingCompra.id)
+          .single();
+
+        if (poError) throw poError;
+
+        if (purchaseOrder && purchaseOrder.purchase_order_items && purchaseOrder.purchase_order_items.length > 0) {
+          const firstItem = purchaseOrder.purchase_order_items[0];
+          
+          // Buscar el producto para obtener todos sus datos
+          const { data: productData } = await supabase
+            .from('products')
+            .select('*')
+            .eq('id', firstItem.product_id)
+            .single();
+
+          setNewDetalle({
+            producto: firstItem.product_name,
+            codigo_barras: productData?.barcode || '',
+            marca: productData?.brand || '',
+            proveedor_id: purchaseOrder.supplier_id || '',
+            cantidad: firstItem.quantity || 1,
+            unidad_medida: productData?.unit || '',
+            costo_unitario: firstItem.cost || 0,
+            importe: firstItem.total || 0,
+            lista: productData?.category || '',
+            precio_iva: productData?.price_1 || 0,
+            tasa_impuestos: 16,
+            ieps: 0,
+            promedio_precio: false,
+            ubicacion_fisica: productData?.location || '',
+            precio1: productData?.price_1 || 0,
+            precio2: productData?.price_2 || 0,
+            precio3: productData?.price_3 || 0,
+            precio4: productData?.price_4 || 0,
+            precio5: productData?.price_5 || 0
+          });
+        }
+      } catch (err) {
+        console.error('Error loading purchase order for edit:', err);
+        alert('Error al cargar los datos de la compra');
+      }
+    };
+
+    loadPurchaseOrderForEdit();
+  }, [editingCompra]);
+
   const handleEdit = (compra: CompraDetallada) => {
     setEditingCompra(compra);
     setShowForm(true);
@@ -167,10 +247,185 @@ export function ListadoCompras() {
     setShowDetailModal(true);
   };
 
-  const handleDelete = (compraId: string) => {
-    if (confirm('¿Está seguro de eliminar esta compra?')) {
-      // Implementar eliminación
-      alert('Compra eliminada');
+  const handleDelete = async (compraId: string) => {
+    if (!confirm('¿Está seguro de eliminar esta compra? También se eliminará el gasto asociado.')) {
+      return;
+    }
+
+    try {
+      // 1. Obtener el total de la compra antes de eliminarla
+      const { data: purchaseOrder } = await supabase
+        .from('purchase_orders')
+        .select('total, supplier_name, purchase_order_items(*)')
+        .eq('id', compraId)
+        .single();
+
+      if (!purchaseOrder) {
+        throw new Error('Compra no encontrada');
+      }
+
+      const firstItem = purchaseOrder.purchase_order_items?.[0];
+      const productName = firstItem?.product_name || 'Producto';
+
+      // 2. Eliminar el gasto asociado de la tabla expenses
+      // Buscamos por concepto y monto (ya que no guardamos referencia directa)
+      await supabase
+        .from('expenses')
+        .delete()
+        .ilike('concept', `%Compra de ${productName}%${purchaseOrder.supplier_name}%`)
+        .eq('amount', purchaseOrder.total);
+
+      // 3. Eliminar items de la purchase order
+      await supabase
+        .from('purchase_order_items')
+        .delete()
+        .eq('purchase_order_id', compraId);
+
+      // 4. Eliminar la purchase order
+      const { error: deleteError } = await supabase
+        .from('purchase_orders')
+        .delete()
+        .eq('id', compraId);
+
+      if (deleteError) throw deleteError;
+
+      alert('✅ Compra y gasto asociado eliminados exitosamente');
+      
+      // Recargar la página para actualizar la lista
+      window.location.reload();
+    } catch (err) {
+      console.error('Error deleting purchase:', err);
+      alert('Error al eliminar la compra: ' + (err instanceof Error ? err.message : 'Error desconocido'));
+    }
+  };
+
+  const handleUpdate = async (selectedSupplier: Proveedor) => {
+    try {
+      if (!editingCompra) return;
+
+      // 1. Obtener la compra original
+      const { data: originalPurchase } = await supabase
+        .from('purchase_orders')
+        .select('*, purchase_order_items(*)')
+        .eq('id', editingCompra.id)
+        .single();
+
+      if (!originalPurchase) {
+        throw new Error('Compra original no encontrada');
+      }
+
+      const originalItem = originalPurchase.purchase_order_items?.[0];
+      if (!originalItem) {
+        throw new Error('Items originales no encontrados');
+      }
+
+      const originalAmount = originalPurchase.total;
+      const originalQuantity = originalItem.quantity || 0;
+
+      // 2. Buscar el producto
+      const { data: existingProduct } = await supabase
+        .from('products')
+        .select()
+        .ilike('name', newDetalle.producto)
+        .maybeSingle();
+
+      if (!existingProduct) {
+        throw new Error('Producto no encontrado');
+      }
+
+      // 3. Ajustar stock: restar cantidad anterior, sumar nueva cantidad
+      const stockAdjustment = newDetalle.cantidad - originalQuantity;
+      await supabase
+        .from('products')
+        .update({
+          stock: existingProduct.stock + stockAdjustment,
+          cost: newDetalle.costo_unitario,
+          price1: newDetalle.precio1,
+          price2: newDetalle.precio2,
+          price3: newDetalle.precio3,
+          price4: newDetalle.precio4,
+          price5: newDetalle.precio5
+        })
+        .eq('id', existingProduct.id);
+
+      // 4. Actualizar purchase order
+      await supabase
+        .from('purchase_orders')
+        .update({
+          supplier_id: newDetalle.proveedor_id,
+          supplier_name: selectedSupplier.name,
+          total: newDetalle.importe
+        })
+        .eq('id', editingCompra.id);
+
+      // 5. Actualizar purchase order items
+      await supabase
+        .from('purchase_order_items')
+        .update({
+          product_id: existingProduct.id,
+          product_name: newDetalle.producto,
+          quantity: newDetalle.cantidad,
+          cost: newDetalle.costo_unitario,
+          total: newDetalle.importe
+        })
+        .eq('purchase_order_id', editingCompra.id);
+
+      // 6. Eliminar gasto anterior
+      await supabase
+        .from('expenses')
+        .delete()
+        .ilike('concept', `%Compra de ${originalItem.product_name}%${originalPurchase.supplier_name}%`)
+        .eq('amount', originalAmount);
+
+      // 7. Crear nuevo gasto
+      await supabase
+        .from('expenses')
+        .insert({
+          concept: `Compra de ${newDetalle.producto} - ${selectedSupplier.name}`,
+          amount: newDetalle.importe,
+          date: new Date().toISOString().split('T')[0],
+          category: 'Compras de Mercancía',
+          bank_account: 'Efectivo',
+          description: `Compra de ${newDetalle.cantidad} ${newDetalle.unidad_medida} de ${newDetalle.producto} del proveedor ${selectedSupplier.name}. Costo unitario: $${newDetalle.costo_unitario.toFixed(2)}`
+        });
+
+      console.log(`✅ Compra actualizada exitosamente. Diferencia en gasto: $${(newDetalle.importe - originalAmount).toFixed(2)}`);
+
+      // Limpiar formulario
+      setNewDetalle({
+        producto: '',
+        codigo_barras: '',
+        marca: '',
+        proveedor_id: '',
+        cantidad: 1,
+        unidad_medida: '',
+        costo_unitario: 0,
+        importe: 0,
+        lista: '',
+        precio_iva: 0,
+        tasa_impuestos: 16,
+        ieps: 0,
+        promedio_precio: false,
+        ubicacion_fisica: '',
+        precio1: 0,
+        precio2: 0,
+        precio3: 0,
+        precio4: 0,
+        precio5: 0
+      });
+      setEditingCompra(null);
+      setShowForm(false);
+      setPendingSubmit(false);
+      setShowCostWarning(false);
+      setValidationErrors({});
+      
+      alert(`✅ Compra actualizada exitosamente. Nuevo gasto: $${newDetalle.importe.toFixed(2)}`);
+      window.location.reload();
+    } catch (err) {
+      console.error('Error updating purchase:', err);
+      setValidationErrors({ general: 'Error al actualizar la compra: ' + (err instanceof Error ? err.message : 'Error desconocido') });
+      setPendingSubmit(false);
+      setShowCostWarning(false);
     }
   };
 
@@ -232,6 +487,12 @@ export function ListadoCompras() {
       const selectedSupplier = proveedores.find(s => s.id === newDetalle.proveedor_id);
       if (!selectedSupplier) {
         setValidationErrors({ proveedor_id: 'Debe seleccionar un proveedor válido' });
+        return;
+      }
+
+      // Si estamos editando, manejar la actualización
+      if (editingCompra) {
+        await handleUpdate(selectedSupplier);
         return;
       }
 
