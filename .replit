@@ -34,10 +34,14 @@ localPort = 5000
 externalPort = 80
 
 [[ports]]
+localPort = 5001
+externalPort = 3001
+
+[[ports]]
 localPort = 36155
 externalPort = 3000
 
 [deployment]
 deploymentTarget = "autoscale"
-run = ["npm", "run", "preview"]
+run = ["npx", "vite", "preview", "--host", "0.0.0.0", "--port"]
 build = ["npm", "run", "build"]
