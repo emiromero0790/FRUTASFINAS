@@ -9,7 +9,6 @@ import { Dashboard } from './pages/Ejecutivo/Dashboard';
 import { Inventario } from './pages/Almacen/Inventario';
 import { ListadoProductos } from './pages/Almacen/ListadoProductos';
 import { AjustesInventario } from './pages/Almacen/Ajustes';
-import { ReporteCompras } from './pages/Almacen/ReporteCompras';
 import { ReporteAjustes } from './pages/Almacen/ReporteAjustes';
 import { ReporteInventario } from './pages/Almacen/ReporteInventario';
 import { ReporteCostos } from './pages/Almacen/ReporteCostos';
@@ -40,11 +39,6 @@ import { ReporteVentasCaja } from './pages/Ventas/ReporteVentasCaja';
 import { EstadoCuentaClientes } from './pages/Ventas/EstadoCuentaClientes';
 import { ReporteCajas } from './pages/Ejecutivo/ReporteCajas';
 import { MovimientosEfectivo } from './pages/Contabilidad/MovimientosEfectivo';
-
-function PrivateRoute({ children }: { children: React.ReactNode }) {
-  const { isAuthenticated } = useAuth();
-  return isAuthenticated ? <Layout>{children}</Layout> : <Navigate to="/login" replace />;
-}
 
 function POSRoute({ children }: { children: React.ReactNode }) {
   const { isAuthenticated } = useAuth();

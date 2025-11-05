@@ -1,0 +1,96 @@
+# Sistema ERP DURAN
+
+## Overview
+A comprehensive POS (Point of Sale) and ERP (Enterprise Resource Planning) system built with React, TypeScript, and Vite. This application provides complete business management functionality including inventory, sales, accounting, and executive reporting.
+
+## Project Structure
+
+### Technology Stack
+- **Frontend Framework**: React 18 with TypeScript
+- **Build Tool**: Vite 5
+- **Routing**: React Router DOM v7
+- **Styling**: Tailwind CSS
+- **Database**: Supabase (PostgreSQL)
+- **Icons**: Lucide React
+
+### Key Features
+- **POS System**: Point of sale interface for retail operations
+- **Inventory Management**: Product tracking, warehouse transfers, stock adjustments
+- **Sales**: Client management, pricing, invoicing (CFDI), sales reports
+- **Accounting**: Bank transactions, expenses, cash flow tracking
+- **Executive Dashboard**: Analytics, cash register cuts, comprehensive reports
+- **Multi-role Authentication**: Different access levels for Admin, Warehouse, Sales, and POS users
+
+## Directory Structure
+```
+src/
+├── components/
+│   ├── Almacen/        # Warehouse components
+│   ├── Auth/           # Authentication components
+│   ├── Common/         # Shared/reusable components
+│   ├── Layout/         # Layout components (Header, Sidebar)
+│   └── POS/            # Point of sale components
+├── context/
+│   └── AuthContext.tsx # Authentication context
+├── data/
+│   └── mockData.ts     # Mock data for development
+├── hooks/              # Custom React hooks for data fetching
+├── lib/
+│   └── supabase.ts     # Supabase client configuration
+├── pages/              # Route pages
+│   ├── Almacen/        # Warehouse pages
+│   ├── Contabilidad/   # Accounting pages
+│   ├── Ejecutivo/      # Executive pages
+│   └── Ventas/         # Sales pages
+└── types/              # TypeScript type definitions
+```
+
+## Development Setup
+
+### Environment Variables Required
+The application requires Supabase connection details:
+- `VITE_SUPABASE_URL`: Your Supabase project URL
+- `VITE_SUPABASE_ANON_KEY`: Your Supabase anonymous key
+
+**Note**: The app includes graceful fallbacks if Supabase is not configured, preventing crashes during initial setup.
+
+### Running the Application
+The project is configured to run on port 5000 with proper Replit integration:
+- Development server: `npm run dev`
+- Build: `npm run build`
+- Preview: `npm run preview`
+
+### Vite Configuration
+The Vite server is configured to:
+- Bind to `0.0.0.0:5000` for Replit compatibility
+- Use WebSocket Secure (WSS) for HMR with proper client port routing
+- Support both development and preview modes
+
+## Database Schema
+The application uses Supabase with extensive migrations in the `supabase/migrations/` directory. Key tables include:
+- Users and authentication
+- Products and inventory
+- Sales and orders
+- Clients and suppliers
+- Accounting transactions
+- Cash register operations
+
+## User Roles & Access
+- **Admin**: Full system access
+- **Warehouse**: Inventory and purchase management
+- **Sales**: Client and sales operations
+- **POS**: Point of sale interface only
+
+## Recent Changes
+- **2025-11-05**: Configured for Replit environment
+  - Updated Vite config for port 5000 and proxy compatibility
+  - Installed all dependencies
+  - Fixed missing import (removed ReporteCompras reference)
+  - Created comprehensive .gitignore
+  - Set up development workflow
+
+## Notes
+- The app uses localStorage for session persistence and system type (POS vs ERP)
+- Includes TV display mode via `/header-only` route
+- Supports multiple simultaneous POS orders with tab management
+- Database migrations are managed through Supabase CLI
