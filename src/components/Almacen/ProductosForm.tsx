@@ -24,6 +24,7 @@ export function ProductForm({ product, onSave, onCancel }: ProductFormProps) {
     price3: product?.price3 || 0,
     price4: product?.price4 || 0,
     price5: product?.price5 || 0,
+    tara: product?.tara || false,
     status: product?.status || 'active' as const
   });
 
@@ -75,6 +76,7 @@ export function ProductForm({ product, onSave, onCancel }: ProductFormProps) {
       price3: formData.price3,
       price4: formData.price4,
       price5: formData.price5,
+      tara: formData.tara,
       status: formData.status
     };
     
@@ -240,6 +242,34 @@ export function ProductForm({ product, onSave, onCancel }: ProductFormProps) {
                     <option value="disabled">Deshabilitado</option>
                   </select>
                 </div>
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                ¿Requiere Tara?
+              </label>
+              <div className="flex items-center space-x-4">
+                <label className="flex items-center cursor-pointer">
+                  <input
+                    type="radio"
+                    name="tara"
+                    checked={formData.tara === false}
+                    onChange={() => handleChange('tara', false)}
+                    className="mr-2 h-4 w-4 text-blue-600 focus:ring-blue-500"
+                  />
+                  <span className="text-sm text-gray-700">NO</span>
+                </label>
+                <label className="flex items-center cursor-pointer">
+                  <input
+                    type="radio"
+                    name="tara"
+                    checked={formData.tara === true}
+                    onChange={() => handleChange('tara', true)}
+                    className="mr-2 h-4 w-4 text-blue-600 focus:ring-blue-500"
+                  />
+                  <span className="text-sm text-gray-700">SÍ</span>
+                </label>
               </div>
             </div>
           </div>

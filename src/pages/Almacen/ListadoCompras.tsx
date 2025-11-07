@@ -52,7 +52,7 @@ interface DetalleCompra {
 }
 
 export function ListadoCompras() {
-  const { orders, loading, error, createOrder } = usePurchaseOrders();
+  const { orders, loading, error, createOrder, fetchOrders } = usePurchaseOrders();
   const { suppliers } = useSuppliers();
   const { products } = useProducts();
   const { warehouses, loading: warehousesLoading } = useWarehouseTransfers();
@@ -305,8 +305,8 @@ export function ListadoCompras() {
 
       alert('✅ Compra y gasto asociado eliminados exitosamente');
       
-      // Recargar la página para actualizar la lista
-      window.location.reload();
+      // Refrescar datos sin recargar la página
+      await fetchOrders();
     } catch (err) {
       console.error('Error deleting purchase:', err);
       alert('Error al eliminar la compra: ' + (err instanceof Error ? err.message : 'Error desconocido'));

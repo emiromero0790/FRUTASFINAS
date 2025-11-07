@@ -20,6 +20,7 @@ export interface Product {
   price3?: number;
   price4?: number;
   price5?: number;
+  tara?: boolean;
   status: 'active' | 'disabled';
 }
 

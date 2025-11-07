@@ -90,14 +90,26 @@ The application uses Supabase with extensive migrations in the `supabase/migrati
 - No compilation errors
 
 ## Recent Changes
-- **2025-11-07**: Enhanced Empleados Module
-  - Added "puesto" field with specific job titles (AUXILIAR ADMINISTRATIVO, AUXILIAR PRODUCCION, DIRECTOR, GERENTE, JEFE DE DEPARTAMENTO, OPERADOR, SUPERVISOR)
-  - Converted "usuario_asociado" to autocomplete loading from users table
-  - Created useUsers hook for fetching users from Supabase
-  - Updated empleados form with select dropdown for job positions
-  - Added datalist autocomplete for user association
-  - Removed "activo" field (not present in database schema)
-  - Updated SQL scripts for puesto column and sample data
+- **2025-11-07**: Product and Purchase Management Enhancements
+  - **Products - Added "tara" field**: Boolean field to indicate if product requires tare weight
+    - Added radio buttons (SÍ/NO) in product creation/editing form
+    - Default value set to FALSE (NO) for all products
+    - Created SQL script `add_tara_column.sql` for database migration
+    - Updated Product type, useProducts hook, and ProductForm component
+  
+  - **Purchase Delete Fix**: Corrected issue where deleting purchase redirected to login
+    - Changed from `window.location.reload()` to `fetchOrders()` method
+    - Now refreshes data without full page reload
+    - Maintains user session and navigation state
+
+  - **Empleados Module Enhancement**:
+    - Added "puesto" field with specific job titles (AUXILIAR ADMINISTRATIVO, AUXILIAR PRODUCCION, DIRECTOR, GERENTE, JEFE DE DEPARTAMENTO, OPERADOR, SUPERVISOR)
+    - Converted "usuario_asociado" to autocomplete loading from users table
+    - Created useUsers hook for fetching users from Supabase
+    - Updated empleados form with select dropdown for job positions
+    - Added datalist autocomplete for user association
+    - Removed "activo" field (not present in database schema)
+    - Updated SQL scripts for puesto column and sample data
 
 - **2025-11-05**: Configured for Replit environment
   - Updated Vite config for port 5000 and proxy compatibility

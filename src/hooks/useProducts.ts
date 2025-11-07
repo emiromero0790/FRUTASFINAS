@@ -31,6 +31,7 @@ export function useProducts() {
         price3: Number(item.price3) || Number(item.price1) || 0,
         price4: Number(item.price4) || Number(item.price1) || 0,
         price5: Number(item.price5) || Number(item.price1) || 0,
+        tara: item.tara || false,
         status: item.status
       }));
 
@@ -61,7 +62,12 @@ export function useProducts() {
         unit: data.unit,
         stock: Number(data.stock) || 0,
         cost: Number(data.cost) || 0,
-        price: Number(data.price) || 0,
+        price1: Number(data.price1) || Number(data.price) || 0,
+        price2: Number(data.price2) || 0,
+        price3: Number(data.price3) || 0,
+        price4: Number(data.price4) || 0,
+        price5: Number(data.price5) || 0,
+        tara: data.tara || false,
         status: data.status
       };
 
@@ -98,7 +104,12 @@ export function useProducts() {
         unit: data.unit,
         stock: Number(data.stock) || 0,
         cost: Number(data.cost) || 0,
-        price: Number(data.price) || 0,
+        price1: Number(data.price1) || Number(data.price) || 0,
+        price2: Number(data.price2) || 0,
+        price3: Number(data.price3) || 0,
+        price4: Number(data.price4) || 0,
+        price5: Number(data.price5) || 0,
+        tara: data.tara || false,
         status: data.status
       };
 
