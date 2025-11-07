@@ -27,6 +27,7 @@ export function useEmpleados() {
         rfc: emp.rfc || undefined,
         curp: emp.curp || undefined,
         empresa: emp.empresa || undefined,
+        puesto: emp.puesto || undefined,
         telefono: emp.telefono || undefined,
         usuario_asociado: emp.usuario_asociado || undefined,
         created_at: emp.created_at,
@@ -53,6 +54,7 @@ export function useEmpleados() {
           rfc: empleadoData.rfc || null,
           curp: empleadoData.curp || null,
           empresa: empleadoData.empresa || null,
+          puesto: empleadoData.puesto || null,
           telefono: empleadoData.telefono || null,
           usuario_asociado: empleadoData.usuario_asociado || null
         }])
@@ -69,6 +71,7 @@ export function useEmpleados() {
         rfc: data.rfc || undefined,
         curp: data.curp || undefined,
         empresa: data.empresa || undefined,
+        puesto: data.puesto || undefined,
         telefono: data.telefono || undefined,
         usuario_asociado: data.usuario_asociado || undefined,
         created_at: data.created_at,
@@ -99,6 +102,7 @@ export function useEmpleados() {
           rfc: updates.rfc || null,
           curp: updates.curp || null,
           empresa: updates.empresa || null,
+          puesto: updates.puesto || null,
           telefono: updates.telefono || null,
           usuario_asociado: updates.usuario_asociado || null,
           updated_at: new Date().toISOString()
@@ -117,6 +121,7 @@ export function useEmpleados() {
         rfc: data.rfc || undefined,
         curp: data.curp || undefined,
         empresa: data.empresa || undefined,
+        puesto: data.puesto || undefined,
         telefono: data.telefono || undefined,
         usuario_asociado: data.usuario_asociado || undefined,
         created_at: data.created_at,

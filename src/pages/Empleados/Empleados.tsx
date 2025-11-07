@@ -2,8 +2,9 @@ import React, { useState } from 'react';
 import { Card } from '../../components/Common/Card';
 import { DataTable } from '../../components/Common/DataTable';
 import { useEmpleados } from '../../hooks/useEmpleados';
+import { useUsers } from '../../hooks/useUsers';
 import { Plus, Edit, Trash2, X } from 'lucide-react';
-import { Empleado } from '../../types';
+import { Empleado, PuestoEmpleado } from '../../types';
 
 interface EmpleadoFormProps {
   empleado?: Empleado | null;
@@ -11,7 +12,18 @@ interface EmpleadoFormProps {
   onCancel: () => void;
 }
 
+const PUESTOS: PuestoEmpleado[] = [
+  'AUXILIAR ADMINISTRATIVO',
+  'AUXILIAR PRODUCCION',
+  'DIRECTOR',
+  'GERENTE',
+  'JEFE DE DEPARTAMENTO',
+  'OPERADOR',
+  'SUPERVISOR'
+];
+
 function EmpleadoForm({ empleado, onSave, onCancel }: EmpleadoFormProps) {
+  const { users } = useUsers();
   const [formData, setFormData] = useState({
     nombre: empleado?.nombre || '',
     apellido_paterno: empleado?.apellido_paterno || '',
@@ -19,12 +31,13 @@ function EmpleadoForm({ empleado, onSave, onCancel }: EmpleadoFormProps) {
     rfc: empleado?.rfc || '',
     curp: empleado?.curp || '',
     empresa: empleado?.empresa || '',
+    puesto: empleado?.puesto || '' as PuestoEmpleado | '',
     telefono: empleado?.telefono || '',
-    usuario_asociado: empleado?.usuario_asociado || '',
-    activo: empleado?.activo ?? true
+    usuario_asociado: empleado?.usuario_asociado || ''
   });
 
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [usuarioSearchTerm, setUsuarioSearchTerm] = useState('');
 
   const validateForm = () => {
     const newErrors: Record<string, string> = {};
@@ -56,9 +69,9 @@ function EmpleadoForm({ empleado, onSave, onCancel }: EmpleadoFormProps) {
       rfc: formData.rfc || undefined,
       curp: formData.curp || undefined,
       empresa: formData.empresa || undefined,
+      puesto: formData.puesto || undefined,
       telefono: formData.telefono || undefined,
-      usuario_asociado: formData.usuario_asociado || undefined,
-      activo: formData.activo
+      usuario_asociado: formData.usuario_asociado || undefined
     });
   };
 
@@ -175,6 +188,24 @@ function EmpleadoForm({ empleado, onSave, onCancel }: EmpleadoFormProps) {
 
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
+                Puesto
+              </label>
+              <select
+                value={formData.puesto}
+                onChange={(e) => setFormData({ ...formData, puesto: e.target.value as PuestoEmpleado | '' })}
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              >
+                <option value="">Seleccionar puesto...</option>
+                {PUESTOS.map((puesto) => (
+                  <option key={puesto} value={puesto}>
+                    {puesto}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
                 Teléfono
               </label>
               <input
@@ -192,11 +223,29 @@ function EmpleadoForm({ empleado, onSave, onCancel }: EmpleadoFormProps) {
               </label>
               <input
                 type="text"
+                list="usuarios-list"
                 value={formData.usuario_asociado}
-                onChange={(e) => setFormData({ ...formData, usuario_asociado: e.target.value })}
+                onChange={(e) => {
+                  setFormData({ ...formData, usuario_asociado: e.target.value });
+                  setUsuarioSearchTerm(e.target.value);
+                }}
                 className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                placeholder="ID del usuario (opcional)"
+                placeholder="Seleccionar o escribir usuario ID (opcional)"
               />
+              <datalist id="usuarios-list">
+                {users
+                  .filter(user => 
+                    !usuarioSearchTerm || 
+                    user.id.toLowerCase().includes(usuarioSearchTerm.toLowerCase()) ||
+                    user.email.toLowerCase().includes(usuarioSearchTerm.toLowerCase()) ||
+                    (user.full_name && user.full_name.toLowerCase().includes(usuarioSearchTerm.toLowerCase()))
+                  )
+                  .map((user) => (
+                    <option key={user.id} value={user.id}>
+                      {user.full_name || user.email} ({user.id})
+                    </option>
+                  ))}
+              </datalist>
             </div>
           </div>
 
@@ -271,6 +320,7 @@ export function Empleados() {
     { key: 'apellido_materno', label: 'Apellido Materno', sortable: true },
     { key: 'rfc', label: 'RFC', sortable: true },
     { key: 'empresa', label: 'Empresa', sortable: true },
+    { key: 'puesto', label: 'Puesto', sortable: true },
     { key: 'telefono', label: 'Teléfono', sortable: false },
     {
       key: 'acciones',

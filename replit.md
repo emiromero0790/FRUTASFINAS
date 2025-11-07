@@ -90,6 +90,15 @@ The application uses Supabase with extensive migrations in the `supabase/migrati
 - No compilation errors
 
 ## Recent Changes
+- **2025-11-07**: Enhanced Empleados Module
+  - Added "puesto" field with specific job titles (AUXILIAR ADMINISTRATIVO, AUXILIAR PRODUCCION, DIRECTOR, GERENTE, JEFE DE DEPARTAMENTO, OPERADOR, SUPERVISOR)
+  - Converted "usuario_asociado" to autocomplete loading from users table
+  - Created useUsers hook for fetching users from Supabase
+  - Updated empleados form with select dropdown for job positions
+  - Added datalist autocomplete for user association
+  - Removed "activo" field (not present in database schema)
+  - Updated SQL scripts for puesto column and sample data
+
 - **2025-11-05**: Configured for Replit environment
   - Updated Vite config for port 5000 and proxy compatibility
   - Configured HMR (Hot Module Replacement) for WSS/HTTPS proxy support

@@ -86,6 +86,15 @@ export interface InventoryMovement {
   user: string;
 }
 
+export type PuestoEmpleado = 
+  | 'AUXILIAR ADMINISTRATIVO'
+  | 'AUXILIAR PRODUCCION'
+  | 'DIRECTOR'
+  | 'GERENTE'
+  | 'JEFE DE DEPARTAMENTO'
+  | 'OPERADOR'
+  | 'SUPERVISOR';
+
 export interface Empleado {
   id: string;
   nombre: string;
@@ -94,6 +103,7 @@ export interface Empleado {
   rfc?: string;
   curp?: string;
   empresa?: string;
+  puesto?: PuestoEmpleado;
   telefono?: string;
   usuario_asociado?: string;
   created_at?: string;
