@@ -238,11 +238,11 @@ function EmpleadoForm({ empleado, onSave, onCancel }: EmpleadoFormProps) {
                     !usuarioSearchTerm || 
                     user.id.toLowerCase().includes(usuarioSearchTerm.toLowerCase()) ||
                     user.email.toLowerCase().includes(usuarioSearchTerm.toLowerCase()) ||
-                    (user.full_name && user.full_name.toLowerCase().includes(usuarioSearchTerm.toLowerCase()))
+                    (user.name && user.name.toLowerCase().includes(usuarioSearchTerm.toLowerCase()))
                   )
                   .map((user) => (
                     <option key={user.id} value={user.id}>
-                      {user.full_name || user.email} ({user.id})
+                      {user.name || user.email} ({user.id})
                     </option>
                   ))}
               </datalist>

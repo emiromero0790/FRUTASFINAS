@@ -4,7 +4,8 @@ import { supabase } from '../lib/supabase';
 export interface User {
   id: string;
   email: string;
-  full_name?: string;
+  name?: string;
+  role?: string;
 }
 
 export function useUsers() {
@@ -23,7 +24,7 @@ export function useUsers() {
 
       const { data, error: fetchError } = await supabase
         .from('users')
-        .select('id, email, full_name')
+        .select('id, email, name, role')
         .order('email');
 
       if (fetchError) throw fetchError;
@@ -32,6 +33,8 @@ export function useUsers() {
     } catch (err) {
       console.error('Error fetching users:', err);
       setError(err instanceof Error ? err : new Error('Failed to fetch users'));
+      // Set empty array on error to prevent breaking the form
+      setUsers([]);
     } finally {
       setLoading(false);
     }
