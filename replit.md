@@ -105,10 +105,18 @@ The application uses Supabase with extensive migrations in the `supabase/migrati
   
   - **Purchase Management Fixes**:
     - **Fixed Price Display**: Corrected price field names from `price_1` to `price1` in purchase edit form
+      - Fixed both display in listing and edit form loading
     - **Inventory Reversion on Delete**: When deleting a purchase, now correctly reverts inventory
       - Removes stock from products table
       - Removes stock from stock_almacenes table for specific warehouse
       - Deletes stock_almacenes record if quantity reaches 0
+      - Updates confirmation message to inform user about inventory reversion
+    - **Simplified Purchase Editing**:
+      - Warehouse field now disabled during editing (cannot change destination warehouse)
+      - Only allows changes to quantity, cost, and prices in the same warehouse
+      - Removed complex warehouse transfer logic from handleUpdate function
+      - Shows clear message: "⚠️ No se puede cambiar el almacén al editar"
+      - Simplified stock adjustment logic - only updates in original warehouse
     - **Delete Fix**: Changed from `window.location.reload()` to `fetchOrders()` method
       - No page reload, maintains user session and navigation state
 
