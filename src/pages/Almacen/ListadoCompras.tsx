@@ -230,16 +230,16 @@ export function ListadoCompras() {
             costo_unitario: firstItem.cost || 0,
             importe: firstItem.total || 0,
             lista: productData?.category || '',
-            precio_iva: productData?.price_1 || 0,
+            precio_iva: productData?.price1 || 0,
             tasa_impuestos: 16,
             ieps: 0,
             promedio_precio: false,
             ubicacion_fisica: stockData?.almacenes?.nombre || productData?.location || '',
-            precio1: productData?.price_1 || 0,
-            precio2: productData?.price_2 || 0,
-            precio3: productData?.price_3 || 0,
-            precio4: productData?.price_4 || 0,
-            precio5: productData?.price_5 || 0
+            precio1: productData?.price1 || 0,
+            precio2: productData?.price2 || 0,
+            precio3: productData?.price3 || 0,
+            precio4: productData?.price4 || 0,
+            precio5: productData?.price5 || 0
           });
         }
       } catch (err) {
@@ -262,15 +262,15 @@ export function ListadoCompras() {
   };
 
   const handleDelete = async (compraId: string) => {
-    if (!confirm('¿Está seguro de eliminar esta compra? También se eliminará el gasto asociado.')) {
+    if (!confirm('¿Está seguro de eliminar esta compra? También se eliminará el gasto asociado y se revertirá el inventario.')) {
       return;
     }
 
     try {
-      // 1. Obtener el total de la compra antes de eliminarla
+      // 1. Obtener la compra completa con sus items
       const { data: purchaseOrder } = await supabase
         .from('purchase_orders')
-        .select('total, supplier_name, purchase_order_items(*)')
+        .select('*, purchase_order_items(*)')
         .eq('id', compraId)
         .single();
 
@@ -279,23 +279,69 @@ export function ListadoCompras() {
       }
 
       const firstItem = purchaseOrder.purchase_order_items?.[0];
-      const productName = firstItem?.product_name || 'Producto';
+      if (!firstItem) {
+        throw new Error('No se encontraron items en la compra');
+      }
 
-      // 2. Eliminar el gasto asociado de la tabla expenses
-      // Buscamos por concepto y monto (ya que no guardamos referencia directa)
+      const productName = firstItem.product_name || 'Producto';
+      const productId = firstItem.product_id;
+      const quantity = firstItem.quantity || 0;
+
+      // 2. Obtener el producto para restar el stock general
+      const { data: product } = await supabase
+        .from('products')
+        .select('stock')
+        .eq('id', productId)
+        .single();
+
+      if (product) {
+        // Restar stock del producto
+        const newStock = Math.max(0, product.stock - quantity);
+        await supabase
+          .from('products')
+          .update({ stock: newStock })
+          .eq('id', productId);
+      }
+
+      // 3. Revertir stock del almacén específico
+      const { data: stockAlmacen } = await supabase
+        .from('stock_almacenes')
+        .select('*')
+        .eq('product_id', productId)
+        .maybeSingle();
+
+      if (stockAlmacen) {
+        const newAlmacenStock = Math.max(0, stockAlmacen.stock - quantity);
+        
+        if (newAlmacenStock === 0) {
+          // Si el stock queda en 0, eliminar el registro
+          await supabase
+            .from('stock_almacenes')
+            .delete()
+            .eq('id', stockAlmacen.id);
+        } else {
+          // Actualizar el stock
+          await supabase
+            .from('stock_almacenes')
+            .update({ stock: newAlmacenStock })
+            .eq('id', stockAlmacen.id);
+        }
+      }
+
+      // 4. Eliminar el gasto asociado de la tabla expenses
       await supabase
         .from('expenses')
         .delete()
         .ilike('concept', `%Compra de ${productName}%${purchaseOrder.supplier_name}%`)
         .eq('amount', purchaseOrder.total);
 
-      // 3. Eliminar items de la purchase order
+      // 5. Eliminar items de la purchase order
       await supabase
         .from('purchase_order_items')
         .delete()
         .eq('purchase_order_id', compraId);
 
-      // 4. Eliminar la purchase order
+      // 6. Eliminar la purchase order
       const { error: deleteError } = await supabase
         .from('purchase_orders')
         .delete()
@@ -303,7 +349,7 @@ export function ListadoCompras() {
 
       if (deleteError) throw deleteError;
 
-      alert('✅ Compra y gasto asociado eliminados exitosamente');
+      alert('✅ Compra eliminada exitosamente. Se ha revertido el inventario.');
       
       // Refrescar datos sin recargar la página
       await fetchOrders();
@@ -336,18 +382,7 @@ export function ListadoCompras() {
       const originalAmount = originalPurchase.total;
       const originalQuantity = originalItem.quantity || 0;
 
-      // 2. Verificar que se seleccionó un almacén
-      if (!newDetalle.ubicacion_fisica) {
-        throw new Error('Debe seleccionar un almacén');
-      }
-
-      // Buscar el warehouse por nombre
-      const selectedWarehouse = warehouses.find(w => w.name === newDetalle.ubicacion_fisica);
-      if (!selectedWarehouse) {
-        throw new Error(`No se encontró el almacén ${newDetalle.ubicacion_fisica}`);
-      }
-
-      // 3. Buscar el producto
+      // 2. Buscar el producto
       const { data: existingProduct } = await supabase
         .from('products')
         .select()
@@ -358,10 +393,10 @@ export function ListadoCompras() {
         throw new Error('Producto no encontrado');
       }
 
-      // 4. Ajustar stock: restar cantidad anterior, sumar nueva cantidad
+      // 3. Calcular ajuste de stock (nueva cantidad - cantidad original)
       const stockAdjustment = newDetalle.cantidad - originalQuantity;
       
-      // Actualizar stock del producto
+      // 4. Actualizar stock general del producto y sus precios
       await supabase
         .from('products')
         .update({
@@ -375,101 +410,46 @@ export function ListadoCompras() {
         })
         .eq('id', existingProduct.id);
 
-      // 5. Actualizar stock_almacenes
-      const warehouseChanged = originalWarehouseId && originalWarehouseId !== selectedWarehouse.id;
+      // 5. Actualizar stock en el almacén original (no se permite cambio de almacén)
+      if (!originalWarehouseId) {
+        throw new Error('No se encontró el almacén original de la compra');
+      }
 
-      if (warehouseChanged) {
-        // Cambió de almacén - restar del original y sumar al nuevo
-        
-        // Restar del almacén original
-        const { data: originalStock } = await supabase
-          .from('stock_almacenes')
-          .select()
-          .eq('almacen_id', originalWarehouseId)
-          .eq('product_id', existingProduct.id)
-          .maybeSingle();
+      const { data: existingStockAlmacen } = await supabase
+        .from('stock_almacenes')
+        .select()
+        .eq('almacen_id', originalWarehouseId)
+        .eq('product_id', existingProduct.id)
+        .maybeSingle();
 
-        if (originalStock) {
-          const newOriginalStock = originalStock.stock - originalQuantity;
-          if (newOriginalStock < 0) {
-            throw new Error('No hay suficiente stock en el almacén original para realizar esta operación');
-          }
-          
-          if (newOriginalStock === 0) {
-            // Eliminar si queda en 0
-            await supabase
-              .from('stock_almacenes')
-              .delete()
-              .eq('id', originalStock.id);
-          } else {
-            // Actualizar con el nuevo valor
-            await supabase
-              .from('stock_almacenes')
-              .update({ stock: newOriginalStock })
-              .eq('id', originalStock.id);
-          }
+      if (existingStockAlmacen) {
+        const newStock = existingStockAlmacen.stock + stockAdjustment;
+        if (newStock < 0) {
+          throw new Error('No hay suficiente stock en el almacén para realizar esta operación');
         }
 
-        // Agregar al nuevo almacén
-        const { data: newStock } = await supabase
-          .from('stock_almacenes')
-          .select()
-          .eq('almacen_id', selectedWarehouse.id)
-          .eq('product_id', existingProduct.id)
-          .maybeSingle();
-
-        if (newStock) {
+        if (newStock === 0) {
+          // Eliminar registro si el stock queda en 0
           await supabase
             .from('stock_almacenes')
-            .update({ stock: newStock.stock + newDetalle.cantidad })
-            .eq('id', newStock.id);
+            .delete()
+            .eq('id', existingStockAlmacen.id);
         } else {
+          // Actualizar stock en el almacén
           await supabase
             .from('stock_almacenes')
-            .insert({
-              almacen_id: selectedWarehouse.id,
-              product_id: existingProduct.id,
-              stock: newDetalle.cantidad
-            });
+            .update({ stock: newStock })
+            .eq('id', existingStockAlmacen.id);
         }
-      } else {
-        // Mismo almacén - solo aplicar el ajuste
-        const { data: existingStockAlmacen } = await supabase
+      } else if (stockAdjustment > 0) {
+        // Crear nuevo registro si no existe y el ajuste es positivo
+        await supabase
           .from('stock_almacenes')
-          .select()
-          .eq('almacen_id', selectedWarehouse.id)
-          .eq('product_id', existingProduct.id)
-          .maybeSingle();
-
-        if (existingStockAlmacen) {
-          const newStock = existingStockAlmacen.stock + stockAdjustment;
-          if (newStock < 0) {
-            throw new Error('No hay suficiente stock en el almacén para realizar esta operación');
-          }
-
-          if (newStock === 0) {
-            // Eliminar si queda en 0
-            await supabase
-              .from('stock_almacenes')
-              .delete()
-              .eq('id', existingStockAlmacen.id);
-          } else {
-            // Actualizar stock existente en almacén
-            await supabase
-              .from('stock_almacenes')
-              .update({ stock: newStock })
-              .eq('id', existingStockAlmacen.id);
-          }
-        } else if (newDetalle.cantidad > 0) {
-          // Crear nuevo registro si no existe y la cantidad es positiva
-          await supabase
-            .from('stock_almacenes')
-            .insert({
-              almacen_id: selectedWarehouse.id,
-              product_id: existingProduct.id,
-              stock: newDetalle.cantidad
-            });
-        }
+          .insert({
+            almacen_id: originalWarehouseId,
+            product_id: existingProduct.id,
+            stock: stockAdjustment
+          });
       }
 
       // 6. Actualizar purchase order
@@ -1347,9 +1327,9 @@ export function ListadoCompras() {
                       value={newDetalle.ubicacion_fisica}
                       onChange={(e) => handleInputChange('ubicacion_fisica', e.target.value)}
                       className={`w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 ${
-                        validationErrors.ubicacion_fisica ? 'border-red-300 bg-red-50' : 'border-gray-300'
+                        validationErrors.ubicacion_fisica ? 'border-red-300 bg-red-50' : editingCompra ? 'border-gray-300 bg-gray-100' : 'border-gray-300'
                       }`}
-                      disabled={warehousesLoading}
+                      disabled={warehousesLoading || !!editingCompra}
                       required
                     >
                       <option value="">
@@ -1365,7 +1345,10 @@ export function ListadoCompras() {
                       <p className="text-red-500 text-xs mt-1">{validationErrors.ubicacion_fisica}</p>
                     )}
                     <p className="text-xs text-gray-500 mt-1">
-                      El stock se agregará al almacén seleccionado
+                      {editingCompra 
+                        ? '⚠️ No se puede cambiar el almacén al editar. Solo se permiten cambios de cantidad y precio.'
+                        : 'El stock se agregará al almacén seleccionado'
+                      }
                     </p>
                   </div>
                 </div>

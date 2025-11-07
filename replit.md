@@ -92,15 +92,25 @@ The application uses Supabase with extensive migrations in the `supabase/migrati
 ## Recent Changes
 - **2025-11-07**: Product and Purchase Management Enhancements
   - **Products - Added "tara" field**: Boolean field to indicate if product requires tare weight
-    - Added radio buttons (SÍ/NO) in product creation/editing form
+    - Added beautiful radio buttons (SÍ/NO) with modern card design in product creation/editing form
+    - Green for "NO" (default), Orange for "SÍ" with checkmark animations
     - Default value set to FALSE (NO) for all products
     - Created SQL script `add_tara_column.sql` for database migration
-    - Updated Product type, useProducts hook, and ProductForm component
+    - Updated Product type, useProducts hook, ProductForm, usePOS hook, and POSProduct type
   
-  - **Purchase Delete Fix**: Corrected issue where deleting purchase redirected to login
-    - Changed from `window.location.reload()` to `fetchOrders()` method
-    - Now refreshes data without full page reload
-    - Maintains user session and navigation state
+  - **POS - Smart Tara Modal**: Modal only shows for products that require tara
+    - If `tara = false`: Product added directly to cart (faster workflow)
+    - If `tara = true`: Shows tara modal for weight/measurement input
+    - Fixed usePOS.ts to fetch `tara` field from database
+  
+  - **Purchase Management Fixes**:
+    - **Fixed Price Display**: Corrected price field names from `price_1` to `price1` in purchase edit form
+    - **Inventory Reversion on Delete**: When deleting a purchase, now correctly reverts inventory
+      - Removes stock from products table
+      - Removes stock from stock_almacenes table for specific warehouse
+      - Deletes stock_almacenes record if quantity reaches 0
+    - **Delete Fix**: Changed from `window.location.reload()` to `fetchOrders()` method
+      - No page reload, maintains user session and navigation state
 
   - **Empleados Module Enhancement**:
     - Added "puesto" field with specific job titles (AUXILIAR ADMINISTRATIVO, AUXILIAR PRODUCCION, DIRECTOR, GERENTE, JEFE DE DEPARTAMENTO, OPERADOR, SUPERVISOR)

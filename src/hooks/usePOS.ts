@@ -62,7 +62,7 @@ export function usePOS() {
     try {
       const { data, error } = await supabase
         .from('products')
-        .select('id, name, code, line, subline, unit, stock, price1, price2, price3, price4, price5, status')
+        .select('id, name, code, line, subline, unit, stock, price1, price2, price3, price4, price5, tara, status')
         .eq('status', 'active')
         .order('name');
 
@@ -84,7 +84,7 @@ export function usePOS() {
           price5: product.price5 || (product.price1 || 0) * 1.4,
         },
         status: product.status,
-        has_tara: product.line === 'Granos' || product.line === 'Aceites' // Example logic
+        tara: product.tara || false
       }));
 
       setProducts(posProducts);
