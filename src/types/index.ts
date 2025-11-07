@@ -96,7 +96,6 @@ export interface Empleado {
   empresa?: string;
   telefono?: string;
   usuario_asociado?: string;
-  activo: boolean;
   created_at?: string;
   updated_at?: string;
 }

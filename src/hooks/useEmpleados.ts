@@ -15,7 +15,6 @@ export function useEmpleados() {
       const { data, error: fetchError } = await supabase
         .from('empleados')
         .select('*')
-        .eq('activo', true)
         .order('nombre');
 
       if (fetchError) throw fetchError;
@@ -30,7 +29,6 @@ export function useEmpleados() {
         empresa: emp.empresa || undefined,
         telefono: emp.telefono || undefined,
         usuario_asociado: emp.usuario_asociado || undefined,
-        activo: emp.activo,
         created_at: emp.created_at,
         updated_at: emp.updated_at
       }));
@@ -56,8 +54,7 @@ export function useEmpleados() {
           curp: empleadoData.curp || null,
           empresa: empleadoData.empresa || null,
           telefono: empleadoData.telefono || null,
-          usuario_asociado: empleadoData.usuario_asociado || null,
-          activo: empleadoData.activo ?? true
+          usuario_asociado: empleadoData.usuario_asociado || null
         }])
         .select()
         .single();
@@ -74,7 +71,6 @@ export function useEmpleados() {
         empresa: data.empresa || undefined,
         telefono: data.telefono || undefined,
         usuario_asociado: data.usuario_asociado || undefined,
-        activo: data.activo,
         created_at: data.created_at,
         updated_at: data.updated_at
       };
@@ -105,7 +101,6 @@ export function useEmpleados() {
           empresa: updates.empresa || null,
           telefono: updates.telefono || null,
           usuario_asociado: updates.usuario_asociado || null,
-          activo: updates.activo,
           updated_at: new Date().toISOString()
         })
         .eq('id', id)
@@ -124,7 +119,6 @@ export function useEmpleados() {
         empresa: data.empresa || undefined,
         telefono: data.telefono || undefined,
         usuario_asociado: data.usuario_asociado || undefined,
-        activo: data.activo,
         created_at: data.created_at,
         updated_at: data.updated_at
       };
@@ -142,8 +136,13 @@ export function useEmpleados() {
 
   const deleteEmpleado = async (id: string): Promise<void> => {
     try {
-      // Soft delete - just mark as inactive
-      await updateEmpleado(id, { activo: false });
+      // Hard delete - remove from database
+      const { error: deleteError } = await supabase
+        .from('empleados')
+        .delete()
+        .eq('id', id);
+
+      if (deleteError) throw deleteError;
       
       // Remove from local state
       setEmpleados(prev => prev.filter(emp => emp.id !== id));
