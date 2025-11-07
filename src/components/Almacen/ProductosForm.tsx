@@ -245,32 +245,84 @@ export function ProductForm({ product, onSave, onCancel }: ProductFormProps) {
               </div>
             </div>
 
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+            <div className="md:col-span-2">
+              <label className="block text-sm font-medium text-gray-700 mb-3">
                 ¿Requiere Tara?
               </label>
               <div className="flex items-center space-x-4">
-                <label className="flex items-center cursor-pointer">
+                <label 
+                  className={`flex-1 flex items-center justify-center px-6 py-4 rounded-xl border-2 cursor-pointer transition-all ${
+                    formData.tara === false 
+                      ? 'bg-green-50 border-green-500 shadow-md' 
+                      : 'bg-white border-gray-300 hover:border-green-300 hover:bg-green-50'
+                  }`}
+                >
                   <input
                     type="radio"
                     name="tara"
                     checked={formData.tara === false}
                     onChange={() => handleChange('tara', false)}
-                    className="mr-2 h-4 w-4 text-blue-600 focus:ring-blue-500"
+                    className="hidden"
                   />
-                  <span className="text-sm text-gray-700">NO</span>
+                  <div className="flex items-center space-x-3">
+                    <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center ${
+                      formData.tara === false 
+                        ? 'border-green-500 bg-green-500' 
+                        : 'border-gray-300 bg-white'
+                    }`}>
+                      {formData.tara === false && (
+                        <svg className="w-4 h-4 text-white" fill="none" strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" viewBox="0 0 24 24" stroke="currentColor">
+                          <path d="M5 13l4 4L19 7"></path>
+                        </svg>
+                      )}
+                    </div>
+                    <div>
+                      <span className={`font-bold text-lg ${formData.tara === false ? 'text-green-700' : 'text-gray-600'}`}>
+                        NO
+                      </span>
+                      <p className="text-xs text-gray-500">Producto sin tara</p>
+                    </div>
+                  </div>
                 </label>
-                <label className="flex items-center cursor-pointer">
+
+                <label 
+                  className={`flex-1 flex items-center justify-center px-6 py-4 rounded-xl border-2 cursor-pointer transition-all ${
+                    formData.tara === true 
+                      ? 'bg-orange-50 border-orange-500 shadow-md' 
+                      : 'bg-white border-gray-300 hover:border-orange-300 hover:bg-orange-50'
+                  }`}
+                >
                   <input
                     type="radio"
                     name="tara"
                     checked={formData.tara === true}
                     onChange={() => handleChange('tara', true)}
-                    className="mr-2 h-4 w-4 text-blue-600 focus:ring-blue-500"
+                    className="hidden"
                   />
-                  <span className="text-sm text-gray-700">SÍ</span>
+                  <div className="flex items-center space-x-3">
+                    <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center ${
+                      formData.tara === true 
+                        ? 'border-orange-500 bg-orange-500' 
+                        : 'border-gray-300 bg-white'
+                    }`}>
+                      {formData.tara === true && (
+                        <svg className="w-4 h-4 text-white" fill="none" strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" viewBox="0 0 24 24" stroke="currentColor">
+                          <path d="M5 13l4 4L19 7"></path>
+                        </svg>
+                      )}
+                    </div>
+                    <div>
+                      <span className={`font-bold text-lg ${formData.tara === true ? 'text-orange-700' : 'text-gray-600'}`}>
+                        SÍ
+                      </span>
+                      <p className="text-xs text-gray-500">Requiere peso de tara</p>
+                    </div>
+                  </div>
                 </label>
               </div>
+              <p className="text-xs text-gray-500 mt-2 italic">
+                La tara es el peso del contenedor o envase que se resta del peso total
+              </p>
             </div>
           </div>
 

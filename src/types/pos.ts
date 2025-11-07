@@ -14,6 +14,7 @@ export interface POSProduct {
     price5: number;
   };
   status: 'active' | 'disabled';
+  tara?: boolean;
   has_tara?: boolean;
   tara_options?: TaraOption[];
 }

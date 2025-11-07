@@ -220,15 +220,36 @@ export function POSLayout() {
   const handleAddProduct = (product: POSProduct) => {
     try {
       if (quantity > 0) {
-        // Check if client is selected before opening tara modal
+        // Check if client is selected
         if (!selectedClient) {
           alert('Debe seleccionar un cliente antes de agregar productos');
           return;
         }
         
-        // Always show tara modal for all products
-        setSelectedProduct(product);
-        setShowTaraModal(true);
+        // Check if product requires tara
+        if (product.tara === true) {
+          // Show tara modal for products with tara
+          setSelectedProduct(product);
+          setShowTaraModal(true);
+        } else {
+          // Add product directly without tara modal for products without tara
+          const priceLevel = selectedClient?.default_price_level || selectedPriceLevel;
+          const effectivePrice = getEffectivePrice(product, priceLevel);
+          
+          try {
+            const updatedOrder = addItemToOrder(
+              currentOrder!, 
+              product, 
+              quantity, 
+              priceLevel, 
+              effectivePrice
+            );
+            updateActiveOrder(updatedOrder);
+            setQuantity(1); // Reset quantity after adding
+          } catch (err) {
+            alert(err instanceof Error ? err.message : 'Error al agregar producto');
+          }
+        }
       }
     } catch (err) {
       alert(err instanceof Error ? err.message : 'Error al agregar producto');
@@ -666,14 +687,36 @@ export function POSLayout() {
             onPriceLevelChange={setSelectedPriceLevel}
             onAddProduct={handleAddProduct}
             onProductSelect={(product) => {
-              // Always show tara modal for all products
-              setSelectedProduct(product);
-              // Check if client is selected before opening tara modal
+              // Check if client is selected
               if (!selectedClient) {
                 alert('Debe seleccionar un cliente antes de agregar productos');
                 return;
               }
-              setShowTaraModal(true);
+              
+              // Check if product requires tara
+              if (product.tara === true) {
+                // Show tara modal for products with tara
+                setSelectedProduct(product);
+                setShowTaraModal(true);
+              } else {
+                // Add product directly without tara modal for products without tara
+                const priceLevel = selectedClient?.default_price_level || selectedPriceLevel;
+                const effectivePrice = getEffectivePrice(product, priceLevel);
+                
+                try {
+                  const updatedOrder = addItemToOrder(
+                    currentOrder!, 
+                    product, 
+                    quantity, 
+                    priceLevel, 
+                    effectivePrice
+                  );
+                  updateActiveOrder(updatedOrder);
+                  setQuantity(1); // Reset quantity after adding
+                } catch (err) {
+                  alert(err instanceof Error ? err.message : 'Error al agregar producto');
+                }
+              }
             }}
             onGetEffectivePrice={getEffectivePrice}
             selectedClient={selectedClient}
