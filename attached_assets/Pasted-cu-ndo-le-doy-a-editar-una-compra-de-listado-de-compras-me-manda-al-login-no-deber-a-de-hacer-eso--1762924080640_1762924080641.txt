@@ -1,0 +1,40 @@
+cuándo le doy a editar una compra de listado de compras me manda al login, no debería de hacer eso, solo que lo refresque usando el botón de sincronizar datos, Tambien cuando edito me sale un error de que el almacen no se encuentra, YA NO ME DA ESE ERROR PERO CHECALE, de la nada aparece, también en Kardex de movimientos me sale la antigua y no la nueva y tampoco en movimientos de inventario, ósea en todas donde aparezca que se editen
+
+En empleados se supone que hay permisos que son estos, Asignar Permisos -
+
+
+Corte Normal
+
+Deshabilitar Reimpresiones de Remisiones
+
+Habilitar Cancelaciones
+
+Habilitar Cobro Directo
+
+Habilitar Precio Libre
+
+Habilitar Venta sin Existencia
+
+Habilitar Ventas a Crédito
+
+Habilitar Ventas Especiales
+
+Mostrar Registro/Cancelación Anticipos
+
+Ver Imprimir/Cortes
+
+Agregar Clientes
+
+Se supone que si tiene estos no debería de poder hacer estas acciones pero no esta funcionando, haz dependiendo del cotexto que no deje hacer este tipo de cosas si el usuario no puede
+
+En registrar gasto no quiero que dejes editar los gastos de categoría Compras de Mercancía, que aparzca una leyenda que diga esto hacerlo desde listado de compra
+
+
+POS:
+Necesito que pos este constantemente actualizada ya que se estará haciendo ventas rápidamente y con 4 computadoras a la vez, me entiendes solcuciona para que no haya estos problemas por ejemplo el cambio de stock
+
+Cuando cancelo un pedido se supone que debería de regresa el stock que había, necesito que cuando se haga una cancelación los mande todo a almacen los produtros que se compraron, ojo todos no solo uno o algunos todos los que se hicieron en esa compra, por ejemplo si funciona que cundo se hace una venta y se cancela se quita eldinero que había generado en ventas totales
+
+EN EXPORTAR CORTE DE CORTE DE CAJA NO FUNCIONA EL BOTON, HAZ QUE FUNCIONE IGUAL QU EL DE ERP, TAMPOCO SE VE EL DESGLOCE DE CORTE DE VENTA NI NIGUNA ACCION EN MIS CORTS DE CAJA
+
+cuando haces un corte de caja y le pones en vista previa pre-corte el archivo de texto no se guarda automáticamente sino que te manda a imprimir, quiero que solo descargue.
