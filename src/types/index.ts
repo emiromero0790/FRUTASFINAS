@@ -4,6 +4,18 @@ export interface User {
   email: string;
   role: 'Admin' | 'Gerente' | 'Empleado';
   avatar?: string;
+  // Permisos del sistema
+  permiso_corte_normal?: boolean;
+  permiso_des_reimpresion_remisiones?: boolean;
+  permiso_cancelaciones?: boolean;
+  permiso_cobro_directo?: boolean;
+  permiso_precio_libre?: boolean;
+  permiso_venta_sin_existencia?: boolean;
+  permiso_ventas_credito?: boolean;
+  permiso_ventas_especiales?: boolean;
+  permiso_antipos?: boolean;
+  permiso_ver_imprimir_cortes?: boolean;
+  permiso_agregar_clientes?: boolean;
 }
 
 export interface Product {
@@ -45,7 +57,6 @@ export interface Client {
   credit_limit: number;
   balance: number;
   default_price_level?: 1 | 2 | 3 | 4 | 5;
-  default_price_level: 1 | 2 | 3 | 4 | 5;
 }
 
 export interface Sale {
