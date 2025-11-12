@@ -49,6 +49,10 @@ export function Gastos() {
   };
 
   const handleEditExpense = (expense: Expense) => {
+    if (expense.category === 'Compras de Mercancía') {
+      alert('⚠️ No se pueden editar gastos de "Compras de Mercancía".\n\nEstos gastos se generan automáticamente desde el módulo de Compras.\nPara modificarlos, edite la orden de compra correspondiente.');
+      return;
+    }
     setEditingExpense(expense);
     setNewExpense({
       concept: expense.concept,
@@ -61,6 +65,11 @@ export function Gastos() {
   };
 
   const handleDeleteExpense = async (expenseId: string) => {
+    const expense = expenses.find(e => e.id === expenseId);
+    if (expense && expense.category === 'Compras de Mercancía') {
+      alert('⚠️ No se pueden eliminar gastos de "Compras de Mercancía".\n\nEstos gastos se generan automáticamente desde el módulo de Compras.\nPara eliminarlos, elimine la orden de compra correspondiente.');
+      return;
+    }
     if (confirm('¿Está seguro de eliminar este gasto?')) {
       try {
         await deleteExpense(expenseId);
