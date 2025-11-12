@@ -524,7 +524,9 @@ export function ListadoCompras() {
       setValidationErrors({});
       
       alert(`✅ Compra actualizada exitosamente. Nuevo gasto: $${newDetalle.importe.toFixed(2)}`);
-      window.location.reload();
+      
+      // Refrescar datos sin recargar la página
+      await fetchOrders();
     } catch (err) {
       console.error('Error updating purchase:', err);
       setValidationErrors({ general: 'Error al actualizar la compra: ' + (err instanceof Error ? err.message : 'Error desconocido') });
