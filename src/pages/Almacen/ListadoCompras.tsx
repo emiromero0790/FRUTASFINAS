@@ -264,7 +264,7 @@ export function ListadoCompras() {
   };
 
   const handleDelete = async (compraId: string) => {
-    if (!confirm('¿Está seguro de eliminar esta compra? También se eliminará el gasto asociado y se revertirá el inventario.')) {
+    if (!confirm('¿Está seguro de eliminar esta compra? También se eliminará el gasto asociado y se revertirá el inventario de TODOS los productos.')) {
       return;
     }
 
@@ -280,70 +280,71 @@ export function ListadoCompras() {
         throw new Error('Compra no encontrada');
       }
 
-      const firstItem = purchaseOrder.purchase_order_items?.[0];
-      if (!firstItem) {
+      const items = purchaseOrder.purchase_order_items;
+      if (!items || items.length === 0) {
         throw new Error('No se encontraron items en la compra');
       }
 
-      const productName = firstItem.product_name || 'Producto';
-      const productId = firstItem.product_id;
-      const quantity = firstItem.quantity || 0;
+      // 2. Revertir stock de TODOS los productos de la compra
+      for (const item of items) {
+        const productId = item.product_id;
+        const quantity = item.quantity || 0;
 
-      // 2. Obtener el producto para restar el stock general
-      const { data: product } = await supabase
-        .from('products')
-        .select('stock')
-        .eq('id', productId)
-        .single();
-
-      if (product) {
-        // Restar stock del producto
-        const newStock = Math.max(0, product.stock - quantity);
-        await supabase
+        // 2.1. Restar del stock general del producto
+        const { data: product } = await supabase
           .from('products')
-          .update({ stock: newStock })
-          .eq('id', productId);
-      }
+          .select('stock')
+          .eq('id', productId)
+          .maybeSingle();
 
-      // 3. Revertir stock del almacén específico
-      const { data: stockAlmacen } = await supabase
-        .from('stock_almacenes')
-        .select('*')
-        .eq('product_id', productId)
-        .maybeSingle();
+        if (product) {
+          const newStock = Math.max(0, product.stock - quantity);
+          await supabase
+            .from('products')
+            .update({ stock: newStock })
+            .eq('id', productId);
+        }
 
-      if (stockAlmacen) {
-        const newAlmacenStock = Math.max(0, stockAlmacen.stock - quantity);
-        
-        if (newAlmacenStock === 0) {
-          // Si el stock queda en 0, eliminar el registro
-          await supabase
-            .from('stock_almacenes')
-            .delete()
-            .eq('id', stockAlmacen.id);
-        } else {
-          // Actualizar el stock
-          await supabase
-            .from('stock_almacenes')
-            .update({ stock: newAlmacenStock })
-            .eq('id', stockAlmacen.id);
+        // 2.2. Restar del stock del almacén específico
+        const { data: stockAlmacen } = await supabase
+          .from('stock_almacenes')
+          .select('*')
+          .eq('product_id', productId)
+          .maybeSingle();
+
+        if (stockAlmacen) {
+          const newAlmacenStock = Math.max(0, stockAlmacen.stock - quantity);
+          
+          if (newAlmacenStock === 0) {
+            // Si el stock queda en 0, eliminar el registro
+            await supabase
+              .from('stock_almacenes')
+              .delete()
+              .eq('id', stockAlmacen.id);
+          } else {
+            // Actualizar el stock
+            await supabase
+              .from('stock_almacenes')
+              .update({ stock: newAlmacenStock })
+              .eq('id', stockAlmacen.id);
+          }
         }
       }
 
-      // 4. Eliminar el gasto asociado de la tabla expenses
+      // 3. Eliminar el gasto asociado de la tabla expenses
       await supabase
         .from('expenses')
         .delete()
-        .ilike('concept', `%Compra de ${productName}%${purchaseOrder.supplier_name}%`)
+        .ilike('concept', `%${purchaseOrder.supplier_name}%`)
         .eq('amount', purchaseOrder.total);
 
-      // 5. Eliminar items de la purchase order
+      // 4. Eliminar items de la purchase order
       await supabase
         .from('purchase_order_items')
         .delete()
         .eq('purchase_order_id', compraId);
 
-      // 6. Eliminar la purchase order
+      // 5. Eliminar la purchase order
       const { error: deleteError } = await supabase
         .from('purchase_orders')
         .delete()
@@ -351,7 +352,7 @@ export function ListadoCompras() {
 
       if (deleteError) throw deleteError;
 
-      alert('✅ Compra eliminada exitosamente. Se ha revertido el inventario.');
+      alert(`✅ Compra eliminada exitosamente. Se ha revertido el inventario de ${items.length} producto(s).`);
       
       // Refrescar datos sin recargar la página
       await fetchOrders();
