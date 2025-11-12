@@ -5,6 +5,7 @@ import { usePurchaseOrders } from '../../hooks/usePurchaseOrders';
 import { useSuppliers } from '../../hooks/useSuppliers';
 import { useProducts } from '../../hooks/useProducts';
 import { useWarehouseTransfers } from '../../hooks/useWarehouseTransfers';
+import { useAuth } from '../../context/AuthContext';
 import { AutocompleteInput } from '../../components/Common/AutocompleteInput';
 import { supabase } from '../../lib/supabase';
 import { Plus, Edit, FileText, Trash2, ChevronLeft, ChevronRight, SkipForward, X } from 'lucide-react';
@@ -56,6 +57,7 @@ export function ListadoCompras() {
   const { suppliers } = useSuppliers();
   const { products } = useProducts();
   const { warehouses, loading: warehousesLoading } = useWarehouseTransfers();
+  const { user } = useAuth();
   
   const [proveedores, setProveedores] = useState<Proveedor[]>([]);
   const [loadingProveedores, setLoadingProveedores] = useState(false);
@@ -449,6 +451,25 @@ export function ListadoCompras() {
             almacen_id: originalWarehouseId,
             product_id: existingProduct.id,
             stock: stockAdjustment
+          });
+      }
+
+      // 5.5. Crear registro en Kardex/inventory_movements si hubo ajuste de stock
+      if (stockAdjustment !== 0) {
+        const movementType = stockAdjustment > 0 ? 'entrada' : 'salida';
+        const movementQuantity = Math.abs(stockAdjustment);
+        
+        await supabase
+          .from('inventory_movements')
+          .insert({
+            product_id: existingProduct.id,
+            product_name: newDetalle.producto,
+            type: movementType,
+            quantity: movementQuantity,
+            date: new Date().toISOString().split('T')[0],
+            reference: `EDIT-COMPRA-${editingCompra.id.slice(-6)}`,
+            user_name: user?.name || 'Usuario',
+            created_by: user?.id
           });
       }
 
