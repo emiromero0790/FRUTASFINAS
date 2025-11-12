@@ -90,6 +90,27 @@ The application uses Supabase with extensive migrations in the `supabase/migrati
 - No compilation errors
 
 ## Recent Changes
+- **2025-11-12**: Permission System & Purchase Order Management Fixes
+  - **Permission System Implementation**:
+    - Created `usePermissions` hook for centralized permission management
+    - Extended User type with 11 permission fields (corte normal, cancelaciones, precio libre, venta sin existencia, etc.)
+    - Implemented permissions UI in Empleados module with Shield icon
+    - Created PermissionsModal component with grouped checkboxes (Caja y Cortes, Ventas, Operaciones)
+    - Permissions stored directly in users table as boolean fields
+    - Only employees with usuario_asociado show permissions button
+    
+  - **Purchase Order Critical Fixes**:
+    - **Login Redirect Fix**: Eliminated `window.location.reload()` on edit/delete, now uses `fetchOrders()` to maintain session
+    - **Inventory Movement Tracking**: Purchase edits now create entries in Kardex and inventory_movements tables
+    - **Complete Stock Reversion**: Purchase deletion now iterates through ALL purchase_order_items to revert stock completely
+    - Warehouse field disabled during editing (read-only, cannot change destination)
+    - Simplified stock adjustment logic - only updates in original warehouse
+  
+  - **Accounting Module Protection**:
+    - Blocked editing/deletion of expenses with category "Compras de Mercancía"
+    - Shows informative messages directing users to purchase module for modifications
+    - Prevents manual manipulation of automatically generated accounting entries
+
 - **2025-11-07**: Product and Purchase Management Enhancements
   - **Products - Added "tara" field**: Boolean field to indicate if product requires tare weight
     - Added beautiful radio buttons (SÍ/NO) with modern card design in product creation/editing form
