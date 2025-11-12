@@ -1,10 +1,11 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Card } from '../../components/Common/Card';
 import { DataTable } from '../../components/Common/DataTable';
 import { useEmpleados } from '../../hooks/useEmpleados';
 import { useUsers } from '../../hooks/useUsers';
-import { Plus, Edit, Trash2, X } from 'lucide-react';
+import { Plus, Edit, Trash2, X, Shield } from 'lucide-react';
 import { Empleado, PuestoEmpleado } from '../../types';
+import { supabase } from '../../lib/supabase';
 
 interface EmpleadoFormProps {
   empleado?: Empleado | null;
@@ -270,11 +271,206 @@ function EmpleadoForm({ empleado, onSave, onCancel }: EmpleadoFormProps) {
   );
 }
 
+interface PermissionsModalProps {
+  userId: string;
+  userName: string;
+  onClose: () => void;
+}
+
+function PermissionsModal({ userId, userName, onClose }: PermissionsModalProps) {
+  const [permissions, setPermissions] = useState({
+    permiso_corte_normal: false,
+    permiso_des_reimpresion_remisiones: false,
+    permiso_cancelaciones: false,
+    permiso_cobro_directo: false,
+    permiso_precio_libre: false,
+    permiso_venta_sin_existencia: false,
+    permiso_ventas_credito: false,
+    permiso_ventas_especiales: false,
+    permiso_antipos: false,
+    permiso_ver_imprimir_cortes: false,
+    permiso_agregar_clientes: false,
+  });
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    loadPermissions();
+  }, [userId]);
+
+  const loadPermissions = async () => {
+    try {
+      setLoading(true);
+      const { data, error } = await supabase
+        .from('users')
+        .select('*')
+        .eq('id', userId)
+        .single();
+
+      if (error) throw error;
+
+      if (data) {
+        setPermissions({
+          permiso_corte_normal: data.permiso_corte_normal || false,
+          permiso_des_reimpresion_remisiones: data.permiso_des_reimpresion_remisiones || false,
+          permiso_cancelaciones: data.permiso_cancelaciones || false,
+          permiso_cobro_directo: data.permiso_cobro_directo || false,
+          permiso_precio_libre: data.permiso_precio_libre || false,
+          permiso_venta_sin_existencia: data.permiso_venta_sin_existencia || false,
+          permiso_ventas_credito: data.permiso_ventas_credito || false,
+          permiso_ventas_especiales: data.permiso_ventas_especiales || false,
+          permiso_antipos: data.permiso_antipos || false,
+          permiso_ver_imprimir_cortes: data.permiso_ver_imprimir_cortes || false,
+          permiso_agregar_clientes: data.permiso_agregar_clientes || false,
+        });
+      }
+    } catch (err) {
+      console.error('Error loading permissions:', err);
+      alert('Error al cargar los permisos');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSave = async () => {
+    try {
+      setSaving(true);
+      const { error } = await supabase
+        .from('users')
+        .update(permissions)
+        .eq('id', userId);
+
+      if (error) throw error;
+
+      alert('Permisos actualizados exitosamente');
+      onClose();
+    } catch (err) {
+      console.error('Error updating permissions:', err);
+      alert('Error al actualizar los permisos');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const permissionGroups = [
+    {
+      title: 'Caja y Cortes',
+      permissions: [
+        { key: 'permiso_corte_normal', label: 'Realizar corte normal' },
+        { key: 'permiso_ver_imprimir_cortes', label: 'Ver/Imprimir cortes' },
+      ]
+    },
+    {
+      title: 'Ventas',
+      permissions: [
+        { key: 'permiso_precio_libre', label: 'Usar precio libre' },
+        { key: 'permiso_venta_sin_existencia', label: 'Vender sin existencia' },
+        { key: 'permiso_ventas_credito', label: 'Ventas a crédito' },
+        { key: 'permiso_ventas_especiales', label: 'Ventas especiales' },
+        { key: 'permiso_cobro_directo', label: 'Cobro directo' },
+        { key: 'permiso_agregar_clientes', label: 'Agregar clientes' },
+      ]
+    },
+    {
+      title: 'Operaciones',
+      permissions: [
+        { key: 'permiso_cancelaciones', label: 'Cancelar ventas' },
+        { key: 'permiso_des_reimpresion_remisiones', label: 'Deshabilitar reimpresión de remisiones' },
+        { key: 'permiso_antipos', label: 'Registrar/Cancelar anticipos' },
+      ]
+    }
+  ];
+
+  return (
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+      <div className="bg-white rounded-lg shadow-xl max-w-3xl w-full mx-4 max-h-[90vh] overflow-y-auto">
+        <div className="px-6 py-4 border-b border-gray-200 bg-blue-600 rounded-t-lg">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-2">
+              <Shield className="h-5 w-5 text-white" />
+              <h2 className="text-lg font-semibold text-white">
+                Permisos de Usuario: {userName}
+              </h2>
+            </div>
+            <button
+              onClick={onClose}
+              className="text-white hover:text-gray-200"
+              disabled={saving}
+            >
+              <X size={20} />
+            </button>
+          </div>
+        </div>
+
+        <div className="p-6">
+          {loading ? (
+            <div className="flex items-center justify-center py-12">
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+            </div>
+          ) : (
+            <div className="space-y-6">
+              {permissionGroups.map((group) => (
+                <div key={group.title} className="border border-gray-200 rounded-lg p-4">
+                  <h3 className="font-semibold text-gray-900 mb-3">{group.title}</h3>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    {group.permissions.map((perm) => (
+                      <label key={perm.key} className="flex items-center space-x-2 cursor-pointer hover:bg-gray-50 p-2 rounded">
+                        <input
+                          type="checkbox"
+                          checked={permissions[perm.key as keyof typeof permissions]}
+                          onChange={(e) => setPermissions({
+                            ...permissions,
+                            [perm.key]: e.target.checked
+                          })}
+                          className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+                        />
+                        <span className="text-sm text-gray-700">{perm.label}</span>
+                      </label>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="px-6 py-4 border-t border-gray-200 bg-gray-50 rounded-b-lg">
+          <div className="flex justify-end space-x-3">
+            <button
+              onClick={onClose}
+              disabled={saving}
+              className="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-100 disabled:opacity-50"
+            >
+              Cancelar
+            </button>
+            <button
+              onClick={handleSave}
+              disabled={saving || loading}
+              className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 flex items-center space-x-2"
+            >
+              {saving ? (
+                <>
+                  <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent"></div>
+                  <span>Guardando...</span>
+                </>
+              ) : (
+                <span>Guardar Permisos</span>
+              )}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function Empleados() {
   const { empleados, loading, error, createEmpleado, updateEmpleado, deleteEmpleado } = useEmpleados();
   const [showForm, setShowForm] = useState(false);
   const [editingEmpleado, setEditingEmpleado] = useState<Empleado | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
+  const [showPermissionsModal, setShowPermissionsModal] = useState(false);
+  const [selectedUserForPermissions, setSelectedUserForPermissions] = useState<{ userId: string; userName: string } | null>(null);
 
   const handleEdit = (empleado: Empleado) => {
     setEditingEmpleado(empleado);
@@ -314,6 +510,16 @@ export function Empleados() {
            emp.curp?.toLowerCase().includes(searchTerm.toLowerCase());
   });
 
+  const handleOpenPermissions = (empleado: Empleado) => {
+    if (empleado.usuario_asociado) {
+      setSelectedUserForPermissions({
+        userId: empleado.usuario_asociado,
+        userName: `${empleado.nombre} ${empleado.apellido_paterno}`
+      });
+      setShowPermissionsModal(true);
+    }
+  };
+
   const columns = [
     { key: 'nombre', label: 'Nombre', sortable: true },
     { key: 'apellido_paterno', label: 'Apellido Paterno', sortable: true },
@@ -327,6 +533,15 @@ export function Empleados() {
       label: 'Acciones',
       render: (_: any, empleado: Empleado) => (
         <div className="flex items-center space-x-2">
+          {empleado.usuario_asociado && (
+            <button
+              onClick={() => handleOpenPermissions(empleado)}
+              className="p-1 text-green-600 hover:text-green-800"
+              title="Gestionar Permisos"
+            >
+              <Shield size={16} />
+            </button>
+          )}
           <button
             onClick={() => handleEdit(empleado)}
             className="p-1 text-blue-600 hover:text-blue-800"
@@ -413,6 +628,17 @@ export function Empleados() {
           onCancel={() => {
             setShowForm(false);
             setEditingEmpleado(null);
+          }}
+        />
+      )}
+
+      {showPermissionsModal && selectedUserForPermissions && (
+        <PermissionsModal
+          userId={selectedUserForPermissions.userId}
+          userName={selectedUserForPermissions.userName}
+          onClose={() => {
+            setShowPermissionsModal(false);
+            setSelectedUserForPermissions(null);
           }}
         />
       )}
