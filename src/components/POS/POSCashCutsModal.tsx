@@ -30,6 +30,9 @@ interface CashCut {
 
   difference: number;
 
+  user_id: string;
+
+
   user_name: string;
 
   created_at: string;
@@ -140,6 +143,8 @@ export function POSCashCutsModal({ onClose }: POSCashCutsModalProps) {
 
           difference: difference,
 
+          user_id: register.user_id,
+
           user_name: register.users?.name || 'Usuario',
 
           created_at: register.opened_at,
@@ -172,6 +177,7 @@ export function POSCashCutsModal({ onClose }: POSCashCutsModalProps) {
     try {
 
       setLoadingSales(true);
+      console.log('Fetching sales for cut:', { cutId, userId, openedAt, closedAt });
 
       const { data: sales, error } = await supabase
 
@@ -826,7 +832,7 @@ ${new Date().toLocaleString('es-MX')}
 
                               setShowDetail(true);
 
-                              await fetchCutSales(cut.id, user?.id || '', cut.created_at, cut.closed_at || null);
+                              await fetchCutSales(cut.id, cut.user_id, cut.created_at, cut.closed_at || null);
 
                             }}
 
