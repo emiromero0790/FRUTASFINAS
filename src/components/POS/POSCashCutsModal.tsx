@@ -193,8 +193,6 @@ export function POSCashCutsModal({ onClose }: POSCashCutsModalProps) {
 
           client_name,
 
-          payment_method,
-
           created_at,
 
           sale_items (
@@ -222,6 +220,9 @@ export function POSCashCutsModal({ onClose }: POSCashCutsModalProps) {
       
 
       if (error) throw error;
+
+      console.log('Sales fetched successfully:', sales);
+      console.log('Number of sales found:', sales?.length || 0);
 
       setSelectedCutSales(sales || []);
 
