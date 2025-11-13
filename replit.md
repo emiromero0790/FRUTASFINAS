@@ -98,9 +98,15 @@ The application uses Supabase with extensive migrations in the `supabase/migrati
     - Creates `inventory_movements` records documenting the reversion
     - Throws errors loudly if product not found or update fails
     - **Known Limitation**: Not wrapped in database transaction due to Supabase client-side constraints; race conditions possible but unlikely in typical POS usage
+  - **Cash Cut Sales Detail**: Implemented detailed sales breakdown in "Detalle del Corte" modal
+    - Added `fetchCutSales()` function to query sales for specific cash register session
+    - Query filters by user ID and date range (opened_at to closed_at)
+    - Displays complete table with: Folio, Cliente, Hora, Total, and detailed product list
+    - Shows loading state while fetching data
+    - Gracefully handles empty state when no sales exist for the cut
+    - Includes `sale_items` with product names and quantities for each sale
   - **Improvements Pending**: 
     - Implement server-side RPC for atomic stock operations
-    - Add detailed sales list in "Detalle del Corte" modal (currently shows only totals)
   
 ## Recent Changes
 - **2025-11-12**: Permission System & Purchase Order Management Fixes

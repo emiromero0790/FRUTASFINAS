@@ -34,6 +34,8 @@ interface CashCut {
 
   created_at: string;
 
+
+  closed_at: string | null;
 }
 
 
@@ -53,6 +55,10 @@ export function POSCashCutsModal({ onClose }: POSCashCutsModalProps) {
   const [cashCuts, setCashCuts] = useState<CashCut[]>([]);
 
   const [selectedCut, setSelectedCut] = useState<CashCut | null>(null);
+
+  const [selectedCutSales, setSelectedCutSales] = useState<any[]>([]);
+
+  const [loadingSales, setLoadingSales] = useState(false);
 
   const [showDetail, setShowDetail] = useState(false);
 
@@ -136,9 +142,11 @@ export function POSCashCutsModal({ onClose }: POSCashCutsModalProps) {
 
           user_name: register.users?.name || 'Usuario',
 
-          created_at: register.opened_at
+          created_at: register.opened_at,
 
-        };
+          closed_at: register.closed_at || null
+
+        };
 
       });
 
@@ -159,6 +167,74 @@ export function POSCashCutsModal({ onClose }: POSCashCutsModalProps) {
     }
 
   };
+  const fetchCutSales = async (cutId: string, userId: string, openedAt: string, closedAt: string | null) => {
+
+    try {
+
+      setLoadingSales(true);
+
+      const { data: sales, error } = await supabase
+
+        .from('sales')
+
+        .select(`
+
+          id,
+
+          date,
+
+          total,
+
+          client_name,
+
+          payment_method,
+
+          created_at,
+
+          sale_items (
+
+            product_name,
+
+            quantity,
+
+            price,
+
+            total
+
+          )
+
+        `)
+
+        .eq('created_by', userId)
+
+        .gte('created_at', openedAt)
+
+        .lte('created_at', closedAt || new Date().toISOString())
+
+        .order('created_at', { ascending: false});
+
+      
+
+      if (error) throw error;
+
+      setSelectedCutSales(sales || []);
+
+    } catch (err) {
+
+      console.error('Error fetching cut sales:', err);
+
+      setSelectedCutSales([]);
+
+    } finally {
+
+      setLoadingSales(false);
+
+    }
+
+  };
+
+
+
 
 
 
@@ -744,13 +820,15 @@ ${new Date().toLocaleString('es-MX')}
 
                           <button
 
-                            onClick={() => {
+                            onClick={async () => {
 
-                              setSelectedCut(cut);
+                              setSelectedCut(cut);
 
-                              setShowDetail(true);
+                              setShowDetail(true);
 
-                            }}
+                              await fetchCutSales(cut.id, user?.id || '', cut.created_at, cut.closed_at || null);
+
+                            }}
 
                             className="p-0.5 sm:p-1 text-orange-600 hover:text-orange-800"
 
@@ -944,25 +1022,119 @@ ${new Date().toLocaleString('es-MX')}
 
                   </div>
 
-                  <div className="p-2 sm:p-4">
+                                    <div className="p-2 sm:p-4">
 
-                    <div className="mt-2 sm:mt-4 pt-2 sm:pt-4">
+                    {loadingSales ? (
 
-                      <div className="flex justify-between items-center">
+                      <div className="text-center py-4 text-gray-500">
 
-                        <span className="text-sm sm:text-lg font-semibold text-gray-900">Total Ventas:</span>
+                        <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-orange-500 mx-auto mb-2"></div>
 
-                        <span className="text-lg sm:text-2xl font-bold text-orange-600">
+                        <p className="text-sm">Cargando ventas...</p>
 
-                          ${selectedCut.total_sales.toLocaleString('es-MX')}
+                      </div>
 
-                        </span>
+                    ) : selectedCutSales.length === 0 ? (
 
-                      </div>
+                      <div className="text-center py-4 text-gray-500">
 
-                    </div>
+                        <p className="text-sm">No hay ventas en este corte</p>
 
-                  </div>
+                      </div>
+
+                    ) : (
+
+                      <div className="overflow-x-auto">
+
+                        <table className="w-full text-xs sm:text-sm">
+
+                          <thead className="bg-gray-50">
+
+                            <tr>
+
+                              <th className="text-left p-2 text-gray-700 font-semibold">Folio</th>
+
+                              <th className="text-left p-2 text-gray-700 font-semibold">Cliente</th>
+
+                              <th className="text-left p-2 text-gray-700 font-semibold">Hora</th>
+
+                              <th className="text-right p-2 text-gray-700 font-semibold">Total</th>
+
+                              <th className="text-left p-2 text-gray-700 font-semibold">Productos</th>
+
+                            </tr>
+
+                          </thead>
+
+                          <tbody>
+
+                            {selectedCutSales.map((sale, index) => (
+
+                              <tr key={sale.id} className={index % 2 === 0 ? 'bg-white' : 'bg-gray-50'}>
+
+                                <td className="p-2 font-mono text-xs">#{sale.id.slice(-6).toUpperCase()}</td>
+
+                                <td className="p-2">{sale.client_name || 'Cliente General'}</td>
+
+                                <td className="p-2">{new Date(sale.created_at).toLocaleTimeString('es-MX')}</td>
+
+                                <td className="p-2 text-right font-mono font-semibold text-orange-600">${sale.total.toFixed(2)}</td>
+
+                                <td className="p-2">
+
+                                  {sale.sale_items && sale.sale_items.length > 0 ? (
+
+                                    <div className="text-xs space-y-1">
+
+                                      {sale.sale_items.map((item: any, idx: number) => (
+
+                                        <div key={idx} className="text-gray-600">
+
+                                          {item.quantity}x {item.product_name}
+
+                                        </div>
+
+                                      ))}
+
+                                    </div>
+
+                                  ) : (
+
+                                    <span className="text-gray-400 text-xs">Sin detalles</span>
+
+                                  )}
+
+                                </td>
+
+                              </tr>
+
+                            ))}
+
+                          </tbody>
+
+                        </table>
+
+                      </div>
+
+                    )}
+
+                    <div className="mt-2 sm:mt-4 pt-2 sm:pt-4 border-t border-gray-200">
+
+                      <div className="flex justify-between items-center">
+
+                        <span className="text-sm sm:text-lg font-semibold text-gray-900">Total Ventas:</span>
+
+                        <span className="text-lg sm:text-2xl font-bold text-orange-600">
+
+                          ${selectedCut.total_sales.toLocaleString('es-MX')}
+
+                        </span>
+
+                      </div>
+
+                    </div>
+
+                  </div>
 
                 </div>
 
