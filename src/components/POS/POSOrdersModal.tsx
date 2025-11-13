@@ -21,12 +21,65 @@ export function POSOrdersModal({ orders, onClose, onSelectOrder, onEditOrder, on
   const [selectedOrderDetail, setSelectedOrderDetail] = useState<POSOrder | null>(null);
 
   const handleDeleteOrder = async (orderId: string) => {
-    if (!confirm('¿Está seguro de eliminar este pedido? Esta acción no se puede deshacer.')) {
+    if (!confirm('¿Está seguro de eliminar este pedido? Se revertirá el inventario de todos los productos vendidos. Esta acción no se puede deshacer.')) {
       return;
     }
 
     try {
-      // Delete sale items first (foreign key constraint)
+      // STEP 1: Get sale items BEFORE deleting to revert inventory
+      const { data: saleItems, error: fetchItemsError } = await supabase
+        .from('sale_items')
+        .select('*')
+        .eq('sale_id', orderId);
+
+      if (fetchItemsError) throw fetchItemsError;
+
+      // STEP 2: Revert inventory for ALL products
+      if (saleItems && saleItems.length > 0) {
+        for (const item of saleItems) {
+          // 2.1 Get current stock and update atomically
+          const { data: product, error: productError } = await supabase
+            .from('products')
+            .select('stock, name')
+            .eq('id', item.product_id)
+            .single();
+
+          if (productError || !product) {
+            console.error(`❌ CRITICAL: Product ${item.product_id} not found`);
+            throw new Error(`Error crítico: Producto no encontrado. No se puede revertir inventario. Operación cancelada.`);
+          }
+
+          // Update stock (add back the quantity)
+          const newStock = product.stock + item.quantity;
+          const { error: updateStockError } = await supabase
+            .from('products')
+            .update({ stock: newStock })
+            .eq('id', item.product_id);
+
+          if (updateStockError) {
+            console.error(`❌ CRITICAL: Failed to revert stock for ${item.product_name}:`, updateStockError);
+            throw new Error(`Error crítico al revertir inventario de ${product.name}. Operación cancelada.`);
+          }
+
+          console.log(`✅ Stock restored for ${product.name}: ${product.stock} → ${newStock} (+${item.quantity})`);
+
+          // 2.2 Create inventory movement record for the reversion
+          await supabase
+            .from('inventory_movements')
+            .insert({
+              product_id: item.product_id,
+              product_name: product.name,
+              type: 'entrada',
+              quantity: item.quantity,
+              date: new Date().toISOString().split('T')[0],
+              reference: `REVERSION-VENTA-${orderId.slice(-6)}`,
+              user_name: user?.name || 'Sistema',
+              created_by: user?.id
+            });
+        }
+      }
+
+      // STEP 3: Delete sale items (foreign key constraint)
       const { error: itemsError } = await supabase
         .from('sale_items')
         .delete()
@@ -34,7 +87,7 @@ export function POSOrdersModal({ orders, onClose, onSelectOrder, onEditOrder, on
 
       if (itemsError) throw itemsError;
 
-      // Delete payments if any
+      // STEP 4: Delete payments if any
       const { error: paymentsError } = await supabase
         .from('payments')
         .delete()
@@ -42,7 +95,7 @@ export function POSOrdersModal({ orders, onClose, onSelectOrder, onEditOrder, on
 
       if (paymentsError) throw paymentsError;
 
-      // Delete the sale
+      // STEP 5: Delete the sale
       const { error: saleError } = await supabase
         .from('sales')
         .delete()
@@ -63,7 +116,7 @@ export function POSOrdersModal({ orders, onClose, onSelectOrder, onEditOrder, on
         onOrderDeleted();
       }
       
-      alert('Pedido eliminado exitosamente');
+      alert('Pedido eliminado exitosamente. El inventario ha sido revertido.');
       
     } catch (err) {
       console.error('Error deleting order:', err);

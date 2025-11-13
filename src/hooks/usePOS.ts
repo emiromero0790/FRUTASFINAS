@@ -1274,6 +1274,8 @@ export function usePOS() {
         return { newAmountPaid, newRemainingBalance, newStatus };
         }
 
+      // Refresh products to update stock immediately in UI
+      await fetchProducts();
       await fetchOrders();
       
       // Trigger automatic sync
