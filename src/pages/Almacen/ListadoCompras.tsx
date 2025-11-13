@@ -396,10 +396,31 @@ export function ListadoCompras() {
         throw new Error('Producto no encontrado');
       }
 
-      // 3. Calcular ajuste de stock (nueva cantidad - cantidad original)
-      const stockAdjustment = newDetalle.cantidad - originalQuantity;
-      
+      // 3. Obtener el almacén seleccionado actual
+      const { data: selectedWarehouse } = await supabase
+        .from('warehouses')
+        .select('id')
+        .eq('name', newDetalle.ubicacion_fisica)
+        .single();
+
+      if (!selectedWarehouse) {
+        throw new Error('Almacén seleccionado no encontrado');
+      }
+
+      const newWarehouseId = selectedWarehouse.id;
+      const warehouseChanged = originalWarehouseId !== newWarehouseId;
+
       // 4. Actualizar stock general del producto y sus precios
+      let stockAdjustment = 0;
+      
+      if (warehouseChanged) {
+        // Si cambió el almacén: El stock general no cambia (solo se mueve entre almacenes)
+        stockAdjustment = newDetalle.cantidad - originalQuantity;
+      } else {
+        // Si es el mismo almacén: Ajustar solo la diferencia
+        stockAdjustment = newDetalle.cantidad - originalQuantity;
+      }
+
       await supabase
         .from('products')
         .update({
@@ -413,65 +434,158 @@ export function ListadoCompras() {
         })
         .eq('id', existingProduct.id);
 
-      // 5. Actualizar stock en el almacén original (no se permite cambio de almacén)
+      // 5. Manejar movimiento de stock entre almacenes
       if (!originalWarehouseId) {
         throw new Error('No se encontró el almacén original de la compra');
       }
 
-      const { data: existingStockAlmacen } = await supabase
-        .from('stock_almacenes')
-        .select()
-        .eq('almacen_id', originalWarehouseId)
-        .eq('product_id', existingProduct.id)
-        .maybeSingle();
-
-      if (existingStockAlmacen) {
-        const newStock = existingStockAlmacen.stock + stockAdjustment;
-        if (newStock < 0) {
-          throw new Error('No hay suficiente stock en el almacén para realizar esta operación');
-        }
-
-        if (newStock === 0) {
-          // Eliminar registro si el stock queda en 0
-          await supabase
-            .from('stock_almacenes')
-            .delete()
-            .eq('id', existingStockAlmacen.id);
-        } else {
-          // Actualizar stock en el almacén
-          await supabase
-            .from('stock_almacenes')
-            .update({ stock: newStock })
-            .eq('id', existingStockAlmacen.id);
-        }
-      } else if (stockAdjustment > 0) {
-        // Crear nuevo registro si no existe y el ajuste es positivo
-        await supabase
-          .from('stock_almacenes')
-          .insert({
-            almacen_id: originalWarehouseId,
-            product_id: existingProduct.id,
-            stock: stockAdjustment
-          });
-      }
-
-      // 5.5. Crear registro en Kardex/inventory_movements si hubo ajuste de stock
-      if (stockAdjustment !== 0) {
-        const movementType = stockAdjustment > 0 ? 'entrada' : 'salida';
-        const movementQuantity = Math.abs(stockAdjustment);
+      if (warehouseChanged) {
+        // CASO 1: El almacén cambió - mover stock del almacén viejo al nuevo
         
+        // 5.1. Restar TODA la cantidad original del almacén original
+        const { data: oldWarehouseStock } = await supabase
+          .from('stock_almacenes')
+          .select()
+          .eq('almacen_id', originalWarehouseId)
+          .eq('product_id', existingProduct.id)
+          .maybeSingle();
+
+        if (oldWarehouseStock) {
+          const newOldStock = oldWarehouseStock.stock - originalQuantity;
+          
+          if (newOldStock < 0) {
+            throw new Error('No hay suficiente stock en el almacén original para realizar esta operación');
+          }
+
+          if (newOldStock === 0) {
+            // Eliminar registro si el stock queda en 0
+            await supabase
+              .from('stock_almacenes')
+              .delete()
+              .eq('id', oldWarehouseStock.id);
+          } else {
+            // Actualizar stock en el almacén original
+            await supabase
+              .from('stock_almacenes')
+              .update({ stock: newOldStock })
+              .eq('id', oldWarehouseStock.id);
+          }
+        }
+
+        // 5.2. Agregar TODA la nueva cantidad al nuevo almacén
+        const { data: newWarehouseStock } = await supabase
+          .from('stock_almacenes')
+          .select()
+          .eq('almacen_id', newWarehouseId)
+          .eq('product_id', existingProduct.id)
+          .maybeSingle();
+
+        if (newWarehouseStock) {
+          // Ya existe stock en el nuevo almacén, sumar la nueva cantidad
+          await supabase
+            .from('stock_almacenes')
+            .update({ stock: newWarehouseStock.stock + newDetalle.cantidad })
+            .eq('id', newWarehouseStock.id);
+        } else {
+          // No existe stock en el nuevo almacén, crear el registro
+          await supabase
+            .from('stock_almacenes')
+            .insert({
+              almacen_id: newWarehouseId,
+              product_id: existingProduct.id,
+              stock: newDetalle.cantidad
+            });
+        }
+
+        // 5.3. Registrar movimientos en Kardex para ambos almacenes
+        // Salida del almacén original
         await supabase
           .from('inventory_movements')
           .insert({
             product_id: existingProduct.id,
             product_name: newDetalle.producto,
-            type: movementType,
-            quantity: movementQuantity,
+            type: 'salida',
+            quantity: originalQuantity,
             date: new Date().toISOString().split('T')[0],
-            reference: `EDIT-COMPRA-${editingCompra.id.slice(-6)}`,
-            user_name: user?.name || 'Usuario',
-            created_by: user?.id
+            reference: `Edición de compra - Cambio de almacén (salida)`,
+            user: user?.name || 'Sistema',
+            warehouse_id: originalWarehouseId
           });
+
+        // Entrada al nuevo almacén
+        await supabase
+          .from('inventory_movements')
+          .insert({
+            product_id: existingProduct.id,
+            product_name: newDetalle.producto,
+            type: 'entrada',
+            quantity: newDetalle.cantidad,
+            date: new Date().toISOString().split('T')[0],
+            reference: `Edición de compra - Cambio de almacén (entrada)`,
+            user: user?.name || 'Sistema',
+            warehouse_id: newWarehouseId
+          });
+
+      } else {
+        // CASO 2: El almacén NO cambió - solo ajustar la diferencia de cantidad
+        
+        const { data: existingStockAlmacen } = await supabase
+          .from('stock_almacenes')
+          .select()
+          .eq('almacen_id', originalWarehouseId)
+          .eq('product_id', existingProduct.id)
+          .maybeSingle();
+
+        if (existingStockAlmacen) {
+          const newStock = existingStockAlmacen.stock + stockAdjustment;
+          
+          if (newStock < 0) {
+            throw new Error('No hay suficiente stock en el almacén para realizar esta operación');
+          }
+
+          if (newStock === 0) {
+            // Eliminar registro si el stock queda en 0
+            await supabase
+              .from('stock_almacenes')
+              .delete()
+              .eq('id', existingStockAlmacen.id);
+          } else {
+            // Actualizar stock en el almacén
+            await supabase
+              .from('stock_almacenes')
+              .update({ stock: newStock })
+              .eq('id', existingStockAlmacen.id);
+          }
+        } else if (stockAdjustment > 0) {
+          // Crear nuevo registro si no existe y el ajuste es positivo
+          await supabase
+            .from('stock_almacenes')
+            .insert({
+              almacen_id: originalWarehouseId,
+              product_id: existingProduct.id,
+              stock: stockAdjustment
+            });
+        }
+
+        // 5.5. Crear registro en Kardex/inventory_movements si hubo ajuste de stock
+        if (stockAdjustment !== 0) {
+          const movementType = stockAdjustment > 0 ? 'entrada' : 'salida';
+          const movementQuantity = Math.abs(stockAdjustment);
+        
+          await supabase
+            .from('inventory_movements')
+            .insert({
+              product_id: existingProduct.id,
+              product_name: newDetalle.producto,
+              type: movementType,
+              quantity: movementQuantity,
+              date: new Date().toISOString().split('T')[0],
+              reference: `EDIT-COMPRA-${editingCompra.id.slice(-6)}`,
+              user_name: user?.name || 'Usuario',
+              created_by: user?.id,
+              warehouse_id: originalWarehouseId
+            });
+        }
       }
 
       // 6. Actualizar purchase order
@@ -1351,9 +1465,9 @@ export function ListadoCompras() {
                       value={newDetalle.ubicacion_fisica}
                       onChange={(e) => handleInputChange('ubicacion_fisica', e.target.value)}
                       className={`w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 ${
-                        validationErrors.ubicacion_fisica ? 'border-red-300 bg-red-50' : editingCompra ? 'border-gray-300 bg-gray-100' : 'border-gray-300'
+                        validationErrors.ubicacion_fisica ? 'border-red-300 bg-red-50' : 'border-gray-300'
                       }`}
-                      disabled={warehousesLoading || !!editingCompra}
+                      disabled={warehousesLoading}
                       required
                     >
                       <option value="">
@@ -1370,7 +1484,7 @@ export function ListadoCompras() {
                     )}
                     <p className="text-xs text-gray-500 mt-1">
                       {editingCompra 
-                        ? '⚠️ No se puede cambiar el almacén al editar. Solo se permiten cambios de cantidad y precio.'
+                        ? '✓ Puede cambiar el almacén. El stock se moverá del almacén original al nuevo.'
                         : 'El stock se agregará al almacén seleccionado'
                       }
                     </p>

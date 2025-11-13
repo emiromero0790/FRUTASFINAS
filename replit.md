@@ -103,8 +103,11 @@ The application uses Supabase with extensive migrations in the `supabase/migrati
     - **Login Redirect Fix**: Eliminated `window.location.reload()` on edit/delete, now uses `fetchOrders()` to maintain session
     - **Inventory Movement Tracking**: Purchase edits now create entries in Kardex and inventory_movements tables
     - **Complete Stock Reversion**: Purchase deletion now iterates through ALL purchase_order_items to revert stock completely
-    - Warehouse field disabled during editing (read-only, cannot change destination)
-    - Simplified stock adjustment logic - only updates in original warehouse
+    - **Warehouse Change Feature**: Enabled changing warehouse when editing purchases
+      - If warehouse changes: Removes ALL original quantity from old warehouse, adds ALL new quantity to new warehouse
+      - If same warehouse: Only adjusts the quantity difference
+      - Automatically creates Kardex entries for both "salida" (old warehouse) and "entrada" (new warehouse)
+      - Stock validation ensures sufficient quantity in original warehouse before transfer
   
   - **Accounting Module Protection**:
     - Blocked editing/deletion of expenses with category "Compras de Mercancía"
