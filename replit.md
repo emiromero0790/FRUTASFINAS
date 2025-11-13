@@ -100,11 +100,17 @@ The application uses Supabase with extensive migrations in the `supabase/migrati
     - **Known Limitation**: Not wrapped in database transaction due to Supabase client-side constraints; race conditions possible but unlikely in typical POS usage
   - **Cash Cut Sales Detail**: Implemented detailed sales breakdown in "Detalle del Corte" modal
     - Added `fetchCutSales()` function to query sales for specific cash register session
-    - Query filters by user ID and date range (opened_at to closed_at)
+    - Query filters by user ID and date range (opened_at to closed_at) 
+    - Fixed SQL query error by removing non-existent `payment_method` column
+    - Corrected user_id parameter to use cut's user_id instead of current user
     - Displays complete table with: Folio, Cliente, Hora, Total, and detailed product list
     - Shows loading state while fetching data
     - Gracefully handles empty state when no sales exist for the cut
     - Includes `sale_items` with product names and quantities for each sale
+  - **Pre-Cut Download Fix**: Fixed automatic download of Pre-Corte TXT file
+    - Improved download function to prevent browser from opening file in new window
+    - Added proper cleanup with setTimeout to ensure click processes correctly
+    - Fixed filename format (replaced `:` with `-` for compatibility)
   - **Improvements Pending**: 
     - Implement server-side RPC for atomic stock operations
   
