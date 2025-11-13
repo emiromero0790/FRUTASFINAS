@@ -397,14 +397,18 @@ export function ListadoCompras() {
       }
 
       // 3. Obtener el almacén seleccionado actual
-      const { data: selectedWarehouse } = await supabase
-        .from('warehouses')
-        .select('id')
-        .eq('name', newDetalle.ubicacion_fisica)
-        .single();
+      console.log('Buscando almacén con nombre:', newDetalle.ubicacion_fisica);
+      
+      const { data: selectedWarehouse, error: warehouseError } = await supabase
+        .from('almacenes')
+        .select('id, nombre')
+        .eq('nombre', newDetalle.ubicacion_fisica)
+        .maybeSingle();
+
+      console.log('Resultado de búsqueda de almacén:', selectedWarehouse, 'Error:', warehouseError);
 
       if (!selectedWarehouse) {
-        throw new Error('Almacén seleccionado no encontrado');
+        throw new Error(`Almacén seleccionado no encontrado: "${newDetalle.ubicacion_fisica}"`);
       }
 
       const newWarehouseId = selectedWarehouse.id;
