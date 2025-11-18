@@ -103,9 +103,11 @@ The application uses Supabase with extensive migrations in the `supabase/migrati
 
 - **2025-11-13**: POS Stock Management & Sale Deletion Improvements
   - **Auto-refresh Stock after Sales**: Added `fetchProducts()` call at the end of `processPayment()` to automatically update product stock in UI after each sale completes
-  - **Stock Reversion on Sale Deletion**: Implemented inventory restoration when deleting sales
+  - **Stock Reversion on Sale Deletion**: Implemented complete inventory restoration when deleting sales
     - Fetches all `sale_items` before deletion to know quantities
-    - Reverts general product stock by adding back sold quantities
+    - **Reverts general product stock** by adding back sold quantities
+    - **Reverts warehouse stock** (`stock_almacenes`) - returns to BODEGA by default, or FRIJOL if BODEGA doesn't exist
+    - Creates or updates warehouse stock records as needed
     - Creates `inventory_movements` records documenting the reversion
     - Throws errors loudly if product not found or update fails
     - **Known Limitation**: Not wrapped in database transaction due to Supabase client-side constraints; race conditions possible but unlikely in typical POS usage

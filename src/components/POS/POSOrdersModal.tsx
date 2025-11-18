@@ -34,7 +34,7 @@ export function POSOrdersModal({ orders, onClose, onSelectOrder, onEditOrder, on
 
       if (fetchItemsError) throw fetchItemsError;
 
-      // STEP 2: Revert inventory for ALL products
+      // STEP 2: Revert inventory for ALL products (both general stock and warehouse stock)
       if (saleItems && saleItems.length > 0) {
         for (const item of saleItems) {
           // 2.1 Get current stock and update atomically
@@ -49,7 +49,7 @@ export function POSOrdersModal({ orders, onClose, onSelectOrder, onEditOrder, on
             throw new Error(`Error crítico: Producto no encontrado. No se puede revertir inventario. Operación cancelada.`);
           }
 
-          // Update stock (add back the quantity)
+          // Update general stock (add back the quantity)
           const newStock = product.stock + item.quantity;
           const { error: updateStockError } = await supabase
             .from('products')
@@ -61,9 +61,54 @@ export function POSOrdersModal({ orders, onClose, onSelectOrder, onEditOrder, on
             throw new Error(`Error crítico al revertir inventario de ${product.name}. Operación cancelada.`);
           }
 
-          console.log(`✅ Stock restored for ${product.name}: ${product.stock} → ${newStock} (+${item.quantity})`);
+          console.log(`✅ General stock restored for ${product.name}: ${product.stock} → ${newStock} (+${item.quantity})`);
 
-          // 2.2 Create inventory movement record for the reversion
+          // 2.2 Revert warehouse stock - return to main warehouses (BODEGA first, then FRIJOL)
+          // Get main warehouses
+          const { data: warehouses } = await supabase
+            .from('almacenes')
+            .select('*')
+            .in('nombre', ['BODEGA', 'FRIJOL'])
+            .eq('activo', true);
+
+          if (warehouses && warehouses.length > 0) {
+            // Try to return to BODEGA first
+            const bodegaWarehouse = warehouses.find(w => w.nombre === 'BODEGA');
+            const targetWarehouse = bodegaWarehouse || warehouses[0];
+
+            // Check if there's existing stock record for this product in target warehouse
+            const { data: existingStock } = await supabase
+              .from('stock_almacenes')
+              .select('stock')
+              .eq('almacen_id', targetWarehouse.id)
+              .eq('product_id', item.product_id)
+              .maybeSingle();
+
+            if (existingStock) {
+              // Update existing warehouse stock
+              const newWarehouseStock = existingStock.stock + item.quantity;
+              await supabase
+                .from('stock_almacenes')
+                .update({ stock: newWarehouseStock })
+                .eq('almacen_id', targetWarehouse.id)
+                .eq('product_id', item.product_id);
+
+              console.log(`✅ Warehouse stock restored for ${product.name} in ${targetWarehouse.nombre}: ${existingStock.stock} → ${newWarehouseStock} (+${item.quantity})`);
+            } else {
+              // Create new warehouse stock record
+              await supabase
+                .from('stock_almacenes')
+                .insert({
+                  almacen_id: targetWarehouse.id,
+                  product_id: item.product_id,
+                  stock: item.quantity
+                });
+
+              console.log(`✅ Warehouse stock created for ${product.name} in ${targetWarehouse.nombre}: ${item.quantity}`);
+            }
+          }
+
+          // 2.3 Create inventory movement record for the reversion
           await supabase
             .from('inventory_movements')
             .insert({
