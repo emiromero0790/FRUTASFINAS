@@ -401,23 +401,91 @@ Generado el ${new Date().toLocaleString('es-MX')}
 
 
 
-      setCurrentCashRegister({
+      // Create print content directly and print automatically
+      const printContent = `
+PRE CORTE DE CAJA
+================================================
 
-        ...openRegister,
+RESUMEN GENERAL:
+- Usuario: ${openRegister.users?.name || 'Usuario'}
+- Fecha: ${new Date().toLocaleDateString('es-MX')}
+- Hora: ${new Date().toLocaleTimeString('es-MX')}
+- Caja ID: ${openRegister.id.slice(-6).toUpperCase()}
 
-        calculated_sales: totalSales,
+APERTURA DE CAJA:
+- Monto de Apertura: $${openRegister.opening_amount.toFixed(2)}
+- Hora de Apertura: ${new Date(openRegister.opened_at).toLocaleTimeString('es-MX')}
+- Tiempo Activo: ${Math.floor((Date.now() - new Date(openRegister.opened_at).getTime()) / (1000 * 60 * 60))}h ${Math.floor(((Date.now() - new Date(openRegister.opened_at).getTime()) % (1000 * 60 * 60)) / (1000 * 60))}m
 
-        ticket_count: ticketCount,
+VENTAS REALIZADAS:
+- Total de Ventas: $${totalSales.toFixed(2)}
+- Número de Tickets: ${ticketCount}
+- Ticket Promedio: $${averageTicket.toFixed(2)}
+- Ventas en Efectivo: $${openRegister.total_cash.toFixed(2)}
+- Ventas con Tarjeta: $${openRegister.total_card.toFixed(2)}
+- Ventas Transferencia: $${openRegister.total_transfer.toFixed(2)}
 
-        average_ticket: averageTicket,
+EFECTIVO ESPERADO:
+- Apertura: $${openRegister.opening_amount.toFixed(2)}
+- + Ventas Efectivo: $${openRegister.total_cash.toFixed(2)}
+- = Efectivo Esperado: $${expectedCash.toFixed(2)}
 
-        expected_cash: expectedCash,
+DETALLE DE VENTAS:
+================================================
+${salesData?.map((sale, index) => `
+${index + 1}. FOLIO: #${sale.id.slice(-6).toUpperCase()}
+    CLIENTE: ${sale.client_name}
+    HORA: ${new Date(sale.created_at).toLocaleTimeString('es-MX')}
+    TOTAL: $${sale.total.toFixed(2)}
+`).join('\n')}
 
-        sales_detail: salesData || []
+================================================
+ESTE ES UN PRE-CORTE
+NO ES EL CORTE OFICIAL
+================================================
 
-      });
+SISTEMA ERP DURAN
+${new Date().toLocaleString('es-MX')}
+      `;
 
-      setShowPreCutModal(true);
+      // Create print window and auto-print
+      const printWindow = window.open('', '_blank', 'width=800,height=600');
+      if (printWindow) {
+        printWindow.document.write(`
+          <html>
+            <head>
+              <title>Pre Corte de Caja</title>
+              <style>
+                @media print {
+                  body {
+                    font-family: 'Courier New', monospace;
+                    font-size: 12px;
+                    line-height: 1.4;
+                    white-space: pre-wrap;
+                    margin: 20px;
+                  }
+                }
+                body {
+                  font-family: 'Courier New', monospace;
+                  font-size: 12px;
+                  line-height: 1.4;
+                  white-space: pre-wrap;
+                  margin: 20px;
+                }
+              </style>
+            </head>
+            <body>${printContent}</body>
+          </html>
+        `);
+        printWindow.document.close();
+        printWindow.focus();
+        
+        // Auto-print after content loads
+        setTimeout(() => {
+          printWindow.print();
+          printWindow.close();
+        }, 250);
+      }
 
     } catch (err) {
 

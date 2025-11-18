@@ -90,13 +90,20 @@ The application uses Supabase with extensive migrations in the `supabase/migrati
 - No compilation errors
 
 ## Recent Changes
-- **2025-11-18**: User Management & Real-time Stock Synchronization
+- **2025-11-18**: User Management, Real-time Stock Synchronization & POS Pre-Cut Auto-Print
   - **User Edit Fix**: Fixed database constraint error when editing users in USUARIOS module
     - Changed role values from `'Admin' | 'Gerente' | 'Empleado'` to `'Admin' | 'Almacen' | 'Ventas' | 'Punto de Venta'`
     - Updated UI to display friendly Spanish names: Administrador, Almacén, Ventas, Punto de Venta
     - **Important**: Database stores "Almacen" (without accent) while UI shows "Almacén" (with accent)
     - Fixed check constraint violation error (23514)
     - Improved error handling to show complete Supabase error messages
+  
+  - **POS Pre-Cut Auto-Print**: Modified "Vista Previa Pre-Corte" button to automatically print
+    - Removed modal dialog - now directly generates print window
+    - Automatically triggers browser print dialog when clicked
+    - Print window shows formatted pre-cut details (sales, cash, tickets, etc.)
+    - Auto-closes print window after printing completes
+    - Provides instant pre-cut ticket without manual steps
   
   - **Real-time Multi-user Stock Synchronization**
   - **Supabase Realtime Integration**: Implemented real-time product synchronization for concurrent multi-user sales
