@@ -91,10 +91,11 @@ The application uses Supabase with extensive migrations in the `supabase/migrati
 
 ## Recent Changes
 - **2025-11-18**: User Management & Real-time Stock Synchronization
-  - **User Edit Fix**: Fixed error when editing users in USUARIOS module
-    - Explicitly built update object with only valid database fields
-    - Improved error handling to show complete error messages
-    - Removed destructuring that could send undefined fields to database
+  - **User Edit Fix**: Fixed database constraint error when editing users in USUARIOS module
+    - Changed role values from `'Admin' | 'Gerente' | 'Empleado'` to `'Admin' | 'Warehouse' | 'Sales' | 'POS'`
+    - Updated UI to display friendly Spanish names: Administrador, Almacén, Ventas, Punto de Venta
+    - Fixed check constraint violation error (23514)
+    - Improved error handling to show complete Supabase error messages
   
   - **Real-time Multi-user Stock Synchronization**
   - **Supabase Realtime Integration**: Implemented real-time product synchronization for concurrent multi-user sales
