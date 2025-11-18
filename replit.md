@@ -90,6 +90,17 @@ The application uses Supabase with extensive migrations in the `supabase/migrati
 - No compilation errors
 
 ## Recent Changes
+- **2025-11-18**: Real-time Multi-user Stock Synchronization
+  - **Supabase Realtime Integration**: Implemented real-time product synchronization for concurrent multi-user sales
+    - Added Realtime subscription to `products` table in `usePOS` hook
+    - Listens to all database events (INSERT, UPDATE, DELETE) on products
+    - Automatically refreshes product list when any user makes a sale
+    - Enables multiple cashiers to sell simultaneously with live stock updates
+    - Channel cleanup on component unmount to prevent memory leaks
+  - **Important**: Requires Supabase Realtime to be enabled for the `products` table in Supabase dashboard
+    - Go to Database → Tables → products → Enable Realtime
+    - Real-time updates work instantly across all connected POS terminals
+
 - **2025-11-13**: POS Stock Management & Sale Deletion Improvements
   - **Auto-refresh Stock after Sales**: Added `fetchProducts()` call at the end of `processPayment()` to automatically update product stock in UI after each sale completes
   - **Stock Reversion on Sale Deletion**: Implemented inventory restoration when deleting sales

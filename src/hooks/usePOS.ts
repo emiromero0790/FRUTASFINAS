@@ -1447,6 +1447,34 @@ export function usePOS() {
     }
   }, [user]);
 
+  // Real-time subscription to products table for multi-user synchronization
+  useEffect(() => {
+    if (!user) return;
+
+    // Subscribe to product changes (INSERT, UPDATE, DELETE)
+    const channel = supabase
+      .channel('products-changes')
+      .on(
+        'postgres_changes',
+        {
+          event: '*', // Listen to all events (INSERT, UPDATE, DELETE)
+          schema: 'public',
+          table: 'products'
+        },
+        (payload: any) => {
+          console.log('Product change detected:', payload);
+          // Refresh products when any change occurs
+          fetchProducts();
+        }
+      )
+      .subscribe();
+
+    // Cleanup subscription on unmount
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [user]);
+
   return {
     products,
     clients,
