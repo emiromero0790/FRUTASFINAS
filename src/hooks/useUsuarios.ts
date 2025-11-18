@@ -184,6 +184,8 @@ export function useUsuarios() {
 
   const updateUsuario = async (id: string, usuarioData: Partial<UsuarioSistema>) => {
     try {
+      console.log('Updating usuario with data:', usuarioData);
+      
       const { data, error } = await supabase
         .from('users')
         .update(usuarioData)
@@ -191,7 +193,14 @@ export function useUsuarios() {
         .select()
         .single();
 
-      if (error) throw error;
+      if (error) {
+        console.error('Supabase update error:', error);
+        throw new Error(`Database error: ${error.message} (${error.code})`);
+      }
+
+      if (!data) {
+        throw new Error('No data returned from update');
+      }
 
       const updatedUsuario: UsuarioSistema = {
         id: data.id,
@@ -226,7 +235,11 @@ export function useUsuarios() {
       
       return updatedUsuario;
     } catch (err) {
-      throw new Error(err instanceof Error ? err.message : 'Error updating usuario');
+      console.error('Full error in updateUsuario:', err);
+      const errorMsg = err instanceof Error ? err.message : 
+                      (typeof err === 'object' && err !== null) ? JSON.stringify(err) :
+                      'Error updating usuario';
+      throw new Error(errorMsg);
     }
   };
 
