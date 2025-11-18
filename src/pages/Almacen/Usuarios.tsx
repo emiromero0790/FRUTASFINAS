@@ -19,7 +19,7 @@ export function Usuarios() {
   const [newUsuario, setNewUsuario] = useState({
     name: '',
     email: '',
-    role: 'POS' as 'Admin' | 'Warehouse' | 'Sales' | 'POS',
+    role: 'POS' as 'Admin' | 'Almacen' | 'Sales' | 'POS',
     password: '',
     rfc: '',
     curp: '',
@@ -203,12 +203,12 @@ export function Usuarios() {
       render: (value: string) => (
         <span className={`px-2 py-1 rounded-full text-xs font-medium ${
           value === 'Admin' ? 'bg-red-100 text-red-800' :
-          value === 'Warehouse' ? 'bg-blue-100 text-blue-800' :
+          value === 'Almacen' ? 'bg-blue-100 text-blue-800' :
           value === 'Sales' ? 'bg-purple-100 text-purple-800' :
           'bg-green-100 text-green-800'
         }`}>
           {value === 'Admin' ? 'Administrador' : 
-           value === 'Warehouse' ? 'Almacén' :
+           value === 'Almacen' ? 'Almacén' :
            value === 'Sales' ? 'Ventas' :
            value === 'POS' ? 'Punto de Venta' : value}
         </span>
@@ -426,12 +426,12 @@ export function Usuarios() {
                   </label>
                   <select
                     value={newUsuario.role}
-                    onChange={(e) => setNewUsuario(prev => ({ ...prev, role: e.target.value as 'Admin' | 'Warehouse' | 'Sales' | 'POS' }))}
+                    onChange={(e) => setNewUsuario(prev => ({ ...prev, role: e.target.value as 'Admin' | 'Almacen' | 'Sales' | 'POS' }))}
                     className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                     required
                   >
                     <option value="Admin">Administrador</option>
-                    <option value="Warehouse">Almacén</option>
+                    <option value="Almacen">Almacén</option>
                     <option value="Sales">Ventas</option>
                     <option value="POS">Punto de Venta</option>
                   </select>
@@ -646,12 +646,12 @@ export function Usuarios() {
                       <label className="block text-sm font-medium text-gray-600">Rol</label>
                       <p className={`inline-block px-2 py-1 rounded-full text-xs font-medium ${
                         viewingUsuario.role === 'Admin' ? 'bg-red-100 text-red-800' :
-                        viewingUsuario.role === 'Warehouse' ? 'bg-blue-100 text-blue-800' :
+                        viewingUsuario.role === 'Almacen' ? 'bg-blue-100 text-blue-800' :
                         viewingUsuario.role === 'Sales' ? 'bg-purple-100 text-purple-800' :
                         'bg-green-100 text-green-800'
                       }`}>
                         {viewingUsuario.role === 'Admin' ? 'Administrador' : 
-                         viewingUsuario.role === 'Warehouse' ? 'Almacén' :
+                         viewingUsuario.role === 'Almacen' ? 'Almacén' :
                          viewingUsuario.role === 'Sales' ? 'Ventas' :
                          viewingUsuario.role === 'POS' ? 'Punto de Venta' : viewingUsuario.role}
                       </p>
