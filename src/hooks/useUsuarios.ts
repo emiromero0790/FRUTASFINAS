@@ -6,7 +6,7 @@ export interface UsuarioSistema {
   auth_id?: string;
   name: string; // Keep original name field
   email: string; // Keep original email field
-  role: 'Admin' | 'Almacen' | 'Sales' | 'POS';
+  role: 'Admin' | 'Almacen' | 'Ventas' | 'Punto de Venta';
   rfc: string;
   curp: string;
   telefono: string;

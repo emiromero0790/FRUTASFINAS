@@ -92,7 +92,7 @@ The application uses Supabase with extensive migrations in the `supabase/migrati
 ## Recent Changes
 - **2025-11-18**: User Management & Real-time Stock Synchronization
   - **User Edit Fix**: Fixed database constraint error when editing users in USUARIOS module
-    - Changed role values from `'Admin' | 'Gerente' | 'Empleado'` to `'Admin' | 'Almacen' | 'Sales' | 'POS'`
+    - Changed role values from `'Admin' | 'Gerente' | 'Empleado'` to `'Admin' | 'Almacen' | 'Ventas' | 'Punto de Venta'`
     - Updated UI to display friendly Spanish names: Administrador, Almacén, Ventas, Punto de Venta
     - **Important**: Database stores "Almacen" (without accent) while UI shows "Almacén" (with accent)
     - Fixed check constraint violation error (23514)
