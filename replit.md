@@ -90,7 +90,13 @@ The application uses Supabase with extensive migrations in the `supabase/migrati
 - No compilation errors
 
 ## Recent Changes
-- **2025-11-18**: Real-time Multi-user Stock Synchronization
+- **2025-11-18**: User Management & Real-time Stock Synchronization
+  - **User Edit Fix**: Fixed error when editing users in USUARIOS module
+    - Explicitly built update object with only valid database fields
+    - Improved error handling to show complete error messages
+    - Removed destructuring that could send undefined fields to database
+  
+  - **Real-time Multi-user Stock Synchronization**
   - **Supabase Realtime Integration**: Implemented real-time product synchronization for concurrent multi-user sales
     - Added Realtime subscription to `products` table in `usePOS` hook
     - Listens to all database events (INSERT, UPDATE, DELETE) on products

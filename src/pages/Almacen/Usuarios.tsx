@@ -57,8 +57,26 @@ export function Usuarios() {
 
     try {
       if (editingUsuario) {
-        // For updates, don't include password (auth updates would need separate handling)
-        const { password, ...updateData } = newUsuario;
+        // For updates, explicitly build update object with only valid fields
+        const updateData = {
+          name: newUsuario.name,
+          email: newUsuario.email,
+          role: newUsuario.role,
+          rfc: newUsuario.rfc || '',
+          curp: newUsuario.curp || '',
+          telefono: newUsuario.telefono || '',
+          permiso_corte_normal: newUsuario.permiso_corte_normal,
+          permiso_des_reimpresion_remisiones: newUsuario.permiso_des_reimpresion_remisiones,
+          permiso_cancelaciones: newUsuario.permiso_cancelaciones,
+          permiso_cobro_directo: newUsuario.permiso_cobro_directo,
+          permiso_precio_libre: newUsuario.permiso_precio_libre,
+          permiso_venta_sin_existencia: newUsuario.permiso_venta_sin_existencia,
+          permiso_ventas_credito: newUsuario.permiso_ventas_credito,
+          permiso_ventas_especiales: newUsuario.permiso_ventas_especiales,
+          permiso_antipos: newUsuario.permiso_antipos,
+          permiso_ver_imprimir_cortes: newUsuario.permiso_ver_imprimir_cortes,
+          permiso_agregar_clientes: newUsuario.permiso_agregar_clientes
+        };
         await updateUsuario(editingUsuario.id, updateData);
         alert('Usuario actualizado exitosamente');
         setEditingUsuario(null);
@@ -90,7 +108,10 @@ export function Usuarios() {
       setShowForm(false);
     } catch (err) {
       console.error('Error saving usuario:', err);
-      alert('Error al guardar el usuario: ' + (err instanceof Error ? err.message : 'Error desconocido'));
+      const errorMessage = err instanceof Error ? err.message : 
+                          (err && typeof err === 'object' && 'message' in err) ? String(err.message) :
+                          JSON.stringify(err);
+      alert('Error al guardar el usuario: ' + errorMessage);
     }
   };
 
