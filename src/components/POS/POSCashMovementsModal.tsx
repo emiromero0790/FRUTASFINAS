@@ -33,7 +33,8 @@ export function POSCashMovementsModal({ onClose }: POSCashMovementsModalProps) {
   const [newMovement, setNewMovement] = useState({
     monto: 0,
     cargo: '',
-    descripcion: ''
+    descripcion: '',
+    persona_recibio: ''
   });
 
   useEffect(() => {
@@ -97,12 +98,14 @@ export function POSCashMovementsModal({ onClose }: POSCashMovementsModalProps) {
     }
   };
 
-  const printMovementTicket = (movement: CashMovement) => {
+  const downloadMovementTicket = (movement: CashMovement, personaRecibio?: string) => {
     const isVault = movement.tipo === 'caja_mayor';
     const tipoTexto = isVault ? 'MOVIMIENTO A BÓVEDA' : 'GASTO / SALIDA DE EFECTIVO';
+    const now = new Date();
+    const dateStr = now.toISOString().split('T')[0].replace(/-/g, '');
+    const timeStr = now.toTimeString().split(' ')[0].replace(/:/g, '');
     
-    const ticketContent = `
-=====================================
+    const ticketContent = `=====================================
   DURAN ERP - MOVIMIENTO DE EFECTIVO
 =====================================
 
@@ -124,35 +127,25 @@ ${movement.descripcion || 'Sin descripción'}
 
 CAJA: ${movement.numero_caja}
 USUARIO: ${movement.usuario}
-${isVault ? '\n*** DESTINO: BÓVEDA ***' : ''}
+${isVault ? `\n*** DESTINO: BÓVEDA ***` : ''}
+${isVault && personaRecibio ? `RECIBIÓ: ${personaRecibio}` : ''}
 
 =====================================
      COMPROBANTE DE MOVIMIENTO
 =====================================
 ${new Date().toLocaleString('es-MX')}
-    `;
+`;
 
-    const printWindow = window.open('', '_blank', 'width=400,height=600');
-    if (printWindow) {
-      printWindow.document.write(`
-        <html>
-        <head>
-          <title>Ticket Movimiento</title>
-          <style>
-            body { font-family: 'Courier New', monospace; font-size: 12px; margin: 10px; }
-            pre { white-space: pre-wrap; word-wrap: break-word; }
-          </style>
-        </head>
-        <body>
-          <pre>${ticketContent}</pre>
-        </body>
-        </html>
-      `);
-      printWindow.document.close();
-      printWindow.focus();
-      printWindow.print();
-      setTimeout(() => printWindow.close(), 1000);
-    }
+    // Create and download .txt file with ffd suffix
+    const blob = new Blob([ticketContent], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `movimiento_${dateStr}_${timeStr}_ffd.txt`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
   };
 
   const handleCreateMovement = async () => {
@@ -197,13 +190,14 @@ ${new Date().toLocaleString('es-MX')}
         created_at: data.created_at
       };
 
-      printMovementTicket(formattedMovement);
+      downloadMovementTicket(formattedMovement, activeTab === 'boveda' ? newMovement.persona_recibio : undefined);
 
       setMovements(prev => [formattedMovement, ...prev]);
       setNewMovement({
         monto: 0,
         cargo: '',
-        descripcion: ''
+        descripcion: '',
+        persona_recibio: ''
       });
       setShowForm(false);
     } catch (err) {
@@ -552,6 +546,21 @@ ${new Date().toLocaleString('es-MX')}
                     placeholder="Descripción adicional del movimiento..."
                   />
                 </div>
+
+                {activeTab === 'boveda' && (
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Persona que Recibió
+                    </label>
+                    <input
+                      type="text"
+                      value={newMovement.persona_recibio}
+                      onChange={(e) => setNewMovement(prev => ({ ...prev, persona_recibio: e.target.value }))}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                      placeholder="Nombre de quien recibe el efectivo en bóveda..."
+                    />
+                  </div>
+                )}
 
                 <div className="flex space-x-3">
                   <button

@@ -20,13 +20,45 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
   const [isClosing, setIsClosing] = useState(false);
   const [totalSales, setTotalSales] = useState(0);
   const [loadingSales, setLoadingSales] = useState(false);
+  const [totalCashMovements, setTotalCashMovements] = useState(0);
 
-  // Fetch sales data when cash register is available
+  // Fetch sales and cash movements data when cash register is available
   useEffect(() => {
     if (cashRegister) {
       fetchSalesForCashRegister();
+      fetchCashMovementsForRegister();
     }
   }, [cashRegister]);
+
+  const fetchCashMovementsForRegister = async () => {
+    if (!cashRegister) return;
+    
+    try {
+      const cashRegisterId = `CAJA-${cashRegister.id.toString().padStart(2, '0')}`;
+      
+      let query = supabase
+        .from('cash_movements')
+        .select('monto, tipo')
+        .eq('numero_caja', cashRegisterId)
+        .in('tipo', ['gasto', 'caja_mayor'])
+        .gte('created_at', cashRegister.opened_at);
+
+      if (cashRegister.closed_at) {
+        query = query.lte('created_at', cashRegister.closed_at);
+      }
+
+      const { data, error } = await query;
+      
+      if (error) throw error;
+      
+      const total = data?.reduce((sum, mov) => sum + mov.monto, 0) || 0;
+      setTotalCashMovements(total);
+      console.log('💸 Total cash movements for register:', total);
+    } catch (err) {
+      console.error('Error fetching cash movements:', err);
+      setTotalCashMovements(0);
+    }
+  };
 
   const fetchSalesForCashRegister = async () => {
     if (!cashRegister || !user) return;
@@ -107,7 +139,7 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
     }
   };
 
-  const expectedCash = cashRegister ? cashRegister.opening_amount + cashRegister.total_cash : 0;
+  const expectedCash = cashRegister ? cashRegister.opening_amount + cashRegister.total_cash - totalCashMovements : 0;
   const difference = closingAmount - expectedCash;
 
   return (
@@ -222,16 +254,30 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
                 </div>
               </div>
 
+              {/* Movimientos de Efectivo */}
+              {totalCashMovements > 0 && (
+                <div className="bg-red-50 rounded-xl p-4 border border-red-200">
+                  <h4 className="font-bold text-red-900 mb-3 text-center">Salidas de Efectivo</h4>
+                  <div className="text-center">
+                    <div className="text-red-600 text-sm font-medium">Gastos + Bóveda</div>
+                    <div className="text-red-800 font-mono text-2xl font-bold">
+                      -${totalCashMovements.toFixed(2)}
+                    </div>
+                    <div className="text-red-500 text-xs mt-1">movimientos registrados en este turno</div>
+                  </div>
+                </div>
+              )}
+
               {/* Cálculos de Cierre */}
               <div className="bg-yellow-50 rounded-xl p-4 border border-yellow-200">
                 <h4 className="font-bold text-yellow-900 mb-3 text-center">Efectivo Esperado</h4>
                 <div className="text-center">
                   <div className="text-yellow-600 text-sm font-medium">Cálculo Automático</div>
                   <div className="text-yellow-800 font-mono text-2xl font-bold">
-                    ${(cashRegister.opening_amount + totalSales).toFixed(2)}
+                    ${expectedCash.toFixed(2)}
                   </div>
                   <div className="text-yellow-500 text-xs mt-1">
-                    (Apertura + Ventas en efectivo)
+                    (Apertura + Ventas - Salidas)
                   </div>
                 </div>
               </div>

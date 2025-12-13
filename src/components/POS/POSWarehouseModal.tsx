@@ -291,6 +291,68 @@ export function POSWarehouseModal({ product, quantity, currentIndex, totalProduc
         </div>
 
         <div className="p-6">
+          {/* Auto-distribuir Button - At the top */}
+          <div className="mb-6">
+            <button
+              onClick={() => {
+                // Auto-distribute first
+                const bodegaW = warehouses.find(w => w.nombre === 'BODEGA');
+                const frijolW = warehouses.find(w => w.nombre === 'FRIJOL');
+                
+                if (!bodegaW && !frijolW) {
+                  alert('No hay almacenes disponibles para distribuir');
+                  return;
+                }
+
+                const bodegaS = bodegaW ? getWarehouseStock(bodegaW.id) : 0;
+                const frijolS = frijolW ? getWarehouseStock(frijolW.id) : 0;
+
+                let autoDistribution: { [key: string]: number } = {};
+
+                if (bodegaW && bodegaS >= quantity) {
+                  autoDistribution[bodegaW.id] = quantity;
+                } else if (frijolW && frijolS >= quantity) {
+                  autoDistribution[frijolW.id] = quantity;
+                } else {
+                  const fromBodega = bodegaW ? Math.min(bodegaS, quantity) : 0;
+                  const fromFrijol = frijolW ? Math.min(frijolS, quantity - fromBodega) : 0;
+                  
+                  if (bodegaW && fromBodega > 0) autoDistribution[bodegaW.id] = fromBodega;
+                  if (frijolW && fromFrijol > 0) autoDistribution[frijolW.id] = fromFrijol;
+                }
+
+                const totalAutoDistributed = Object.values(autoDistribution).reduce((sum, qty) => sum + qty, 0);
+                
+                if (totalAutoDistributed !== quantity) {
+                  alert(`Stock insuficiente. Solo se pueden distribuir ${totalAutoDistributed} de ${quantity} unidades.`);
+                  return;
+                }
+
+                // Create distribution array and go directly to payment
+                const warehouseDistribution = Object.entries(autoDistribution)
+                  .filter(([_, qty]) => qty > 0)
+                  .map(([warehouseId, qty]) => ({ 
+                    warehouse_id: warehouseId, 
+                    warehouse_name: getWarehouseName(warehouseId),
+                    quantity: qty 
+                  }));
+
+                console.log('🚀 Auto-distribute and confirm for product', product.name, ':', warehouseDistribution);
+                onConfirm(product, quantity, warehouseDistribution);
+              }}
+              disabled={loading || isTransitioning || quantity > totalAvailableStock}
+              className="w-full py-4 bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 disabled:from-gray-400 disabled:to-gray-500 disabled:cursor-not-allowed rounded-xl text-white font-bold text-lg shadow-lg transition-all flex items-center justify-center space-x-3"
+            >
+              <ChevronRight size={24} />
+              <span>Auto-distribuir y Continuar a Pago</span>
+            </button>
+            {quantity > totalAvailableStock && (
+              <p className="text-red-500 text-sm mt-2 text-center">
+                Stock insuficiente para auto-distribuir
+              </p>
+            )}
+          </div>
+
           {/* Product Info with Animation */}
           <div className={`bg-gradient-to-r from-orange-50 to-red-50 rounded-lg p-4 mb-6 border border-orange-200 transition-all duration-300 ${
             isTransitioning ? 'bg-gradient-to-r from-orange-100 to-red-100 border-orange-300' : ''
