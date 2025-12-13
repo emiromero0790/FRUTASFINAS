@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Eye, EyeOff, Lock, Mail, UserPlus, ShoppingCart, Package, BarChart3, Users, Shield, Zap, TrendingUp, Database, Clock, Building2, Briefcase, Monitor } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
-type SystemType = 'ERS' | 'POS';
+type SystemType = 'ERP' | 'POS';
 
 export function LoginForm() {
   const [email, setEmail] = useState('');
@@ -12,7 +12,7 @@ export function LoginForm() {
   const [isCreatingUsers, setIsCreatingUsers] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
-  const [selectedSystem, setSelectedSystem] = useState<SystemType>('ERS');
+  const [selectedSystem, setSelectedSystem] = useState<SystemType>('ERP');
   
   const { login, loginPOS } = useAuth();
 
@@ -32,8 +32,8 @@ export function LoginForm() {
     console.log(selectedSystem);
 
     if (!success) {
-      if (selectedSystem === 'ERS') {
-        setError('Acceso denegado. Solo usuarios con rol de Administrador pueden acceder al ERS. Si es la primera vez que usas el sistema, haz clic en "Crear Usuarios de Prueba" primero.');
+      if (selectedSystem === 'ERP') {
+        setError('Acceso denegado. Solo usuarios con rol de Administrador pueden acceder al ERP. Si es la primera vez que usas el sistema, haz clic en "Crear Usuarios de Prueba" primero.');
       } else {
         setError('Email o contraseña incorrectos. Si es la primera vez que usas el sistema, haz clic en "Crear Usuarios de Prueba" primero.');
       }
@@ -41,8 +41,8 @@ export function LoginForm() {
   } catch (err) {
     console.error('Login error:', err);
     if (err instanceof Error && err.message.includes('Invalid login credentials')) {
-      if (selectedSystem === 'ERS') {
-        setError('Credenciales inválidas o acceso denegado. Solo administradores pueden acceder al ERS. Si es la primera vez que usas el sistema, necesitas crear los usuarios de prueba primero.');
+      if (selectedSystem === 'ERP') {
+        setError('Credenciales inválidas o acceso denegado. Solo administradores pueden acceder al ERP. Si es la primera vez que usas el sistema, necesitas crear los usuarios de prueba primero.');
       } else {
         setError('Credenciales inválidas. Si es la primera vez que usas el sistema, necesitas crear los usuarios de prueba primero.');
       }
@@ -122,17 +122,17 @@ export function LoginForm() {
     },
   ];
 
-  const isERS = selectedSystem === 'ERS';
+  const isERP = selectedSystem === 'ERP';
   const isPOS = selectedSystem === 'POS';
 
   // Colores dinámicos basados en el sistema seleccionado
-const primaryColor = isERS ? 'blue' : 'orange';
-const gradientFrom = isERS ? 'from-blue-600' : 'from-orange-400';
-const gradientVia = isERS ? 'via-blue-700' : 'via-red-500';
-const gradientTo = isERS ? 'to-blue-800' : 'to-red-600';
-const focusColor = isERS ? 'focus:border-blue-600' : 'focus:border-orange-500';
-const focusRing = isERS ? 'focus:ring-blue-300' : 'focus:ring-orange-200';
-const buttonGradient = isERS
+const primaryColor = isERP ? 'blue' : 'orange';
+const gradientFrom = isERP ? 'from-blue-600' : 'from-orange-400';
+const gradientVia = isERP ? 'via-blue-700' : 'via-red-500';
+const gradientTo = isERP ? 'to-blue-800' : 'to-red-600';
+const focusColor = isERP ? 'focus:border-blue-600' : 'focus:border-orange-500';
+const focusRing = isERP ? 'focus:ring-blue-300' : 'focus:ring-orange-200';
+const buttonGradient = isERP
   ? 'from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800'
   : 'from-orange-400 to-red-500 hover:from-orange-500 hover:to-red-600';
 
@@ -160,10 +160,10 @@ const buttonGradient = isERS
                 DURAN {selectedSystem}
               </h1>
               <p className="text-base sm:text-lg lg:text-xl text-blue-100 mb-2 lg:mb-3 font-medium">
-                {isERS ? 'Sistema de Gestión Empresarial' : 'Punto de Venta'}
+                {isERP ? 'Sistema de Gestión Empresarial' : 'Punto de Venta'}
               </p>
               <p className="text-sm sm:text-base lg:text-lg text-blue-200 -mb-2 lg:-mb-4">
-                {isERS ? 'Punto de Venta • Inventario • Reportes' : 'Ventas Rápidas • Control de Stock • Reportes'}
+                {isERP ? 'Punto de Venta • Inventario • Reportes' : 'Ventas Rápidas • Control de Stock • Reportes'}
               </p>
             </div>
 
@@ -176,7 +176,7 @@ const buttonGradient = isERS
                   <div className="flex items-center justify-between mb-3 sm:mb-4 lg:mb-6">
                     <div className="flex items-center space-x-2 lg:space-x-3">
                       <div className="w-6 h-6 sm:w-7 sm:h-7 lg:w-8 lg:h-8 bg-white/20 rounded-lg flex items-center justify-center">
-                        {isERS ? <Building2 className="w-3 h-3 sm:w-3.5 sm:h-3.5 lg:w-4 lg:h-4 text-white" /> : <Monitor className="w-3 h-3 sm:w-3.5 sm:h-3.5 lg:w-4 lg:h-4 text-white" />}
+                        {isERP ? <Building2 className="w-3 h-3 sm:w-3.5 sm:h-3.5 lg:w-4 lg:h-4 text-white" /> : <Monitor className="w-3 h-3 sm:w-3.5 sm:h-3.5 lg:w-4 lg:h-4 text-white" />}
                       </div>
                       <div className="text-left">
                         <div className="w-16 sm:w-18 lg:w-20 h-1.5 sm:h-2 bg-white/30 rounded mb-0.5 sm:mb-1"></div>
@@ -192,7 +192,7 @@ const buttonGradient = isERS
                   <div className="grid grid-cols-2 gap-2 sm:gap-3">
                     <div className="bg-white/10 rounded-lg sm:rounded-xl p-2 sm:p-3 border border-white/10">
                       <div className="flex items-center justify-between mb-1 sm:mb-2">
-                        {isERS ? <BarChart3 className="w-3 h-3 sm:w-4 sm:h-4 text-blue-200" /> : <ShoppingCart className="w-3 h-3 sm:w-4 sm:h-4 text-orange-200" />}
+                        {isERP ? <BarChart3 className="w-3 h-3 sm:w-4 sm:h-4 text-blue-200" /> : <ShoppingCart className="w-3 h-3 sm:w-4 sm:h-4 text-orange-200" />}
                         <div className="text-[10px] sm:text-xs text-green-300 font-semibold">+12%</div>
                       </div>
                       <div className="w-10 sm:w-12 h-1 sm:h-1.5 bg-white/40 rounded mb-0.5 sm:mb-1"></div>
@@ -201,7 +201,7 @@ const buttonGradient = isERS
                     <div className="bg-white/10 rounded-lg sm:rounded-xl p-2 sm:p-3 border border-white/10">
                       <div className="flex items-center justify-between mb-1 sm:mb-2">
                         <Package className="w-3 h-3 sm:w-4 sm:h-4 text-blue-200" />
-                        <div className={`text-[10px] sm:text-xs ${isERS ? 'text-blue-300' : 'text-orange-300'} font-semibold`}>847</div>
+                        <div className={`text-[10px] sm:text-xs ${isERP ? 'text-blue-300' : 'text-orange-300'} font-semibold`}>847</div>
                       </div>
                       <div className="w-8 sm:w-10 h-1 sm:h-1.5 bg-white/40 rounded mb-0.5 sm:mb-1"></div>
                       <div className="w-5 sm:w-6 h-0.5 sm:h-1 bg-white/20 rounded"></div>
@@ -211,13 +211,13 @@ const buttonGradient = isERS
                   {/* Chart Area */}
                   <div className="bg-white/5 rounded-lg sm:rounded-xl p-2 sm:p-3 lg:p-4 border border-white/10">
                     <div className="flex items-end justify-between h-10 sm:h-12 lg:h-16 space-x-0.5 sm:space-x-1">
-                      <div className={`w-2 sm:w-2.5 lg:w-3 ${isERS ? 'bg-blue-300/60' : 'bg-orange-300/60'} rounded-t`} style={{ height: '40%' }}></div>
-                      <div className={`w-2 sm:w-2.5 lg:w-3 ${isERS ? 'bg-blue-300/60' : 'bg-orange-300/60'} rounded-t`} style={{ height: '60%' }}></div>
-                      <div className={`w-2 sm:w-2.5 lg:w-3 ${isERS ? 'bg-blue-300/60' : 'bg-orange-300/60'} rounded-t`} style={{ height: '80%' }}></div>
-                      <div className={`w-2 sm:w-2.5 lg:w-3 ${isERS ? 'bg-blue-300/60' : 'bg-orange-300/60'} rounded-t`} style={{ height: '45%' }}></div>
-                      <div className={`w-2 sm:w-2.5 lg:w-3 ${isERS ? 'bg-blue-300/60' : 'bg-orange-300/60'} rounded-t`} style={{ height: '90%' }}></div>
-                      <div className={`w-2 sm:w-2.5 lg:w-3 ${isERS ? 'bg-blue-300/60' : 'bg-orange-300/60'} rounded-t`} style={{ height: '70%' }}></div>
-                      <div className={`w-2 sm:w-2.5 lg:w-3 ${isERS ? 'bg-blue-300/60' : 'bg-orange-300/60'} rounded-t`} style={{ height: '85%' }}></div>
+                      <div className={`w-2 sm:w-2.5 lg:w-3 ${isERP ? 'bg-blue-300/60' : 'bg-orange-300/60'} rounded-t`} style={{ height: '40%' }}></div>
+                      <div className={`w-2 sm:w-2.5 lg:w-3 ${isERP ? 'bg-blue-300/60' : 'bg-orange-300/60'} rounded-t`} style={{ height: '60%' }}></div>
+                      <div className={`w-2 sm:w-2.5 lg:w-3 ${isERP ? 'bg-blue-300/60' : 'bg-orange-300/60'} rounded-t`} style={{ height: '80%' }}></div>
+                      <div className={`w-2 sm:w-2.5 lg:w-3 ${isERP ? 'bg-blue-300/60' : 'bg-orange-300/60'} rounded-t`} style={{ height: '45%' }}></div>
+                      <div className={`w-2 sm:w-2.5 lg:w-3 ${isERP ? 'bg-blue-300/60' : 'bg-orange-300/60'} rounded-t`} style={{ height: '90%' }}></div>
+                      <div className={`w-2 sm:w-2.5 lg:w-3 ${isERP ? 'bg-blue-300/60' : 'bg-orange-300/60'} rounded-t`} style={{ height: '70%' }}></div>
+                      <div className={`w-2 sm:w-2.5 lg:w-3 ${isERP ? 'bg-blue-300/60' : 'bg-orange-300/60'} rounded-t`} style={{ height: '85%' }}></div>
                     </div>
                   </div>
                 </div>
@@ -225,7 +225,7 @@ const buttonGradient = isERS
                 {/* Floating Stats */}
                 <div className="absolute -top-2 sm:-top-3 lg:-top-4 -right-2 sm:-right-3 lg:-right-4 bg-white/95 backdrop-blur-sm rounded-lg sm:rounded-xl px-2 sm:px-3 py-1 sm:py-2 shadow-lg border border-white/50">
                   <div className="flex items-center space-x-1 sm:space-x-2">
-                    <Database className={`w-3 h-3 sm:w-4 sm:h-4 ${isERS ? 'text-blue-600' : 'text-orange-600'}`} />
+                    <Database className={`w-3 h-3 sm:w-4 sm:h-4 ${isERP ? 'text-blue-600' : 'text-orange-600'}`} />
                     <span className="text-[10px] sm:text-xs font-bold text-gray-800">99.9% Uptime</span>
                   </div>
                 </div>
@@ -243,13 +243,13 @@ const buttonGradient = isERS
             <div className="grid grid-cols-3 gap-3 sm:gap-4 lg:gap-6 w-full max-w-xs sm:max-w-sm mx-auto -mt-2 sm:-mt-4 lg:-mt-[20px]">
               <div className="text-center group cursor-pointer">
                 <div className="inline-flex items-center justify-center w-10 h-10 sm:w-12 sm:h-12 lg:w-14 lg:h-14 bg-white/20 rounded-lg sm:rounded-xl mb-2 sm:mb-3 group-hover:bg-white/30 transition-all duration-300 group-hover:scale-110">
-                  {isERS ? <BarChart3 className="w-5 h-5 sm:w-6 sm:h-6 lg:w-7 lg:h-7 text-white" /> : <ShoppingCart className="w-5 h-5 sm:w-6 sm:h-6 lg:w-7 lg:h-7 text-white" />}
+                  {isERP ? <BarChart3 className="w-5 h-5 sm:w-6 sm:h-6 lg:w-7 lg:h-7 text-white" /> : <ShoppingCart className="w-5 h-5 sm:w-6 sm:h-6 lg:w-7 lg:h-7 text-white" />}
                 </div>
                 <p className="text-white text-xs sm:text-sm font-semibold mb-0.5 sm:mb-1">
-                  {isERS ? 'Reportes' : 'Ventas'}
+                  {isERP ? 'Reportes' : 'Ventas'}
                 </p>
                 <p className="text-blue-200 text-[10px] sm:text-xs">
-                  {isERS ? 'En tiempo real' : 'Rápidas y seguras'}
+                  {isERP ? 'En tiempo real' : 'Rápidas y seguras'}
                 </p>
               </div>
               
@@ -258,10 +258,10 @@ const buttonGradient = isERS
                   <Package className="w-5 h-5 sm:w-6 sm:h-6 lg:w-7 lg:h-7 text-white" />
                 </div>
                 <p className="text-white text-xs sm:text-sm font-semibold mb-0.5 sm:mb-1">
-                  {isERS ? 'Inventario' : 'Stock'}
+                  {isERP ? 'Inventario' : 'Stock'}
                 </p>
                 <p className="text-blue-200 text-[10px] sm:text-xs">
-                  {isERS ? 'Control total' : 'En tiempo real'}
+                  {isERP ? 'Control total' : 'En tiempo real'}
                 </p>
               </div>
               
@@ -270,10 +270,10 @@ const buttonGradient = isERS
                   <Users className="w-5 h-5 sm:w-6 sm:h-6 lg:w-7 lg:h-7 text-white" />
                 </div>
                 <p className="text-white text-xs sm:text-sm font-semibold mb-0.5 sm:mb-1">
-                  {isERS ? 'Multi-usuario' : 'Usuarios'}
+                  {isERP ? 'Multi-usuario' : 'Usuarios'}
                 </p>
                 <p className="text-blue-200 text-[10px] sm:text-xs">
-                  {isERS ? 'Roles definidos' : 'Control de acceso'}
+                  {isERP ? 'Roles definidos' : 'Control de acceso'}
                 </p>
               </div>
             </div>
@@ -308,16 +308,16 @@ const buttonGradient = isERS
               <div className="flex w-full">
                 <button
                   type="button"
-                  onClick={() => setSelectedSystem('ERS')}
+                  onClick={() => setSelectedSystem('ERP')}
                   className={`flex-1 flex items-center justify-center py-2 sm:py-3 lg:py-4 px-3 sm:px-4 lg:px-6 rounded-lg sm:rounded-xl font-semibold text-xs sm:text-sm transition-all duration-200 ${
-                    isERS
+                    isERP
                       ? 'bg-gradient-to-r from-blue-600 to-blue-700 text-white shadow-lg transform scale-105'
                       : 'text-gray-600 hover:text-gray-800 hover:bg-gray-50'
                   }`}
                 >
                   <Building2 className="w-4 h-4 sm:w-5 sm:h-5 mr-1 sm:mr-2" />
-                  <span className="hidden sm:inline">ERS - Sistema Completo</span>
-                  <span className="sm:hidden">ERS</span>
+                  <span className="hidden sm:inline">ERP - Sistema Completo</span>
+                  <span className="sm:hidden">ERP</span>
                 </button>
                 <button
                   type="button"
@@ -339,13 +339,13 @@ const buttonGradient = isERS
           {/* Login Card */}
           <div className="bg-white rounded-xl sm:rounded-2xl shadow-xl border border-gray-100 overflow-hidden backdrop-blur-sm">
             {/* Header */}
-            <div className={`bg-gradient-to-r ${isERS ? 'from-slate-50 to-blue-50' : 'from-slate-50 to-orange-50'} px-4 sm:px-6 lg:px-8 py-4 sm:py-5 lg:py-6 border-b border-gray-100`}>
+            <div className={`bg-gradient-to-r ${isERP ? 'from-slate-50 to-blue-50' : 'from-slate-50 to-orange-50'} px-4 sm:px-6 lg:px-8 py-4 sm:py-5 lg:py-6 border-b border-gray-100`}>
               <div className="text-center">
                 <h2 className="text-lg sm:text-xl lg:text-2xl font-bold text-gray-900 mb-1 sm:mb-2">
                   Iniciar sesión en {selectedSystem}
                 </h2>
                 <p className="text-sm sm:text-base text-gray-600">
-                  {isERS ? 'Accede a tu sistema de gestión completo' : 'Accede al punto de venta'}
+                  {isERP ? 'Accede a tu sistema de gestión completo' : 'Accede al punto de venta'}
                 </p>
               </div>
             </div>
@@ -360,7 +360,7 @@ const buttonGradient = isERS
                   </label>
                   <div className="relative group">
                     <div className="absolute inset-y-0 left-0 pl-3 sm:pl-4 flex items-center pointer-events-none z-10">
-                      <Mail className={`h-4 w-4 sm:h-5 sm:w-5 text-gray-400 group-focus-within:${isERS ? 'text-blue-600' : 'text-orange-600'} transition-colors duration-200`} />
+                      <Mail className={`h-4 w-4 sm:h-5 sm:w-5 text-gray-400 group-focus-within:${isERP ? 'text-blue-600' : 'text-orange-600'} transition-colors duration-200`} />
                     </div>
                     <input
                       id="email"
@@ -381,7 +381,7 @@ const buttonGradient = isERS
                   </label>
                   <div className="relative group">
                     <div className="absolute inset-y-0 left-0 pl-3 sm:pl-4 flex items-center pointer-events-none z-10">
-                      <Lock className={`h-4 w-4 sm:h-5 sm:w-5 text-gray-400 group-focus-within:${isERS ? 'text-blue-600' : 'text-orange-600'} transition-colors duration-200`} />
+                      <Lock className={`h-4 w-4 sm:h-5 sm:w-5 text-gray-400 group-focus-within:${isERP ? 'text-blue-600' : 'text-orange-600'} transition-colors duration-200`} />
                     </div>
                     <input
                       id="password"
