@@ -368,7 +368,7 @@ const buttonGradient = isERS
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       className={`w-full pl-10 sm:pl-12 pr-3 sm:pr-4 py-3 sm:py-4 border-2 border-gray-200 placeholder-gray-400 text-gray-900 rounded-lg sm:rounded-xl focus:outline-none focus:ring-0 ${focusColor} transition-all duration-200 hover:border-gray-300 bg-gray-50 focus:bg-white text-sm sm:text-base`}
-                      placeholder="admin@duran.com"
+                      placeholder="name"
                       required
                     />
                   </div>
@@ -451,7 +451,7 @@ const buttonGradient = isERS
           {/* Footer */}
           <div className="text-center mt-6 sm:mt-8">
             <p className="text-gray-500 text-xs sm:text-sm">
-              © 2024 DURAN ERP - Sistema de Gestión Empresarial
+              © 2026 DURAN ERP - Sistema de Gestión Empresarial
             </p>
             <p className="text-gray-400 text-[10px] sm:text-xs mt-1 sm:mt-2">
               Desarrollado con tecnología moderna y segura
