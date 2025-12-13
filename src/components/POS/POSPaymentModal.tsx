@@ -1078,44 +1078,9 @@ SISTEMA ERP DURAN
 
           )}
 
-          {/* Auto-Distribute All Section */}
-          <div className="bg-gradient-to-r from-green-50 to-emerald-50 border border-green-200 rounded-lg p-4 mb-4">
-            <div className="flex items-center justify-between mb-3">
-              <div className="flex items-center">
-                <Warehouse className="h-5 w-5 text-green-600 mr-2" />
-                <h4 className="text-green-800 font-bold text-sm sm:text-base">Distribución de Almacén</h4>
-              </div>
-              <button
-                onClick={handleAutoDistributeAll}
-                disabled={autoDistributeLoading || order.items.length === 0}
-                className={`flex items-center space-x-2 px-4 py-2 rounded-lg font-semibold text-sm transition ${
-                  autoDistributeComplete 
-                    ? 'bg-green-600 text-white' 
-                    : 'bg-gradient-to-r from-green-500 to-emerald-600 text-white hover:from-green-600 hover:to-emerald-700'
-                } disabled:opacity-50 disabled:cursor-not-allowed`}
-              >
-                {autoDistributeLoading ? (
-                  <>
-                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
-                    <span>Distribuyendo...</span>
-                  </>
-                ) : autoDistributeComplete ? (
-                  <>
-                    <Package size={16} />
-                    <span>Redistribuir Todo</span>
-                  </>
-                ) : (
-                  <>
-                    <Package size={16} />
-                    <span>Autodistribuir Todo</span>
-                  </>
-                )}
-              </button>
-            </div>
+
             
-            <p className="text-green-700 text-xs mb-3">
-              Distribuye automáticamente todos los productos del pedido desde BODEGA (prioridad) o FRIJOL.
-            </p>
+
 
             {/* Distribution Summary */}
             {autoDistributeComplete && Object.keys(autoDistribution).length > 0 && (
@@ -1168,7 +1133,6 @@ SISTEMA ERP DURAN
                 </div>
               </div>
             )}
-          </div>
 
           {/* Método de Pago */}
 

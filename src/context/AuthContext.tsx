@@ -79,9 +79,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
 
         if (userProfile) {
-          // Check if user has Admin role for ERS access
-          // Allow all users to access ERS but with limited permissions
-          // Only Admin role has full access
+          // Only Admin or Administrador can access ERS/ERP
+          if (userProfile.role !== 'Admin' && userProfile.role !== 'Administrador') {
+            console.log('ERS access denied for role:', userProfile.role);
+            setLoading(false);
+            return false;
+          }
 
           const userData: User = {
             id: userProfile.id,
