@@ -87,11 +87,11 @@ const fetchReportes = useCallback(async () => {
         const actualTicketCount = salesData?.length || 0;
         const actualTicketPromedio = actualTicketCount > 0 ? actualTotalSales / actualTicketCount : 0;
         
-        // Fetch cash movements (gastos + bóveda) for this cash register session by time range
+        // Fetch cash movements (solo gastos - bóveda no afecta porque solo mueve el dinero)
         let movementsQuery = supabase
           .from('cash_movements')
           .select('monto')
-          .in('tipo', ['gasto', 'caja_mayor'])
+          .eq('tipo', 'gasto')
           .gte('created_at', register.opened_at);
 
         if (register.closed_at) {
@@ -894,17 +894,32 @@ Generado el ${new Date().toLocaleString('es-MX')}
                           <tfoot className="bg-orange-100">
                             <tr>
                               <td colSpan={3} className="p-2 text-right font-semibold text-gray-900">
-                                TOTAL SALIDAS:
+                                TOTAL GASTOS:
                               </td>
                               <td className="p-2 text-right font-bold text-red-600">
                                 -${cashMovementsDetail
-                                  .filter(m => m.tipo !== 'entrada')
+                                  .filter(m => m.tipo === 'gasto')
                                   .reduce((sum, m) => sum + (m.monto || 0), 0).toFixed(2)}
                               </td>
                               <td className="p-2 text-center text-gray-600">
-                                {cashMovementsDetail.length} mov.
+                                {cashMovementsDetail.filter(m => m.tipo === 'gasto').length} gastos
                               </td>
                             </tr>
+                            {cashMovementsDetail.filter(m => m.tipo === 'caja_mayor').length > 0 && (
+                              <tr>
+                                <td colSpan={3} className="p-2 text-right font-semibold text-purple-900">
+                                  TOTAL BÓVEDA (solo movimiento):
+                                </td>
+                                <td className="p-2 text-right font-bold text-purple-600">
+                                  ${cashMovementsDetail
+                                    .filter(m => m.tipo === 'caja_mayor')
+                                    .reduce((sum, m) => sum + (m.monto || 0), 0).toFixed(2)}
+                                </td>
+                                <td className="p-2 text-center text-purple-600">
+                                  {cashMovementsDetail.filter(m => m.tipo === 'caja_mayor').length} mov.
+                                </td>
+                              </tr>
+                            )}
                           </tfoot>
                         </table>
                       </div>
