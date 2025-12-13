@@ -41,6 +41,8 @@ export function ReporteCajas() {
   const [selectedReport, setSelectedReport] = useState<CashRegisterReport | null>(null);
   const [salesDetail, setSalesDetail] = useState<any[]>([]);
   const [loadingSalesDetail, setLoadingSalesDetail] = useState(false);
+  const [cashMovementsDetail, setCashMovementsDetail] = useState<any[]>([]);
+  const [loadingCashMovements, setLoadingCashMovements] = useState(false);
 
 const fetchReportes = useCallback(async () => {
     try {
@@ -155,6 +157,42 @@ const fetchReportes = useCallback(async () => {
     setSelectedReport(reporte);
     setShowDetailModal(true);
     fetchSalesDetail(reporte);
+    fetchCashMovementsDetail(reporte);
+  };
+
+  const fetchCashMovementsDetail = async (reporte: CashRegisterReport) => {
+    setLoadingCashMovements(true);
+    try {
+      const { data: cashRegister, error: cashError } = await supabase
+        .from('cash_registers')
+        .select('user_id, opened_at, closed_at')
+        .eq('id', reporte.id)
+        .single();
+
+      if (cashError) throw cashError;
+
+      let query = supabase
+        .from('cash_movements')
+        .select('*')
+        .gte('created_at', cashRegister.opened_at);
+
+      if (cashRegister.closed_at) {
+        query = query.lte('created_at', cashRegister.closed_at);
+      } else {
+        query = query.lte('created_at', new Date().toISOString());
+      }
+
+      const { data: movements, error: movError } = await query.order('created_at', { ascending: false });
+
+      if (movError) throw movError;
+
+      setCashMovementsDetail(movements || []);
+    } catch (err) {
+      console.error('Error fetching cash movements:', err);
+      setCashMovementsDetail([]);
+    } finally {
+      setLoadingCashMovements(false);
+    }
   };
   
   const fetchSalesDetail = async (reporte: CashRegisterReport) => {
@@ -795,6 +833,85 @@ Generado el ${new Date().toLocaleString('es-MX')}
                   </div>
                 </div>
               </div>
+
+              {/* Cash Movements Detail */}
+              {cashMovementsDetail.length > 0 && (
+                <div className="bg-white border border-gray-200 rounded-lg overflow-hidden mb-6">
+                  <div className="bg-orange-50 px-4 py-3 border-b border-orange-200">
+                    <h3 className="font-semibold text-gray-900">Movimientos de Efectivo y Bóveda</h3>
+                  </div>
+                  <div className="p-4">
+                    {loadingCashMovements ? (
+                      <div className="text-center py-4">
+                        <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-orange-600 mx-auto"></div>
+                        <p className="text-gray-500 mt-2">Cargando movimientos...</p>
+                      </div>
+                    ) : (
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-sm">
+                          <thead className="bg-orange-50">
+                            <tr>
+                              <th className="text-left p-2 text-gray-700 font-semibold">Tipo</th>
+                              <th className="text-left p-2 text-gray-700 font-semibold">Descripción</th>
+                              <th className="text-left p-2 text-gray-700 font-semibold">Hora</th>
+                              <th className="text-right p-2 text-gray-700 font-semibold">Monto</th>
+                              <th className="text-left p-2 text-gray-700 font-semibold">Recibió</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {cashMovementsDetail.map((mov, index) => (
+                              <tr key={mov.id} className={`border-b border-gray-200 ${
+                                index % 2 === 0 ? 'bg-white' : 'bg-orange-50'
+                              }`}>
+                                <td className="p-2">
+                                  <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+                                    mov.tipo === 'gasto' ? 'bg-red-100 text-red-800' :
+                                    mov.tipo === 'caja_mayor' ? 'bg-purple-100 text-purple-800' :
+                                    mov.tipo === 'entrada' ? 'bg-green-100 text-green-800' :
+                                    'bg-gray-100 text-gray-800'
+                                  }`}>
+                                    {mov.tipo === 'gasto' ? 'Gasto' :
+                                     mov.tipo === 'caja_mayor' ? 'Bóveda' :
+                                     mov.tipo === 'entrada' ? 'Entrada' : mov.tipo}
+                                  </span>
+                                </td>
+                                <td className="p-2 text-gray-900">{mov.descripcion || '-'}</td>
+                                <td className="p-2 text-gray-700">
+                                  {new Date(mov.created_at).toLocaleTimeString('es-MX', { 
+                                    hour: '2-digit', 
+                                    minute: '2-digit' 
+                                  })}
+                                </td>
+                                <td className={`p-2 text-right font-mono font-bold ${
+                                  mov.tipo === 'entrada' ? 'text-green-600' : 'text-red-600'
+                                }`}>
+                                  {mov.tipo === 'entrada' ? '+' : '-'}${mov.monto?.toFixed(2) || '0.00'}
+                                </td>
+                                <td className="p-2 text-gray-700">{mov.persona_recibio || '-'}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                          <tfoot className="bg-orange-100">
+                            <tr>
+                              <td colSpan={3} className="p-2 text-right font-semibold text-gray-900">
+                                TOTAL SALIDAS:
+                              </td>
+                              <td className="p-2 text-right font-bold text-red-600">
+                                -${cashMovementsDetail
+                                  .filter(m => m.tipo !== 'entrada')
+                                  .reduce((sum, m) => sum + (m.monto || 0), 0).toFixed(2)}
+                              </td>
+                              <td className="p-2 text-center text-gray-600">
+                                {cashMovementsDetail.length} mov.
+                              </td>
+                            </tr>
+                          </tfoot>
+                        </table>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
 
               {/* Sales Detail */}
               <div className="bg-white border border-gray-200 rounded-lg overflow-hidden">
