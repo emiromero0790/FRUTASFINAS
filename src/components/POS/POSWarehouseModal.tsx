@@ -23,11 +23,14 @@ interface POSWarehouseModalProps {
   onClose: () => void;
   onConfirm: (product: POSProduct, quantity: number, warehouseDistribution: Array<{warehouse_id: string; warehouse_name: string; quantity: number}>) => void;
   onPrevious?: () => void;
+  allProducts?: Array<POSProduct & { order_item_quantity: number }>;
+  onAutoDistributeAll?: (distributions: Record<string, Array<{warehouse_id: string; warehouse_name: string; quantity: number}>>) => void;
 }
 
-export function POSWarehouseModal({ product, quantity, currentIndex, totalProducts, onClose, onConfirm, onPrevious }: POSWarehouseModalProps) {
+export function POSWarehouseModal({ product, quantity, currentIndex, totalProducts, onClose, onConfirm, onPrevious, allProducts, onAutoDistributeAll }: POSWarehouseModalProps) {
   const [warehouses, setWarehouses] = useState<Warehouse[]>([]);
   const [warehouseStocks, setWarehouseStocks] = useState<WarehouseStock[]>([]);
+  const [isAutoDistributingAll, setIsAutoDistributingAll] = useState(false);
   const [distribution, setDistribution] = useState<{ [warehouseId: string]: number }>({});
   const [loading, setLoading] = useState(true);
   const [isTransitioning, setIsTransitioning] = useState(false);
@@ -216,6 +219,87 @@ export function POSWarehouseModal({ product, quantity, currentIndex, totalProduc
     setDistribution(newDistribution);
   };
 
+  const handleAutoDistributeAll = async () => {
+    if (!allProducts || !onAutoDistributeAll) return;
+    
+    setIsAutoDistributingAll(true);
+    
+    try {
+      const allDistributions: Record<string, Array<{warehouse_id: string; warehouse_name: string; quantity: number}>> = {};
+      
+      // Fetch warehouses first
+      const { data: warehouseData } = await supabase
+        .from('almacenes')
+        .select('*')
+        .in('nombre', ['BODEGA', 'FRIJOL'])
+        .eq('activo', true);
+      
+      if (!warehouseData || warehouseData.length === 0) {
+        alert('No hay almacenes disponibles para distribuir');
+        setIsAutoDistributingAll(false);
+        return;
+      }
+      
+      const bodegaW = warehouseData.find(w => w.nombre === 'BODEGA');
+      const frijolW = warehouseData.find(w => w.nombre === 'FRIJOL');
+      
+      // Process each product
+      for (const prod of allProducts) {
+        const productId = prod.id || (prod as any).product_id;
+        const qty = prod.order_item_quantity;
+        
+        // Fetch stock for this product
+        const { data: stockData } = await supabase
+          .from('stock_almacenes')
+          .select(`
+            almacen_id,
+            stock,
+            almacenes!stock_almacenes_almacen_id_fkey(id, nombre)
+          `)
+          .eq('product_id', productId);
+        
+        const bodegaStock = stockData?.find(s => s.almacen_id === bodegaW?.id)?.stock || 0;
+        const frijolStock = stockData?.find(s => s.almacen_id === frijolW?.id)?.stock || 0;
+        
+        let productDistribution: Array<{warehouse_id: string; warehouse_name: string; quantity: number}> = [];
+        
+        if (bodegaW && bodegaStock >= qty) {
+          productDistribution = [{ warehouse_id: bodegaW.id, warehouse_name: 'BODEGA', quantity: qty }];
+        } else if (frijolW && frijolStock >= qty) {
+          productDistribution = [{ warehouse_id: frijolW.id, warehouse_name: 'FRIJOL', quantity: qty }];
+        } else {
+          const fromBodega = bodegaW ? Math.min(bodegaStock, qty) : 0;
+          const fromFrijol = frijolW ? Math.min(frijolStock, qty - fromBodega) : 0;
+          
+          if (fromBodega > 0) {
+            productDistribution.push({ warehouse_id: bodegaW!.id, warehouse_name: 'BODEGA', quantity: fromBodega });
+          }
+          if (fromFrijol > 0) {
+            productDistribution.push({ warehouse_id: frijolW!.id, warehouse_name: 'FRIJOL', quantity: fromFrijol });
+          }
+          
+          const totalDistributed = fromBodega + fromFrijol;
+          if (totalDistributed < qty) {
+            alert(`Stock insuficiente para "${prod.name}". Disponible: ${totalDistributed}, Requerido: ${qty}`);
+            setIsAutoDistributingAll(false);
+            return;
+          }
+        }
+        
+        allDistributions[productId] = productDistribution;
+      }
+      
+      console.log('🚀 Auto-distribute ALL products:', allDistributions);
+      onAutoDistributeAll(allDistributions);
+      
+    } catch (err) {
+      console.error('Error auto-distributing all products:', err);
+      alert('Error al auto-distribuir productos');
+    } finally {
+      setIsAutoDistributingAll(false);
+    }
+  };
+
   const handlePrevious = () => {
     if (onPrevious && currentIndex > 0) {
       onPrevious();
@@ -291,7 +375,42 @@ export function POSWarehouseModal({ product, quantity, currentIndex, totalProduc
         </div>
 
         <div className="p-6">
-          {/* Auto-distribuir Button - At the top */}
+          {/* Auto-distribuir TODO - All Products at Once */}
+          {allProducts && allProducts.length > 1 && onAutoDistributeAll && (
+            <div className="mb-4">
+              <button
+                onClick={handleAutoDistributeAll}
+                disabled={loading || isTransitioning || isAutoDistributingAll}
+                className="w-full py-5 bg-gradient-to-r from-purple-600 to-indigo-700 hover:from-purple-700 hover:to-indigo-800 disabled:from-gray-400 disabled:to-gray-500 disabled:cursor-not-allowed rounded-xl text-white font-bold text-xl shadow-xl transition-all flex items-center justify-center space-x-3 border-2 border-purple-400"
+              >
+                {isAutoDistributingAll ? (
+                  <>
+                    <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-white"></div>
+                    <span>Distribuyendo {allProducts.length} productos...</span>
+                  </>
+                ) : (
+                  <>
+                    <Package size={28} />
+                    <span>⚡ Autodistribuir TODO ({allProducts.length} productos)</span>
+                  </>
+                )}
+              </button>
+              <p className="text-purple-600 text-sm mt-2 text-center font-medium">
+                Distribuye automáticamente TODOS los productos y continúa directo al pago
+              </p>
+            </div>
+          )}
+
+          {/* Divider when both buttons are shown */}
+          {allProducts && allProducts.length > 1 && onAutoDistributeAll && (
+            <div className="flex items-center mb-4">
+              <div className="flex-1 border-t border-gray-300"></div>
+              <span className="px-3 text-gray-500 text-sm">o distribuir solo este producto</span>
+              <div className="flex-1 border-t border-gray-300"></div>
+            </div>
+          )}
+
+          {/* Auto-distribuir Button - Single Product */}
           <div className="mb-6">
             <button
               onClick={() => {

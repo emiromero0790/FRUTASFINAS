@@ -846,6 +846,20 @@ export function POSLayout() {
               setCurrentDistributionIndex(prev => prev - 1);
             }
           }}
+          allProducts={distributionProducts}
+          onAutoDistributeAll={(allDistributions) => {
+            // Store all distributions at once
+            setWarehouseDistributionData(allDistributions);
+            localStorage.setItem('warehouseDistribution', JSON.stringify(allDistributions));
+            
+            console.log('🚀 Auto-distributed ALL products:', allDistributions);
+            
+            // Close warehouse modal and open payment modal
+            setShowWarehouseModal(false);
+            setDistributionProducts([]);
+            setCurrentDistributionIndex(0);
+            setShowPaymentModal(true);
+          }}
         />
       )}
 
