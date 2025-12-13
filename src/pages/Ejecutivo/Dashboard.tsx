@@ -57,8 +57,11 @@ export function Dashboard() {
 
   // Real sales data from database
   const totalVentas = sales.reduce((sum, sale) => sum + sale.total, 0);
+  // Solo contar gastos reales, NO bóveda (caja_mayor) porque solo es movimiento de dinero
   const totalGastos = expenses.reduce((sum, expense) => sum + expense.amount, 0) + 
-                     cashMovements.reduce((sum, movement) => sum + movement.monto, 0);
+                     cashMovements
+                       .filter(movement => movement.tipo === 'gasto')
+                       .reduce((sum, movement) => sum + movement.monto, 0);
   const utilidad = totalVentas - totalGastos;
   const margenUtilidad = totalVentas > 0 ? (utilidad / totalVentas) * 100 : 0;
 
