@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Eye, EyeOff, Lock, Mail, UserPlus, ShoppingCart, Package, BarChart3, Users, Shield, Zap, TrendingUp, Database, Clock, Building2, Briefcase, Monitor } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
-type SystemType = 'ERS' | 'POS';
+type SystemType = 'ERP' | 'POS';
 
 export function LoginForm() {
   const [email, setEmail] = useState('');
@@ -12,7 +12,7 @@ export function LoginForm() {
   const [isCreatingUsers, setIsCreatingUsers] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
-  const [selectedSystem, setSelectedSystem] = useState<SystemType>('ERS');
+  const [selectedSystem, setSelectedSystem] = useState<SystemType>('ERP');
   
   const { login, loginPOS } = useAuth();
 
@@ -32,7 +32,7 @@ export function LoginForm() {
     console.log(selectedSystem);
 
     if (!success) {
-      if (selectedSystem === 'ERS') {
+      if (selectedSystem === 'ERP') {
         setError('Acceso denegado. Solo usuarios con rol de Administrador pueden acceder al ERS. Si es la primera vez que usas el sistema, haz clic en "Crear Usuarios de Prueba" primero.');
       } else {
         setError('Email o contraseña incorrectos. Si es la primera vez que usas el sistema, haz clic en "Crear Usuarios de Prueba" primero.');
@@ -41,7 +41,7 @@ export function LoginForm() {
   } catch (err) {
     console.error('Login error:', err);
     if (err instanceof Error && err.message.includes('Invalid login credentials')) {
-      if (selectedSystem === 'ERS') {
+      if (selectedSystem === 'ERP') {
         setError('Credenciales inválidas o acceso denegado. Solo administradores pueden acceder al ERS. Si es la primera vez que usas el sistema, necesitas crear los usuarios de prueba primero.');
       } else {
         setError('Credenciales inválidas. Si es la primera vez que usas el sistema, necesitas crear los usuarios de prueba primero.');
@@ -122,7 +122,7 @@ export function LoginForm() {
     },
   ];
 
-  const isERS = selectedSystem === 'ERS';
+  const isERS = selectedSystem === 'ERP';
   const isPOS = selectedSystem === 'POS';
 
   // Colores dinámicos basados en el sistema seleccionado
@@ -316,8 +316,8 @@ const buttonGradient = isERS
                   }`}
                 >
                   <Building2 className="w-4 h-4 sm:w-5 sm:h-5 mr-1 sm:mr-2" />
-                  <span className="hidden sm:inline">ERS - Sistema Completo</span>
-                  <span className="sm:hidden">ERS</span>
+                  <span className="hidden sm:inline">ERP - Sistema Completo</span>
+                  <span className="sm:hidden">ERP</span>
                 </button>
                 <button
                   type="button"
