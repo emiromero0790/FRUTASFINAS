@@ -1,11 +1,11 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { Card } from '../../components/Common/Card';
 import { DataTable } from '../../components/Common/DataTable';
 import { ProductForm } from '../../components/Almacen/ProductosForm';
 import { useProducts } from '../../hooks/useProducts';
 import { useSublineas } from '../../hooks/useSublineas';
 import { Product } from '../../types';
-import { Plus, Edit, Trash2, Eye, X } from 'lucide-react';
+import { Plus, Edit, Trash2, Eye, X, FileSpreadsheet, FileText, Filter } from 'lucide-react';
 
 export function Inventario() {
   const { products, loading, error, createProduct, updateProduct, deleteProduct } = useProducts();
@@ -14,6 +14,108 @@ export function Inventario() {
   const [editingProduct, setEditingProduct] = useState<Product | undefined>();
   const [viewingProduct, setViewingProduct] = useState<Product | null>(null);
   const [showViewModal, setShowViewModal] = useState(false);
+  const [filterStockPositive, setFilterStockPositive] = useState(false);
+
+  const filteredProducts = useMemo(() => {
+    if (filterStockPositive) {
+      return products.filter(p => p.stock > 0);
+    }
+    return products;
+  }, [products, filterStockPositive]);
+
+  const exportToExcel = () => {
+    const dataToExport = filteredProducts.map(p => ({
+      Código: p.code,
+      Stock: p.stock,
+      Producto: p.name,
+      Línea: p.line,
+      Unidad: p.unit,
+      Costo: p.cost,
+      Precio1: p.price1 || 0,
+      Estado: p.status === 'active' ? 'Activo' : 'Deshabilitado'
+    }));
+
+    const headers = Object.keys(dataToExport[0] || {}).join(',');
+    const rows = dataToExport.map(row => Object.values(row).join(',')).join('\n');
+    const csv = `${headers}\n${rows}`;
+    
+    const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `inventario_${new Date().toISOString().split('T')[0]}.csv`;
+    link.click();
+    URL.revokeObjectURL(link.href);
+  };
+
+  const exportToPDF = () => {
+    const printWindow = window.open('', '_blank');
+    if (!printWindow) return;
+
+    const tableRows = filteredProducts.map(p => `
+      <tr>
+        <td style="border: 1px solid #ddd; padding: 8px;">${p.code}</td>
+        <td style="border: 1px solid #ddd; padding: 8px; text-align: center; font-weight: bold; ${
+          p.stock > 50 ? 'color: green;' : p.stock > 10 ? 'color: orange;' : 'color: red;'
+        }">${p.stock}</td>
+        <td style="border: 1px solid #ddd; padding: 8px;">${p.name}</td>
+        <td style="border: 1px solid #ddd; padding: 8px;">${p.line}</td>
+        <td style="border: 1px solid #ddd; padding: 8px;">${p.unit}</td>
+        <td style="border: 1px solid #ddd; padding: 8px; text-align: right;">$${p.cost.toFixed(2)}</td>
+        <td style="border: 1px solid #ddd; padding: 8px; text-align: right;">$${(p.price1 || 0).toFixed(2)}</td>
+      </tr>
+    `).join('');
+
+    const totalStock = filteredProducts.reduce((sum, p) => sum + p.stock, 0);
+    const totalValue = filteredProducts.reduce((sum, p) => sum + (p.stock * p.cost), 0);
+
+    printWindow.document.write(`
+      <html>
+      <head>
+        <title>Reporte de Inventario</title>
+        <style>
+          body { font-family: Arial, sans-serif; margin: 20px; }
+          h1 { color: #333; text-align: center; }
+          .info { text-align: center; margin-bottom: 20px; color: #666; }
+          table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+          th { background-color: #2563eb; color: white; padding: 10px; text-align: left; }
+          .totals { margin-top: 20px; background: #f3f4f6; padding: 15px; border-radius: 8px; }
+          @media print { body { margin: 0; } }
+        </style>
+      </head>
+      <body>
+        <h1>Reporte de Inventario DURAN ERP</h1>
+        <div class="info">
+          Fecha: ${new Date().toLocaleDateString('es-MX')} | 
+          ${filterStockPositive ? 'Filtro: Solo productos con stock > 0' : 'Todos los productos'} |
+          Total productos: ${filteredProducts.length}
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Código</th>
+              <th>Stock</th>
+              <th>Producto</th>
+              <th>Línea</th>
+              <th>Unidad</th>
+              <th>Costo</th>
+              <th>Precio</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${tableRows}
+          </tbody>
+        </table>
+        <div class="totals">
+          <strong>Total Unidades:</strong> ${totalStock.toLocaleString('es-MX')} | 
+          <strong>Valor Total del Inventario:</strong> $${totalValue.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+        </div>
+      </body>
+      </html>
+    `);
+    printWindow.document.close();
+    printWindow.focus();
+    setTimeout(() => printWindow.print(), 500);
+  };
 
   const handleSaveProduct = async (productData: Omit<Product, 'id'>) => {
     try {
@@ -82,9 +184,6 @@ export function Inventario() {
 
   const columns = [
     { key: 'code', label: 'Código', sortable: true },
-    { key: 'name', label: 'Producto', sortable: true },
-    { key: 'line', label: 'Línea', sortable: true },
-    { key: 'unit', label: 'Unidad', sortable: true },
     { 
       key: 'stock', 
       label: 'Stock', 
@@ -99,6 +198,9 @@ export function Inventario() {
         </span>
       )
     },
+    { key: 'name', label: 'Producto', sortable: true },
+    { key: 'line', label: 'Línea', sortable: true },
+    { key: 'unit', label: 'Unidad', sortable: true },
     { 
       key: 'cost', 
       label: 'Costo', 
@@ -119,7 +221,7 @@ export function Inventario() {
     {
       key: 'actions',
       label: 'Acciones',
-      render: (_, product: Product) => (
+      render: (_: any, product: Product) => (
         <div className="flex items-center space-x-2">
           <button
             onClick={() => handleViewProduct(product)}
@@ -151,18 +253,62 @@ export function Inventario() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold text-gray-900">Captura de Inventario</h1>
-        <button
-          onClick={() => setShowForm(true)}
-          className="flex items-center space-x-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
-        >
-          <Plus size={16} />
-          <span>Nuevo Producto</span>
-        </button>
+        <div className="flex items-center space-x-3">
+          <button
+            onClick={() => setFilterStockPositive(!filterStockPositive)}
+            className={`flex items-center space-x-2 px-4 py-2 rounded-lg transition-colors ${
+              filterStockPositive 
+                ? 'bg-green-600 text-white hover:bg-green-700' 
+                : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
+            }`}
+            title={filterStockPositive ? 'Mostrar todos los productos' : 'Mostrar solo productos con stock'}
+          >
+            <Filter size={16} />
+            <span>Stock &gt; 0</span>
+          </button>
+          <button
+            onClick={exportToExcel}
+            className="flex items-center space-x-2 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors"
+            title="Exportar a Excel/CSV"
+          >
+            <FileSpreadsheet size={16} />
+            <span>Excel</span>
+          </button>
+          <button
+            onClick={exportToPDF}
+            className="flex items-center space-x-2 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors"
+            title="Exportar a PDF"
+          >
+            <FileText size={16} />
+            <span>PDF</span>
+          </button>
+          <button
+            onClick={() => setShowForm(true)}
+            className="flex items-center space-x-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+          >
+            <Plus size={16} />
+            <span>Nuevo Producto</span>
+          </button>
+        </div>
       </div>
+
+      {filterStockPositive && (
+        <div className="bg-green-50 border border-green-200 rounded-lg p-3 flex items-center justify-between">
+          <span className="text-green-800">
+            Mostrando {filteredProducts.length} productos con stock mayor a 0 (de {products.length} totales)
+          </span>
+          <button 
+            onClick={() => setFilterStockPositive(false)}
+            className="text-green-600 hover:text-green-800 text-sm underline"
+          >
+            Quitar filtro
+          </button>
+        </div>
+      )}
 
       <Card title="Inventario de Productos">
         <DataTable
-          data={products}
+          data={filteredProducts}
           columns={columns}
           title="Lista de Productos"
         />
