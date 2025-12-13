@@ -368,7 +368,7 @@ const buttonGradient = isERS
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       className={`w-full pl-10 sm:pl-12 pr-3 sm:pr-4 py-3 sm:py-4 border-2 border-gray-200 placeholder-gray-400 text-gray-900 rounded-lg sm:rounded-xl focus:outline-none focus:ring-0 ${focusColor} transition-all duration-200 hover:border-gray-300 bg-gray-50 focus:bg-white text-sm sm:text-base`}
-                      placeholder="name"
+                      placeholder="name@duran.com"
                       required
                     />
                   </div>

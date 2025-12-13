@@ -624,7 +624,7 @@ export function POSLayout() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 text-gray-900">
+    <div className="h-screen overflow-hidden bg-gray-50 text-gray-900">
       {/* Menu Bar */}
       <POSMenuBar
         onOpenOrders={() => setShowOrdersModal(true)}
@@ -651,9 +651,9 @@ export function POSLayout() {
       />
 
       {/* Main Content - Responsive Layout */}
-      <div className="flex flex-col md:flex-row h-[calc(100vh-100px)] bg-white shadow-sm">
+      <div className="flex flex-col md:flex-row h-[calc(100vh-100px)] overflow-hidden bg-white shadow-sm">
         {/* Left Panel - Order Details */}
-        <div className="w-full md:w-2/5 lg:w-1/2 border-b md:border-b-0 md:border-r border-gray-200 bg-white h-1/2 md:h-full">
+        <div className="w-full md:w-2/5 lg:w-1/2 border-b md:border-b-0 md:border-r border-gray-200 bg-white h-1/2 md:h-full overflow-hidden">
           <POSOrderPanel
             order={currentOrder}
             client={selectedClient}
