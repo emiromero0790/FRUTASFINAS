@@ -129,8 +129,21 @@ export function POSProductPanel({
             <label className="block text-orange-50 text-[10px] sm:text-xs mb-0.5 sm:mb-1 font-medium">Cant.</label>
             <input
               type="number"
-              value={quantity}
-              onChange={(e) => onQuantityChange(parseInt(e.target.value) || 1)}
+              value={quantity === 0 ? '' : quantity}
+              onChange={(e) => {
+                const val = e.target.value;
+                if (val === '') {
+                  onQuantityChange(0);
+                } else {
+                  onQuantityChange(parseInt(val) || 0);
+                }
+              }}
+              onBlur={(e) => {
+                if (!e.target.value || parseInt(e.target.value) < 1) {
+                  onQuantityChange(1);
+                }
+              }}
+              onFocus={(e) => e.target.select()}
               className="w-full bg-white border border-orange-300 text-gray-900 px-0.5 sm:px-1 lg:px-2 py-0.5 sm:py-1 lg:py-2 rounded-lg text-center font-bold text-[10px] sm:text-xs lg:text-sm focus:outline-none focus:ring-1 sm:focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
               min="1"
             />

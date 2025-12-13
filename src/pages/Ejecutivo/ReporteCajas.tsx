@@ -85,8 +85,25 @@ const fetchReportes = useCallback(async () => {
         const actualTicketCount = salesData?.length || 0;
         const actualTicketPromedio = actualTicketCount > 0 ? actualTotalSales / actualTicketCount : 0;
         
+        // Fetch cash movements (gastos + bóveda) for this cash register session
+        const cashRegisterId = `CAJA-${register.id.slice(-2).toUpperCase()}`;
+        let movementsQuery = supabase
+          .from('cash_movements')
+          .select('monto')
+          .eq('numero_caja', cashRegisterId)
+          .in('tipo', ['gasto', 'caja_mayor'])
+          .gte('created_at', register.opened_at);
+
+        if (register.closed_at) {
+          movementsQuery = movementsQuery.lte('created_at', register.closed_at);
+        }
+
+        const { data: movementsData } = await movementsQuery;
+        const totalMovements = movementsData?.reduce((sum, mov) => sum + mov.monto, 0) || 0;
+        
         const openingDate = new Date(register.opened_at).toISOString().split('T')[0];
-        const difference = register.closing_amount ? register.closing_amount - (register.opening_amount + register.total_cash) : 0;
+        const expectedCash = register.opening_amount + register.total_cash - totalMovements;
+        const difference = register.closing_amount ? register.closing_amount - expectedCash : 0;
         
         formattedReports.push({
           id: register.id,
