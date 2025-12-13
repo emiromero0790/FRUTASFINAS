@@ -90,6 +90,31 @@ The application uses Supabase with extensive migrations in the `supabase/migrati
 - No compilation errors
 
 ## Recent Changes
+- **2025-12-13**: POS Enhancements & Inventory Export Features
+  - **POS Auto-Distribute Button**: Added "Autodistribuir Todo" button in payment modal
+    - Automatically distributes all order products from BODEGA warehouse (fallback to FRIJOL)
+    - Shows distribution status and any stock issues
+    - Distribution data passed to payment flow via `warehouseDistribution` in paymentData
+  
+  - **Cash Movements Improvements**:
+    - Automatic ticket printing when registering cash movements (monto, cargo, descripción, hora)
+    - New "Bóveda" tab section for cash movements going directly to vault
+    - Cash movements now require an open cash register before creation
+    - Header shows "Sin caja abierta" indicator when no register is open
+  
+  - **Transfer Payment Bank Account**:
+    - Bank account selection required for transfer payments
+    - Validation blocks payment if transfer selected without bank account
+    - Bank account info (id, banco, last4) included in paymentData
+    - Ticket shows destination bank account with last 4 digits
+  
+  - **Inventory View Enhancements** (ERP):
+    - Toggle filter button to show only products with stock > 0
+    - Stock column moved to appear right after "Código" column
+    - Export to Excel (CSV format) button with UTF-8 encoding
+    - Export to PDF button with print dialog and totals summary
+    - Filter status banner shows count of filtered vs total products
+
 - **2025-11-18**: User Management, Real-time Stock Synchronization & POS Pre-Cut Auto-Print
   - **User Edit Fix**: Fixed database constraint error when editing users in USUARIOS module
     - Changed role values from `'Admin' | 'Gerente' | 'Empleado'` to `'Admin' | 'Almacen' | 'Ventas' | 'Punto de Venta'`
