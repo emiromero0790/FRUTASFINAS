@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 
-import { X, CreditCard, DollarSign, Smartphone, Calculator, AlertTriangle, Lock, FileText } from 'lucide-react';
+import { X, CreditCard, DollarSign, Smartphone, Calculator, AlertTriangle, Lock, FileText, Warehouse, Package } from 'lucide-react';
 
 import { POSOrder, POSClient, PaymentBreakdown, Payment } from '../../types/pos';
 
@@ -12,20 +12,27 @@ import { PermissionModal } from '../Common/PermissionModal';
 
 
 interface Vale {
-
   id: string;
-
   folio_vale: string;
-
   cliente: string;
-
   importe: number;
-
   disponible: number;
-
   estatus: 'HABILITADO' | 'USADO' | 'VENCIDO';
-
 }
+
+interface CuentaBancaria {
+  id: string;
+  banco: string;
+  numero_cuenta: string;
+  tipo: string;
+  activa: boolean;
+}
+
+const DEFAULT_BANK_ACCOUNTS: CuentaBancaria[] = [
+  { id: '1', banco: 'BBVA', numero_cuenta: '0123456789012345', tipo: 'Cuenta de cheques', activa: true },
+  { id: '2', banco: 'Banorte', numero_cuenta: '9876543210987654', tipo: 'Cuenta de cheques', activa: true },
+  { id: '3', banco: 'Santander', numero_cuenta: '1111222233334444', tipo: 'Cuenta empresarial', activa: true },
+];
 
 
 
@@ -90,6 +97,53 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
   const [showPermissionModal, setShowPermissionModal] = useState(false);
   const [permissionMessage, setPermissionMessage] = useState('');
   const [isProcessingPayment, setIsProcessingPayment] = useState(false);
+
+  // Auto-distribute all products state
+  const [autoDistribution, setAutoDistribution] = useState<{[productId: string]: {warehouse_id: string; warehouse_name: string; quantity: number}[]}>({});
+  const [autoDistributeLoading, setAutoDistributeLoading] = useState(false);
+  const [autoDistributeComplete, setAutoDistributeComplete] = useState(false);
+  const [autoDistributeErrors, setAutoDistributeErrors] = useState<string[]>([]);
+
+  // Bank accounts for transfers
+  const [bankAccounts, setBankAccounts] = useState<CuentaBancaria[]>(DEFAULT_BANK_ACCOUNTS);
+  const [selectedBankAccount, setSelectedBankAccount] = useState<CuentaBancaria | null>(null);
+  const [loadingBankAccounts, setLoadingBankAccounts] = useState(false);
+
+  // Fetch bank accounts from database
+  React.useEffect(() => {
+    const fetchBankAccounts = async () => {
+      setLoadingBankAccounts(true);
+      try {
+        const { data, error } = await supabase
+          .from('bank_accounts')
+          .select('*')
+          .eq('activa', true)
+          .order('banco', { ascending: true });
+
+        if (error) {
+          console.log('Using default bank accounts:', error.message);
+          setBankAccounts(DEFAULT_BANK_ACCOUNTS);
+        } else if (data && data.length > 0) {
+          setBankAccounts(data.map(item => ({
+            id: item.id,
+            banco: item.banco,
+            numero_cuenta: item.numero_cuenta,
+            tipo: item.tipo,
+            activa: item.activa
+          })));
+        } else {
+          setBankAccounts(DEFAULT_BANK_ACCOUNTS);
+        }
+      } catch (err) {
+        console.log('Using default bank accounts');
+        setBankAccounts(DEFAULT_BANK_ACCOUNTS);
+      } finally {
+        setLoadingBankAccounts(false);
+      }
+    };
+
+    fetchBankAccounts();
+  }, []);
 
   // Calculate remaining balance for paid orders - fetch from database
   const [orderData, setOrderData] = useState<any>(() => ({
@@ -314,7 +368,116 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
 
   };
 
+  // Auto-distribute all products from BODEGA (or FRIJOL if not enough stock)
+  const handleAutoDistributeAll = async () => {
+    setAutoDistributeLoading(true);
+    setAutoDistributeErrors([]);
+    setAutoDistributeComplete(false);
+    
+    try {
+      // Fetch warehouses (BODEGA and FRIJOL only)
+      const { data: warehousesData, error: whError } = await supabase
+        .from('almacenes')
+        .select('*')
+        .in('nombre', ['BODEGA', 'FRIJOL'])
+        .eq('activo', true);
 
+      if (whError) throw whError;
+
+      const bodegaWarehouse = warehousesData?.find(w => w.nombre === 'BODEGA');
+      const frijolWarehouse = warehousesData?.find(w => w.nombre === 'FRIJOL');
+
+      if (!bodegaWarehouse && !frijolWarehouse) {
+        setAutoDistributeErrors(['No se encontraron almacenes BODEGA o FRIJOL activos']);
+        setAutoDistributeLoading(false);
+        return;
+      }
+
+      const newDistribution: {[productId: string]: {warehouse_id: string; warehouse_name: string; quantity: number}[]} = {};
+      const errors: string[] = [];
+
+      // Process each product in the order
+      for (const item of order.items) {
+        // Fetch stock for this product in BODEGA and FRIJOL
+        const { data: stockData, error: stockError } = await supabase
+          .from('stock_almacenes')
+          .select('almacen_id, stock, almacenes!stock_almacenes_almacen_id_fkey(id, nombre)')
+          .eq('product_id', item.product_id);
+
+        if (stockError) {
+          errors.push(`Error al consultar stock de ${item.product_name}`);
+          continue;
+        }
+
+        const bodegaStock = stockData?.find(s => s.almacen_id === bodegaWarehouse?.id)?.stock || 0;
+        const frijolStock = stockData?.find(s => s.almacen_id === frijolWarehouse?.id)?.stock || 0;
+        const requiredQty = item.quantity;
+
+        let productDistribution: {warehouse_id: string; warehouse_name: string; quantity: number}[] = [];
+
+        if (bodegaWarehouse && bodegaStock >= requiredQty) {
+          // BODEGA can fulfill entire order
+          productDistribution = [{
+            warehouse_id: bodegaWarehouse.id,
+            warehouse_name: 'BODEGA',
+            quantity: requiredQty
+          }];
+        } else if (frijolWarehouse && frijolStock >= requiredQty) {
+          // FRIJOL can fulfill entire order
+          productDistribution = [{
+            warehouse_id: frijolWarehouse.id,
+            warehouse_name: 'FRIJOL',
+            quantity: requiredQty
+          }];
+        } else {
+          // Need to split between warehouses
+          const fromBodega = bodegaWarehouse ? Math.min(bodegaStock, requiredQty) : 0;
+          const fromFrijol = frijolWarehouse ? Math.min(frijolStock, requiredQty - fromBodega) : 0;
+          
+          if (fromBodega > 0) {
+            productDistribution.push({
+              warehouse_id: bodegaWarehouse!.id,
+              warehouse_name: 'BODEGA',
+              quantity: fromBodega
+            });
+          }
+          if (fromFrijol > 0) {
+            productDistribution.push({
+              warehouse_id: frijolWarehouse!.id,
+              warehouse_name: 'FRIJOL',
+              quantity: fromFrijol
+            });
+          }
+          
+          const totalDistributed = fromBodega + fromFrijol;
+          if (totalDistributed < requiredQty) {
+            errors.push(`${item.product_name}: Stock insuficiente (necesita ${requiredQty}, disponible ${totalDistributed})`);
+          }
+        }
+
+        newDistribution[item.product_id] = productDistribution;
+      }
+
+      setAutoDistribution(newDistribution);
+      setAutoDistributeErrors(errors);
+      setAutoDistributeComplete(true);
+
+      // Save to localStorage for POSLayout to use
+      const warehouseDistributionData = Object.entries(newDistribution).map(([productId, distribution]) => ({
+        product_id: productId,
+        distribution: distribution
+      }));
+      localStorage.setItem('warehouseDistribution', JSON.stringify(warehouseDistributionData));
+
+      console.log('✅ Auto-distribution complete:', newDistribution);
+      
+    } catch (err) {
+      console.error('Error in auto-distribute all:', err);
+      setAutoDistributeErrors(['Error al auto-distribuir: ' + (err instanceof Error ? err.message : 'Error desconocido')]);
+    } finally {
+      setAutoDistributeLoading(false);
+    }
+  };
 
   // --- MODIFICACIÓN: Lógica de confirmación ahora verifica primero la autorización ---
 
@@ -349,6 +512,14 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
 
     if (creditExceededCondition) {
       setShowCreditAuthModal(true);
+      setIsProcessingPayment(false);
+      return;
+    }
+
+    // Validate bank account for transfer payments
+    const hasTransferPayment = paymentMethod === 'transfer' || (paymentMethod === 'mixed' && paymentBreakdown.transfer > 0);
+    if (hasTransferPayment && !selectedBankAccount) {
+      alert('Debe seleccionar una cuenta bancaria para pagos por transferencia');
       setIsProcessingPayment(false);
       return;
     }
@@ -504,7 +675,13 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
         cashAmount: paymentMethod === 'vales' && selectedVale ? Math.max(0, amountToPay - selectedVale.disponible) : undefined,
         stockOverride: overrideStock || stockOverride,
         printTicket,
-        printA4
+        printA4,
+        bankAccount: selectedBankAccount ? {
+          id: selectedBankAccount.id,
+          banco: selectedBankAccount.banco,
+          last4: selectedBankAccount.numero_cuenta.slice(-4)
+        } : undefined,
+        warehouseDistribution: autoDistributeComplete ? autoDistribution : undefined
       };
 
       // Process payment immediately
@@ -549,11 +726,20 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
         let details = '';
         if (paymentBreakdown.cash > 0) details += `EFECTIVO: $${paymentBreakdown.cash.toFixed(2)}\n`;
         if (paymentBreakdown.card > 0) details += `TARJETA: $${paymentBreakdown.card.toFixed(2)}\n`;
-        if (paymentBreakdown.transfer > 0) details += `TRANSFERENCIA: $${paymentBreakdown.transfer.toFixed(2)}\n`;
+        if (paymentBreakdown.transfer > 0) {
+          details += `TRANSFERENCIA: $${paymentBreakdown.transfer.toFixed(2)}\n`;
+          if (selectedBankAccount) {
+            const last4 = selectedBankAccount.numero_cuenta.slice(-4);
+            details += `CUENTA: ${selectedBankAccount.banco} ****${last4}\n`;
+          }
+        }
         if (paymentBreakdown.credit > 0) details += `CREDITO: $${paymentBreakdown.credit.toFixed(2)}\n`;
         return details;
       } else if (paymentMethod === 'cash') {
         return `EFECTIVO RECIBIDO: $${cashReceived.toFixed(2)}\nCAMBIO: $${change.toFixed(2)}\n`;
+      } else if (paymentMethod === 'transfer' && selectedBankAccount) {
+        const last4 = selectedBankAccount.numero_cuenta.slice(-4);
+        return `DEPOSITAR A:\nBANCO: ${selectedBankAccount.banco}\nCUENTA: ****${last4}\nTIPO: ${selectedBankAccount.tipo}\n`;
       } else if (paymentMethod === 'vales' && selectedVale) {
         let details = `VALE: ${selectedVale.folio_vale}\nIMPORTE VALE: $${selectedVale.disponible.toFixed(2)}\n`;
         if (selectedVale.disponible < amountToPay) {
@@ -892,7 +1078,97 @@ SISTEMA ERP DURAN
 
           )}
 
+          {/* Auto-Distribute All Section */}
+          <div className="bg-gradient-to-r from-green-50 to-emerald-50 border border-green-200 rounded-lg p-4 mb-4">
+            <div className="flex items-center justify-between mb-3">
+              <div className="flex items-center">
+                <Warehouse className="h-5 w-5 text-green-600 mr-2" />
+                <h4 className="text-green-800 font-bold text-sm sm:text-base">Distribución de Almacén</h4>
+              </div>
+              <button
+                onClick={handleAutoDistributeAll}
+                disabled={autoDistributeLoading || order.items.length === 0}
+                className={`flex items-center space-x-2 px-4 py-2 rounded-lg font-semibold text-sm transition ${
+                  autoDistributeComplete 
+                    ? 'bg-green-600 text-white' 
+                    : 'bg-gradient-to-r from-green-500 to-emerald-600 text-white hover:from-green-600 hover:to-emerald-700'
+                } disabled:opacity-50 disabled:cursor-not-allowed`}
+              >
+                {autoDistributeLoading ? (
+                  <>
+                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                    <span>Distribuyendo...</span>
+                  </>
+                ) : autoDistributeComplete ? (
+                  <>
+                    <Package size={16} />
+                    <span>Redistribuir Todo</span>
+                  </>
+                ) : (
+                  <>
+                    <Package size={16} />
+                    <span>Autodistribuir Todo</span>
+                  </>
+                )}
+              </button>
+            </div>
+            
+            <p className="text-green-700 text-xs mb-3">
+              Distribuye automáticamente todos los productos del pedido desde BODEGA (prioridad) o FRIJOL.
+            </p>
 
+            {/* Distribution Summary */}
+            {autoDistributeComplete && Object.keys(autoDistribution).length > 0 && (
+              <div className="bg-white rounded-lg border border-green-200 p-3 mt-3">
+                <h5 className="text-green-800 font-semibold text-sm mb-2 flex items-center">
+                  <Package size={14} className="mr-1" />
+                  Resumen de Distribución
+                </h5>
+                <div className="space-y-2 max-h-32 overflow-y-auto">
+                  {order.items.map(item => {
+                    const dist = autoDistribution[item.product_id] || [];
+                    return (
+                      <div key={item.product_id} className="text-xs border-b border-gray-100 pb-1 last:border-0">
+                        <div className="font-medium text-gray-800">{item.product_name}</div>
+                        <div className="flex flex-wrap gap-2 mt-1">
+                          {dist.length > 0 ? (
+                            dist.map((d, idx) => (
+                              <span 
+                                key={idx} 
+                                className={`px-2 py-0.5 rounded-full text-xs ${
+                                  d.warehouse_name === 'BODEGA' 
+                                    ? 'bg-green-100 text-green-800' 
+                                    : 'bg-yellow-100 text-yellow-800'
+                                }`}
+                              >
+                                {d.warehouse_name}: {d.quantity}
+                              </span>
+                            ))
+                          ) : (
+                            <span className="text-red-600">Sin distribución</span>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* Errors */}
+            {autoDistributeErrors.length > 0 && (
+              <div className="bg-red-50 border border-red-200 rounded-lg p-2 mt-3">
+                <div className="flex items-start">
+                  <AlertTriangle className="h-4 w-4 text-red-600 mr-2 mt-0.5 flex-shrink-0" />
+                  <div className="text-red-700 text-xs">
+                    {autoDistributeErrors.map((error, idx) => (
+                      <p key={idx}>{error}</p>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
 
           {/* Método de Pago */}
 
@@ -1023,7 +1299,82 @@ SISTEMA ERP DURAN
 
           )}
 
+          {/* Pago por Transferencia */}
+          {paymentMethod === 'transfer' && (
+            <div>
+              <h4 className="text-gray-800 font-semibold mb-2 text-sm sm:text-base">Pago por Transferencia</h4>
+              
+              <div className="bg-purple-50 border border-purple-200 rounded-lg p-4">
+                <label className="block text-gray-700 font-medium mb-2">
+                  Seleccione la cuenta de destino:
+                </label>
+                
+                {loadingBankAccounts ? (
+                  <div className="flex items-center justify-center py-4">
+                    <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-purple-500"></div>
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    {bankAccounts.map((account) => {
+                      const last4 = account.numero_cuenta.slice(-4);
+                      const isSelected = selectedBankAccount?.id === account.id;
+                      
+                      return (
+                        <button
+                          key={account.id}
+                          onClick={() => setSelectedBankAccount(account)}
+                          className={`w-full flex items-center justify-between p-3 rounded-lg border-2 transition ${
+                            isSelected
+                              ? 'border-purple-500 bg-purple-100'
+                              : 'border-gray-200 bg-white hover:border-purple-300'
+                          }`}
+                        >
+                          <div className="flex items-center space-x-3">
+                            <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
+                              isSelected ? 'bg-purple-500 text-white' : 'bg-gray-100 text-gray-600'
+                            }`}>
+                              <Smartphone size={20} />
+                            </div>
+                            <div className="text-left">
+                              <div className="font-semibold text-gray-800">{account.banco}</div>
+                              <div className="text-sm text-gray-500">****{last4} • {account.tipo}</div>
+                            </div>
+                          </div>
+                          {isSelected && (
+                            <div className="w-6 h-6 rounded-full bg-purple-500 flex items-center justify-center">
+                              <svg className="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
+                              </svg>
+                            </div>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
 
+                {selectedBankAccount && (
+                  <div className="mt-4 bg-white border border-purple-300 rounded-lg p-3">
+                    <div className="text-sm font-medium text-purple-800 mb-1">Datos para transferencia:</div>
+                    <div className="text-sm text-gray-700">
+                      <p><span className="font-medium">Banco:</span> {selectedBankAccount.banco}</p>
+                      <p><span className="font-medium">Cuenta:</span> ****{selectedBankAccount.numero_cuenta.slice(-4)}</p>
+                      <p><span className="font-medium">Tipo:</span> {selectedBankAccount.tipo}</p>
+                    </div>
+                    <div className="mt-2 text-xs text-purple-600">
+                      Esta información se imprimirá en el ticket del cliente.
+                    </div>
+                  </div>
+                )}
+
+                {!selectedBankAccount && bankAccounts.length > 0 && (
+                  <div className="mt-3 bg-yellow-50 border border-yellow-200 rounded-lg p-2 text-yellow-800 text-sm">
+                    Por favor seleccione una cuenta bancaria para continuar.
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
 
           {/* Pago Mixto */}
 
@@ -1065,39 +1416,47 @@ SISTEMA ERP DURAN
 
               </div>
 
+              {/* Bank account selector for mixed payment with transfer */}
+              {paymentBreakdown.transfer > 0 && (
+                <div className="mt-3 bg-purple-50 border border-purple-200 rounded-lg p-3">
+                  <label className="block text-gray-700 font-medium mb-2 text-sm">
+                    Cuenta destino para transferencia:
+                  </label>
+                  <select
+                    value={selectedBankAccount?.id || ''}
+                    onChange={(e) => {
+                      const account = bankAccounts.find(a => a.id === e.target.value);
+                      setSelectedBankAccount(account || null);
+                    }}
+                    className="w-full border border-purple-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-purple-400"
+                  >
+                    <option value="">Seleccione cuenta...</option>
+                    {bankAccounts.map((account) => (
+                      <option key={account.id} value={account.id}>
+                        {account.banco} - ****{account.numero_cuenta.slice(-4)}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
               <div className="mt-2 sm:mt-3 bg-gray-50 border border-gray-200 rounded-lg p-2 sm:p-3">
-
                 <div className="flex justify-between text-sm text-gray-600">
-
                   <span>Total Pagos:</span>
-
                   <span className={`${paymentComplete ? 'text-green-600' : 'text-red-600'} font-mono`}>${totalPayment.toFixed(2)}</span>
-
                 </div>
-
                 <div className="flex justify-between text-sm">
-
                   <span className="text-gray-600">Total Pedido:</span>
-
                   <span className="font-semibold">${amountToPay.toFixed(2)}</span>
-
                 </div>
-
                 <div className="flex justify-between text-sm border-t border-gray-300 pt-1 sm:pt-2 mt-1 sm:mt-2">
-
                   <span className="font-semibold text-gray-800">Diferencia:</span>
-
                   <span className={`${Math.abs(totalPayment - amountToPay) < 0.01 ? 'text-green-600' : 'text-red-600'} font-bold`}>
                     ${(totalPayment - amountToPay).toFixed(2)}
-
                   </span>
-
                 </div>
-
               </div>
-
             </div>
-
           )}
 
 

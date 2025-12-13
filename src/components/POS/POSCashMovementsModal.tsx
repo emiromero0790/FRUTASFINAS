@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, DollarSign, Plus, Calendar, User, Building2 } from 'lucide-react';
+import { X, DollarSign, Plus, Calendar, Building2, Vault, Receipt } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../context/AuthContext';
 
@@ -19,23 +19,53 @@ interface POSCashMovementsModalProps {
   onClose: () => void;
 }
 
+type TabType = 'gastos' | 'boveda';
+
 export function POSCashMovementsModal({ onClose }: POSCashMovementsModalProps) {
   const { user } = useAuth();
   const [movements, setMovements] = useState<CashMovement[]>([]);
   const [showForm, setShowForm] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [activeTab, setActiveTab] = useState<TabType>('gastos');
+  const [currentCashRegister, setCurrentCashRegister] = useState<string | null>(null);
+  const [hasOpenCashRegister, setHasOpenCashRegister] = useState<boolean>(false);
 
   const [newMovement, setNewMovement] = useState({
-    tipo: 'gasto' as const,
     monto: 0,
     cargo: '',
-    numero_caja: 'CAJA-01',
     descripcion: ''
   });
 
   useEffect(() => {
+    fetchCurrentCashRegister();
     fetchMovements();
-  }, []);
+  }, [user?.id]);
+
+  const fetchCurrentCashRegister = async () => {
+    if (!user?.id) return;
+    
+    try {
+      const { data } = await supabase
+        .from('cash_registers')
+        .select('*')
+        .eq('user_id', user.id)
+        .eq('status', 'open')
+        .order('opened_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      if (data) {
+        setCurrentCashRegister(`CAJA-${data.id.toString().padStart(2, '0')}`);
+        setHasOpenCashRegister(true);
+      } else {
+        setCurrentCashRegister(null);
+        setHasOpenCashRegister(false);
+      }
+    } catch (err) {
+      console.error('Error fetching cash register:', err);
+      setHasOpenCashRegister(false);
+    }
+  };
 
   const fetchMovements = async () => {
     try {
@@ -67,21 +97,86 @@ export function POSCashMovementsModal({ onClose }: POSCashMovementsModalProps) {
     }
   };
 
+  const printMovementTicket = (movement: CashMovement) => {
+    const isVault = movement.tipo === 'caja_mayor';
+    const tipoTexto = isVault ? 'MOVIMIENTO A BÓVEDA' : 'GASTO / SALIDA DE EFECTIVO';
+    
+    const ticketContent = `
+=====================================
+  DURAN ERP - MOVIMIENTO DE EFECTIVO
+=====================================
+
+TIPO: ${tipoTexto}
+
+FECHA: ${new Date(movement.fecha).toLocaleDateString('es-MX')}
+HORA: ${new Date(movement.created_at).toLocaleTimeString('es-MX')}
+
+-------------------------------------
+CARGO: ${movement.cargo}
+-------------------------------------
+
+MONTO: $${movement.monto.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+
+DESCRIPCION:
+${movement.descripcion || 'Sin descripción'}
+
+-------------------------------------
+
+CAJA: ${movement.numero_caja}
+USUARIO: ${movement.usuario}
+${isVault ? '\n*** DESTINO: BÓVEDA ***' : ''}
+
+=====================================
+     COMPROBANTE DE MOVIMIENTO
+=====================================
+${new Date().toLocaleString('es-MX')}
+    `;
+
+    const printWindow = window.open('', '_blank', 'width=400,height=600');
+    if (printWindow) {
+      printWindow.document.write(`
+        <html>
+        <head>
+          <title>Ticket Movimiento</title>
+          <style>
+            body { font-family: 'Courier New', monospace; font-size: 12px; margin: 10px; }
+            pre { white-space: pre-wrap; word-wrap: break-word; }
+          </style>
+        </head>
+        <body>
+          <pre>${ticketContent}</pre>
+        </body>
+        </html>
+      `);
+      printWindow.document.close();
+      printWindow.focus();
+      printWindow.print();
+      setTimeout(() => printWindow.close(), 1000);
+    }
+  };
+
   const handleCreateMovement = async () => {
+    if (!hasOpenCashRegister || !currentCashRegister) {
+      alert('Error: No hay una caja abierta. Debe abrir una caja antes de registrar movimientos.');
+      return;
+    }
+
     if (!newMovement.cargo.trim() || newMovement.monto <= 0) {
       alert('Por favor complete todos los campos requeridos');
       return;
     }
+
+    const tipoMovimiento = activeTab === 'boveda' ? 'caja_mayor' : 'gasto';
 
     try {
       const { data, error } = await supabase
         .from('cash_movements')
         .insert({
           fecha: new Date().toISOString().split('T')[0],
-          tipo: 'gasto', // ALWAYS save as 'gasto' - all cash movements are expenses
+          tipo: tipoMovimiento,
           monto: newMovement.monto,
           cargo: newMovement.cargo,
-          numero_caja: newMovement.numero_caja,
+          numero_caja: currentCashRegister,
           descripcion: newMovement.descripcion,
           usuario: user?.name || 'Usuario POS'
         })
@@ -93,7 +188,7 @@ export function POSCashMovementsModal({ onClose }: POSCashMovementsModalProps) {
       const formattedMovement: CashMovement = {
         id: data.id,
         fecha: data.fecha,
-        tipo: 'gasto', // Always 'gasto' - all cash movements are expenses
+        tipo: data.tipo,
         monto: data.monto,
         cargo: data.cargo,
         numero_caja: data.numero_caja,
@@ -102,25 +197,24 @@ export function POSCashMovementsModal({ onClose }: POSCashMovementsModalProps) {
         created_at: data.created_at
       };
 
+      printMovementTicket(formattedMovement);
+
       setMovements(prev => [formattedMovement, ...prev]);
       setNewMovement({
-        tipo: 'gasto', // Always 'gasto'
         monto: 0,
         cargo: '',
-        numero_caja: 'CAJA-01',
         descripcion: ''
       });
       setShowForm(false);
-      alert('Gasto registrado exitosamente');
     } catch (err) {
       console.error('Error creating cash movement:', err);
-      alert('Error al registrar el gasto');
+      alert(`Error al registrar el ${activeTab === 'boveda' ? 'movimiento a bóveda' : 'gasto'}`);
     }
   };
 
   const getTipoLabel = (tipo: string) => {
     switch (tipo) {
-      case 'caja_mayor': return 'Caja Mayor';
+      case 'caja_mayor': return 'Bóveda';
       case 'deposito_bancario': return 'Depósito Bancario';
       case 'gasto': return 'Gasto';
       case 'pago_proveedor': return 'Pago Proveedor';
@@ -133,7 +227,7 @@ export function POSCashMovementsModal({ onClose }: POSCashMovementsModalProps) {
 
   const getTipoColor = (tipo: string) => {
     switch (tipo) {
-      case 'caja_mayor': return 'bg-blue-100 text-blue-800';
+      case 'caja_mayor': return 'bg-indigo-100 text-indigo-800';
       case 'deposito_bancario': return 'bg-green-100 text-green-800';
       case 'gasto': return 'bg-red-100 text-red-800';
       case 'pago_proveedor': return 'bg-orange-100 text-orange-800';
@@ -143,9 +237,13 @@ export function POSCashMovementsModal({ onClose }: POSCashMovementsModalProps) {
     }
   };
 
+  const filteredMovements = movements.filter(m => 
+    activeTab === 'boveda' ? m.tipo === 'caja_mayor' : m.tipo === 'gasto'
+  );
+
   const totalMovements = movements.reduce((sum, m) => sum + m.monto, 0);
   const gastos = movements.filter(m => m.tipo === 'gasto').reduce((sum, m) => sum + m.monto, 0);
-  const depositos = movements.filter(m => m.tipo === 'deposito_bancario').reduce((sum, m) => sum + m.monto, 0);
+  const boveda = movements.filter(m => m.tipo === 'caja_mayor').reduce((sum, m) => sum + m.monto, 0);
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-2 sm:p-4">
@@ -154,7 +252,18 @@ export function POSCashMovementsModal({ onClose }: POSCashMovementsModalProps) {
         {/* Header */}
         <div className="bg-gradient-to-br from-orange-400 via-red-500 to-red-400 p-4 border-b border-orange-600">
           <div className="flex items-center justify-between">
-            <h2 className="text-white font-bold text-xl">Movimientos de Efectivo</h2>
+            <div className="flex items-center space-x-3">
+              <h2 className="text-white font-bold text-xl">Movimientos de Efectivo</h2>
+              {hasOpenCashRegister ? (
+                <span className="bg-white bg-opacity-20 text-white text-sm px-3 py-1 rounded-full">
+                  {currentCashRegister}
+                </span>
+              ) : (
+                <span className="bg-red-600 text-white text-sm px-3 py-1 rounded-full">
+                  Sin caja abierta
+                </span>
+              )}
+            </div>
             <button
               onClick={onClose}
               className="text-white hover:bg-white hover:text-red-500 rounded-full p-1 transition"
@@ -179,26 +288,26 @@ export function POSCashMovementsModal({ onClose }: POSCashMovementsModalProps) {
               </div>
             </div>
 
-            <div className="bg-green-50 border border-green-200 rounded-lg p-4">
-              <div className="flex items-center">
-                <Building2 className="h-8 w-8 text-green-600 mr-3" />
-                <div>
-                  <div className="text-2xl font-bold text-green-600">
-                    ${depositos.toLocaleString('es-MX')}
-                  </div>
-                  <div className="text-sm text-green-700">Depósitos</div>
-                </div>
-              </div>
-            </div>
-
             <div className="bg-red-50 border border-red-200 rounded-lg p-4">
               <div className="flex items-center">
-                <DollarSign className="h-8 w-8 text-red-600 mr-3" />
+                <Receipt className="h-8 w-8 text-red-600 mr-3" />
                 <div>
                   <div className="text-2xl font-bold text-red-600">
                     ${gastos.toLocaleString('es-MX')}
                   </div>
                   <div className="text-sm text-red-700">Gastos</div>
+                </div>
+              </div>
+            </div>
+
+            <div className="bg-indigo-50 border border-indigo-200 rounded-lg p-4">
+              <div className="flex items-center">
+                <Vault className="h-8 w-8 text-indigo-600 mr-3" />
+                <div>
+                  <div className="text-2xl font-bold text-indigo-600">
+                    ${boveda.toLocaleString('es-MX')}
+                  </div>
+                  <div className="text-sm text-indigo-700">Bóveda</div>
                 </div>
               </div>
             </div>
@@ -214,22 +323,64 @@ export function POSCashMovementsModal({ onClose }: POSCashMovementsModalProps) {
             </div>
           </div>
 
+          {/* Tabs */}
+          <div className="flex items-center space-x-1 mb-6 bg-gray-100 p-1 rounded-lg w-fit">
+            <button
+              onClick={() => setActiveTab('gastos')}
+              className={`flex items-center space-x-2 px-6 py-3 rounded-lg font-medium transition ${
+                activeTab === 'gastos'
+                  ? 'bg-white text-red-600 shadow-sm'
+                  : 'text-gray-600 hover:text-gray-800'
+              }`}
+            >
+              <Receipt size={18} />
+              <span>Gastos</span>
+              <span className={`text-xs px-2 py-0.5 rounded-full ${
+                activeTab === 'gastos' ? 'bg-red-100 text-red-700' : 'bg-gray-200 text-gray-600'
+              }`}>
+                {movements.filter(m => m.tipo === 'gasto').length}
+              </span>
+            </button>
+            <button
+              onClick={() => setActiveTab('boveda')}
+              className={`flex items-center space-x-2 px-6 py-3 rounded-lg font-medium transition ${
+                activeTab === 'boveda'
+                  ? 'bg-white text-indigo-600 shadow-sm'
+                  : 'text-gray-600 hover:text-gray-800'
+              }`}
+            >
+              <Vault size={18} />
+              <span>Bóveda</span>
+              <span className={`text-xs px-2 py-0.5 rounded-full ${
+                activeTab === 'boveda' ? 'bg-indigo-100 text-indigo-700' : 'bg-gray-200 text-gray-600'
+              }`}>
+                {movements.filter(m => m.tipo === 'caja_mayor').length}
+              </span>
+            </button>
+          </div>
+
           {/* Controls */}
           <div className="flex items-center justify-between mb-6">
-            <h3 className="text-lg font-semibold text-gray-900">Historial de Movimientos</h3>
+            <h3 className="text-lg font-semibold text-gray-900">
+              {activeTab === 'gastos' ? 'Historial de Gastos' : 'Movimientos a Bóveda'}
+            </h3>
             <button
               onClick={() => setShowForm(true)}
-              className="flex items-center space-x-2 px-4 py-2 bg-gradient-to-r from-orange-500 to-red-500 text-white rounded-lg hover:opacity-90 transition"
+              className={`flex items-center space-x-2 px-4 py-2 text-white rounded-lg hover:opacity-90 transition ${
+                activeTab === 'boveda' 
+                  ? 'bg-gradient-to-r from-indigo-500 to-purple-500' 
+                  : 'bg-gradient-to-r from-orange-500 to-red-500'
+              }`}
             >
               <Plus size={16} />
-              <span>Nuevo Movimiento</span>
+              <span>{activeTab === 'boveda' ? 'Nuevo Movimiento a Bóveda' : 'Nuevo Gasto'}</span>
             </button>
           </div>
 
           {/* Movements Table */}
           <div className="bg-white border border-gray-200 rounded-lg overflow-hidden shadow">
             <table className="w-full text-sm">
-              <thead className="bg-gray-50">
+              <thead className={activeTab === 'boveda' ? 'bg-indigo-50' : 'bg-gray-50'}>
                 <tr>
                   <th className="text-left p-3 text-gray-700 font-semibold">Fecha</th>
                   <th className="text-left p-3 text-gray-700 font-semibold">Tipo</th>
@@ -247,14 +398,21 @@ export function POSCashMovementsModal({ onClose }: POSCashMovementsModalProps) {
                       <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-orange-500 mx-auto"></div>
                     </td>
                   </tr>
-                ) : movements.length === 0 ? (
+                ) : filteredMovements.length === 0 ? (
                   <tr>
                     <td colSpan={7} className="p-8 text-center text-gray-500">
-                      No hay movimientos registrados
+                      <div className="flex flex-col items-center">
+                        {activeTab === 'boveda' ? (
+                          <Vault className="h-12 w-12 text-gray-300 mb-2" />
+                        ) : (
+                          <Receipt className="h-12 w-12 text-gray-300 mb-2" />
+                        )}
+                        <span>No hay {activeTab === 'boveda' ? 'movimientos a bóveda' : 'gastos'} registrados</span>
+                      </div>
                     </td>
                   </tr>
                 ) : (
-                  movements.map((movement, index) => (
+                  filteredMovements.map((movement, index) => (
                     <tr
                       key={movement.id}
                       className={`border-b border-gray-200 ${
@@ -293,12 +451,25 @@ export function POSCashMovementsModal({ onClose }: POSCashMovementsModalProps) {
         {showForm && (
           <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-60">
             <div className="bg-white rounded-lg shadow-xl max-w-md w-full mx-4">
-              <div className="bg-gradient-to-r from-orange-600 to-red-600 p-4 rounded-t-lg">
+              <div className={`p-4 rounded-t-lg ${
+                activeTab === 'boveda' 
+                  ? 'bg-gradient-to-r from-indigo-600 to-purple-600' 
+                  : 'bg-gradient-to-r from-orange-600 to-red-600'
+              }`}>
                 <div className="flex items-center justify-between">
-                  <h3 className="text-white font-bold">Registrar Gasto de Efectivo</h3>
+                  <div className="flex items-center space-x-2">
+                    {activeTab === 'boveda' ? (
+                      <Vault className="h-5 w-5 text-white" />
+                    ) : (
+                      <Receipt className="h-5 w-5 text-white" />
+                    )}
+                    <h3 className="text-white font-bold">
+                      {activeTab === 'boveda' ? 'Registrar Movimiento a Bóveda' : 'Registrar Gasto de Efectivo'}
+                    </h3>
+                  </div>
                   <button
                     onClick={() => setShowForm(false)}
-                    className="text-orange-100 hover:text-white"
+                    className="text-white opacity-80 hover:opacity-100"
                   >
                     <X size={20} />
                   </button>
@@ -306,13 +477,26 @@ export function POSCashMovementsModal({ onClose }: POSCashMovementsModalProps) {
               </div>
 
               <div className="p-6 space-y-4">
-                <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3 mb-4">
+                <div className={`border rounded-lg p-3 mb-4 ${
+                  activeTab === 'boveda' 
+                    ? 'bg-indigo-50 border-indigo-200' 
+                    : 'bg-yellow-50 border-yellow-200'
+                }`}>
                   <div className="flex items-center">
-                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-yellow-600 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
-                    <span className="text-yellow-800 text-sm font-medium">
-                      Todos los movimientos de efectivo se registran como gastos en el sistema contable.
+                    {activeTab === 'boveda' ? (
+                      <Vault className={`h-5 w-5 mr-2 text-indigo-600`} />
+                    ) : (
+                      <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-yellow-600 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                      </svg>
+                    )}
+                    <span className={`text-sm font-medium ${
+                      activeTab === 'boveda' ? 'text-indigo-800' : 'text-yellow-800'
+                    }`}>
+                      {activeTab === 'boveda' 
+                        ? `Este movimiento se registrará como salida de ${currentCashRegister} hacia la bóveda.`
+                        : 'Todos los gastos de efectivo se registran en el sistema contable.'
+                      }
                     </span>
                   </div>
                 </div>
@@ -326,7 +510,9 @@ export function POSCashMovementsModal({ onClose }: POSCashMovementsModalProps) {
                     step="0.01"
                     value={newMovement.monto}
                     onChange={(e) => setNewMovement(prev => ({ ...prev, monto: parseFloat(e.target.value) || 0 }))}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500"
+                    className={`w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 ${
+                      activeTab === 'boveda' ? 'focus:ring-indigo-500' : 'focus:ring-orange-500'
+                    }`}
                     placeholder="0.00"
                     min="0"
                     required
@@ -334,12 +520,20 @@ export function POSCashMovementsModal({ onClose }: POSCashMovementsModalProps) {
                 </div>
 
                 <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Cargo / Concepto
+                  </label>
                   <input
                     type="text"
                     value={newMovement.cargo}
                     onChange={(e) => setNewMovement(prev => ({ ...prev, cargo: e.target.value }))}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500"
-                    placeholder="Ej: Pago a proveedor, Préstamo, Traspaso caja, etc."
+                    className={`w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 ${
+                      activeTab === 'boveda' ? 'focus:ring-indigo-500' : 'focus:ring-orange-500'
+                    }`}
+                    placeholder={activeTab === 'boveda' 
+                      ? 'Ej: Resguardo de ventas, Excedente de caja...' 
+                      : 'Ej: Pago a proveedor, Préstamo, Traspaso caja...'
+                    }
                     required
                   />
                 </div>
@@ -351,7 +545,9 @@ export function POSCashMovementsModal({ onClose }: POSCashMovementsModalProps) {
                   <textarea
                     value={newMovement.descripcion}
                     onChange={(e) => setNewMovement(prev => ({ ...prev, descripcion: e.target.value }))}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500"
+                    className={`w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 ${
+                      activeTab === 'boveda' ? 'focus:ring-indigo-500' : 'focus:ring-orange-500'
+                    }`}
                     rows={3}
                     placeholder="Descripción adicional del movimiento..."
                   />
@@ -360,9 +556,13 @@ export function POSCashMovementsModal({ onClose }: POSCashMovementsModalProps) {
                 <div className="flex space-x-3">
                   <button
                     onClick={handleCreateMovement}
-                    className="flex-1 px-4 py-2 bg-gradient-to-r from-orange-500 to-red-500 text-white rounded-lg hover:opacity-90"
+                    className={`flex-1 px-4 py-2 text-white rounded-lg hover:opacity-90 ${
+                      activeTab === 'boveda' 
+                        ? 'bg-gradient-to-r from-indigo-500 to-purple-500' 
+                        : 'bg-gradient-to-r from-orange-500 to-red-500'
+                    }`}
                   >
-                    Registrar Gasto
+                    {activeTab === 'boveda' ? 'Registrar en Bóveda' : 'Registrar Gasto'}
                   </button>
                   <button
                     onClick={() => setShowForm(false)}

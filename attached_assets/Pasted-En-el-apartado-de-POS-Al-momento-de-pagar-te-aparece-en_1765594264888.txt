@@ -1,0 +1,17 @@
+En el apartado de POS:
+
+Al momento de pagar te aparece en que almacén se están pagando los productos y ahora quiero exista un botón al principio que autodristibuya todo esto manteniendo el autodistribuir por producto , me refiero a que distribuya todos los pedidos, con preferencia BODEGA, de esta manera la persona puede escoger si distribuye de uno en uno o todos los productos de una sola vez.
+
+En movimiento de efectivos cuando se haga cualquier movimeinto quiero que mande que imprimia un ticket donde diga el monto la descripción el cargo y la hora.
+
+En movimientos de efectivos habrá otro apartado donde se llamara bobeda, en se se mostrara y se podran hacer los movimientos de efectivo que directamente van a bóveda por ende estos no se tomara como un gasto ni como un ingreso,al momento de crear un movimiento de boveda debe de pedir.
+
+Tanto los movimientos de efectivo como los movimientos de bóveda tienen que estar asociados con la caja actual, es decir para cuando haga un corte de caja debe de abonar los retiros de efectivo o movimientos a bóvedas y que no haya una incoherencia al momento de cortar la caja, por ejemplo si abro una caja con 1000 pesos y si hago un moviemnto de efectivo o de boveda de 500 pesos y cierro la caja esta caja solo tendira 500 pero mas los 500 que se hicieron por movimiento de efectivo o de boveda ya estaria sumando el total de 1000 pero la caja se estaria cerrando con los 500 pesos. 
+
+EN TRANSFERENCIA AL MOMENTO DE PAGAR TE DEBE DE MOSTRAR A LA CUENTA BANCARIA A LA CUAL TE VA A TRANSEFERIR,estas cuentas bancarias las debes de sacar del apartado de cuentas bancarias que se encuentra en el ERP, y en el ticket de una venta de transferencia muestre los ultimos 4 dígitos de la cuenta y el nombre del banco
+
+
+EN ERP:
+
+
+En captura de inventario que exista la opción de vista con productos que si tengan inventario,mayo a cero, en ambas vistas el orden de la columna del stock tiene que ir al principio, para ambos se debe de poder exportar en pdf y excel.
