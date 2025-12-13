@@ -85,12 +85,10 @@ const fetchReportes = useCallback(async () => {
         const actualTicketCount = salesData?.length || 0;
         const actualTicketPromedio = actualTicketCount > 0 ? actualTotalSales / actualTicketCount : 0;
         
-        // Fetch cash movements (gastos + bóveda) for this cash register session
-        const cashRegisterId = `CAJA-${register.id.slice(-2).toUpperCase()}`;
+        // Fetch cash movements (gastos + bóveda) for this cash register session by time range
         let movementsQuery = supabase
           .from('cash_movements')
           .select('monto')
-          .eq('numero_caja', cashRegisterId)
           .in('tipo', ['gasto', 'caja_mayor'])
           .gte('created_at', register.opened_at);
 

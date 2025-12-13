@@ -404,8 +404,21 @@ export function POSOrderPanel({
                     <input
                       type="number"
                       step="0.001"
-                      value={item.quantity}
-                      onChange={(e) => onUpdateQuantity(item.id, parseFloat(e.target.value) || 1)}
+                      value={item.quantity === 0 ? '' : item.quantity}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        if (val === '') {
+                          onUpdateQuantity(item.id, 0);
+                        } else {
+                          onUpdateQuantity(item.id, parseFloat(val) || 0);
+                        }
+                      }}
+                      onBlur={(e) => {
+                        if (!e.target.value || parseFloat(e.target.value) < 0.001) {
+                          onUpdateQuantity(item.id, 1);
+                        }
+                      }}
+                      onFocus={(e) => e.target.select()}
                       className="w-full bg-white border border-orange-200 text-gray-900 px-1 py-0.5 sm:py-1 rounded text-center text-[10px] sm:text-xs lg:text-sm focus:outline-none focus:ring-1 sm:focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
                       min="0.001"
                     />
