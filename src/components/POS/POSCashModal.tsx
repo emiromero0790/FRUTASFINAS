@@ -331,10 +331,14 @@ VENTAS REALIZADAS:
 - Ventas con Tarjeta: $${cashRegister.total_card.toFixed(2)}
 - Ventas Transferencia: $${cashRegister.total_transfer.toFixed(2)}
 
+SALIDAS DE EFECTIVO:
+- Gastos + Bóveda: -$${totalCashMovements.toFixed(2)}
+
 EFECTIVO ESPERADO:
 - Apertura: $${cashRegister.opening_amount.toFixed(2)}
 - + Ventas Efectivo: $${cashRegister.total_cash.toFixed(2)}
-- = Efectivo Esperado: $${(cashRegister.opening_amount + totalSales).toFixed(2)}
+- - Salidas: $${totalCashMovements.toFixed(2)}
+- = Efectivo Esperado: $${expectedCash.toFixed(2)}
 
 ==================
 ESTE ES UN PRE-CORTE
@@ -395,10 +399,14 @@ ${new Date().toLocaleString('es-MX')}
                         <div>- Ventas con Tarjeta: $${cashRegister.total_card.toFixed(2)}</div>
                         <div>- Ventas Transferencia: $${cashRegister.total_transfer.toFixed(2)}</div>
                         <br>
+                        <div>SALIDAS DE EFECTIVO:</div>
+                        <div>- Gastos + Bóveda: -$${totalCashMovements.toFixed(2)}</div>
+                        <br>
                         <div>EFECTIVO ESPERADO:</div>
                         <div>- Apertura: $${cashRegister.opening_amount.toFixed(2)}</div>
                         <div>- + Ventas Efectivo: $${cashRegister.total_cash.toFixed(2)}</div>
-                        <div class="total">- = Efectivo Esperado: $${(cashRegister.opening_amount + totalSales).toFixed(2)}</div>
+                        <div>- - Salidas: $${totalCashMovements.toFixed(2)}</div>
+                        <div class="total">- = Efectivo Esperado: $${expectedCash.toFixed(2)}</div>
                         <br>
                         <div class="separator">==================</div>
                         <div class="total">ESTE ES UN PRE-CORTE</div>
