@@ -160,28 +160,38 @@ export function POSOrdersModal({ orders, onClose, onSelectOrder, onEditOrder, on
 
       if (saleError) throw saleError;
 
-      // STEP 6: If it was a credit sale (pending status), reduce client's balance
-      if (saleInfo && saleInfo.payment_method === 'credit' && saleInfo.client_id && saleInfo.status === 'pending') {
-        // Get current client balance
-        const { data: clientData, error: clientFetchError } = await supabase
-          .from('clients')
-          .select('balance')
-          .eq('id', saleInfo.client_id)
-          .single();
-
-        if (!clientFetchError && clientData) {
-          const newBalance = Math.max(0, clientData.balance - saleInfo.total);
-          
-          const { error: clientUpdateError } = await supabase
+      // STEP 6: If sale exists and has a valid client, reduce client's balance
+      // This applies to credit sales (pending) where the balance was increased when the sale was made
+      console.log('Sale info for balance update:', saleInfo);
+      
+      if (saleInfo && saleInfo.client_id && saleInfo.client_id !== 'general' && saleInfo.total > 0) {
+        // Check if this was a pending/credit sale that affected the client's balance
+        const isPendingSale = saleInfo.status === 'pending' || saleInfo.payment_method === 'credit';
+        
+        if (isPendingSale) {
+          // Get current client balance
+          const { data: clientData, error: clientFetchError } = await supabase
             .from('clients')
-            .update({ balance: newBalance })
-            .eq('id', saleInfo.client_id);
+            .select('balance')
+            .eq('id', saleInfo.client_id)
+            .single();
 
-          if (clientUpdateError) {
-            console.error('Error updating client balance:', clientUpdateError);
-          } else {
-            console.log(`✅ Client balance reduced: ${clientData.balance} → ${newBalance} (-${saleInfo.total})`);
+          if (!clientFetchError && clientData) {
+            const newBalance = Math.max(0, clientData.balance - saleInfo.total);
+            
+            const { error: clientUpdateError } = await supabase
+              .from('clients')
+              .update({ balance: newBalance })
+              .eq('id', saleInfo.client_id);
+
+            if (clientUpdateError) {
+              console.error('Error updating client balance:', clientUpdateError);
+            } else {
+              console.log(`✅ Client balance reduced: ${clientData.balance} → ${newBalance} (-${saleInfo.total})`);
+            }
           }
+        } else {
+          console.log('Sale is not pending/credit, no balance update needed. Status:', saleInfo.status, 'Payment method:', saleInfo.payment_method);
         }
       }
 
