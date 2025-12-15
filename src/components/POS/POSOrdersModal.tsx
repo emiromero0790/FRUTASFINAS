@@ -26,6 +26,15 @@ export function POSOrdersModal({ orders, onClose, onSelectOrder, onEditOrder, on
     }
 
     try {
+      // STEP 0: Get sale info BEFORE deleting to check if it's a credit sale
+      const { data: saleInfo, error: saleInfoError } = await supabase
+        .from('sales')
+        .select('is_credit, client_id, total, status')
+        .eq('id', orderId)
+        .single();
+
+      if (saleInfoError) throw saleInfoError;
+
       // STEP 1: Get sale items BEFORE deleting to revert inventory
       const { data: saleItems, error: fetchItemsError } = await supabase
         .from('sale_items')
@@ -147,6 +156,31 @@ export function POSOrdersModal({ orders, onClose, onSelectOrder, onEditOrder, on
         .eq('id', orderId);
 
       if (saleError) throw saleError;
+
+      // STEP 6: If it was a credit sale (pending status), reduce client's balance
+      if (saleInfo && saleInfo.is_credit && saleInfo.client_id && saleInfo.status === 'pending') {
+        // Get current client balance
+        const { data: clientData, error: clientFetchError } = await supabase
+          .from('clients')
+          .select('balance')
+          .eq('id', saleInfo.client_id)
+          .single();
+
+        if (!clientFetchError && clientData) {
+          const newBalance = Math.max(0, clientData.balance - saleInfo.total);
+          
+          const { error: clientUpdateError } = await supabase
+            .from('clients')
+            .update({ balance: newBalance })
+            .eq('id', saleInfo.client_id);
+
+          if (clientUpdateError) {
+            console.error('Error updating client balance:', clientUpdateError);
+          } else {
+            console.log(`✅ Client balance reduced: ${clientData.balance} → ${newBalance} (-${saleInfo.total})`);
+          }
+        }
+      }
 
       // Trigger refresh in parent component
       if (window.triggerSync) {

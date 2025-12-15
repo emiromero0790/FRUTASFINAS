@@ -181,6 +181,7 @@ export function Clientes() {
     { 
       key: 'total_compras', 
       label: 'Total Compras',
+      sortable: true,
       render: (value: number) => (
         <span className="font-semibold text-blue-600">
           ${(value || 0).toLocaleString('es-MX')}
