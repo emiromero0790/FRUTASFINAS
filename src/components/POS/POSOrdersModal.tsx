@@ -29,12 +29,14 @@ export function POSOrdersModal({ orders, onClose, onSelectOrder, onEditOrder, on
       // STEP 0: Get sale info BEFORE deleting to check if it's a credit sale
       const { data: saleInfo, error: saleInfoError } = await supabase
         .from('sales')
-        .select('is_credit, client_id, total, status')
+        .select('payment_method, client_id, total, status')
         .eq('id', orderId)
         .maybeSingle();
 
-      // If error is not "no rows" error, throw it
-      if (saleInfoError && saleInfoError.code !== 'PGRST116') throw saleInfoError;
+      // Log any error but don't fail - saleInfo might just not exist for draft orders
+      if (saleInfoError) {
+        console.log('Note: Could not fetch sale info (may be a draft):', saleInfoError);
+      }
 
       // STEP 1: Get sale items BEFORE deleting to revert inventory
       const { data: saleItems, error: fetchItemsError } = await supabase
@@ -159,7 +161,7 @@ export function POSOrdersModal({ orders, onClose, onSelectOrder, onEditOrder, on
       if (saleError) throw saleError;
 
       // STEP 6: If it was a credit sale (pending status), reduce client's balance
-      if (saleInfo && saleInfo.is_credit && saleInfo.client_id && saleInfo.status === 'pending') {
+      if (saleInfo && saleInfo.payment_method === 'credit' && saleInfo.client_id && saleInfo.status === 'pending') {
         // Get current client balance
         const { data: clientData, error: clientFetchError } = await supabase
           .from('clients')
