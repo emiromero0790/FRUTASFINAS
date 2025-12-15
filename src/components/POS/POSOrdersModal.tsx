@@ -31,9 +31,10 @@ export function POSOrdersModal({ orders, onClose, onSelectOrder, onEditOrder, on
         .from('sales')
         .select('is_credit, client_id, total, status')
         .eq('id', orderId)
-        .single();
+        .maybeSingle();
 
-      if (saleInfoError) throw saleInfoError;
+      // If error is not "no rows" error, throw it
+      if (saleInfoError && saleInfoError.code !== 'PGRST116') throw saleInfoError;
 
       // STEP 1: Get sale items BEFORE deleting to revert inventory
       const { data: saleItems, error: fetchItemsError } = await supabase
