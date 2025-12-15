@@ -26,18 +26,6 @@ export function POSOrdersModal({ orders, onClose, onSelectOrder, onEditOrder, on
     }
 
     try {
-      // STEP 0: Get sale info BEFORE deleting to check if it's a credit sale
-      const { data: saleInfo, error: saleInfoError } = await supabase
-        .from('sales')
-        .select('payment_method, client_id, total, status')
-        .eq('id', orderId)
-        .maybeSingle();
-
-      // Log any error but don't fail - saleInfo might just not exist for draft orders
-      if (saleInfoError) {
-        console.log('Note: Could not fetch sale info (may be a draft):', saleInfoError);
-      }
-
       // STEP 1: Get sale items BEFORE deleting to revert inventory
       const { data: saleItems, error: fetchItemsError } = await supabase
         .from('sale_items')
@@ -159,41 +147,6 @@ export function POSOrdersModal({ orders, onClose, onSelectOrder, onEditOrder, on
         .eq('id', orderId);
 
       if (saleError) throw saleError;
-
-      // STEP 6: If sale exists and has a valid client, reduce client's balance
-      // This applies to credit sales (pending) where the balance was increased when the sale was made
-      console.log('Sale info for balance update:', saleInfo);
-      
-      if (saleInfo && saleInfo.client_id && saleInfo.client_id !== 'general' && saleInfo.total > 0) {
-        // Check if this was a pending/credit sale that affected the client's balance
-        const isPendingSale = saleInfo.status === 'pending' || saleInfo.payment_method === 'credit';
-        
-        if (isPendingSale) {
-          // Get current client balance
-          const { data: clientData, error: clientFetchError } = await supabase
-            .from('clients')
-            .select('balance')
-            .eq('id', saleInfo.client_id)
-            .single();
-
-          if (!clientFetchError && clientData) {
-            const newBalance = Math.max(0, clientData.balance - saleInfo.total);
-            
-            const { error: clientUpdateError } = await supabase
-              .from('clients')
-              .update({ balance: newBalance })
-              .eq('id', saleInfo.client_id);
-
-            if (clientUpdateError) {
-              console.error('Error updating client balance:', clientUpdateError);
-            } else {
-              console.log(`✅ Client balance reduced: ${clientData.balance} → ${newBalance} (-${saleInfo.total})`);
-            }
-          }
-        } else {
-          console.log('Sale is not pending/credit, no balance update needed. Status:', saleInfo.status, 'Payment method:', saleInfo.payment_method);
-        }
-      }
 
       // Trigger refresh in parent component
       if (window.triggerSync) {
