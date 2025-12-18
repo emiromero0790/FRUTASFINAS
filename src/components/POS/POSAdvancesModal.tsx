@@ -236,7 +236,8 @@ export function POSAdvancesModal({ onClose, isCashRegisterOpen = false }: POSAdv
     }
   };
 
-  const downloadAdvanceTicket = (advance: Advance, salesUsed?: Array<{id: string, date: string, amount: number}>) => {
+  const downloadAdvanceTicket = (advance: Advance) => {
+    const salesUsed = advance.usages || [];
     const advanceDate = new Date(advance.date);
     const dateStr = advanceDate.toLocaleDateString('es-MX', { day: '2-digit', month: '2-digit', year: 'numeric' });
     const timeStr = advanceDate.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
@@ -664,7 +665,7 @@ ${separator}
                                   </button>
                                 )}
                                 <button
-                                  onClick={() => downloadAdvanceTicket(advance, advance.usages)}
+                                  onClick={() => downloadAdvanceTicket(advance)}
                                   className="p-1.5 text-blue-600 hover:text-blue-800 hover:bg-blue-100 rounded transition"
                                   title="Descargar ticket"
                                 >

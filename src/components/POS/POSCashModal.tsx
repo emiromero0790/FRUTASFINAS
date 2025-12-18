@@ -1,9 +1,16 @@
 import React, { useState } from 'react';
 import { useEffect } from 'react';
-import { X, DollarSign, Calculator, TrendingUp, Clock } from 'lucide-react';
+import { X, DollarSign, Calculator, TrendingUp, Clock, Gift } from 'lucide-react';
 import { CashRegister } from '../../types/pos';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../context/AuthContext';
+
+interface Anticipo {
+  id: string;
+  client_name: string;
+  amount: number;
+  date: string;
+}
 
 interface POSCashModalProps {
   cashRegister: CashRegister | null;
@@ -21,14 +28,58 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
   const [totalSales, setTotalSales] = useState(0);
   const [loadingSales, setLoadingSales] = useState(false);
   const [totalCashMovements, setTotalCashMovements] = useState(0);
+  const [anticipos, setAnticipos] = useState<Anticipo[]>([]);
+  const [totalAnticipos, setTotalAnticipos] = useState(0);
 
   // Fetch sales and cash movements data when cash register is available
   useEffect(() => {
     if (cashRegister) {
       fetchSalesForCashRegister();
       fetchCashMovementsForRegister();
+      fetchAnticiposForRegister();
     }
   }, [cashRegister]);
+
+  const fetchAnticiposForRegister = async () => {
+    if (!cashRegister) return;
+    
+    try {
+      const cashRegisterId = `CAJA-${cashRegister.id.toString().padStart(2, '0')}`;
+      
+      let query = supabase
+        .from('cash_movements')
+        .select('id, monto, descripcion, created_at')
+        .eq('numero_caja', cashRegisterId)
+        .like('descripcion', 'Anticipo de cliente:%')
+        .gte('created_at', cashRegister.opened_at);
+
+      if (cashRegister.closed_at) {
+        query = query.lte('created_at', cashRegister.closed_at);
+      }
+
+      const { data, error } = await query;
+      
+      if (error) throw error;
+      
+      const anticiposList = (data || []).map(item => {
+        const clientName = item.descripcion?.replace('Anticipo de cliente: ', '') || 'Cliente';
+        return {
+          id: item.id,
+          client_name: clientName,
+          amount: item.monto,
+          date: item.created_at
+        };
+      });
+      
+      setAnticipos(anticiposList);
+      const total = anticiposList.reduce((sum, a) => sum + a.amount, 0);
+      setTotalAnticipos(total);
+    } catch (err) {
+      console.error('Error fetching anticipos:', err);
+      setAnticipos([]);
+      setTotalAnticipos(0);
+    }
+  };
 
   const fetchCashMovementsForRegister = async () => {
     if (!cashRegister) return;
@@ -139,7 +190,7 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
     }
   };
 
-  const expectedCash = cashRegister ? cashRegister.opening_amount + cashRegister.total_cash - totalCashMovements : 0;
+  const expectedCash = cashRegister ? cashRegister.opening_amount + cashRegister.total_cash + totalAnticipos - totalCashMovements : 0;
   const difference = closingAmount - expectedCash;
 
   return (
@@ -254,6 +305,36 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
                 </div>
               </div>
 
+              {/* Anticipos del Turno */}
+              {totalAnticipos > 0 && (
+                <div className="bg-purple-50 rounded-xl p-4 border border-purple-200">
+                  <h4 className="font-bold text-purple-900 mb-3 text-center flex items-center justify-center gap-2">
+                    <Gift size={18} />
+                    Anticipos Recibidos
+                  </h4>
+                  <div className="text-center mb-3">
+                    <div className="text-purple-600 text-sm font-medium">Total Anticipos</div>
+                    <div className="text-purple-800 font-mono text-2xl font-bold">
+                      +${totalAnticipos.toFixed(2)}
+                    </div>
+                    <div className="text-purple-500 text-xs mt-1">{anticipos.length} anticipo(s) en este turno</div>
+                  </div>
+                  {anticipos.length > 0 && (
+                    <div className="border-t border-purple-200 pt-2 mt-2">
+                      <div className="text-xs text-purple-600 font-medium mb-1">Detalle:</div>
+                      <div className="space-y-1 max-h-24 overflow-y-auto">
+                        {anticipos.map(a => (
+                          <div key={a.id} className="flex justify-between text-xs text-purple-700">
+                            <span className="truncate max-w-[60%]">{a.client_name}</span>
+                            <span className="font-mono">${a.amount.toFixed(2)}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
               {/* Movimientos de Efectivo */}
               {totalCashMovements > 0 && (
                 <div className="bg-red-50 rounded-xl p-4 border border-red-200">
@@ -277,7 +358,7 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
                     ${expectedCash.toFixed(2)}
                   </div>
                   <div className="text-yellow-500 text-xs mt-1">
-                    (Apertura + Ventas - Salidas)
+                    (Apertura + Ventas + Anticipos - Salidas)
                   </div>
                 </div>
               </div>
