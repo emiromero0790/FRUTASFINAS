@@ -128,24 +128,28 @@ export function POSProductPanel({
           <div className="col-span-2 sm:col-span-2">
             <label className="block text-orange-50 text-[10px] sm:text-xs mb-0.5 sm:mb-1 font-medium">Cant.</label>
             <input
-              type="number"
+              type="text"
+              inputMode="decimal"
               value={quantity === 0 ? '' : quantity}
               onChange={(e) => {
                 const val = e.target.value;
-                if (val === '') {
+                if (val === '' || val === '.') {
                   onQuantityChange(0);
                 } else {
-                  onQuantityChange(parseInt(val) || 0);
+                  const parsed = parseFloat(val);
+                  if (!isNaN(parsed)) {
+                    onQuantityChange(parsed);
+                  }
                 }
               }}
               onBlur={(e) => {
-                if (!e.target.value || parseInt(e.target.value) < 1) {
+                const val = parseFloat(e.target.value);
+                if (isNaN(val) || val < 0.01) {
                   onQuantityChange(1);
                 }
               }}
               onFocus={(e) => e.target.select()}
-              className="w-full bg-white border border-orange-300 text-gray-900 px-0.5 sm:px-1 lg:px-2 py-0.5 sm:py-1 lg:py-2 rounded-lg text-center font-bold text-[10px] sm:text-xs lg:text-sm focus:outline-none focus:ring-1 sm:focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
-              min="1"
+              className="w-full bg-white border-2 border-orange-400 text-gray-900 px-1 sm:px-2 lg:px-3 py-1 sm:py-2 lg:py-3 rounded-lg text-center font-bold text-sm sm:text-base lg:text-lg focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
             />
           </div>
 
