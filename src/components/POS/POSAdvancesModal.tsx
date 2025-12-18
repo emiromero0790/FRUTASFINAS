@@ -1,18 +1,25 @@
 import { useState, useEffect } from 'react';
-import { X, Search, DollarSign, Calendar, User, Plus, Trash2, Filter, History, CheckCircle, Download } from 'lucide-react';
+import { X, Search, DollarSign, Calendar, User, Plus, Trash2, Filter, History, CheckCircle, Download, Eye } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+
+interface AdvanceUsage {
+  saleId: string;
+  date: string;
+  amount: number;
+}
 
 interface Advance {
   id: string;
   client_id: string;
   client_name: string;
-  amount: number;
+  original_amount: number;
   remaining_amount: number;
   date: string;
   description: string;
   status: 'active' | 'partial' | 'applied' | 'cancelled';
   created_by: string;
   ticket_number: string;
+  usages: AdvanceUsage[];
 }
 
 interface POSAdvancesModalProps {
@@ -46,11 +53,26 @@ export function POSAdvancesModal({ onClose, isCashRegisterOpen = false }: POSAdv
 
   const [showTicket, setShowTicket] = useState(false);
   const [lastCreatedAdvance, setLastCreatedAdvance] = useState<Advance | null>(null);
+  const [selectedAdvanceForUsages, setSelectedAdvanceForUsages] = useState<Advance | null>(null);
 
   useEffect(() => {
     fetchAdvances();
     fetchClients();
   }, []);
+
+  const parseUsages = (description: string): AdvanceUsage[] => {
+    const usages: AdvanceUsage[] = [];
+    const usagePattern = /\|USO:([^:]+):([^:]+):([^|]+)/g;
+    let match;
+    while ((match = usagePattern.exec(description)) !== null) {
+      usages.push({
+        saleId: match[1],
+        date: match[2],
+        amount: parseFloat(match[3]) || 0
+      });
+    }
+    return usages;
+  };
 
   const fetchAdvances = async () => {
     try {
@@ -63,18 +85,33 @@ export function POSAdvancesModal({ onClose, isCashRegisterOpen = false }: POSAdv
 
       if (error) throw error;
 
-      const formattedAdvances: Advance[] = (cashMovements || []).map((mov: any) => ({
-        id: mov.id,
-        client_id: '',
-        client_name: mov.descripcion?.split(' - ')[0] || 'Cliente General',
-        amount: Math.abs(mov.monto),
-        remaining_amount: Math.abs(mov.monto),
-        date: mov.created_at,
-        description: mov.descripcion || '',
-        status: mov.tipo === 'cancelado' ? 'cancelled' : 'active',
-        created_by: mov.usuario || 'Sistema',
-        ticket_number: `ANT-${mov.id?.toString().slice(-6)?.toUpperCase() || '000000'}`
-      }));
+      const formattedAdvances: Advance[] = (cashMovements || []).map((mov: any) => {
+        const usages = parseUsages(mov.descripcion || '');
+        const totalUsed = usages.reduce((sum, u) => sum + u.amount, 0);
+        const remainingAmount = Math.abs(mov.monto);
+        const originalAmount = remainingAmount + totalUsed;
+        
+        let status: 'active' | 'partial' | 'applied' | 'cancelled' = 'active';
+        if (remainingAmount <= 0) {
+          status = 'applied';
+        } else if (usages.length > 0) {
+          status = 'partial';
+        }
+        
+        return {
+          id: mov.id,
+          client_id: '',
+          client_name: mov.descripcion?.split(' - ')[0] || 'Cliente General',
+          original_amount: originalAmount,
+          remaining_amount: remainingAmount,
+          date: mov.created_at,
+          description: mov.descripcion || '',
+          status,
+          created_by: mov.usuario || 'Sistema',
+          ticket_number: `ANT-${mov.id?.toString().slice(-6)?.toUpperCase() || '000000'}`,
+          usages
+        };
+      });
 
       setAdvances(formattedAdvances);
     } catch (err) {
@@ -149,13 +186,14 @@ export function POSAdvancesModal({ onClose, isCashRegisterOpen = false }: POSAdv
         id: movement.id,
         client_id: newAdvance.client_id,
         client_name: client.name,
-        amount: newAdvance.amount,
+        original_amount: newAdvance.amount,
         remaining_amount: newAdvance.amount,
         date: new Date().toISOString(),
         description: newAdvance.description || 'Anticipo de cliente',
         status: 'active',
         created_by: 'Sistema',
-        ticket_number: ticketNumber
+        ticket_number: ticketNumber,
+        usages: []
       };
 
       setLastCreatedAdvance(createdAdvance);
@@ -176,76 +214,104 @@ export function POSAdvancesModal({ onClose, isCashRegisterOpen = false }: POSAdv
     }
   };
 
-  const handleCancelAdvance = async (advanceId: string) => {
-    if (!confirm('¿Está seguro de cancelar este anticipo?')) {
+  const handleDeleteAdvance = async (advanceId: string) => {
+    if (!confirm('¿Está seguro de eliminar este anticipo? Esta acción no se puede deshacer.')) {
       return;
     }
 
     try {
       const { error } = await supabase
         .from('cash_movements')
-        .update({ tipo: 'cancelado' })
+        .delete()
         .eq('id', advanceId);
 
       if (error) throw error;
 
-      setAdvances(prev => prev.map(adv => 
-        adv.id === advanceId ? { ...adv, status: 'cancelled' } : adv
-      ));
+      setAdvances(prev => prev.filter(adv => adv.id !== advanceId));
       
-      alert('Anticipo cancelado correctamente');
+      alert('Anticipo eliminado correctamente');
     } catch (err) {
-      console.error('Error cancelling advance:', err);
-      alert('Error al cancelar el anticipo');
+      console.error('Error deleting advance:', err);
+      alert('Error al eliminar el anticipo');
     }
   };
 
   const downloadAdvanceTicket = (advance: Advance, salesUsed?: Array<{id: string, date: string, amount: number}>) => {
-    const now = new Date();
-    const dateStr = now.toLocaleDateString('es-MX', { day: '2-digit', month: '2-digit', year: '2-digit' });
-    const timeStr = now.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
+    const advanceDate = new Date(advance.date);
+    const dateStr = advanceDate.toLocaleDateString('es-MX', { day: '2-digit', month: '2-digit', year: 'numeric' });
+    const timeStr = advanceDate.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
+    
+    const separator = '================================================';
+    const separatorThin = '------------------------------------------------';
     
     let ticketContent = `
-            FRUTAS FINAS
-              Duran
-              
-BODEGA - Caja:1                     ${dateStr} ${timeStr}
-PEPINO 18-19, CENTRAL DE ABASTOS, MORELIA
-MORELIA
-MORELIA, MICHOACAN CP 58118
-TEL. 4433336812 Y 4434270991 WHATS: 4437334131
-EMAIL: administracion@duranfrutasfinas.com
+${separator}
+               FRUTAS FINAS DURAN
+${separator}
+         COMPROBANTE DE ANTICIPO
+${separator}
 
-ANTICIPO ${advance.ticket_number}
+ESTABLECIMIENTO: BODEGA PRINCIPAL
+DIRECCION: PEPINO 18-19, CENTRAL DE ABASTOS
+           MORELIA, MICHOACAN CP 58118
 
-(${advance.client_id?.slice(-3) || '000'}) ${advance.client_name}
+TELEFONOS: 443-333-6812 / 443-427-0991
+WHATSAPP:  443-733-4131
+
+${separatorThin}
+FECHA: ${dateStr}                    HORA: ${timeStr}
+FOLIO: ${advance.ticket_number}
+${separatorThin}
+
+CLIENTE: ${advance.client_name}
+${advance.description ? `CONCEPTO: ${advance.description}` : ''}
+
+${separator}
+                     MONTO RECIBIDO
+             $${advance.original_amount.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+${separator}
 `;
 
     if (salesUsed && salesUsed.length > 0) {
       ticketContent += `
-REMISION ID              FECHA           MONTO
-------------------------------------------------
+${separatorThin}
+           APLICACIONES DE ANTICIPO
+${separatorThin}
+FOLIO VENTA          FECHA           IMPORTE
 `;
       salesUsed.forEach(sale => {
         const saleDate = new Date(sale.date).toLocaleDateString('es-MX', { 
-          day: '2-digit', month: '2-digit', year: '2-digit', 
-          hour: '2-digit', minute: '2-digit' 
+          day: '2-digit', month: '2-digit', year: '2-digit'
         });
-        ticketContent += `${sale.id.slice(-6).padEnd(20)} ${saleDate.padEnd(15)} ${sale.amount.toFixed(2)}\n`;
+        const saleId = sale.id.slice(-8).toUpperCase();
+        const amount = sale.amount.toLocaleString('es-MX', { minimumFractionDigits: 2 });
+        ticketContent += `${saleId.padEnd(20)} ${saleDate.padEnd(14)} $${amount}\n`;
       });
-      ticketContent += `------------------------------------------------\n`;
+      ticketContent += `${separatorThin}\n`;
+      const totalUsed = salesUsed.reduce((sum, s) => sum + s.amount, 0);
+      const remaining = advance.original_amount - totalUsed;
+      ticketContent += `TOTAL APLICADO:                    $${totalUsed.toLocaleString('es-MX', { minimumFractionDigits: 2 })}\n`;
+      ticketContent += `SALDO RESTANTE:                    $${remaining.toLocaleString('es-MX', { minimumFractionDigits: 2 })}\n`;
     }
 
     ticketContent += `
-Este documento avala la cantidad de $${advance.amount.toLocaleString('es-MX', { minimumFractionDigits: 2 })} pesos, por
-concepto de ANTICIPO.
-Valido unicamente en el lugar de expedicion y para el
-cliente a quien fue emitido.
+${separator}
+AVISO IMPORTANTE:
 
-Documento sin valor legal ni fiscal.
+Este documento avala la cantidad de $${advance.original_amount.toLocaleString('es-MX', { minimumFractionDigits: 2 })} 
+pesos M.N., por concepto de ANTICIPO.
+
+Valido unicamente en el lugar de expedicion y 
+para el cliente a quien fue emitido.
+
+CONSERVE ESTE COMPROBANTE
+${separator}
+      Documento sin valor fiscal
+      Fecha de impresion: ${new Date().toLocaleDateString('es-MX')}
+${separator}
 `;
 
-    const blob = new Blob([ticketContent], { type: 'text/plain' });
+    const blob = new Blob([ticketContent.trim()], { type: 'text/plain' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -527,13 +593,14 @@ Documento sin valor legal ni fiscal.
               {/* Table */}
               <div className="bg-white border border-gray-200 rounded-lg overflow-hidden shadow">
                 <div className="overflow-x-auto">
-                  <table className="w-full text-sm min-w-[600px]">
+                  <table className="w-full text-sm min-w-[700px]">
                     <thead className="bg-gradient-to-r from-green-100 to-emerald-100 sticky top-0">
                       <tr>
                         <th className="text-left p-3 text-gray-700 font-semibold">Ticket</th>
                         <th className="text-left p-3 text-gray-700 font-semibold">Cliente</th>
                         <th className="text-left p-3 text-gray-700 font-semibold">Fecha</th>
-                        <th className="text-right p-3 text-gray-700 font-semibold">Monto</th>
+                        <th className="text-right p-3 text-gray-700 font-semibold">Original</th>
+                        <th className="text-right p-3 text-gray-700 font-semibold">Disponible</th>
                         <th className="text-center p-3 text-gray-700 font-semibold">Estado</th>
                         <th className="text-center p-3 text-gray-700 font-semibold">Acciones</th>
                       </tr>
@@ -541,13 +608,13 @@ Documento sin valor legal ni fiscal.
                     <tbody>
                       {loading ? (
                         <tr>
-                          <td colSpan={6} className="p-8 text-center text-gray-500">
+                          <td colSpan={7} className="p-8 text-center text-gray-500">
                             <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-green-500 mx-auto"></div>
                           </td>
                         </tr>
                       ) : filteredAdvances.length === 0 ? (
                         <tr>
-                          <td colSpan={6} className="p-8 text-center text-gray-500">
+                          <td colSpan={7} className="p-8 text-center text-gray-500">
                             <DollarSign className="h-12 w-12 mx-auto mb-2 text-gray-300" />
                             <p>No se encontraron anticipos</p>
                           </td>
@@ -569,8 +636,16 @@ Documento sin valor legal ni fiscal.
                             <td className="p-3 text-gray-700">
                               {new Date(advance.date).toLocaleDateString('es-MX')}
                             </td>
+                            <td className="p-3 text-right font-mono text-gray-600">
+                              ${advance.original_amount.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                            </td>
                             <td className="p-3 text-right font-mono font-bold text-green-600">
-                              ${advance.amount.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                              ${advance.remaining_amount.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                              {advance.usages.length > 0 && (
+                                <div className="text-xs text-orange-500 font-normal mt-0.5">
+                                  {advance.usages.length} uso(s)
+                                </div>
+                              )}
                             </td>
                             <td className="p-3 text-center">
                               <span className={`px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(advance.status)}`}>
@@ -579,18 +654,27 @@ Documento sin valor legal ni fiscal.
                             </td>
                             <td className="p-3">
                               <div className="flex items-center justify-center space-x-2">
+                                {advance.usages.length > 0 && (
+                                  <button
+                                    onClick={() => setSelectedAdvanceForUsages(advance)}
+                                    className="p-1.5 text-purple-600 hover:text-purple-800 hover:bg-purple-100 rounded transition"
+                                    title="Ver usos"
+                                  >
+                                    <Eye size={16} />
+                                  </button>
+                                )}
                                 <button
-                                  onClick={() => downloadAdvanceTicket(advance)}
+                                  onClick={() => downloadAdvanceTicket(advance, advance.usages)}
                                   className="p-1.5 text-blue-600 hover:text-blue-800 hover:bg-blue-100 rounded transition"
                                   title="Descargar ticket"
                                 >
                                   <Download size={16} />
                                 </button>
-                                {advance.status === 'active' && (
+                                {(advance.status === 'active' || advance.status === 'partial') && (
                                   <button
-                                    onClick={() => handleCancelAdvance(advance.id)}
+                                    onClick={() => handleDeleteAdvance(advance.id)}
                                     className="p-1.5 text-red-600 hover:text-red-800 hover:bg-red-100 rounded transition"
-                                    title="Cancelar"
+                                    title="Eliminar"
                                   >
                                     <Trash2 size={16} />
                                   </button>
@@ -714,7 +798,7 @@ Documento sin valor legal ni fiscal.
               <div className="text-center mt-3">
                 <div className="text-sm text-gray-500">Monto</div>
                 <div className="text-2xl font-bold text-green-600">
-                  ${lastCreatedAdvance.amount.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                  ${lastCreatedAdvance.original_amount.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
                 </div>
               </div>
               <div className="text-center mt-3">
@@ -738,6 +822,75 @@ Documento sin valor legal ni fiscal.
                 Cerrar
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Usages Modal */}
+      {selectedAdvanceForUsages && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-60 p-4">
+          <div className="bg-white rounded-lg shadow-xl max-w-md w-full p-6">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-bold text-gray-900">Historial de Uso</h3>
+              <button
+                onClick={() => setSelectedAdvanceForUsages(null)}
+                className="text-gray-500 hover:text-gray-700"
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <div className="bg-gray-50 rounded-lg p-3 mb-4">
+              <div className="flex justify-between items-center">
+                <span className="text-sm text-gray-600">Ticket:</span>
+                <span className="font-mono text-green-600 font-bold">{selectedAdvanceForUsages.ticket_number}</span>
+              </div>
+              <div className="flex justify-between items-center mt-1">
+                <span className="text-sm text-gray-600">Cliente:</span>
+                <span className="font-medium">{selectedAdvanceForUsages.client_name}</span>
+              </div>
+              <div className="flex justify-between items-center mt-1">
+                <span className="text-sm text-gray-600">Monto Original:</span>
+                <span className="font-mono">${selectedAdvanceForUsages.original_amount.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</span>
+              </div>
+              <div className="flex justify-between items-center mt-1">
+                <span className="text-sm text-gray-600">Saldo Disponible:</span>
+                <span className="font-mono font-bold text-green-600">${selectedAdvanceForUsages.remaining_amount.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</span>
+              </div>
+            </div>
+
+            <div className="mb-4">
+              <h4 className="text-sm font-semibold text-gray-700 mb-2">Ventas donde se aplicó:</h4>
+              <div className="space-y-2 max-h-48 overflow-y-auto">
+                {selectedAdvanceForUsages.usages.map((usage, index) => (
+                  <div key={index} className="flex justify-between items-center bg-orange-50 border border-orange-200 rounded-lg p-3">
+                    <div>
+                      <div className="font-mono text-sm text-orange-700">Venta #{usage.saleId}</div>
+                      <div className="text-xs text-gray-500">{new Date(usage.date).toLocaleDateString('es-MX')}</div>
+                    </div>
+                    <div className="font-mono font-bold text-orange-600">
+                      -${usage.amount.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="bg-gray-100 rounded-lg p-3">
+              <div className="flex justify-between items-center">
+                <span className="font-medium text-gray-700">Total Utilizado:</span>
+                <span className="font-mono font-bold text-orange-600">
+                  ${selectedAdvanceForUsages.usages.reduce((sum, u) => sum + u.amount, 0).toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                </span>
+              </div>
+            </div>
+
+            <button
+              onClick={() => setSelectedAdvanceForUsages(null)}
+              className="w-full mt-4 px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition"
+            >
+              Cerrar
+            </button>
           </div>
         </div>
       )}

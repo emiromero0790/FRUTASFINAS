@@ -721,6 +721,49 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
         console.log('✅ Vale balance updated successfully');
       }
       
+      // Handle anticipo payment - update anticipo and register usage
+      if (paymentMethod === 'anticipo' && selectedAnticipo) {
+        const anticipoAmountToDeduct = Math.min(selectedAnticipo.remaining_amount, amountToPay);
+        const newAnticipoBalance = selectedAnticipo.remaining_amount - anticipoAmountToDeduct;
+        
+        console.log('💰 Updating anticipo balance:', {
+          anticipoId: selectedAnticipo.id,
+          ticket: selectedAnticipo.ticket_number,
+          originalBalance: selectedAnticipo.remaining_amount,
+          amountToDeduct: anticipoAmountToDeduct,
+          newBalance: newAnticipoBalance
+        });
+        
+        // Get current description to append usage info
+        const { data: currentAnticipo } = await supabase
+          .from('cash_movements')
+          .select('descripcion, monto')
+          .eq('id', selectedAnticipo.id)
+          .single();
+        
+        // Calculate new monto (remaining balance)
+        const newMonto = newAnticipoBalance;
+        const usageDate = new Date().toISOString().split('T')[0];
+        const usageInfo = `|USO:${order.id.slice(-6)}:${usageDate}:${anticipoAmountToDeduct.toFixed(2)}`;
+        const newDescription = (currentAnticipo?.descripcion || '') + usageInfo;
+        
+        // Update anticipo in database with new balance and usage history
+        const { error: anticipoError } = await supabase
+          .from('cash_movements')
+          .update({
+            monto: newMonto,
+            descripcion: newDescription
+          })
+          .eq('id', selectedAnticipo.id);
+
+        if (anticipoError) {
+          console.error('❌ Error updating anticipo:', anticipoError);
+          throw new Error('Error al actualizar el anticipo');
+        }
+        
+        console.log('✅ Anticipo balance updated successfully');
+      }
+      
       let paymentData = {
         method: paymentMethod,
         breakdown: paymentMethod === 'mixed' ? paymentBreakdown : undefined,
