@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { X, Search, DollarSign, Calendar, User, Plus, Trash2, Printer, Filter, History, CheckCircle } from 'lucide-react';
+import { X, Search, DollarSign, Calendar, User, Plus, Trash2, Filter, History, CheckCircle, Download, Eye } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 
 interface Advance {
@@ -200,59 +200,65 @@ export function POSAdvancesModal({ onClose, isCashRegisterOpen = false }: POSAdv
     }
   };
 
+  const downloadAdvanceTicket = (advance: Advance, salesUsed?: Array<{id: string, date: string, amount: number}>) => {
+    const now = new Date();
+    const dateStr = now.toLocaleDateString('es-MX', { day: '2-digit', month: '2-digit', year: '2-digit' });
+    const timeStr = now.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
+    
+    let ticketContent = `
+            FRUTAS FINAS
+              Duran
+              
+BODEGA - Caja:1                     ${dateStr} ${timeStr}
+PEPINO 18-19, CENTRAL DE ABASTOS, MORELIA
+MORELIA
+MORELIA, MICHOACAN CP 58118
+TEL. 4433336812 Y 4434270991 WHATS: 4437334131
+EMAIL: administracion@duranfrutasfinas.com
+
+ANTICIPO ${advance.ticket_number}
+
+(${advance.client_id?.slice(-3) || '000'}) ${advance.client_name}
+`;
+
+    if (salesUsed && salesUsed.length > 0) {
+      ticketContent += `
+REMISION ID              FECHA           MONTO
+------------------------------------------------
+`;
+      salesUsed.forEach(sale => {
+        const saleDate = new Date(sale.date).toLocaleDateString('es-MX', { 
+          day: '2-digit', month: '2-digit', year: '2-digit', 
+          hour: '2-digit', minute: '2-digit' 
+        });
+        ticketContent += `${sale.id.slice(-6).padEnd(20)} ${saleDate.padEnd(15)} ${sale.amount.toFixed(2)}\n`;
+      });
+      ticketContent += `------------------------------------------------\n`;
+    }
+
+    ticketContent += `
+Este documento avala la cantidad de $${advance.amount.toLocaleString('es-MX', { minimumFractionDigits: 2 })} pesos, por
+concepto de ANTICIPO.
+Valido unicamente en el lugar de expedicion y para el
+cliente a quien fue emitido.
+
+Documento sin valor legal ni fiscal.
+`;
+
+    const blob = new Blob([ticketContent], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `anticipo_${advance.ticket_number}_ffd.txt`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+
   const printTicket = () => {
     if (!lastCreatedAdvance) return;
-    
-    const ticketContent = `
-      <html>
-        <head>
-          <title>Ticket de Anticipo</title>
-          <style>
-            body { font-family: 'Courier New', monospace; width: 80mm; margin: 0 auto; padding: 10px; }
-            .header { text-align: center; border-bottom: 2px dashed #000; padding-bottom: 10px; margin-bottom: 10px; }
-            .title { font-size: 18px; font-weight: bold; }
-            .subtitle { font-size: 12px; color: #666; }
-            .info { margin: 10px 0; font-size: 14px; }
-            .amount { font-size: 24px; font-weight: bold; text-align: center; margin: 15px 0; color: #059669; }
-            .footer { text-align: center; border-top: 2px dashed #000; padding-top: 10px; margin-top: 10px; font-size: 12px; }
-            .ticket-number { font-size: 14px; font-weight: bold; color: #3B82F6; }
-          </style>
-        </head>
-        <body>
-          <div class="header">
-            <div class="title">DURAN ERP</div>
-            <div class="subtitle">COMPROBANTE DE ANTICIPO</div>
-          </div>
-          
-          <div class="info">
-            <div><strong>Ticket:</strong> <span class="ticket-number">${lastCreatedAdvance.ticket_number}</span></div>
-            <div><strong>Fecha:</strong> ${new Date(lastCreatedAdvance.date).toLocaleString('es-MX')}</div>
-            <div><strong>Cliente:</strong> ${lastCreatedAdvance.client_name}</div>
-          </div>
-          
-          <div class="amount">
-            $${lastCreatedAdvance.amount.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
-          </div>
-          
-          <div class="info">
-            <div><strong>Descripción:</strong> ${lastCreatedAdvance.description}</div>
-            <div><strong>Registró:</strong> ${lastCreatedAdvance.created_by}</div>
-          </div>
-          
-          <div class="footer">
-            <div>*** ANTICIPO RECIBIDO ***</div>
-            <div>Gracias por su preferencia</div>
-          </div>
-        </body>
-      </html>
-    `;
-    
-    const printWindow = window.open('', '_blank');
-    if (printWindow) {
-      printWindow.document.write(ticketContent);
-      printWindow.document.close();
-      setTimeout(() => printWindow.print(), 250);
-    }
+    downloadAdvanceTicket(lastCreatedAdvance);
   };
 
   const getDateRange = () => {
@@ -573,6 +579,13 @@ export function POSAdvancesModal({ onClose, isCashRegisterOpen = false }: POSAdv
                             </td>
                             <td className="p-3">
                               <div className="flex items-center justify-center space-x-2">
+                                <button
+                                  onClick={() => downloadAdvanceTicket(advance)}
+                                  className="p-1.5 text-blue-600 hover:text-blue-800 hover:bg-blue-100 rounded transition"
+                                  title="Descargar ticket"
+                                >
+                                  <Download size={16} />
+                                </button>
                                 {advance.status === 'active' && (
                                   <button
                                     onClick={() => handleCancelAdvance(advance.id)}
@@ -715,8 +728,8 @@ export function POSAdvancesModal({ onClose, isCashRegisterOpen = false }: POSAdv
                 onClick={printTicket}
                 className="flex-1 px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition flex items-center justify-center"
               >
-                <Printer size={18} className="mr-2" />
-                Imprimir
+                <Download size={18} className="mr-2" />
+                Descargar Ticket
               </button>
               <button
                 onClick={() => setShowTicket(false)}
