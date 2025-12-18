@@ -403,9 +403,12 @@ export function usePOS() {
   // Process payment for an order
   const processPayment = async (orderId: string, paymentData: {
     amount: number;
-    method: 'cash' | 'card' | 'transfer' | 'credit' | 'vales' | 'mixed';
+    method: 'cash' | 'card' | 'transfer' | 'credit' | 'vales' | 'mixed' | 'anticipo';
     reference?: string;
     selectedVale?: any;
+    selectedAnticipo?: any;
+    anticipoAmount?: number;
+    anticipoCashAmount?: number;
     stockOverride?: boolean;
     valeAmount?: number;
     cashAmount?: number;
@@ -914,6 +917,158 @@ export function usePOS() {
         }
 
         return { newAmountPaid: 0, newRemainingBalance: orderData.total, newStatus: 'pending' };
+      } else if (paymentData.method === 'anticipo' && paymentData.selectedAnticipo) {
+        // Handle anticipo payment - only cash difference counts toward expected cash
+        const anticipoAmount = paymentData.anticipoAmount || Math.min(paymentData.selectedAnticipo.remaining_amount, orderData.total);
+        const cashAmount = paymentData.anticipoCashAmount || Math.max(0, orderData.total - anticipoAmount);
+        
+        console.log('💰 Processing anticipo payment:', {
+          orderId,
+          originalTotal: orderData.total,
+          anticipoAmount,
+          cashAmount,
+          anticipoId: paymentData.selectedAnticipo.id,
+          anticipoBalance: paymentData.selectedAnticipo.remaining_amount
+        });
+
+        // If there's cash difference, record it as cash payment
+        if (cashAmount > 0) {
+          // Create payment record for the CASH portion only
+          const { error: paymentError } = await supabase
+            .from('payments')
+            .insert({
+              sale_id: orderId,
+              amount: cashAmount,
+              payment_method: 'cash',
+              reference: `ANT-CASH-${Date.now().toString().slice(-6)}`,
+              created_by: user?.id
+            });
+
+          if (paymentError) throw paymentError;
+        }
+
+        // Create a separate record for the anticipo portion (for tracking purposes, but NOT counting as cash)
+        const { error: anticipoPaymentError } = await supabase
+          .from('payments')
+          .insert({
+            sale_id: orderId,
+            amount: anticipoAmount,
+            payment_method: 'anticipo',
+            reference: `ANT-${paymentData.selectedAnticipo.ticket_number || 'VALE'}-${Date.now().toString().slice(-6)}`,
+            created_by: user?.id
+          });
+
+        if (anticipoPaymentError) {
+          console.error('❌ Error creating anticipo payment record:', anticipoPaymentError);
+          // Don't throw, continue with the sale
+        }
+
+        // Update sale - mark as paid with cash amount recorded
+        const { error: updateError } = await supabase
+          .from('sales')
+          .update({
+            total: orderData.total,
+            amount_paid: orderData.total, // Full amount paid (anticipo + cash)
+            remaining_balance: 0,
+            status: 'paid'
+          })
+          .eq('id', orderId);
+
+        if (updateError) throw updateError;
+
+        // Process inventory movements
+        for (const item of orderData.sale_items) {
+          const itemDistribution = warehouseDistribution[item.product_id];
+          
+          if (itemDistribution && itemDistribution.length > 0) {
+            for (const dist of itemDistribution) {
+              await supabase
+                .from('inventory_movements')
+                .insert({
+                  product_id: item.product_id,
+                  product_name: item.product_name,
+                  type: 'salida',
+                  quantity: dist.quantity,
+                  date: orderData.date,
+                  reference: `POS-ANT-${orderId.slice(-6)}-${dist.warehouse_name}`,
+                  user_name: user?.name || 'POS User',
+                  created_by: user?.id
+                });
+
+              const { data: currentStock, error: fetchError } = await supabase
+                .from('stock_almacenes')
+                .select('stock')
+                .eq('almacen_id', dist.warehouse_id)
+                .eq('product_id', item.product_id)
+                .maybeSingle();
+
+              if (fetchError && fetchError.code !== 'PGRST116') {
+                throw fetchError;
+              }
+
+              const newWarehouseStock = (currentStock?.stock || 0) - dist.quantity;
+              
+              if (currentStock) {
+                await supabase
+                  .from('stock_almacenes')
+                  .update({ stock: Math.max(0, parseFloat(newWarehouseStock.toFixed(3))) })
+                  .eq('almacen_id', dist.warehouse_id)
+                  .eq('product_id', item.product_id);
+              } else {
+                await supabase
+                  .from('stock_almacenes')
+                  .insert({
+                    almacen_id: dist.warehouse_id,
+                    product_id: item.product_id,
+                    stock: Math.max(0, parseFloat((-dist.quantity).toFixed(3)))
+                  });
+              }
+            }
+            
+            const totalDistributedForItem = itemDistribution.reduce((sum, dist) => sum + dist.quantity, 0);
+            const { data: product } = await supabase
+              .from('products')
+              .select('stock')
+              .eq('id', item.product_id)
+              .single();
+
+            if (product) {
+              await supabase
+                .from('products')
+                .update({ stock: Math.max(0, parseFloat((product.stock - totalDistributedForItem).toFixed(3))) })
+                .eq('id', item.product_id);
+            }
+          } else {
+            await supabase
+              .from('inventory_movements')
+              .insert({
+                product_id: item.product_id,
+                product_name: item.product_name,
+                type: 'salida',
+                quantity: item.quantity,
+                date: orderData.date,
+                reference: `POS-ANT-${orderId.slice(-6)}`,
+                user_name: user?.name || 'POS User',
+                created_by: user?.id
+              });
+
+            const { data: product } = await supabase
+              .from('products')
+              .select('stock')
+              .eq('id', item.product_id)
+              .single();
+
+            if (product) {
+              await supabase
+                .from('products')
+                .update({ stock: Math.max(0, parseFloat((product.stock - item.quantity).toFixed(3))) })
+                .eq('id', item.product_id);
+            }
+          }
+        }
+
+        console.log(`✅ Anticipo payment processed. Cash to register: $${cashAmount}, Anticipo used: $${anticipoAmount}`);
+        return { newAmountPaid: orderData.total, newRemainingBalance: 0, newStatus: 'paid' };
       } else if (paymentData.method === 'vales' && paymentData.selectedVale) {
         // Handle vale payment - process without creating sale record initially
         const valeAmount = paymentData.valeAmount || Math.min(paymentData.selectedVale.disponible, orderData.total);
