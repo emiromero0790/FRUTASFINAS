@@ -57,12 +57,21 @@ export function Dashboard() {
 
   // Real sales data from database
   const totalVentas = sales.reduce((sum, sale) => sum + sale.total, 0);
+  
+  // Anticipos de clientes (son ingresos recibidos)
+  const totalAnticipos = cashMovements
+    .filter(movement => movement.cargo === 'Anticipo de Cliente')
+    .reduce((sum, movement) => sum + Math.abs(movement.monto), 0);
+  
+  // Total de ingresos = ventas + anticipos
+  const totalIngresos = totalVentas + totalAnticipos;
+  
   // Solo contar gastos reales, NO bóveda (caja_mayor) porque solo es movimiento de dinero
   const totalGastos = expenses.reduce((sum, expense) => sum + expense.amount, 0) + 
                      cashMovements
                        .filter(movement => movement.tipo === 'gasto')
                        .reduce((sum, movement) => sum + movement.monto, 0);
-  const utilidad = totalVentas - totalGastos;
+  const utilidad = totalIngresos - totalGastos;
   const margenUtilidad = totalVentas > 0 ? (utilidad / totalVentas) * 100 : 0;
 
   const productosStockBajo = products.filter(p => p.stock < 20);
@@ -78,18 +87,20 @@ export function Dashboard() {
 
       {/* KPIs Principales */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
-        <Card title="Ventas Totales">
+        <Card title="Ingresos Totales">
           <div className="flex items-center">
             <div className="p-2 lg:p-3 bg-green-100 rounded-lg mr-3 lg:mr-4">
               <DollarSign className="h-8 w-8 text-green-600" />
             </div>
             <div>
               <div className="text-xl lg:text-3xl font-bold text-gray-900">
-                ${totalVentas.toLocaleString('es-MX')}
+                ${totalIngresos.toLocaleString('es-MX')}
               </div>
-              <div className="text-xs lg:text-sm text-green-600 flex items-center">
-                <TrendingUp size={16} className="mr-1" />
-                +12.5% vs mes anterior
+              <div className="text-xs lg:text-sm text-green-600">
+                Ventas: ${totalVentas.toLocaleString('es-MX')}
+                {totalAnticipos > 0 && (
+                  <span className="ml-2 text-teal-600">+ Anticipos: ${totalAnticipos.toLocaleString('es-MX')}</span>
+                )}
               </div>
             </div>
           </div>
