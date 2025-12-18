@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { X, FileText, Search, DollarSign, Truck, Printer, History, Calendar, Eye, Package, Check, Clock } from 'lucide-react';
+import { X, FileText, Search, DollarSign, Truck, Printer, History, Calendar, Package, Check, Filter } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../context/AuthContext';
 import { useSales } from '../../hooks/useSales';
@@ -26,6 +26,8 @@ interface POSRemisionesModalProps {
   onClose: () => void;
 }
 
+type DateFilterType = 'today' | 'week' | 'month' | 'all' | 'custom';
+
 export function POSRemisionesModal({ onClose }: POSRemisionesModalProps) {
   const { user } = useAuth();
   const { sales } = useSales();
@@ -40,6 +42,11 @@ export function POSRemisionesModal({ onClose }: POSRemisionesModalProps) {
   const [showHistorial, setShowHistorial] = useState(false);
   const [historialSearch, setHistorialSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
+  
+  const [historialDateFilter, setHistorialDateFilter] = useState<DateFilterType>('all');
+  const [showHistorialDatePicker, setShowHistorialDatePicker] = useState(false);
+  const [historialCustomStartDate, setHistorialCustomStartDate] = useState(new Date().toISOString().split('T')[0]);
+  const [historialCustomEndDate, setHistorialCustomEndDate] = useState(new Date().toISOString().split('T')[0]);
 
   useEffect(() => {
     fetchRemisiones();
@@ -216,13 +223,55 @@ export function POSRemisionesModal({ onClose }: POSRemisionesModalProps) {
     sale.id.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
-  const filteredRemisiones = remisiones.filter(remision => {
+  const getHistorialDateRange = () => {
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    
+    switch (historialDateFilter) {
+      case 'today':
+        return { start: today, end: new Date(today.getTime() + 24 * 60 * 60 * 1000) };
+      case 'week':
+        const weekStart = new Date(today);
+        weekStart.setDate(weekStart.getDate() - 7);
+        return { start: weekStart, end: new Date(today.getTime() + 24 * 60 * 60 * 1000) };
+      case 'month':
+        const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+        return { start: monthStart, end: new Date(today.getTime() + 24 * 60 * 60 * 1000) };
+      case 'custom':
+        return { 
+          start: new Date(historialCustomStartDate), 
+          end: new Date(new Date(historialCustomEndDate).getTime() + 24 * 60 * 60 * 1000) 
+        };
+      default:
+        return null;
+    }
+  };
+
+  const historialDateRange = getHistorialDateRange();
+
+  const dateFilteredRemisiones = remisiones.filter(remision => {
+    if (!historialDateRange) return true;
+    const remisionDate = new Date(remision.fecha);
+    return remisionDate >= historialDateRange.start && remisionDate < historialDateRange.end;
+  });
+
+  const filteredRemisiones = dateFilteredRemisiones.filter(remision => {
     const matchesSearch = remision.cliente.toLowerCase().includes(historialSearch.toLowerCase()) ||
                          remision.folio.toLowerCase().includes(historialSearch.toLowerCase()) ||
                          remision.folio_remision.toLowerCase().includes(historialSearch.toLowerCase());
     const matchesStatus = !statusFilter || remision.estatus === statusFilter;
     return matchesSearch && matchesStatus;
   });
+
+  const getHistorialFilterLabel = (filter: DateFilterType) => {
+    switch (filter) {
+      case 'today': return 'Hoy';
+      case 'week': return 'Semana';
+      case 'month': return 'Mes';
+      case 'all': return 'Todo';
+      case 'custom': return 'Personalizado';
+    }
+  };
 
   const getStatusColor = (status: string) => {
     switch (status.toUpperCase()) {
@@ -470,28 +519,103 @@ export function POSRemisionesModal({ onClose }: POSRemisionesModalProps) {
               </div>
             </div>
 
-            {/* Filters */}
-            <div className="p-3 border-b border-gray-200 bg-gray-50 flex flex-wrap items-center gap-3">
-              <div className="relative flex-1 min-w-48">
-                <Search className="absolute left-3 top-2.5 h-4 w-4 text-gray-400" />
-                <input
-                  type="text"
-                  value={historialSearch}
-                  onChange={(e) => setHistorialSearch(e.target.value)}
-                  className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  placeholder="Buscar por cliente o folio..."
-                />
+            {/* Date Filters */}
+            <div className="p-3 border-b border-gray-200 bg-gray-50">
+              <div className="flex flex-wrap items-center gap-2 mb-3">
+                <div className="flex items-center mr-2">
+                  <Filter size={16} className="text-gray-500 mr-2" />
+                  <span className="text-sm font-medium text-gray-700">Filtrar:</span>
+                </div>
+                
+                <div className="flex flex-wrap gap-2">
+                  {(['today', 'week', 'month', 'all'] as DateFilterType[]).map((filter) => (
+                    <button
+                      key={filter}
+                      onClick={() => {
+                        setHistorialDateFilter(filter);
+                        setShowHistorialDatePicker(false);
+                      }}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                        historialDateFilter === filter && !showHistorialDatePicker
+                          ? 'bg-blue-500 text-white shadow-sm'
+                          : 'bg-white text-gray-600 border border-gray-300 hover:bg-gray-100'
+                      }`}
+                    >
+                      {getHistorialFilterLabel(filter)}
+                    </button>
+                  ))}
+                  
+                  <button
+                    onClick={() => {
+                      setHistorialDateFilter('custom');
+                      setShowHistorialDatePicker(!showHistorialDatePicker);
+                    }}
+                    className={`flex items-center px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                      historialDateFilter === 'custom'
+                        ? 'bg-blue-500 text-white shadow-sm'
+                        : 'bg-white text-gray-600 border border-gray-300 hover:bg-gray-100'
+                    }`}
+                  >
+                    <Calendar size={14} className="mr-1" />
+                    Rango
+                  </button>
+                </div>
               </div>
-              <select
-                value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
-                className="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-              >
-                <option value="">Todos los estados</option>
-                <option value="CERRADA">Cerradas</option>
-                <option value="PENDIENTE">Pendientes</option>
-                <option value="CANCELADA">Canceladas</option>
-              </select>
+              
+              {showHistorialDatePicker && historialDateFilter === 'custom' && (
+                <div className="mb-3 p-3 bg-white rounded-lg border border-blue-200">
+                  <div className="flex flex-wrap items-end gap-3">
+                    <div>
+                      <label className="block text-xs font-medium text-gray-700 mb-1">Inicio</label>
+                      <input
+                        type="date"
+                        value={historialCustomStartDate}
+                        onChange={(e) => setHistorialCustomStartDate(e.target.value)}
+                        className="px-2 py-1.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-gray-700 mb-1">Fin</label>
+                      <input
+                        type="date"
+                        value={historialCustomEndDate}
+                        onChange={(e) => setHistorialCustomEndDate(e.target.value)}
+                        className="px-2 py-1.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      />
+                    </div>
+                    <button
+                      onClick={() => setShowHistorialDatePicker(false)}
+                      className="px-3 py-1.5 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors text-sm"
+                    >
+                      Aplicar
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* Search and Status Filter */}
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="relative flex-1 min-w-48">
+                  <Search className="absolute left-3 top-2.5 h-4 w-4 text-gray-400" />
+                  <input
+                    type="text"
+                    value={historialSearch}
+                    onChange={(e) => setHistorialSearch(e.target.value)}
+                    className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    placeholder="Buscar por cliente o folio..."
+                  />
+                </div>
+                <select
+                  value={statusFilter}
+                  onChange={(e) => setStatusFilter(e.target.value)}
+                  className="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                >
+                  <option value="">Todos los estados</option>
+                  <option value="CERRADA">Cerradas</option>
+                  <option value="PENDIENTE">Pendientes</option>
+                  <option value="CANCELADA">Canceladas</option>
+                </select>
+              </div>
             </div>
 
             {/* Summary */}

@@ -35,8 +35,13 @@ export function POSProductPanel({
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [showEditModal, setShowEditModal] = useState(false);
   const [editingProduct, setEditingProduct] = useState<POSProduct | null>(null);
+  const [quantityInput, setQuantityInput] = useState(quantity === 0 ? '' : String(quantity));
   const searchInputRef = useRef<HTMLInputElement>(null);
   const tableRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setQuantityInput(quantity === 0 ? '' : String(quantity));
+  }, [quantity]);
 
   // Use client's default price level or fallback to selectedPriceLevel
   const effectivePriceLevel = selectedClient?.default_price_level || selectedPriceLevel;
@@ -130,22 +135,24 @@ export function POSProductPanel({
             <input
               type="text"
               inputMode="decimal"
-              value={quantity === 0 ? '' : quantity}
+              value={quantityInput}
               onChange={(e) => {
                 const val = e.target.value;
-                if (val === '' || val === '.') {
-                  onQuantityChange(0);
-                } else {
-                  const parsed = parseFloat(val);
-                  if (!isNaN(parsed)) {
-                    onQuantityChange(parsed);
-                  }
+                if (val === '') {
+                  setQuantityInput('');
+                  return;
+                }
+                if (/^[0-9]*\.?[0-9]*$/.test(val)) {
+                  setQuantityInput(val);
                 }
               }}
               onBlur={(e) => {
                 const val = parseFloat(e.target.value);
                 if (isNaN(val) || val < 0.01) {
                   onQuantityChange(1);
+                  setQuantityInput('1');
+                } else {
+                  onQuantityChange(val);
                 }
               }}
               onFocus={(e) => e.target.select()}
