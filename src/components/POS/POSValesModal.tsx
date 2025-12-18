@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, FileText, Search, Eye, Download, Plus, DollarSign } from 'lucide-react';
+import { X, FileText, Search, Eye, Download, Plus, DollarSign, ShoppingCart } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../context/AuthContext';
 
@@ -14,6 +14,15 @@ interface Vale {
   estatus: 'HABILITADO' | 'USADO' | 'VENCIDO';
   tipo: string;
   factura: string;
+  descripcion_devolucion?: string;
+  venta_id?: string;
+}
+
+interface SaleResult {
+  id: string;
+  client_name: string;
+  total: number;
+  created_at: string;
 }
 
 interface POSValesModalProps {
@@ -29,11 +38,18 @@ export function POSValesModal({ onClose }: POSValesModalProps) {
   const [loading, setLoading] = useState(true);
   const [loadingClients, setLoadingClients] = useState(false);
   const [showForm, setShowForm] = useState(false);
+  const [salesResults, setSalesResults] = useState<SaleResult[]>([]);
+  const [salesSearchTerm, setSalesSearchTerm] = useState('');
+  const [loadingSales, setLoadingSales] = useState(false);
+  const [selectedSale, setSelectedSale] = useState<SaleResult | null>(null);
+  const [showSalesDropdown, setShowSalesDropdown] = useState(false);
   const [newVale, setNewVale] = useState({
     folio_remision: '',
     cliente_id: '',
     importe: 0,
-    factura: ''
+    factura: '',
+    descripcion_devolucion: '',
+    venta_id: ''
   });
 
   useEffect(() => {
@@ -90,9 +106,53 @@ export function POSValesModal({ onClose }: POSValesModalProps) {
     }
   };
 
+  const searchSales = async (term: string) => {
+    if (term.length < 2) {
+      setSalesResults([]);
+      return;
+    }
+
+    setLoadingSales(true);
+    try {
+      const { data, error } = await supabase
+        .from('sales')
+        .select('id, client_name, total, created_at')
+        .or(`client_name.ilike.%${term}%,id.ilike.%${term}%`)
+        .order('created_at', { ascending: false })
+        .limit(10);
+
+      if (error) throw error;
+      setSalesResults(data || []);
+      setShowSalesDropdown(true);
+    } catch (err) {
+      console.error('Error searching sales:', err);
+      setSalesResults([]);
+    } finally {
+      setLoadingSales(false);
+    }
+  };
+
+  const handleSelectSale = (sale: SaleResult) => {
+    setSelectedSale(sale);
+    const selectedClient = clients.find(c => c.name === sale.client_name);
+    setNewVale(prev => ({
+      ...prev,
+      venta_id: sale.id,
+      folio_remision: sale.id.slice(-8).toUpperCase(),
+      cliente_id: selectedClient?.id || '',
+    }));
+    setSalesSearchTerm(`${sale.id.slice(-8).toUpperCase()} - ${sale.client_name}`);
+    setShowSalesDropdown(false);
+  };
+
   const handleCreateVale = async () => {
-    if (!newVale.folio_remision.trim() || !newVale.cliente_id.trim() || newVale.importe <= 0) {
+    if (!newVale.cliente_id.trim() || newVale.importe <= 0) {
       alert('Por favor complete todos los campos requeridos');
+      return;
+    }
+
+    if (!newVale.descripcion_devolucion.trim()) {
+      alert('Por favor ingrese la descripción de lo que se devuelve');
       return;
     }
 
@@ -103,21 +163,22 @@ export function POSValesModal({ onClose }: POSValesModalProps) {
     }
 
     try {
-      // Generate unique folio
       const folio = `VAL-${Date.now().toString().slice(-6)}`;
 
       const { data, error } = await supabase
         .from('vales_devolucion')
         .insert({
           folio_vale: folio,
-          folio_remision: newVale.folio_remision,
+          folio_remision: newVale.folio_remision || selectedSale?.id.slice(-8).toUpperCase() || 'N/A',
           fecha_expedicion: new Date().toISOString().split('T')[0],
           cliente: selectedClient.name,
           importe: newVale.importe,
           disponible: newVale.importe,
           estatus: 'HABILITADO',
           tipo: 'Devolución',
-          factura: newVale.factura
+          factura: newVale.factura,
+          descripcion_devolucion: newVale.descripcion_devolucion,
+          venta_id: selectedSale?.id || null
         })
         .select()
         .single();
@@ -134,22 +195,99 @@ export function POSValesModal({ onClose }: POSValesModalProps) {
         disponible: data.disponible,
         estatus: data.estatus,
         tipo: data.tipo,
-        factura: data.factura
+        factura: data.factura,
+        descripcion_devolucion: data.descripcion_devolucion,
+        venta_id: data.venta_id
       };
+
+      downloadValeTicket(formattedVale);
 
       setVales(prev => [formattedVale, ...prev]);
       setNewVale({
         folio_remision: '',
         cliente_id: '',
         importe: 0,
-        factura: ''
+        factura: '',
+        descripcion_devolucion: '',
+        venta_id: ''
       });
+      setSelectedSale(null);
+      setSalesSearchTerm('');
       setShowForm(false);
       alert('Vale registrado exitosamente');
     } catch (err) {
       console.error('Error creating vale:', err);
       alert('Error al registrar el vale');
     }
+  };
+
+  const downloadValeTicket = (vale: Vale) => {
+    const separator = '================================================';
+    const separatorThin = '------------------------------------------------';
+    const dateStr = new Date(vale.fecha_expedicion).toLocaleDateString('es-MX');
+    const timeStr = new Date().toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
+
+    let ticketContent = `
+${separator}
+               FRUTAS FINAS DURAN
+${separator}
+         VALE POR DEVOLUCION
+${separator}
+
+ESTABLECIMIENTO: BODEGA PRINCIPAL
+DIRECCION: PEPINO 18-19, CENTRAL DE ABASTOS
+           MORELIA, MICHOACAN CP 58118
+
+TELEFONOS: 443-333-6812 / 443-427-0991
+WHATSAPP:  443-733-4131
+
+${separatorThin}
+FECHA: ${dateStr}                    HORA: ${timeStr}
+FOLIO VALE: ${vale.folio_vale}
+${separatorThin}
+
+CLIENTE: ${vale.cliente}
+`;
+
+    if (vale.venta_id || vale.folio_remision) {
+      ticketContent += `VENTA ORIGEN: ${vale.folio_remision}\n`;
+    }
+
+    ticketContent += `
+${separatorThin}
+DESCRIPCION DE LA DEVOLUCION:
+${vale.descripcion_devolucion || 'Sin descripción'}
+${separatorThin}
+
+${separator}
+              MONTO DEL VALE
+             $${vale.importe.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+${separator}
+
+AVISO IMPORTANTE:
+
+Este vale es canjeable por productos del mismo
+valor en el establecimiento emisor.
+
+Valido unicamente en el lugar de expedicion y 
+para el cliente a quien fue emitido.
+
+CONSERVE ESTE COMPROBANTE
+${separator}
+      Documento sin valor fiscal
+      Fecha de impresion: ${new Date().toLocaleDateString('es-MX')}
+${separator}
+`;
+
+    const blob = new Blob([ticketContent.trim()], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `vale_devolucion_${vale.folio_vale}_ffd.txt`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
   };
 
   const handleMarkAsUsed = async (valeId: string) => {
@@ -355,12 +493,16 @@ export function POSValesModal({ onClose }: POSValesModalProps) {
         {/* New Vale Form Modal */}
         {showForm && (
           <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-60">
-            <div className="bg-white rounded-lg shadow-xl max-w-md w-full mx-4">
+            <div className="bg-white rounded-lg shadow-xl max-w-md w-full mx-4 max-h-[90vh] overflow-hidden">
               <div className=" bg-gradient-to-br from-orange-400 via-red-500 to-red-400 p-4 rounded-t-lg">
                 <div className="flex items-center justify-between">
                   <h3 className="text-white font-bold">Nuevo Vale por Devolución</h3>
                   <button
-                    onClick={() => setShowForm(false)}
+                    onClick={() => {
+                      setShowForm(false);
+                      setSelectedSale(null);
+                      setSalesSearchTerm('');
+                    }}
                     className="text-orange-100 hover:text-white"
                   >
                     <X size={20} />
@@ -368,24 +510,57 @@ export function POSValesModal({ onClose }: POSValesModalProps) {
                 </div>
               </div>
 
-              <div className="p-6 space-y-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Folio Remisión
+              <div className="p-6 space-y-4 overflow-y-auto max-h-[calc(90vh-180px)]">
+                <div className="relative">
+                  <label className="block text-sm font-medium text-gray-700 mb-2 flex items-center gap-2">
+                    <ShoppingCart size={16} />
+                    Buscar Venta Origen
                   </label>
                   <input
                     type="text"
-                    value={newVale.folio_remision}
-                    onChange={(e) => setNewVale(prev => ({ ...prev, folio_remision: e.target.value }))}
+                    value={salesSearchTerm}
+                    onChange={(e) => {
+                      setSalesSearchTerm(e.target.value);
+                      searchSales(e.target.value);
+                    }}
+                    onFocus={() => salesResults.length > 0 && setShowSalesDropdown(true)}
                     className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500"
-                    placeholder="REM-001"
-                    required
+                    placeholder="Buscar por cliente o folio de venta..."
                   />
+                  {loadingSales && (
+                    <div className="absolute right-3 top-9">
+                      <div className="animate-spin h-4 w-4 border-2 border-orange-500 border-t-transparent rounded-full"></div>
+                    </div>
+                  )}
+                  {showSalesDropdown && salesResults.length > 0 && (
+                    <div className="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg max-h-48 overflow-y-auto">
+                      {salesResults.map(sale => (
+                        <button
+                          key={sale.id}
+                          onClick={() => handleSelectSale(sale)}
+                          className="w-full px-3 py-2 text-left hover:bg-orange-50 border-b border-gray-100 last:border-0"
+                        >
+                          <div className="font-mono text-sm text-orange-600">{sale.id.slice(-8).toUpperCase()}</div>
+                          <div className="text-sm text-gray-700">{sale.client_name}</div>
+                          <div className="text-xs text-gray-500 flex justify-between">
+                            <span>{new Date(sale.created_at).toLocaleDateString('es-MX')}</span>
+                            <span className="font-medium">${sale.total.toFixed(2)}</span>
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  {selectedSale && (
+                    <div className="mt-2 p-2 bg-green-50 border border-green-200 rounded-lg">
+                      <div className="text-xs text-green-600 font-medium">Venta seleccionada:</div>
+                      <div className="text-sm text-green-800">{selectedSale.id.slice(-8).toUpperCase()} - {selectedSale.client_name} - ${selectedSale.total.toFixed(2)}</div>
+                    </div>
+                  )}
                 </div>
 
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Cliente
+                    Cliente *
                   </label>
                   <select
                     value={newVale.cliente_id}
@@ -399,7 +574,7 @@ export function POSValesModal({ onClose }: POSValesModalProps) {
                     </option>
                     {clients.map(client => (
                       <option key={client.id} value={client.id}>
-                        {client.name} - {client.rfc}
+                        {client.name} {client.rfc ? `- ${client.rfc}` : ''}
                       </option>
                     ))}
                   </select>
@@ -407,7 +582,21 @@ export function POSValesModal({ onClose }: POSValesModalProps) {
 
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Importe del Vale
+                    Descripción de lo que se devuelve *
+                  </label>
+                  <textarea
+                    value={newVale.descripcion_devolucion}
+                    onChange={(e) => setNewVale(prev => ({ ...prev, descripcion_devolucion: e.target.value }))}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500"
+                    placeholder="Ej: 2 cajas de manzana en mal estado, 1 caja de naranja..."
+                    rows={3}
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Importe del Vale *
                   </label>
                   <input
                     type="number"
@@ -423,7 +612,7 @@ export function POSValesModal({ onClose }: POSValesModalProps) {
 
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Factura
+                    Factura (opcional)
                   </label>
                   <input
                     type="text"
@@ -431,7 +620,6 @@ export function POSValesModal({ onClose }: POSValesModalProps) {
                     onChange={(e) => setNewVale(prev => ({ ...prev, factura: e.target.value }))}
                     className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500"
                     placeholder="FAC-001"
-                    required
                   />
                 </div>
 

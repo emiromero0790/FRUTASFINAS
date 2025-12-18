@@ -819,6 +819,7 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
         case 'credit': return 'CREDITO';
         case 'mixed': return 'MIXTO';
         case 'vales': return 'VALES';
+        case 'anticipo': return 'ANTICIPO (VALE)';
         default: return 'EFECTIVO';
       }
     };
@@ -848,6 +849,14 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
           details += `EFECTIVO: $${(amountToPay - selectedVale.disponible).toFixed(2)}\n`;
         }
         details += `VALE REDUCIDO EN: $${Math.min(selectedVale.disponible, amountToPay).toFixed(2)}\n`;
+        return details;
+      } else if (paymentMethod === 'anticipo' && selectedAnticipo) {
+        const anticipoUsed = Math.min(selectedAnticipo.remaining_amount, amountToPay);
+        const cashNeeded = Math.max(0, amountToPay - selectedAnticipo.remaining_amount);
+        let details = `ANTICIPO (VALE): ${selectedAnticipo.ticket_number}\nMONTO ANTICIPO: $${selectedAnticipo.remaining_amount.toFixed(2)}\nAPLICADO: $${anticipoUsed.toFixed(2)}\n`;
+        if (cashNeeded > 0) {
+          details += `DIFERENCIA EN EFECTIVO: $${cashNeeded.toFixed(2)}\n`;
+        }
         return details;
       }
       return '';
@@ -879,7 +888,7 @@ ${order.discount_total > 0 ? `DESCUENTO: -$${order.discount_total.toFixed(2)}\n`
 METODO DE PAGO: ${getPaymentMethodText()}
 ${getPaymentDetails()}
 ${isAlreadyPaid ? `SALDO ANTERIOR: $${amountPaid.toFixed(2)}\nPAGO ACTUAL: $${amountToPay.toFixed(2)}\n` : ''}
-${paymentMethod === 'vales' && selectedVale ? `\n*** PAGO CON VALE DE DEVOLUCION ***\nVALE: ${selectedVale.folio_vale}\nVALE ANTES: $${selectedVale.disponible.toFixed(2)}\nVALE DESPUES: $${Math.max(0, selectedVale.disponible - Math.min(selectedVale.disponible, amountToPay)).toFixed(2)}\n*** NO SUMA A VENTAS TOTALES ***\n` : ''}
+${paymentMethod === 'vales' && selectedVale ? `\n*** PAGO CON VALE DE DEVOLUCION ***\nVALE: ${selectedVale.folio_vale}\nVALE ANTES: $${selectedVale.disponible.toFixed(2)}\nVALE DESPUES: $${Math.max(0, selectedVale.disponible - Math.min(selectedVale.disponible, amountToPay)).toFixed(2)}\n*** NO SUMA A VENTAS TOTALES ***\n` : ''}${paymentMethod === 'anticipo' && selectedAnticipo ? `\n*** PAGO CON ANTICIPO (VALE) ***\nFOLIO ANTICIPO: ${selectedAnticipo.ticket_number}\nSALDO ANTES: $${selectedAnticipo.remaining_amount.toFixed(2)}\nAPLICADO: $${Math.min(selectedAnticipo.remaining_amount, amountToPay).toFixed(2)}\nSALDO DESPUES: $${Math.max(0, selectedAnticipo.remaining_amount - amountToPay).toFixed(2)}${selectedAnticipo.remaining_amount < amountToPay ? `\nDIFERENCIA EFECTIVO: $${(amountToPay - selectedAnticipo.remaining_amount).toFixed(2)}` : ''}\n*** ANTICIPO YA REGISTRADO COMO INGRESO ***\n` : ''}
 OBSERVACIONES: ${observations || 'ninguna'}
 CHOFER: ${driver || 'Sin chofer'}
 VENDEDOR: ${seller || 'Sin vendedor'}
