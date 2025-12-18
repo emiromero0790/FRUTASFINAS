@@ -389,7 +389,7 @@ export function POSOrderPanel({
           <table className="w-full text-sm">
             <thead className="bg-gray-700 sticky top-0">
               <tr>
-                <th className="text-left p-1 sm:p-2 lg:p-3 text-gray-700 w-10 sm:w-12 lg:w-16 font-semibold bg-gradient-to-r from-orange-50 to-red-50 text-[10px] sm:text-xs lg:text-sm">Cant.</th>
+                <th className="text-left p-1 sm:p-2 lg:p-3 text-gray-700 w-18 sm:w-22 lg:w-28 font-semibold bg-gradient-to-r from-orange-50 to-red-50 text-xs sm:text-sm lg:text-base">Cant.</th>
                 <th className="text-left p-1 sm:p-2 lg:p-3 text-gray-700 w-12 sm:w-16 lg:w-20 font-semibold bg-gradient-to-r from-orange-50 to-red-50 text-[10px] sm:text-xs lg:text-sm">Pres.</th>
                 <th className="text-left p-1 sm:p-2 lg:p-3 text-gray-700 font-semibold bg-gradient-to-r from-orange-50 to-red-50 text-[10px] sm:text-xs lg:text-sm">Artículo</th>
                 <th className="text-right p-1 sm:p-2 lg:p-3 text-gray-700 w-14 sm:w-16 lg:w-20 font-semibold bg-gradient-to-r from-orange-50 to-red-50 text-[10px] sm:text-xs lg:text-sm">Precio</th>
@@ -419,7 +419,7 @@ export function POSOrderPanel({
                         }
                       }}
                       onFocus={(e) => e.target.select()}
-                      className="w-full bg-white border border-orange-200 text-gray-900 px-1 py-0.5 sm:py-1 rounded text-center text-[10px] sm:text-xs lg:text-sm focus:outline-none focus:ring-1 sm:focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
+                      className="w-16 sm:w-20 lg:w-24 bg-white border-2 border-orange-300 text-gray-900 px-2 py-1 sm:py-1.5 lg:py-2 rounded-lg text-center text-sm sm:text-base lg:text-lg font-semibold focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500 shadow-sm"
                       min="0.001"
                     />
                   </td>
