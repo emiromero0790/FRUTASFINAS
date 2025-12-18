@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, Search, Eye, Trash2, CreditCard, Edit, FileText } from 'lucide-react';
+import { X, Search, Eye, Trash2, CreditCard, Edit, FileText, Save, List } from 'lucide-react';
 import { POSOrder } from '../../types/pos';
 import { useAuth } from '../../context/AuthContext';
 import { supabase } from '../../lib/supabase';
@@ -12,6 +12,8 @@ interface POSOrdersModalProps {
   onOrderDeleted?: () => void;
 }
 
+type ViewMode = 'guardados' | 'todos';
+
 export function POSOrdersModal({ orders, onClose, onSelectOrder, onEditOrder, onOrderDeleted }: POSOrdersModalProps) {
   const { user } = useAuth();
   const [searchTerm, setSearchTerm] = useState('');
@@ -19,6 +21,7 @@ export function POSOrdersModal({ orders, onClose, onSelectOrder, onEditOrder, on
   const [userFilter, setUserFilter] = useState<'all' | 'mine'>('all');
   const [showDetailModal, setShowDetailModal] = useState(false);
   const [selectedOrderDetail, setSelectedOrderDetail] = useState<POSOrder | null>(null);
+  const [viewMode, setViewMode] = useState<ViewMode>('guardados');
 
   const handleDeleteOrder = async (orderId: string) => {
     if (!confirm('¿Está seguro de eliminar este pedido? Se revertirá el inventario de todos los productos vendidos. Esta acción no se puede deshacer.')) {
@@ -173,6 +176,16 @@ export function POSOrdersModal({ orders, onClose, onSelectOrder, onEditOrder, on
     const matchesSearch = order.client_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          order.id.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesStatus = !statusFilter || order.status === statusFilter;
+    
+    // Apply view mode filter
+    if (viewMode === 'guardados') {
+      // Only show saved/draft orders
+      if (order.status !== 'saved' && order.status !== 'draft') {
+        return false;
+      }
+    }
+    // 'todos' mode shows all orders
+    
     return matchesSearch && matchesStatus;
   });
 
@@ -180,6 +193,10 @@ export function POSOrdersModal({ orders, onClose, onSelectOrder, onEditOrder, on
   if (userFilter === 'mine') {
     filteredOrders = filteredOrders.filter(order => order.created_by === user?.id);
   }
+  
+  // Count orders by type for the tabs
+  const savedOrdersCount = orders.filter(o => o.status === 'saved' || o.status === 'draft').length;
+  const allOrdersCount = orders.length;
   const handleViewDetails = (order: POSOrder) => {
     setSelectedOrderDetail(order);
     setShowDetailModal(true);
@@ -213,6 +230,42 @@ return (
           <h2 className="text-gray-900 font-bold text-sm sm:text-lg lg:text-xl">Mis Pedidos</h2>
           <button onClick={onClose} className="text-gray-500 hover:text-gray-800 flex-shrink-0">
             <X size={16} className="sm:w-5 sm:h-5 lg:w-6 lg:h-6" />
+          </button>
+        </div>
+        
+        {/* View Mode Tabs */}
+        <div className="flex space-x-2 mb-3">
+          <button
+            onClick={() => setViewMode('guardados')}
+            className={`flex items-center px-4 py-2 rounded-lg font-medium text-sm transition-colors ${
+              viewMode === 'guardados'
+                ? 'bg-orange-500 text-white shadow-md'
+                : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+            }`}
+          >
+            <Save size={16} className="mr-2" />
+            Guardados
+            <span className={`ml-2 px-2 py-0.5 rounded-full text-xs ${
+              viewMode === 'guardados' ? 'bg-orange-600' : 'bg-gray-300 text-gray-700'
+            }`}>
+              {savedOrdersCount}
+            </span>
+          </button>
+          <button
+            onClick={() => setViewMode('todos')}
+            className={`flex items-center px-4 py-2 rounded-lg font-medium text-sm transition-colors ${
+              viewMode === 'todos'
+                ? 'bg-blue-500 text-white shadow-md'
+                : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+            }`}
+          >
+            <List size={16} className="mr-2" />
+            Todos
+            <span className={`ml-2 px-2 py-0.5 rounded-full text-xs ${
+              viewMode === 'todos' ? 'bg-blue-600' : 'bg-gray-300 text-gray-700'
+            }`}>
+              {allOrdersCount}
+            </span>
           </button>
         </div>
 
