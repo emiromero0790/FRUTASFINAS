@@ -741,8 +741,10 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
           .eq('id', selectedAnticipo.id)
           .single();
         
-        // Calculate new monto (remaining balance)
-        const newMonto = newAnticipoBalance;
+        // Calculate new monto (remaining balance) - keep it negative as per cash_movements convention for income
+        const currentMonto = currentAnticipo?.monto || 0;
+        const wasNegative = currentMonto < 0;
+        const newMonto = wasNegative ? -newAnticipoBalance : newAnticipoBalance;
         const usageDate = new Date().toISOString().split('T')[0];
         const usageInfo = `|USO:${order.id.slice(-6)}:${usageDate}:${anticipoAmountToDeduct.toFixed(2)}`;
         const newDescription = (currentAnticipo?.descripcion || '') + usageInfo;
