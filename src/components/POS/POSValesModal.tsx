@@ -145,7 +145,7 @@ export function POSValesModal({ onClose }: POSValesModalProps) {
         .from('sales')
         .select('id, client_name, total, created_at')
         .eq('status', 'paid')
-        .or(`client_name.ilike.%${term}%,id.ilike.%${term}%`)
+        .ilike('client_name', `%${term}%`)
         .order('created_at', { ascending: false })
         .limit(15);
 
@@ -204,21 +204,21 @@ export function POSValesModal({ onClose }: POSValesModalProps) {
     try {
       const folio = `VAL-${Date.now().toString().slice(-6)}`;
 
+      const insertData: any = {
+        folio_vale: folio,
+        folio_remision: newVale.folio_remision || selectedSale?.id.slice(-8).toUpperCase() || 'N/A',
+        fecha_expedicion: new Date().toISOString().split('T')[0],
+        cliente: selectedClient.name,
+        importe: newVale.importe,
+        disponible: newVale.importe,
+        estatus: 'HABILITADO',
+        tipo: 'Devolución',
+        factura: newVale.factura || ''
+      };
+
       const { data, error } = await supabase
         .from('vales_devolucion')
-        .insert({
-          folio_vale: folio,
-          folio_remision: newVale.folio_remision || selectedSale?.id.slice(-8).toUpperCase() || 'N/A',
-          fecha_expedicion: new Date().toISOString().split('T')[0],
-          cliente: selectedClient.name,
-          importe: newVale.importe,
-          disponible: newVale.importe,
-          estatus: 'HABILITADO',
-          tipo: 'Devolución',
-          factura: newVale.factura,
-          descripcion_devolucion: newVale.descripcion_devolucion,
-          venta_id: selectedSale?.id || null
-        })
+        .insert(insertData)
         .select()
         .single();
 
@@ -235,8 +235,8 @@ export function POSValesModal({ onClose }: POSValesModalProps) {
         estatus: data.estatus,
         tipo: data.tipo,
         factura: data.factura,
-        descripcion_devolucion: data.descripcion_devolucion,
-        venta_id: data.venta_id
+        descripcion_devolucion: newVale.descripcion_devolucion,
+        venta_id: selectedSale?.id
       };
 
       downloadValeTicket(formattedVale);
