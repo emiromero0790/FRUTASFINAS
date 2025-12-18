@@ -57,6 +57,13 @@ export function POSValesModal({ onClose }: POSValesModalProps) {
     fetchClients();
   }, []);
 
+  useEffect(() => {
+    if (showForm) {
+      fetchInitialSales();
+      setShowSalesDropdown(true);
+    }
+  }, [showForm]);
+
   const fetchVales = async () => {
     try {
       const { data, error } = await supabase
@@ -106,9 +113,29 @@ export function POSValesModal({ onClose }: POSValesModalProps) {
     }
   };
 
+  const fetchInitialSales = async () => {
+    setLoadingSales(true);
+    try {
+      const { data, error } = await supabase
+        .from('sales')
+        .select('id, client_name, total, created_at')
+        .eq('status', 'paid')
+        .order('created_at', { ascending: false })
+        .limit(15);
+
+      if (error) throw error;
+      setSalesResults(data || []);
+    } catch (err) {
+      console.error('Error fetching initial sales:', err);
+      setSalesResults([]);
+    } finally {
+      setLoadingSales(false);
+    }
+  };
+
   const searchSales = async (term: string) => {
     if (term.length < 2) {
-      setSalesResults([]);
+      fetchInitialSales();
       return;
     }
 
@@ -117,9 +144,10 @@ export function POSValesModal({ onClose }: POSValesModalProps) {
       const { data, error } = await supabase
         .from('sales')
         .select('id, client_name, total, created_at')
+        .eq('status', 'paid')
         .or(`client_name.ilike.%${term}%,id.ilike.%${term}%`)
         .order('created_at', { ascending: false })
-        .limit(10);
+        .limit(15);
 
       if (error) throw error;
       setSalesResults(data || []);
@@ -141,8 +169,19 @@ export function POSValesModal({ onClose }: POSValesModalProps) {
       folio_remision: sale.id.slice(-8).toUpperCase(),
       cliente_id: selectedClient?.id || '',
     }));
-    setSalesSearchTerm(`${sale.id.slice(-8).toUpperCase()} - ${sale.client_name}`);
+    setSalesSearchTerm('');
     setShowSalesDropdown(false);
+  };
+
+  const handleClearSale = () => {
+    setSelectedSale(null);
+    setNewVale(prev => ({
+      ...prev,
+      venta_id: '',
+      folio_remision: '',
+    }));
+    setShowSalesDropdown(true);
+    fetchInitialSales();
   };
 
   const handleCreateVale = async () => {
@@ -532,38 +571,60 @@ ${separator}
                       <div className="animate-spin h-4 w-4 border-2 border-orange-500 border-t-transparent rounded-full"></div>
                     </div>
                   )}
-                  {showSalesDropdown && salesResults.length > 0 && (
-                    <div className="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg max-h-64 overflow-hidden">
-                      <table className="w-full text-sm">
-                        <thead className="bg-gray-100 sticky top-0">
-                          <tr>
-                            <th className="text-left px-3 py-2 text-gray-600 font-medium">Folio</th>
-                            <th className="text-left px-3 py-2 text-gray-600 font-medium">Fecha</th>
-                            <th className="text-right px-3 py-2 text-gray-600 font-medium">Importe</th>
-                            <th className="text-left px-3 py-2 text-gray-600 font-medium">Cliente</th>
-                          </tr>
-                        </thead>
-                        <tbody className="overflow-y-auto max-h-48">
-                          {salesResults.map(sale => (
-                            <tr
-                              key={sale.id}
-                              onClick={() => handleSelectSale(sale)}
-                              className="hover:bg-orange-50 cursor-pointer border-b border-gray-100 last:border-0"
-                            >
-                              <td className="px-3 py-2 font-mono text-blue-600">{sale.id.slice(-8).toUpperCase()}</td>
-                              <td className="px-3 py-2 text-gray-700">{new Date(sale.created_at).toLocaleDateString('es-MX')}</td>
-                              <td className="px-3 py-2 text-right text-green-600 font-medium">${sale.total.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</td>
-                              <td className="px-3 py-2 text-gray-800">{sale.client_name}</td>
+                  {showSalesDropdown && (
+                    <div className="mt-2 bg-white border border-gray-300 rounded-lg shadow-lg max-h-64 overflow-auto">
+                      {loadingSales ? (
+                        <div className="p-4 text-center text-gray-500">
+                          <div className="animate-spin h-5 w-5 border-2 border-orange-500 border-t-transparent rounded-full mx-auto mb-2"></div>
+                          Cargando ventas...
+                        </div>
+                      ) : salesResults.length === 0 ? (
+                        <div className="p-4 text-center text-gray-500">
+                          No se encontraron ventas pagadas
+                        </div>
+                      ) : (
+                        <table className="w-full text-sm">
+                          <thead className="bg-gray-100 sticky top-0">
+                            <tr>
+                              <th className="text-left px-3 py-2 text-gray-600 font-medium">Folio</th>
+                              <th className="text-left px-3 py-2 text-gray-600 font-medium">Fecha</th>
+                              <th className="text-right px-3 py-2 text-gray-600 font-medium">Importe</th>
+                              <th className="text-left px-3 py-2 text-gray-600 font-medium">Cliente</th>
                             </tr>
-                          ))}
-                        </tbody>
-                      </table>
+                          </thead>
+                          <tbody>
+                            {salesResults.map(sale => (
+                              <tr
+                                key={sale.id}
+                                onClick={() => handleSelectSale(sale)}
+                                className="hover:bg-orange-50 cursor-pointer border-b border-gray-100 last:border-0"
+                              >
+                                <td className="px-3 py-2 font-mono text-blue-600">{sale.id.slice(-8).toUpperCase()}</td>
+                                <td className="px-3 py-2 text-gray-700">{new Date(sale.created_at).toLocaleDateString('es-MX')}</td>
+                                <td className="px-3 py-2 text-right text-green-600 font-medium">${sale.total.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</td>
+                                <td className="px-3 py-2 text-gray-800">{sale.client_name}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      )}
                     </div>
                   )}
                   {selectedSale && (
                     <div className="mt-2 p-2 bg-green-50 border border-green-200 rounded-lg">
-                      <div className="text-xs text-green-600 font-medium">Venta seleccionada:</div>
-                      <div className="text-sm text-green-800">{selectedSale.id.slice(-8).toUpperCase()} - {selectedSale.client_name} - ${selectedSale.total.toFixed(2)}</div>
+                      <div className="flex justify-between items-start">
+                        <div>
+                          <div className="text-xs text-green-600 font-medium">Venta seleccionada:</div>
+                          <div className="text-sm text-green-800 font-medium">{selectedSale.id.slice(-8).toUpperCase()}</div>
+                          <div className="text-sm text-green-700">{selectedSale.client_name} - ${selectedSale.total.toFixed(2)}</div>
+                        </div>
+                        <button
+                          onClick={handleClearSale}
+                          className="text-green-600 hover:text-green-800 text-xs underline"
+                        >
+                          Cambiar
+                        </button>
+                      </div>
                     </div>
                   )}
                 </div>
