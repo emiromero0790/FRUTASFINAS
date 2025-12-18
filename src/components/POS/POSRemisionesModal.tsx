@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { X, FileText, Search, DollarSign, Plus, Truck, Printer } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { X, FileText, Search, DollarSign, Plus, Truck, Printer, History, Filter, Calendar, Eye, Package } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../context/AuthContext';
 import { useSales } from '../../hooks/useSales';
@@ -27,9 +27,13 @@ interface NewRemision {
   folio_remision: string;
   observaciones: string;
 }
+
 interface POSRemisionesModalProps {
   onClose: () => void;
 }
+
+type TabType = 'historial' | 'crear';
+type DateFilterType = 'today' | 'week' | 'month' | 'all' | 'custom';
 
 export function POSRemisionesModal({ onClose }: POSRemisionesModalProps) {
   const { user } = useAuth();
@@ -38,8 +42,15 @@ export function POSRemisionesModal({ onClose }: POSRemisionesModalProps) {
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [loading, setLoading] = useState(true);
-  const [showForm, setShowForm] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [activeTab, setActiveTab] = useState<TabType>('historial');
   const [searchSale, setSearchSale] = useState('');
+  
+  const [dateFilter, setDateFilter] = useState<DateFilterType>('all');
+  const [showDatePicker, setShowDatePicker] = useState(false);
+  const [customStartDate, setCustomStartDate] = useState(new Date().toISOString().split('T')[0]);
+  const [customEndDate, setCustomEndDate] = useState(new Date().toISOString().split('T')[0]);
+
   const [newRemision, setNewRemision] = useState<NewRemision>({
     sale_id: '',
     folio_remision: '',
@@ -67,7 +78,7 @@ export function POSRemisionesModal({ onClose }: POSRemisionesModalProps) {
 
       if (error) throw error;
 
-      const formattedRemisiones: Remision[] = data.map(remision => ({
+      const formattedRemisiones: Remision[] = (data || []).map((remision: any) => ({
         id: remision.id,
         folio: remision.folio,
         folio_remision: remision.folio_remision,
@@ -94,7 +105,6 @@ export function POSRemisionesModal({ onClose }: POSRemisionesModalProps) {
   };
 
   const handlePrintTicket = (remision: Remision) => {
-    // Create print window with full page format (A4/Letter size)
     const printWindow = window.open('', '_blank');
     if (printWindow) {
       printWindow.document.write(`
@@ -238,7 +248,6 @@ export function POSRemisionesModal({ onClose }: POSRemisionesModalProps) {
               src="https://raw.githubusercontent.com/Aquilini-0-0/Abarrotes/main/public/logoduran2.png" 
               alt="DURAN" 
             />
-
           </div>
           <div class="header">
             <div class="company-name">DURAN ERP</div>
@@ -361,8 +370,6 @@ export function POSRemisionesModal({ onClose }: POSRemisionesModalProps) {
         printWindow.print();
       }, 250);
     }
-
-    alert('Remisión enviada a impresión en formato carta');
   };
 
   const handleCreateRemision = async () => {
@@ -377,11 +384,9 @@ export function POSRemisionesModal({ onClose }: POSRemisionesModalProps) {
       return;
     }
 
-    // Generar un folio de remisión único
+    setSaving(true);
     const baseRemisionFolio = newRemision.folio_remision.trim();
     const uniqueRemisionFolio = `${baseRemisionFolio}-${Date.now().toString().slice(-6)}`;
-
-    console.log('Creando remisión con folio único:', uniqueRemisionFolio);
 
     try {
       const { data, error } = await supabase
@@ -432,20 +437,54 @@ export function POSRemisionesModal({ onClose }: POSRemisionesModalProps) {
         folio_remision: '',
         observaciones: ''
       });
-      setShowForm(false);
+      setActiveTab('historial');
       alert('Remisión creada exitosamente');
     } catch (err) {
       console.error('Error creating remision:', err);
       alert('Error al crear la remisión');
+    } finally {
+      setSaving(false);
     }
   };
+
+  const getDateRange = () => {
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    
+    switch (dateFilter) {
+      case 'today':
+        return { start: today, end: new Date(today.getTime() + 24 * 60 * 60 * 1000) };
+      case 'week':
+        const weekStart = new Date(today);
+        weekStart.setDate(weekStart.getDate() - 7);
+        return { start: weekStart, end: new Date(today.getTime() + 24 * 60 * 60 * 1000) };
+      case 'month':
+        const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+        return { start: monthStart, end: new Date(today.getTime() + 24 * 60 * 60 * 1000) };
+      case 'custom':
+        return { 
+          start: new Date(customStartDate), 
+          end: new Date(new Date(customEndDate).getTime() + 24 * 60 * 60 * 1000) 
+        };
+      default:
+        return null;
+    }
+  };
+
+  const dateRange = getDateRange();
+
+  const dateFilteredRemisiones = remisiones.filter(remision => {
+    if (!dateRange) return true;
+    const remisionDate = new Date(remision.fecha);
+    return remisionDate >= dateRange.start && remisionDate < dateRange.end;
+  });
 
   const filteredSales = sales.filter(sale =>
     sale.client_name.toLowerCase().includes(searchSale.toLowerCase()) ||
     sale.id.toLowerCase().includes(searchSale.toLowerCase())
   );
 
-  const filteredRemisiones = remisiones.filter(remision => {
+  const filteredRemisiones = dateFilteredRemisiones.filter(remision => {
     const matchesSearch = remision.cliente.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          remision.folio.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          remision.folio_remision.toLowerCase().includes(searchTerm.toLowerCase());
@@ -453,307 +492,439 @@ export function POSRemisionesModal({ onClose }: POSRemisionesModalProps) {
     return matchesSearch && matchesStatus;
   });
 
-  const totalImporte = filteredRemisiones.reduce((sum, r) => sum + r.importe, 0);
+  const totalImporte = dateFilteredRemisiones.reduce((sum, r) => sum + r.importe, 0);
+  const cerradasCount = dateFilteredRemisiones.filter(r => r.estatus === 'CERRADA').length;
+  const pendientesCount = dateFilteredRemisiones.filter(r => r.estatus === 'PENDIENTE').length;
+
+  const getFilterLabel = (filter: DateFilterType) => {
+    switch (filter) {
+      case 'today': return 'Hoy';
+      case 'week': return 'Semana';
+      case 'month': return 'Mes';
+      case 'all': return 'Todo';
+      case 'custom': return 'Personalizado';
+    }
+  };
+
+  const getStatusColor = (status: string) => {
+    switch (status.toUpperCase()) {
+      case 'CERRADA': return 'bg-green-100 text-green-800';
+      case 'PENDIENTE': return 'bg-yellow-100 text-yellow-800';
+      case 'CANCELADA': return 'bg-red-100 text-red-800';
+      default: return 'bg-gray-100 text-gray-800';
+    }
+  };
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-2 sm:p-4">
-      <div className="bg-white rounded-lg shadow-xl w-full max-w-7xl max-h-[95vh] overflow-hidden">
+      <div className="bg-white rounded-lg shadow-xl w-full max-w-xs sm:max-w-4xl lg:max-w-7xl max-h-[95vh] overflow-hidden">
         
         {/* Header */}
-        <div className="bg-gradient-to-br from-orange-400 via-red-500 to-red-400 p-4 border-b border-orange-600">
+        <div className="bg-gradient-to-br from-orange-400 via-red-500 to-red-400 p-3 sm:p-4 border-b border-orange-600">
           <div className="flex items-center justify-between">
-            <h2 className="text-white font-bold text-xl">Historial de Remisiones</h2>
+            <div className="flex items-center space-x-3">
+              <Truck className="text-white" size={24} />
+              <div>
+                <h2 className="text-white font-bold text-sm sm:text-lg lg:text-xl">Remisiones de Entrega</h2>
+                <p className="text-orange-100 text-xs sm:text-sm">Gestión de documentos de entrega</p>
+              </div>
+            </div>
+            <button onClick={onClose} className="text-white hover:bg-white hover:text-red-500 rounded-full p-1 transition flex-shrink-0">
+              <X size={20} className="sm:w-6 sm:h-6" />
+            </button>
+          </div>
+
+          {/* Tabs */}
+          <div className="flex items-center space-x-2 mt-4">
             <button
-              onClick={onClose}
-              className="text-white hover:bg-white hover:text-red-500 rounded-full p-1 transition"
+              onClick={() => setActiveTab('historial')}
+              className={`flex items-center space-x-2 px-4 py-2 rounded-lg font-medium transition ${
+                activeTab === 'historial'
+                  ? 'bg-white text-orange-600 shadow-md'
+                  : 'bg-white/20 text-white hover:bg-white/30'
+              }`}
             >
-              <X size={24} />
+              <History size={16} />
+              <span>Historial</span>
+              <span className={`text-xs px-2 py-0.5 rounded-full ${
+                activeTab === 'historial' ? 'bg-orange-100 text-orange-700' : 'bg-white/30 text-white'
+              }`}>
+                {remisiones.length}
+              </span>
+            </button>
+            <button
+              onClick={() => setActiveTab('crear')}
+              className={`flex items-center space-x-2 px-4 py-2 rounded-lg font-medium transition ${
+                activeTab === 'crear'
+                  ? 'bg-white text-green-600 shadow-md'
+                  : 'bg-white/20 text-white hover:bg-white/30'
+              }`}
+            >
+              <Plus size={16} />
+              <span>Crear Remisión</span>
             </button>
           </div>
         </div>
 
-        {/* New Remision Form Modal */}
-        {showForm && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-60">
-            <div className="bg-white rounded-lg shadow-xl max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto">
-              <div className="bg-gradient-to-r from-orange-600 to-red-600 p-4 rounded-t-lg">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-white font-bold">Nueva Remisión de Entrega</h3>
-                  <button
-                    onClick={() => setShowForm(false)}
-                    className="text-orange-100 hover:text-white"
-                  >
-                    <X size={20} />
-                  </button>
+        <div className="p-4 sm:p-6 overflow-y-auto max-h-[calc(95vh-180px)]">
+          
+          {activeTab === 'historial' && (
+            <>
+              {/* Date Filter Section */}
+              <div className="mb-4 bg-gray-50 rounded-lg p-3 border border-gray-200">
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="flex items-center mr-2">
+                    <Filter size={16} className="text-gray-500 mr-2" />
+                    <span className="text-sm font-medium text-gray-700">Filtrar:</span>
+                  </div>
+                  
+                  <div className="flex flex-wrap gap-2">
+                    {(['today', 'week', 'month', 'all'] as DateFilterType[]).map((filter) => (
+                      <button
+                        key={filter}
+                        onClick={() => {
+                          setDateFilter(filter);
+                          setShowDatePicker(false);
+                        }}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                          dateFilter === filter && !showDatePicker
+                            ? 'bg-orange-500 text-white shadow-sm'
+                            : 'bg-white text-gray-600 border border-gray-300 hover:bg-gray-100'
+                        }`}
+                      >
+                        {getFilterLabel(filter)}
+                      </button>
+                    ))}
+                    
+                    <button
+                      onClick={() => {
+                        setDateFilter('custom');
+                        setShowDatePicker(!showDatePicker);
+                      }}
+                      className={`flex items-center px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                        dateFilter === 'custom'
+                          ? 'bg-blue-500 text-white shadow-sm'
+                          : 'bg-white text-gray-600 border border-gray-300 hover:bg-gray-100'
+                      }`}
+                    >
+                      <Calendar size={14} className="mr-1" />
+                      Rango
+                    </button>
+                  </div>
+                </div>
+                
+                {showDatePicker && dateFilter === 'custom' && (
+                  <div className="mt-3 p-3 bg-white rounded-lg border border-blue-200">
+                    <div className="flex flex-wrap items-end gap-3">
+                      <div>
+                        <label className="block text-xs font-medium text-gray-700 mb-1">Inicio</label>
+                        <input
+                          type="date"
+                          value={customStartDate}
+                          onChange={(e) => setCustomStartDate(e.target.value)}
+                          className="px-2 py-1.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-gray-700 mb-1">Fin</label>
+                        <input
+                          type="date"
+                          value={customEndDate}
+                          onChange={(e) => setCustomEndDate(e.target.value)}
+                          className="px-2 py-1.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        />
+                      </div>
+                      <button
+                        onClick={() => setShowDatePicker(false)}
+                        className="px-3 py-1.5 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors text-sm"
+                      >
+                        Aplicar
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Summary Cards */}
+              <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 mb-4">
+                <div className="bg-green-50 border border-green-200 rounded-lg p-3 shadow-sm">
+                  <div className="flex items-center">
+                    <FileText className="h-6 w-6 sm:h-8 sm:w-8 text-green-600 mr-2" />
+                    <div>
+                      <div className="text-lg sm:text-2xl font-bold text-green-600">{dateFilteredRemisiones.length}</div>
+                      <div className="text-xs sm:text-sm text-green-700">Total Remisiones</div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 shadow-sm">
+                  <div className="flex items-center">
+                    <DollarSign className="h-6 w-6 sm:h-8 sm:w-8 text-blue-600 mr-2" />
+                    <div>
+                      <div className="text-lg sm:text-2xl font-bold text-blue-600">
+                        ${totalImporte.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                      </div>
+                      <div className="text-xs sm:text-sm text-blue-700">Importe Total</div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="bg-emerald-50 border border-emerald-200 rounded-lg p-3 shadow-sm">
+                  <div className="flex items-center">
+                    <Package className="h-6 w-6 sm:h-8 sm:w-8 text-emerald-600 mr-2" />
+                    <div>
+                      <div className="text-lg sm:text-2xl font-bold text-emerald-600">{cerradasCount}</div>
+                      <div className="text-xs sm:text-sm text-emerald-700">Cerradas</div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3 shadow-sm">
+                  <div className="flex items-center">
+                    <Truck className="h-6 w-6 sm:h-8 sm:w-8 text-yellow-600 mr-2" />
+                    <div>
+                      <div className="text-lg sm:text-2xl font-bold text-yellow-600">{pendientesCount}</div>
+                      <div className="text-xs sm:text-sm text-yellow-700">Pendientes</div>
+                    </div>
+                  </div>
                 </div>
               </div>
 
-              <div className="p-6 space-y-6">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Seleccionar Pedido
-                  </label>
-                  <div className="relative mb-3">
+              {/* Controls */}
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-4 space-y-2 sm:space-y-0">
+                <div className="flex flex-col sm:flex-row items-start sm:items-center space-y-2 sm:space-y-0 sm:space-x-3 w-full sm:w-auto">
+                  <div className="relative w-full sm:w-auto">
                     <Search className="absolute left-3 top-2.5 h-4 w-4 text-gray-400" />
                     <input
                       type="text"
-                      value={searchSale}
-                      onChange={(e) => setSearchSale(e.target.value)}
-                      className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500"
-                      placeholder="Buscar pedido por cliente o folio..."
+                      value={searchTerm}
+                      onChange={(e) => setSearchTerm(e.target.value)}
+                      className="pl-10 pr-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-orange-500 w-full sm:w-64"
+                      placeholder="Buscar por cliente o folio..."
                     />
                   </div>
-                  
-                  <div className="max-h-48 overflow-y-auto border border-gray-200 rounded-lg">
-                    {filteredSales.length === 0 ? (
-                      <div className="p-4 text-center text-gray-500">
-                        No se encontraron pedidos
-                      </div>
-                    ) : (
-                      filteredSales.map(sale => (
-                        <div
-                          key={sale.id}
-                          onClick={() => setNewRemision(prev => ({ ...prev, sale_id: sale.id }))}
-                          className={`p-3 border-b border-gray-100 cursor-pointer hover:bg-orange-50 ${
-                            newRemision.sale_id === sale.id ? 'bg-orange-100 border-orange-300' : ''
-                          }`}
-                        >
-                          <div className="flex items-center justify-between">
-                            <div>
-                              <div className="font-medium text-gray-900">
-                                #{sale.id.slice(-6).toUpperCase()} - {sale.client_name}
+
+                  <select
+                    value={statusFilter}
+                    onChange={(e) => setStatusFilter(e.target.value)}
+                    className="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-orange-500 w-full sm:w-auto"
+                  >
+                    <option value="">Todos los estados</option>
+                    <option value="CERRADA">Cerradas</option>
+                    <option value="PENDIENTE">Pendientes</option>
+                    <option value="CANCELADA">Canceladas</option>
+                  </select>
+                </div>
+              </div>
+
+              {/* Table */}
+              <div className="bg-white border border-gray-200 rounded-lg overflow-hidden shadow">
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm min-w-[800px]">
+                    <thead className="bg-gradient-to-r from-orange-100 to-red-100 sticky top-0">
+                      <tr>
+                        <th className="text-left p-3 text-gray-700 font-semibold">Folio</th>
+                        <th className="text-left p-3 text-gray-700 font-semibold">Folio Remisión</th>
+                        <th className="text-left p-3 text-gray-700 font-semibold">Cliente</th>
+                        <th className="text-left p-3 text-gray-700 font-semibold">Fecha</th>
+                        <th className="text-right p-3 text-gray-700 font-semibold">Importe</th>
+                        <th className="text-center p-3 text-gray-700 font-semibold">Estado</th>
+                        <th className="text-center p-3 text-gray-700 font-semibold">Acciones</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {loading ? (
+                        <tr>
+                          <td colSpan={7} className="p-8 text-center text-gray-500">
+                            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-orange-500 mx-auto"></div>
+                          </td>
+                        </tr>
+                      ) : filteredRemisiones.length === 0 ? (
+                        <tr>
+                          <td colSpan={7} className="p-8 text-center text-gray-500">
+                            <FileText className="h-12 w-12 mx-auto mb-2 text-gray-300" />
+                            <p>No se encontraron remisiones</p>
+                          </td>
+                        </tr>
+                      ) : (
+                        filteredRemisiones.map((remision, index) => (
+                          <tr
+                            key={remision.id}
+                            className={`border-b border-gray-200 ${
+                              index % 2 === 0 ? 'bg-white' : 'bg-gray-50'
+                            } hover:bg-orange-50 transition`}
+                          >
+                            <td className="p-3 font-mono text-orange-600 font-semibold">
+                              {remision.folio}
+                            </td>
+                            <td className="p-3 font-mono text-gray-900">
+                              {remision.folio_remision}
+                            </td>
+                            <td className="p-3 text-gray-900 font-medium">
+                              {remision.cliente}
+                            </td>
+                            <td className="p-3 text-gray-700">
+                              {new Date(remision.fecha).toLocaleDateString('es-MX')}
+                            </td>
+                            <td className="p-3 text-right font-mono font-bold text-green-600">
+                              ${remision.importe.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                            </td>
+                            <td className="p-3 text-center">
+                              <span className={`px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(remision.estatus)}`}>
+                                {remision.estatus}
+                              </span>
+                            </td>
+                            <td className="p-3">
+                              <div className="flex items-center justify-center space-x-2">
+                                <button
+                                  className="p-1.5 text-blue-600 hover:text-blue-800 hover:bg-blue-100 rounded transition"
+                                  title="Ver detalles"
+                                >
+                                  <Eye size={16} />
+                                </button>
+                                <button
+                                  onClick={() => handlePrintTicket(remision)}
+                                  className="p-1.5 text-orange-600 hover:text-orange-800 hover:bg-orange-100 rounded transition"
+                                  title="Imprimir"
+                                >
+                                  <Printer size={16} />
+                                </button>
                               </div>
-                              <div className="text-sm text-gray-500">
-                                {new Date(sale.date).toLocaleDateString('es-MX')} • {sale.items.length} productos
+                            </td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </>
+          )}
+
+          {activeTab === 'crear' && (
+            <div className="max-w-2xl mx-auto">
+              <div className="bg-white border border-gray-200 rounded-lg p-6 shadow-sm">
+                <h3 className="text-lg font-bold text-gray-900 mb-4 flex items-center">
+                  <Truck className="mr-2 text-orange-600" size={20} />
+                  Nueva Remisión de Entrega
+                </h3>
+
+                <div className="space-y-4">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Seleccionar Pedido <span className="text-red-500">*</span>
+                    </label>
+                    <div className="relative mb-3">
+                      <Search className="absolute left-3 top-2.5 h-4 w-4 text-gray-400" />
+                      <input
+                        type="text"
+                        value={searchSale}
+                        onChange={(e) => setSearchSale(e.target.value)}
+                        className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500"
+                        placeholder="Buscar pedido por cliente o folio..."
+                      />
+                    </div>
+                    
+                    <div className="max-h-48 overflow-y-auto border border-gray-200 rounded-lg">
+                      {filteredSales.length === 0 ? (
+                        <div className="p-4 text-center text-gray-500">
+                          No se encontraron pedidos
+                        </div>
+                      ) : (
+                        filteredSales.map(sale => (
+                          <div
+                            key={sale.id}
+                            onClick={() => setNewRemision(prev => ({ ...prev, sale_id: sale.id }))}
+                            className={`p-3 border-b border-gray-100 cursor-pointer hover:bg-orange-50 ${
+                              newRemision.sale_id === sale.id ? 'bg-orange-100 border-l-4 border-l-orange-500' : ''
+                            }`}
+                          >
+                            <div className="flex items-center justify-between">
+                              <div>
+                                <div className="font-medium text-gray-900">
+                                  #{sale.id.slice(-6).toUpperCase()} - {sale.client_name}
+                                </div>
+                                <div className="text-sm text-gray-500">
+                                  {new Date(sale.date).toLocaleDateString('es-MX')} • {sale.items.length} productos
+                                </div>
                               </div>
-                            </div>
-                            <div className="text-right">
-                              <div className="font-bold text-green-600">
-                                ${sale.total.toLocaleString('es-MX')}
-                              </div>
-                              <div className={`text-xs px-2 py-1 rounded-full ${
-                                sale.status === 'paid' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'
-                              }`}>
-                                {sale.status === 'paid' ? 'Pagado' : 'Pendiente'}
+                              <div className="text-right">
+                                <div className="font-bold text-green-600">
+                                  ${sale.total.toLocaleString('es-MX')}
+                                </div>
+                                <div className={`text-xs px-2 py-1 rounded-full ${
+                                  sale.status === 'paid' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'
+                                }`}>
+                                  {sale.status === 'paid' ? 'Pagado' : 'Pendiente'}
+                                </div>
                               </div>
                             </div>
                           </div>
-                        </div>
-                      ))
-                    )}
+                        ))
+                      )}
+                    </div>
                   </div>
-                </div>
 
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Folio de Remisión
-                  </label>
-                  <input
-                    type="text"
-                    value={newRemision.folio_remision}
-                    onChange={(e) => setNewRemision(prev => ({ ...prev, folio_remision: e.target.value }))}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500"
-                    placeholder="REM-001"
-                    required
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Observaciones
-                  </label>
-                  <textarea
-                    value={newRemision.observaciones}
-                    onChange={(e) => setNewRemision(prev => ({ ...prev, observaciones: e.target.value }))}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500"
-                    rows={3}
-                    placeholder="Observaciones de la remisión..."
-                  />
-                </div>
-
-                <div className="flex space-x-3">
-                  <button
-                    onClick={handleCreateRemision}
-                    disabled={!newRemision.sale_id || !newRemision.folio_remision.trim()}
-                    className="flex-1 px-4 py-2 bg-gradient-to-r from-orange-500 to-red-500 text-white rounded-lg hover:opacity-90 disabled:bg-gray-400 disabled:cursor-not-allowed"
-                  >
-                    Crear Remisión
-                  </button>
-                  <button
-                    onClick={() => setShowForm(false)}
-                    className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50"
-                  >
-                    Cancelar
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-        <div className="p-6 overflow-y-auto max-h-[calc(95vh-120px)]">
-          {/* Summary */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-            <div className="bg-green-50 border border-green-200 rounded-lg p-4">
-              <div className="flex items-center">
-                <FileText className="h-6 w-6 text-green-600 mr-3" />
-                <div>
-                  <div className="text-xl font-bold text-green-600">{filteredRemisiones.length}</div>
-                  <div className="text-sm text-green-700">Total Remisiones</div>
-                </div>
-              </div>
-            </div>
-
-            <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-              <div className="flex items-center">
-                <DollarSign className="h-6 w-6 text-blue-600 mr-3" />
-                <div>
-                  <div className="text-xl font-bold text-blue-600">
-                    ${totalImporte.toLocaleString('es-MX')}
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Folio de Remisión <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      value={newRemision.folio_remision}
+                      onChange={(e) => setNewRemision(prev => ({ ...prev, folio_remision: e.target.value }))}
+                      className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500"
+                      placeholder="REM-001"
+                    />
                   </div>
-                  <div className="text-sm text-blue-700">Importe Total</div>
-                </div>
-              </div>
-            </div>
 
-            <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
-              <div className="flex items-center">
-                <FileText className="h-6 w-6 text-yellow-600 mr-3" />
-                <div>
-                  <div className="text-xl font-bold text-yellow-600">
-                    {filteredRemisiones.filter(r => r.estatus === 'CERRADA').length}
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Observaciones
+                    </label>
+                    <textarea
+                      value={newRemision.observaciones}
+                      onChange={(e) => setNewRemision(prev => ({ ...prev, observaciones: e.target.value }))}
+                      className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500"
+                      rows={3}
+                      placeholder="Observaciones de la remisión..."
+                    />
                   </div>
-                  <div className="text-sm text-yellow-700">Cerradas</div>
-                </div>
-              </div>
-            </div>
-          </div>
 
-          {/* Filters */}
-          <div className="flex items-center justify-between mb-6">
-            <div className="flex items-center space-x-4">
-              <div className="relative">
-                <Search className="absolute left-3 top-2.5 h-4 w-4 text-gray-400" />
-                <input
-                  type="text"
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pl-10 pr-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
-                  placeholder="Buscar cliente, folio..."
-                />
-              </div>
-
-              <select
-                value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
-                className="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
-              >
-                <option value="">Todos los estados</option>
-                <option value="CERRADA">Cerrada</option>
-                <option value="ABIERTA">Abierta</option>
-                <option value="CANCELADA">Cancelada</option>
-              </select>
-            </div>
-
-            <button
-              onClick={() => setShowForm(true)}
-              className="flex items-center space-x-2 px-4 py-2 bg-gradient-to-r from-orange-500 to-red-500 text-white rounded-lg hover:opacity-90"
-            >
-              <Plus size={16} />
-              <span>Nueva Remisión</span>
-            </button>
-            <div className="text-sm text-gray-600">
-              Mostrando {filteredRemisiones.length} de {remisiones.length} remisiones
-            </div>
-          </div>
-
-          {/* Table */}
-          <div className="bg-white border border-gray-200 rounded-lg overflow-hidden shadow overflow-x-auto">
-            <table className="w-full text-sm min-w-[1200px]">
-              <thead className="bg-gradient-to-r from-orange-100 to-red-100">
-                <tr>
-                  <th className="text-left p-3 text-gray-700 font-semibold">Folio</th>
-                  <th className="text-left p-3 text-gray-700 font-semibold">Folio Remisión</th>
-                  <th className="text-left p-3 text-gray-700 font-semibold">Fecha</th>
-                  <th className="text-right p-3 text-gray-700 font-semibold">Importe</th>
-                  <th className="text-left p-3 text-gray-700 font-semibold">Cliente</th>
-                  <th className="text-center p-3 text-gray-700 font-semibold">Estatus</th>
-                  <th className="text-center p-3 text-gray-700 font-semibold">Tipo Pago</th>
-                  <th className="text-center p-3 text-gray-700 font-semibold">Forma Pago</th>
-                  <th className="text-center p-3 text-gray-700 font-semibold">Caja</th>
-                  <th className="text-center p-3 text-gray-700 font-semibold">DEV</th>
-                  <th className="text-left p-3 text-gray-700 font-semibold">Factura</th>
-                  <th className="text-left p-3 text-gray-700 font-semibold">Vendedor</th>
-                  <th className="text-left p-3 text-gray-700 font-semibold">Cajero</th>
-                  <th className="text-left p-3 text-gray-700 font-semibold">Observaciones</th>
-                  <th className="text-center p-1 sm:p-2 lg:p-3 text-gray-700 font-semibold">Imprimir</th>
-                </tr>
-              </thead>
-              <tbody>
-                {loading ? (
-                  <tr>
-                    <td colSpan={15} className="p-8 text-center text-gray-500">
-                      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-orange-500 mx-auto"></div>
-                    </td>
-                  </tr>
-                ) : filteredRemisiones.length === 0 ? (
-                  <tr>
-                    <td colSpan={15} className="p-8 text-center text-gray-500">
-                      No se encontraron remisiones
-                    </td>
-                  </tr>
-                ) : (
-                  filteredRemisiones.map((remision, index) => (
-                    <tr
-                      key={remision.id}
-                      className={`border-b border-gray-200 ${
-                        index % 2 === 0 ? 'bg-white' : 'bg-gray-50'
-                      } hover:bg-orange-50 transition`}
+                  <div className="pt-4 border-t border-gray-200">
+                    <button
+                      onClick={handleCreateRemision}
+                      disabled={saving || !newRemision.sale_id || !newRemision.folio_remision.trim()}
+                      className="w-full px-4 py-3 bg-gradient-to-r from-orange-500 to-red-500 text-white rounded-lg hover:from-orange-600 hover:to-red-600 disabled:from-gray-300 disabled:to-gray-400 disabled:cursor-not-allowed transition font-semibold text-lg flex items-center justify-center"
                     >
-                      <td className="p-3 font-mono text-orange-600">{remision.folio}</td>
-                      <td className="p-3 font-mono text-blue-600">{remision.folio_remision}</td>
-                      <td className="p-3 text-gray-700">
-                        {new Date(remision.fecha).toLocaleDateString('es-MX')}
-                      </td>
-                      <td className="p-3 text-right font-mono font-bold text-green-600">
-                        ${remision.importe.toLocaleString('es-MX')}
-                      </td>
-                      <td className="p-3 text-gray-900 font-medium">{remision.cliente}</td>
-                      <td className="p-3 text-center">
-                        <span className="px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">
-                          {remision.estatus}
-                        </span>
-                      </td>
-                      <td className="p-3 text-center text-gray-700">{remision.tipo_pago}</td>
-                      <td className="p-3 text-center text-gray-700">{remision.forma_pago}</td>
-                      <td className="p-3 text-center font-mono text-blue-600">{remision.caja}</td>
-                      <td className="p-3 text-center">
-                        <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                          remision.dev === 'NO' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
-                        }`}>
-                          {remision.dev}
-                        </span>
-                      </td>
-                      <td className="p-3 text-gray-700">{remision.factura}</td>
-                      <td className="p-3 text-gray-700">{remision.vendedor}</td>
-                      <td className="p-3 text-gray-700">{remision.cajero}</td>
-                      <td className="p-3 text-gray-600 text-xs">{remision.observaciones}</td>
-                      <td className="p-3">
-                        <div className="flex items-center justify-center">
-                          <button
-                            onClick={() => handlePrintTicket(remision)}
-                            className="p-1 text-green-600 hover:text-green-800 hover:bg-green-50 rounded transition-colors"
-                            title="Imprimir ticket"
-                          >
-                            <Printer size={16} />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
+                      {saving ? (
+                        <>
+                          <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white mr-2"></div>
+                          Procesando...
+                        </>
+                      ) : (
+                        <>
+                          <Truck className="mr-2" size={20} />
+                          Crear Remisión
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* Info Card */}
+              <div className="mt-4 p-4 bg-blue-50 border border-blue-200 rounded-lg">
+                <h4 className="font-medium text-blue-800 mb-2">Información</h4>
+                <ul className="text-sm text-blue-700 space-y-1">
+                  <li>• La remisión se vincula a un pedido existente</li>
+                  <li>• Se generará un documento oficial para entrega</li>
+                  <li>• Puede imprimir el documento después de crearlo</li>
+                  <li>• El estatus inicial será "CERRADA"</li>
+                </ul>
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </div>
