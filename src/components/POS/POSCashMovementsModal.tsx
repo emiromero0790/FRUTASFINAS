@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { X, DollarSign, Plus, Calendar, Building2, Vault, Receipt } from 'lucide-react';
+import { X, DollarSign, Plus, Calendar, Building2, Vault, Receipt, ChevronLeft, ChevronRight, Filter } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../context/AuthContext';
+
+type DateFilterType = 'today' | 'week' | 'month' | 'custom' | 'all';
 
 interface CashMovement {
   id: string;
@@ -29,6 +31,12 @@ export function POSCashMovementsModal({ onClose }: POSCashMovementsModalProps) {
   const [activeTab, setActiveTab] = useState<TabType>('gastos');
   const [currentCashRegister, setCurrentCashRegister] = useState<string | null>(null);
   const [hasOpenCashRegister, setHasOpenCashRegister] = useState<boolean>(false);
+  
+  // Date filter states
+  const [dateFilter, setDateFilter] = useState<DateFilterType>('today');
+  const [customStartDate, setCustomStartDate] = useState<string>(new Date().toISOString().split('T')[0]);
+  const [customEndDate, setCustomEndDate] = useState<string>(new Date().toISOString().split('T')[0]);
+  const [showDatePicker, setShowDatePicker] = useState(false);
 
   const [newMovement, setNewMovement] = useState({
     monto: 0,
@@ -36,6 +44,50 @@ export function POSCashMovementsModal({ onClose }: POSCashMovementsModalProps) {
     descripcion: '',
     persona_recibio: ''
   });
+  
+  // Helper function to get date range based on filter type
+  const getDateRange = (filter: DateFilterType): { start: Date; end: Date } | null => {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const endOfToday = new Date();
+    endOfToday.setHours(23, 59, 59, 999);
+    
+    switch (filter) {
+      case 'today':
+        return { start: today, end: endOfToday };
+      case 'week': {
+        const weekStart = new Date(today);
+        const dayOfWeek = weekStart.getDay();
+        weekStart.setDate(weekStart.getDate() - (dayOfWeek === 0 ? 6 : dayOfWeek - 1)); // Start on Monday
+        return { start: weekStart, end: endOfToday };
+      }
+      case 'month': {
+        const monthStart = new Date(today.getFullYear(), today.getMonth(), 1);
+        return { start: monthStart, end: endOfToday };
+      }
+      case 'custom': {
+        const start = new Date(customStartDate);
+        start.setHours(0, 0, 0, 0);
+        const end = new Date(customEndDate);
+        end.setHours(23, 59, 59, 999);
+        return { start, end };
+      }
+      case 'all':
+      default:
+        return null;
+    }
+  };
+  
+  const getFilterLabel = (filter: DateFilterType): string => {
+    switch (filter) {
+      case 'today': return 'Hoy';
+      case 'week': return 'Esta Semana';
+      case 'month': return 'Este Mes';
+      case 'custom': return 'Personalizado';
+      case 'all': return 'Todo';
+      default: return '';
+    }
+  };
 
   useEffect(() => {
     fetchCurrentCashRegister();
@@ -231,13 +283,25 @@ ${new Date().toLocaleString('es-MX')}
     }
   };
 
-  const filteredMovements = movements.filter(m => 
+  // Apply date filter first
+  const dateRange = getDateRange(dateFilter);
+  const dateFilteredMovements = dateRange 
+    ? movements.filter(m => {
+        const movementDate = new Date(m.fecha);
+        movementDate.setHours(12, 0, 0, 0); // Normalize to noon to avoid timezone issues
+        return movementDate >= dateRange.start && movementDate <= dateRange.end;
+      })
+    : movements;
+  
+  // Then apply tab filter
+  const filteredMovements = dateFilteredMovements.filter(m => 
     activeTab === 'boveda' ? m.tipo === 'caja_mayor' : m.tipo === 'gasto'
   );
 
-  const totalMovements = movements.reduce((sum, m) => sum + m.monto, 0);
-  const gastos = movements.filter(m => m.tipo === 'gasto').reduce((sum, m) => sum + m.monto, 0);
-  const boveda = movements.filter(m => m.tipo === 'caja_mayor').reduce((sum, m) => sum + m.monto, 0);
+  // Calculate totals from date-filtered movements
+  const totalMovements = dateFilteredMovements.reduce((sum, m) => sum + m.monto, 0);
+  const gastos = dateFilteredMovements.filter(m => m.tipo === 'gasto').reduce((sum, m) => sum + m.monto, 0);
+  const boveda = dateFilteredMovements.filter(m => m.tipo === 'caja_mayor').reduce((sum, m) => sum + m.monto, 0);
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-2 sm:p-4">
@@ -268,6 +332,154 @@ ${new Date().toLocaleString('es-MX')}
         </div>
 
         <div className="p-6 overflow-y-auto max-h-[calc(95vh-120px)]">
+          {/* Date Filter Section */}
+          <div className="mb-6 bg-gray-50 rounded-lg p-4 border border-gray-200">
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="flex items-center mr-2">
+                <Filter size={18} className="text-gray-500 mr-2" />
+                <span className="text-sm font-medium text-gray-700">Filtrar por:</span>
+              </div>
+              
+              <div className="flex flex-wrap gap-2">
+                {(['today', 'week', 'month', 'all'] as DateFilterType[]).map((filter) => (
+                  <button
+                    key={filter}
+                    onClick={() => {
+                      setDateFilter(filter);
+                      setShowDatePicker(false);
+                    }}
+                    className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+                      dateFilter === filter && !showDatePicker
+                        ? 'bg-orange-500 text-white shadow-md'
+                        : 'bg-white text-gray-600 border border-gray-300 hover:bg-gray-100'
+                    }`}
+                  >
+                    {getFilterLabel(filter)}
+                  </button>
+                ))}
+                
+                <button
+                  onClick={() => {
+                    setDateFilter('custom');
+                    setShowDatePicker(!showDatePicker);
+                  }}
+                  className={`flex items-center px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+                    dateFilter === 'custom'
+                      ? 'bg-blue-500 text-white shadow-md'
+                      : 'bg-white text-gray-600 border border-gray-300 hover:bg-gray-100'
+                  }`}
+                >
+                  <Calendar size={16} className="mr-2" />
+                  Personalizado
+                </button>
+              </div>
+              
+              {/* Date Range Display */}
+              {dateFilter !== 'all' && (
+                <div className="ml-auto text-sm text-gray-600 bg-white px-3 py-1.5 rounded-lg border border-gray-200">
+                  {dateFilter === 'custom' ? (
+                    <span>
+                      {new Date(customStartDate).toLocaleDateString('es-MX')} - {new Date(customEndDate).toLocaleDateString('es-MX')}
+                    </span>
+                  ) : (
+                    <span>
+                      {dateRange && (
+                        <>
+                          {dateRange.start.toLocaleDateString('es-MX')} - {dateRange.end.toLocaleDateString('es-MX')}
+                        </>
+                      )}
+                    </span>
+                  )}
+                </div>
+              )}
+            </div>
+            
+            {/* Custom Date Picker */}
+            {showDatePicker && dateFilter === 'custom' && (
+              <div className="mt-4 p-4 bg-white rounded-lg border border-blue-200 shadow-sm">
+                <div className="flex flex-wrap items-end gap-4">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Fecha Inicio</label>
+                    <input
+                      type="date"
+                      value={customStartDate}
+                      onChange={(e) => setCustomStartDate(e.target.value)}
+                      className="px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Fecha Fin</label>
+                    <input
+                      type="date"
+                      value={customEndDate}
+                      onChange={(e) => setCustomEndDate(e.target.value)}
+                      className="px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                  </div>
+                  <button
+                    onClick={() => setShowDatePicker(false)}
+                    className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors"
+                  >
+                    Aplicar
+                  </button>
+                </div>
+                
+                {/* Quick date presets */}
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <span className="text-xs text-gray-500 mr-2">Accesos rápidos:</span>
+                  <button
+                    onClick={() => {
+                      const today = new Date();
+                      const yesterday = new Date(today);
+                      yesterday.setDate(yesterday.getDate() - 1);
+                      setCustomStartDate(yesterday.toISOString().split('T')[0]);
+                      setCustomEndDate(yesterday.toISOString().split('T')[0]);
+                    }}
+                    className="text-xs px-2 py-1 bg-gray-100 text-gray-600 rounded hover:bg-gray-200"
+                  >
+                    Ayer
+                  </button>
+                  <button
+                    onClick={() => {
+                      const today = new Date();
+                      const lastWeek = new Date(today);
+                      lastWeek.setDate(lastWeek.getDate() - 7);
+                      setCustomStartDate(lastWeek.toISOString().split('T')[0]);
+                      setCustomEndDate(today.toISOString().split('T')[0]);
+                    }}
+                    className="text-xs px-2 py-1 bg-gray-100 text-gray-600 rounded hover:bg-gray-200"
+                  >
+                    Últimos 7 días
+                  </button>
+                  <button
+                    onClick={() => {
+                      const today = new Date();
+                      const last30 = new Date(today);
+                      last30.setDate(last30.getDate() - 30);
+                      setCustomStartDate(last30.toISOString().split('T')[0]);
+                      setCustomEndDate(today.toISOString().split('T')[0]);
+                    }}
+                    className="text-xs px-2 py-1 bg-gray-100 text-gray-600 rounded hover:bg-gray-200"
+                  >
+                    Últimos 30 días
+                  </button>
+                  <button
+                    onClick={() => {
+                      const today = new Date();
+                      const firstDayLastMonth = new Date(today.getFullYear(), today.getMonth() - 1, 1);
+                      const lastDayLastMonth = new Date(today.getFullYear(), today.getMonth(), 0);
+                      setCustomStartDate(firstDayLastMonth.toISOString().split('T')[0]);
+                      setCustomEndDate(lastDayLastMonth.toISOString().split('T')[0]);
+                    }}
+                    className="text-xs px-2 py-1 bg-gray-100 text-gray-600 rounded hover:bg-gray-200"
+                  >
+                    Mes anterior
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+          
           {/* Summary Cards */}
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
             <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
@@ -310,8 +522,8 @@ ${new Date().toLocaleString('es-MX')}
               <div className="flex items-center">
                 <Calendar className="h-8 w-8 text-purple-600 mr-3" />
                 <div>
-                  <div className="text-2xl font-bold text-purple-600">{movements.length}</div>
-                  <div className="text-sm text-purple-700">Registros</div>
+                  <div className="text-2xl font-bold text-purple-600">{dateFilteredMovements.length}</div>
+                  <div className="text-sm text-purple-700">Registros ({getFilterLabel(dateFilter)})</div>
                 </div>
               </div>
             </div>
@@ -332,7 +544,7 @@ ${new Date().toLocaleString('es-MX')}
               <span className={`text-xs px-2 py-0.5 rounded-full ${
                 activeTab === 'gastos' ? 'bg-red-100 text-red-700' : 'bg-gray-200 text-gray-600'
               }`}>
-                {movements.filter(m => m.tipo === 'gasto').length}
+                {dateFilteredMovements.filter(m => m.tipo === 'gasto').length}
               </span>
             </button>
             <button
@@ -348,7 +560,7 @@ ${new Date().toLocaleString('es-MX')}
               <span className={`text-xs px-2 py-0.5 rounded-full ${
                 activeTab === 'boveda' ? 'bg-indigo-100 text-indigo-700' : 'bg-gray-200 text-gray-600'
               }`}>
-                {movements.filter(m => m.tipo === 'caja_mayor').length}
+                {dateFilteredMovements.filter(m => m.tipo === 'caja_mayor').length}
               </span>
             </button>
           </div>
