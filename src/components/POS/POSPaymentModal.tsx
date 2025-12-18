@@ -20,6 +20,15 @@ interface Vale {
   estatus: 'HABILITADO' | 'USADO' | 'VENCIDO';
 }
 
+interface Anticipo {
+  id: string;
+  ticket_number: string;
+  client_name: string;
+  amount: number;
+  remaining_amount: number;
+  date: string;
+}
+
 interface CuentaBancaria {
   id: string;
   banco: string;
@@ -56,7 +65,7 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
   const { products } = useProducts();
   const { user, hasPermission } = useAuth();
 
-  const [paymentMethod, setPaymentMethod] = useState<'cash' | 'card' | 'transfer' | 'credit' | 'mixed' | 'vales'>('cash');
+  const [paymentMethod, setPaymentMethod] = useState<'cash' | 'card' | 'transfer' | 'credit' | 'mixed' | 'vales' | 'anticipo'>('cash');
 
   const [paymentBreakdown, setPaymentBreakdown] = useState<PaymentBreakdown>({
 
@@ -90,6 +99,10 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
   const [selectedVale, setSelectedVale] = useState<Vale | null>(null);
 
   const [loadingVales, setLoadingVales] = useState(false);
+  
+  const [clientAnticipos, setClientAnticipos] = useState<Anticipo[]>([]);
+  const [selectedAnticipo, setSelectedAnticipo] = useState<Anticipo | null>(null);
+  const [loadingAnticipos, setLoadingAnticipos] = useState(false);
   const [showStockValidation, setShowStockValidation] = useState(false);
   const [stockIssues, setStockIssues] = useState<Array<{product_name: string, required: number, available: number}>>([]);
   const [pendingPaymentData, setPendingPaymentData] = useState<any>(null);
@@ -205,6 +218,13 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
   React.useEffect(() => {
     if (paymentMethod === 'vales' && client) {
       fetchClientVales();
+    }
+  }, [paymentMethod, client]);
+
+  // Fetch client anticipos when payment method changes to anticipo
+  React.useEffect(() => {
+    if (paymentMethod === 'anticipo' && client) {
+      fetchClientAnticipos();
     }
   }, [paymentMethod, client]);
 
@@ -336,6 +356,42 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
 
     }
 
+  };
+
+  // Fetch client anticipos
+  const fetchClientAnticipos = async () => {
+    if (!client || client.id === null || client.name === 'Cliente General') {
+      setClientAnticipos([]);
+      return;
+    }
+
+    setLoadingAnticipos(true);
+    try {
+      const { data, error } = await supabase
+        .from('cash_movements')
+        .select('*')
+        .eq('cargo', 'Anticipo de Cliente')
+        .ilike('descripcion', `${client.name}%`)
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+
+      const formattedAnticipos: Anticipo[] = (data || []).map(item => ({
+        id: item.id,
+        ticket_number: `ANT-${item.id?.toString().slice(-6)?.toUpperCase() || '000000'}`,
+        client_name: client.name,
+        amount: Math.abs(item.monto),
+        remaining_amount: Math.abs(item.monto),
+        date: item.created_at
+      }));
+
+      setClientAnticipos(formattedAnticipos);
+    } catch (err) {
+      console.error('Error fetching client anticipos:', err);
+      setClientAnticipos([]);
+    } finally {
+      setLoadingAnticipos(false);
+    }
   };
 
 
@@ -673,6 +729,9 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
         selectedVale: paymentMethod === 'vales' ? selectedVale : undefined,
         valeAmount: paymentMethod === 'vales' && selectedVale ? Math.min(selectedVale.disponible, amountToPay) : undefined,
         cashAmount: paymentMethod === 'vales' && selectedVale ? Math.max(0, amountToPay - selectedVale.disponible) : undefined,
+        selectedAnticipo: paymentMethod === 'anticipo' ? selectedAnticipo : undefined,
+        anticipoAmount: paymentMethod === 'anticipo' && selectedAnticipo ? Math.min(selectedAnticipo.remaining_amount, amountToPay) : undefined,
+        anticipoCashAmount: paymentMethod === 'anticipo' && selectedAnticipo ? Math.max(0, amountToPay - selectedAnticipo.remaining_amount) : undefined,
         stockOverride: overrideStock || stockOverride,
         printTicket,
         printA4,
@@ -1154,7 +1213,9 @@ SISTEMA ERP DURAN
 
                 { method: 'mixed', label: 'Mixto', color: 'from-orange-400 to-red-500', icon: <Calculator size={20} /> },
 
-                { method: 'vales', label: 'Vales', color: 'from-pink-400 to-pink-600', icon: <FileText size={20} /> }
+                { method: 'vales', label: 'Vales', color: 'from-pink-400 to-pink-600', icon: <FileText size={20} /> },
+
+                { method: 'anticipo', label: 'Anticipo', color: 'from-teal-400 to-teal-600', icon: <DollarSign size={20} /> }
 
               ].map((btn) => (
 
@@ -1162,9 +1223,9 @@ SISTEMA ERP DURAN
 
                   key={btn.method}
 
-                  onClick={() => setPaymentMethod(btn.method as 'cash' | 'card' | 'transfer' | 'credit' | 'mixed' | 'vales')}
+                  onClick={() => setPaymentMethod(btn.method as 'cash' | 'card' | 'transfer' | 'credit' | 'mixed' | 'vales' | 'anticipo')}
 
-                  disabled={(btn.method === 'credit' || btn.method === 'vales') && !client}
+                  disabled={(btn.method === 'credit' || btn.method === 'vales' || btn.method === 'anticipo') && !client}
 
                   className={`p-2 sm:p-3 rounded-lg sm:rounded-xl text-xs sm:text-sm font-semibold border transition
 
@@ -1641,6 +1702,109 @@ SISTEMA ERP DURAN
 
           )}
 
+          {/* Pago con Anticipo */}
+          {paymentMethod === 'anticipo' && (
+            <div>
+              <h4 className="text-gray-800 font-semibold mb-2 text-sm sm:text-base">Pago con Anticipo de Cliente</h4>
+              
+              {loadingAnticipos ? (
+                <div className="bg-gray-50 border border-gray-200 rounded-lg p-4 text-center">
+                  <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-teal-500 mx-auto mb-2"></div>
+                  <p className="text-gray-600">Cargando anticipos del cliente...</p>
+                </div>
+              ) : clientAnticipos.length === 0 ? (
+                <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
+                  <div className="flex items-center">
+                    <AlertTriangle className="h-5 w-5 text-yellow-600 mr-3" />
+                    <div>
+                      <p className="text-yellow-800 font-medium">
+                        El cliente {client?.name} no tiene anticipos disponibles.
+                      </p>
+                      <p className="text-yellow-600 text-sm">
+                        Seleccione otro método de pago para continuar.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  <div>
+                    <label className="block text-gray-600 text-xs sm:text-sm mb-1">Seleccionar Anticipo</label>
+                    <select
+                      value={selectedAnticipo?.id || ''}
+                      onChange={(e) => {
+                        const anticipo = clientAnticipos.find(a => a.id === e.target.value);
+                        setSelectedAnticipo(anticipo || null);
+                        if (anticipo) {
+                          setPaymentAmount(Math.min(anticipo.remaining_amount, amountToPay));
+                        }
+                      }}
+                      className="w-full border border-gray-300 rounded-lg px-2 sm:px-3 py-1 sm:py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400"
+                    >
+                      <option value="">Seleccionar anticipo</option>
+                      {clientAnticipos.map(anticipo => (
+                        <option key={anticipo.id} value={anticipo.id}>
+                          {anticipo.ticket_number} - ${anticipo.remaining_amount.toFixed(2)} disponible - {new Date(anticipo.date).toLocaleDateString('es-MX')}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  
+                  {selectedAnticipo && (
+                    <div className="bg-teal-50 border border-teal-200 rounded-lg p-3">
+                      <div className="space-y-2 text-sm">
+                        <div className="flex justify-between">
+                          <span className="text-gray-600">Ticket Anticipo:</span>
+                          <span className="font-mono text-teal-600">{selectedAnticipo.ticket_number}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-gray-600">Monto Anticipo:</span>
+                          <span className="font-mono text-green-600">${selectedAnticipo.remaining_amount.toFixed(2)}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-gray-600">Total Pedido:</span>
+                          <span className="font-mono text-gray-900">${amountToPay.toFixed(2)}</span>
+                        </div>
+                        <div className="flex justify-between border-t pt-2">
+                          <span className="font-semibold">Resultado:</span>
+                          <span className={`font-bold ${selectedAnticipo.remaining_amount >= amountToPay ? 'text-green-600' : 'text-orange-600'}`}>
+                            {selectedAnticipo.remaining_amount >= amountToPay 
+                              ? 'Anticipo cubre el total' 
+                              : `Faltante: $${(amountToPay - selectedAnticipo.remaining_amount).toFixed(2)}`}
+                          </span>
+                        </div>
+                        
+                        {selectedAnticipo.remaining_amount < amountToPay && (
+                          <div className="bg-orange-50 border border-orange-200 rounded-lg p-2 mt-2">
+                            <div className="flex items-center">
+                              <AlertTriangle className="h-4 w-4 text-orange-600 mr-2" />
+                              <span className="text-orange-800 text-sm font-medium">
+                                El anticipo no cubre el total. Deberá completar con efectivo: ${(amountToPay - selectedAnticipo.remaining_amount).toFixed(2)}
+                              </span>
+                            </div>
+                          </div>
+                        )}
+                        
+                        <div className="bg-green-50 border border-green-200 rounded-lg p-3 mt-3">
+                          <div className="flex items-center">
+                            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-green-600 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                            <div className="text-sm text-green-800">
+                              <p className="font-medium">Información Importante:</p>
+                              <p>Los anticipos YA fueron registrados como ingreso cuando se crearon.</p>
+                              <p className="font-bold">Esta venta se marcará como pagada con anticipo.</p>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
 
 
 
@@ -1706,7 +1870,8 @@ SISTEMA ERP DURAN
 
                 (paymentMethod === 'credit' && (!client || !hasPermission('permiso_ventas_credito'))) ||
 
-                (paymentMethod === 'vales' && !selectedVale)
+                (paymentMethod === 'vales' && !selectedVale) ||
+                (paymentMethod === 'anticipo' && !selectedAnticipo)
 
               }
 

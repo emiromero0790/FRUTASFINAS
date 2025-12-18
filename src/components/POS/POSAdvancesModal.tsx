@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { X, Search, DollarSign, Calendar, User, Plus, Trash2, Filter, History, CheckCircle, Download, Eye } from 'lucide-react';
+import { X, Search, DollarSign, Calendar, User, Plus, Trash2, Filter, History, CheckCircle, Download } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 
 interface Advance {
