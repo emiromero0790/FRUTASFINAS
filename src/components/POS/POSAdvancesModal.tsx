@@ -1,5 +1,5 @@
-import { useState, useEffect } from 'react';
-import { X, Search, DollarSign, Calendar, User, Plus, Trash2, Filter, History, CheckCircle, Download, Eye } from 'lucide-react';
+import { useState, useEffect, useRef } from 'react';
+import { X, Search, DollarSign, Calendar, User, Plus, Trash2, Filter, History, CheckCircle, Download, Eye, Users } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 
 interface AdvanceUsage {
@@ -54,6 +54,11 @@ export function POSAdvancesModal({ onClose, isCashRegisterOpen = false }: POSAdv
   const [showTicket, setShowTicket] = useState(false);
   const [lastCreatedAdvance, setLastCreatedAdvance] = useState<Advance | null>(null);
   const [selectedAdvanceForUsages, setSelectedAdvanceForUsages] = useState<Advance | null>(null);
+  
+  const [clientSearchTerm, setClientSearchTerm] = useState('');
+  const [showClientDropdown, setShowClientDropdown] = useState(false);
+  const [selectedClientName, setSelectedClientName] = useState('');
+  const clientDropdownRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     fetchAdvances();
@@ -136,6 +141,24 @@ export function POSAdvancesModal({ onClose, isCashRegisterOpen = false }: POSAdv
     }
   };
 
+  const filteredClients = clients.filter(client =>
+    client.name.toLowerCase().includes(clientSearchTerm.toLowerCase())
+  ).slice(0, 15);
+
+  const handleSelectClient = (client: any) => {
+    setNewAdvance(prev => ({ ...prev, client_id: client.id }));
+    setSelectedClientName(client.name);
+    setClientSearchTerm('');
+    setShowClientDropdown(false);
+  };
+
+  const handleClearClient = () => {
+    setNewAdvance(prev => ({ ...prev, client_id: '' }));
+    setSelectedClientName('');
+    setClientSearchTerm('');
+    setShowClientDropdown(true);
+  };
+
   const generateTicketNumber = () => {
     const date = new Date();
     const year = date.getFullYear().toString().slice(-2);
@@ -204,6 +227,9 @@ export function POSAdvancesModal({ onClose, isCashRegisterOpen = false }: POSAdv
         amount: 0,
         description: ''
       });
+      setSelectedClientName('');
+      setClientSearchTerm('');
+      setShowClientDropdown(false);
       
       setShowTicket(true);
     } catch (err) {
@@ -707,21 +733,77 @@ ${separator}
                 </h3>
 
                 <div className="space-y-4">
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                  <div ref={clientDropdownRef}>
+                    <label className="block text-sm font-medium text-gray-700 mb-1 flex items-center gap-2">
+                      <Users size={16} />
                       Cliente <span className="text-red-500">*</span>
                     </label>
-                    <select
-                      value={newAdvance.client_id}
-                      onChange={(e) => setNewAdvance(prev => ({ ...prev, client_id: e.target.value }))}
-                      className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
-                      disabled={!isCashRegisterOpen}
-                    >
-                      <option value="">Seleccionar cliente...</option>
-                      {clients.map(client => (
-                        <option key={client.id} value={client.id}>{client.name}</option>
-                      ))}
-                    </select>
+                    
+                    {selectedClientName ? (
+                      <div className="p-3 bg-green-50 border border-green-200 rounded-lg">
+                        <div className="flex justify-between items-center">
+                          <div>
+                            <div className="text-xs text-green-600 font-medium">Cliente seleccionado:</div>
+                            <div className="text-sm text-green-800 font-medium">{selectedClientName}</div>
+                          </div>
+                          <button
+                            onClick={handleClearClient}
+                            className="text-green-600 hover:text-green-800 text-xs underline"
+                            disabled={!isCashRegisterOpen}
+                          >
+                            Cambiar
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <>
+                        <input
+                          type="text"
+                          value={clientSearchTerm}
+                          onChange={(e) => {
+                            setClientSearchTerm(e.target.value);
+                            setShowClientDropdown(true);
+                          }}
+                          onFocus={() => setShowClientDropdown(true)}
+                          className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
+                          placeholder="Buscar cliente por nombre..."
+                          disabled={!isCashRegisterOpen}
+                        />
+                        
+                        {showClientDropdown && (
+                          <div className="mt-2 bg-white border border-gray-300 rounded-lg shadow-lg max-h-64 overflow-auto">
+                            {filteredClients.length === 0 ? (
+                              <div className="p-4 text-center text-gray-500">
+                                {clientSearchTerm ? 'No se encontraron clientes' : 'Escribe para buscar clientes'}
+                              </div>
+                            ) : (
+                              <table className="w-full text-sm">
+                                <thead className="bg-gray-100 sticky top-0">
+                                  <tr>
+                                    <th className="text-left px-3 py-2 text-gray-600 font-medium">Cliente</th>
+                                    <th className="text-right px-3 py-2 text-gray-600 font-medium">Límite</th>
+                                    <th className="text-right px-3 py-2 text-gray-600 font-medium">Saldo</th>
+                                  </tr>
+                                </thead>
+                                <tbody>
+                                  {filteredClients.map(client => (
+                                    <tr
+                                      key={client.id}
+                                      onClick={() => handleSelectClient(client)}
+                                      className="hover:bg-green-50 cursor-pointer border-b border-gray-100 last:border-0"
+                                    >
+                                      <td className="px-3 py-2 text-gray-800 font-medium">{client.name}</td>
+                                      <td className="px-3 py-2 text-right text-blue-600">${(client.credit_limit || 0).toLocaleString('es-MX')}</td>
+                                      <td className="px-3 py-2 text-right text-orange-600">${(client.balance || 0).toLocaleString('es-MX')}</td>
+                                    </tr>
+                                  ))}
+                                </tbody>
+                              </table>
+                            )}
+                          </div>
+                        )}
+                      </>
+                    )}
                   </div>
 
                   <div>
