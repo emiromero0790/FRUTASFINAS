@@ -400,6 +400,17 @@ Generado el ${new Date().toLocaleString('es-MX')}
       const anticiposRecibidos = anticiposData || [];
       const totalAnticipos = anticiposRecibidos.reduce((sum: number, ant: any) => sum + Math.abs(ant.monto || 0), 0);
 
+      // Fetch credit payments (abonos) in cash during this session
+      const { data: creditPaymentsData } = await supabase
+        .from('payments')
+        .select('amount, payment_method, created_at')
+        .eq('payment_method', 'cash')
+        .gte('created_at', openRegister.opened_at)
+        .lte('created_at', new Date().toISOString());
+
+      const abonosCredito = creditPaymentsData || [];
+      const totalAbonosCredito = abonosCredito.reduce((sum: number, p: any) => sum + (p.amount || 0), 0);
+
 
 
       const totalSales = salesData?.reduce((sum, sale) => sum + sale.total, 0) || 0;
@@ -408,7 +419,7 @@ Generado el ${new Date().toLocaleString('es-MX')}
 
       const averageTicket = ticketCount > 0 ? totalSales / ticketCount : 0;
 
-      const expectedCash = openRegister.opening_amount + openRegister.total_cash + totalAnticipos;
+      const expectedCash = openRegister.opening_amount + openRegister.total_cash + totalAnticipos + totalAbonosCredito;
 
 
 

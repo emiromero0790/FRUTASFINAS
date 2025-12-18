@@ -310,7 +310,7 @@ FOLIO VENTA          FECHA           IMPORTE
         const saleDate = new Date(sale.date).toLocaleDateString('es-MX', { 
           day: '2-digit', month: '2-digit', year: '2-digit'
         });
-        const saleId = sale.id.slice(-8).toUpperCase();
+        const saleId = (sale.saleId || '').slice(-8).toUpperCase();
         const amount = sale.amount.toLocaleString('es-MX', { minimumFractionDigits: 2 });
         ticketContent += `${saleId.padEnd(20)} ${saleDate.padEnd(14)} $${amount}\n`;
       });
@@ -393,8 +393,8 @@ ${separator}
     return matchesSearch && matchesStatus;
   });
 
-  const totalActive = dateFilteredAdvances.filter(a => a.status === 'active').reduce((sum, a) => sum + a.amount, 0);
-  const totalApplied = dateFilteredAdvances.filter(a => a.status === 'applied').reduce((sum, a) => sum + a.amount, 0);
+  const totalActive = dateFilteredAdvances.filter(a => a.status === 'active' || a.status === 'partial').reduce((sum, a) => sum + a.remaining_amount, 0);
+  const totalApplied = dateFilteredAdvances.reduce((sum, a) => sum + (a.original_amount - a.remaining_amount), 0);
 
   const getFilterLabel = (filter: DateFilterType) => {
     switch (filter) {

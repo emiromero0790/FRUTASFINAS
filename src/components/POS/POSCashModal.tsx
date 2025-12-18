@@ -30,6 +30,7 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
   const [totalCashMovements, setTotalCashMovements] = useState(0);
   const [anticipos, setAnticipos] = useState<Anticipo[]>([]);
   const [totalAnticipos, setTotalAnticipos] = useState(0);
+  const [totalCreditPayments, setTotalCreditPayments] = useState(0);
 
   // Fetch sales and cash movements data when cash register is available
   useEffect(() => {
@@ -37,20 +38,44 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
       fetchSalesForCashRegister();
       fetchCashMovementsForRegister();
       fetchAnticiposForRegister();
+      fetchCreditPaymentsForRegister();
     }
   }, [cashRegister]);
+
+  const fetchCreditPaymentsForRegister = async () => {
+    if (!cashRegister) return;
+    
+    try {
+      let query = supabase
+        .from('payments')
+        .select('amount, payment_method, created_at')
+        .in('payment_method', ['cash'])
+        .gte('created_at', cashRegister.opened_at);
+
+      if (cashRegister.closed_at) {
+        query = query.lte('created_at', cashRegister.closed_at);
+      }
+
+      const { data, error } = await query;
+      
+      if (error) throw error;
+      
+      const total = data?.reduce((sum, p) => sum + (p.amount || 0), 0) || 0;
+      setTotalCreditPayments(total);
+    } catch (err) {
+      console.error('Error fetching credit payments:', err);
+      setTotalCreditPayments(0);
+    }
+  };
 
   const fetchAnticiposForRegister = async () => {
     if (!cashRegister) return;
     
     try {
-      const cashRegisterId = `CAJA-${cashRegister.id.toString().padStart(2, '0')}`;
-      
       let query = supabase
         .from('cash_movements')
         .select('id, monto, descripcion, created_at')
-        .eq('numero_caja', cashRegisterId)
-        .like('descripcion', 'Anticipo de cliente:%')
+        .eq('cargo', 'Anticipo de Cliente')
         .gte('created_at', cashRegister.opened_at);
 
       if (cashRegister.closed_at) {
@@ -62,11 +87,11 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
       if (error) throw error;
       
       const anticiposList = (data || []).map(item => {
-        const clientName = item.descripcion?.replace('Anticipo de cliente: ', '') || 'Cliente';
+        const clientName = item.descripcion?.split(' - ')[0] || 'Cliente';
         return {
           id: item.id,
           client_name: clientName,
-          amount: item.monto,
+          amount: Math.abs(item.monto || 0),
           date: item.created_at
         };
       });
@@ -190,7 +215,7 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
     }
   };
 
-  const expectedCash = cashRegister ? cashRegister.opening_amount + cashRegister.total_cash + totalAnticipos - totalCashMovements : 0;
+  const expectedCash = cashRegister ? cashRegister.opening_amount + cashRegister.total_cash + totalAnticipos + totalCreditPayments - totalCashMovements : 0;
   const difference = closingAmount - expectedCash;
 
   return (
