@@ -389,6 +389,17 @@ Generado el ${new Date().toLocaleString('es-MX')}
 
       if (salesError) throw salesError;
 
+      // Fetch anticipos received during this session
+      const { data: anticiposData } = await supabase
+        .from('cash_movements')
+        .select('*')
+        .eq('cargo', 'Anticipo de Cliente')
+        .gte('created_at', openRegister.opened_at)
+        .lte('created_at', new Date().toISOString());
+
+      const anticiposRecibidos = anticiposData || [];
+      const totalAnticipos = anticiposRecibidos.reduce((sum: number, ant: any) => sum + Math.abs(ant.monto || 0), 0);
+
 
 
       const totalSales = salesData?.reduce((sum, sale) => sum + sale.total, 0) || 0;
@@ -397,7 +408,7 @@ Generado el ${new Date().toLocaleString('es-MX')}
 
       const averageTicket = ticketCount > 0 ? totalSales / ticketCount : 0;
 
-      const expectedCash = openRegister.opening_amount + openRegister.total_cash;
+      const expectedCash = openRegister.opening_amount + openRegister.total_cash + totalAnticipos;
 
 
 
@@ -424,10 +435,16 @@ VENTAS REALIZADAS:
 - Ventas en Efectivo: $${openRegister.total_cash.toFixed(2)}
 - Ventas con Tarjeta: $${openRegister.total_card.toFixed(2)}
 - Ventas Transferencia: $${openRegister.total_transfer.toFixed(2)}
+${anticiposRecibidos.length > 0 ? `
 
+ANTICIPOS RECIBIDOS (${anticiposRecibidos.length}):
+${anticiposRecibidos.map((ant: any, i: number) => `  ${i + 1}. ${ant.descripcion?.split(' - ')[0] || 'Cliente'}: $${Math.abs(ant.monto).toFixed(2)}`).join('\n')}
+- Total Anticipos: $${totalAnticipos.toFixed(2)}
+` : ''}
 EFECTIVO ESPERADO:
 - Apertura: $${openRegister.opening_amount.toFixed(2)}
-- + Ventas Efectivo: $${openRegister.total_cash.toFixed(2)}
+- + Ventas Efectivo: $${openRegister.total_cash.toFixed(2)}${totalAnticipos > 0 ? `
+- + Anticipos: $${totalAnticipos.toFixed(2)}` : ''}
 - = Efectivo Esperado: $${expectedCash.toFixed(2)}
 
 DETALLE DE VENTAS:
