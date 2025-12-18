@@ -873,6 +873,8 @@ export function POSLayout() {
       {showAdvancesModal && (
         <POSAdvancesModal
           onClose={() => setShowAdvancesModal(false)}
+          cashRegisterId={cashRegister?.id}
+          isCashRegisterOpen={!!cashRegister}
         />
       )}
 
