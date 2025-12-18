@@ -350,6 +350,19 @@ export function POSLayout() {
             cashAmount: cashAmount
           };
         }
+
+        // Handle anticipo payments - pass anticipo data to processPayment
+        if (paymentData.method === 'anticipo' && paymentData.selectedAnticipo) {
+          const anticipoAmount = Math.min(paymentData.selectedAnticipo.remaining_amount, currentOrder.total);
+          const cashAmount = Math.max(0, currentOrder.total - anticipoAmount);
+          
+          processPaymentData = {
+            ...processPaymentData,
+            selectedAnticipo: paymentData.selectedAnticipo,
+            anticipoAmount: anticipoAmount,
+            anticipoCashAmount: cashAmount
+          };
+        }
         
         const result = await processPayment(currentOrder.id, processPaymentData);
         
@@ -419,8 +432,45 @@ export function POSLayout() {
           } else {
             alert('✅ Pago con vale procesado - No se registró como venta (vale cubrió el total)');
           }
+        } else if (paymentData.method === 'anticipo' && paymentData.selectedAnticipo) {
+          // For anticipo payments, save order first then process with anticipo data
+          const savedOrder = await saveOrder(currentOrder, paymentData.stockOverride);
+          updateActiveOrder(savedOrder);
+          
+          const anticipoAmount = Math.min(paymentData.selectedAnticipo.remaining_amount, currentOrder.total);
+          const cashAmount = Math.max(0, currentOrder.total - anticipoAmount);
+          
+          const result = await processPayment(savedOrder.id, {
+            amount: currentOrder.total,
+            method: 'anticipo',
+            reference: paymentData.reference,
+            stockOverride: paymentData.stockOverride,
+            selectedAnticipo: paymentData.selectedAnticipo,
+            anticipoAmount: anticipoAmount,
+            anticipoCashAmount: cashAmount,
+            warehouseDistribution: JSON.parse(localStorage.getItem('warehouseDistribution') || '{}')
+          });
+          
+          setLastOrder({
+            id: savedOrder.id,
+            client_name: currentOrder.client_name,
+            total: currentOrder.total,
+            items_count: currentOrder.items.length,
+            date: new Date().toISOString(),
+            status: result.newStatus
+          });
+          
+          markTabAsSaved(activeTabId);
+          closeTab(activeTabId);
+          setShowPaymentModal(false);
+          
+          if (cashAmount > 0) {
+            alert(`✅ Pago con anticipo procesado - Efectivo en caja: $${cashAmount.toFixed(2)}, Anticipo usado: $${anticipoAmount.toFixed(2)}`);
+          } else {
+            alert(`✅ Pago con anticipo procesado - Anticipo cubrió el total: $${anticipoAmount.toFixed(2)}`);
+          }
         } else {
-          // For non-vale payments, save order first then process payment
+          // For non-vale/non-anticipo payments, save order first then process payment
           const savedOrder = await saveOrder(currentOrder, paymentData.stockOverride);
           
           // Update the active order with the new database ID
