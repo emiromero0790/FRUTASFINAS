@@ -58,7 +58,7 @@ export function POSAdvancesModal({ onClose, isCashRegisterOpen = false }: POSAdv
       const { data: cashMovements, error } = await supabase
         .from('cash_movements')
         .select('*')
-        .eq('cargo', 'anticipo')
+        .eq('cargo', 'Anticipo de Cliente')
         .order('created_at', { ascending: false });
 
       if (error) throw error;
@@ -132,10 +132,10 @@ export function POSAdvancesModal({ onClose, isCashRegisterOpen = false }: POSAdv
       const { data: movement, error } = await supabase
         .from('cash_movements')
         .insert({
-          tipo: 'entrada',
+          tipo: 'otros',
           monto: newAdvance.amount,
-          cargo: 'anticipo',
-          descripcion: `${client.name} - ${newAdvance.description || 'Anticipo de cliente'}`,
+          cargo: 'Anticipo de Cliente',
+          descripcion: `${client.name} - ${newAdvance.description || 'Anticipo recibido'}`,
           usuario: 'Sistema',
           numero_caja: 'CAJA-01',
           fecha: new Date().toISOString().split('T')[0]
