@@ -176,3 +176,19 @@ export const clearSyncedSales = async (): Promise<void> => {
   await db.sales.where('synced').equals(1).delete();
   console.log('🗑️ Ventas sincronizadas eliminadas de IndexedDB');
 };
+
+export const clearFailedSales = async (): Promise<number> => {
+  const failedSales = await db.sales.where('sync_attempts').above(0).toArray();
+  const count = failedSales.length;
+  if (count > 0) {
+    await db.sales.where('sync_attempts').above(0).delete();
+    console.log(`🗑️ ${count} ventas fallidas eliminadas de IndexedDB`);
+  }
+  return count;
+};
+
+export const clearAllOfflineData = async (): Promise<void> => {
+  await db.sales.clear();
+  await db.syncLogs.clear();
+  console.log('🗑️ Todos los datos offline eliminados');
+};
