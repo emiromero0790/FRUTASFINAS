@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useRef, ReactNode, useCallback } from 'react';
-import { setupOnlineListener, syncPendingSales, getSyncStatus, addSyncListener, SyncStatus } from '../utils/sync';
+import { syncPendingSales, getSyncStatus, addSyncListener, SyncStatus } from '../utils/sync';
 import { getPendingSalesCount } from '../db/indexeddb';
 
 interface OnlineStatusContextType {
@@ -42,17 +42,51 @@ export const OnlineStatusProvider: React.FC<OnlineStatusProviderProps> = ({ chil
     };
   }, []);
 
+  const wasSyncingRef = useRef(false);
+  
   useEffect(() => {
-    const handleOnline = () => setIsOnline(true);
+    const handleOnline = async () => {
+      setIsOnline(true);
+      console.log('🌐 Conexión restaurada - sincronización automática...');
+      setTimeout(async () => {
+        const result = await syncPendingSales();
+        const count = await getPendingSalesCount();
+        setPendingSalesCount(count);
+        
+        if (result.success > 0) {
+          console.log('🔄 Sincronización exitosa, actualizando datos...');
+          syncCallbacksRef.current.forEach(callback => {
+            try {
+              callback();
+            } catch (e) {
+              console.error('Error in sync callback:', e);
+            }
+          });
+        }
+      }, 1000);
+    };
     const handleOffline = () => setIsOnline(false);
 
     window.addEventListener('online', handleOnline);
     window.addEventListener('offline', handleOffline);
 
-    const cleanupSyncListener = setupOnlineListener();
-
     const unsubscribe = addSyncListener((status) => {
-      setSyncStatus(status);
+      setSyncStatus(prevStatus => {
+        if (wasSyncingRef.current && !status.isSyncing && status.pendingCount === 0) {
+          console.log('🔄 Sincronización completada, notificando callbacks...');
+          setTimeout(() => {
+            syncCallbacksRef.current.forEach(callback => {
+              try {
+                callback();
+              } catch (e) {
+                console.error('Error in sync callback:', e);
+              }
+            });
+          }, 100);
+        }
+        wasSyncingRef.current = status.isSyncing;
+        return status;
+      });
     });
 
     const updatePendingCount = async () => {
@@ -66,7 +100,6 @@ export const OnlineStatusProvider: React.FC<OnlineStatusProviderProps> = ({ chil
     return () => {
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('offline', handleOffline);
-      cleanupSyncListener();
       unsubscribe();
       clearInterval(interval);
     };
