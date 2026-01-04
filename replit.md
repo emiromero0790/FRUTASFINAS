@@ -31,6 +31,35 @@ The frontend is built with React 18 and TypeScript, using Vite 5 as the build to
 ### System Design Choices
 The project is structured with clear separation of concerns: `components`, `context`, `data`, `hooks`, `lib`, `pages`, and `types`. Environment variables are used for Supabase configuration, with graceful fallbacks. The Vite server is configured for Replit compatibility, binding to `0.0.0.0:5000` and using WSS for HMR. Database migrations are managed through Supabase CLI.
 
+### PWA & Offline Sales (NEW - January 2026)
+The application has been converted to a Progressive Web App (PWA) with offline-first capabilities:
+
+- **PWA Features**:
+  - App can be installed on desktop/tablet as native-like application
+  - Service worker caches HTML, JS, CSS for offline access
+  - Manifest.json with DURAN ERP branding and icons
+  - Auto-update mechanism for new versions
+
+- **Offline Sales System**:
+  - Uses Dexie.js (IndexedDB wrapper) to store sales when offline
+  - Sales are queued locally with UUID for deduplication
+  - Automatic sync when connection is restored
+  - Visual indicator shows online/offline status and pending sales count
+  - Manual sync button available when online
+
+- **Offline Authentication**:
+  - After successful online login, session is stored in IndexedDB
+  - Users who previously logged in can access POS offline
+  - Session tokens expire after 24 hours
+
+- **Key Files**:
+  - `src/db/indexeddb.ts` - Dexie database schema and helpers
+  - `src/utils/sync.ts` - Sync logic and online/offline detection
+  - `src/context/OnlineStatusContext.tsx` - React context for online status
+  - `sql/sync_offline_sale_rpc.sql` - Supabase RPC for atomic sale sync
+
+- **Important**: The RPC `sync_offline_sale` must be created in Supabase. See `sql/sync_offline_sale_rpc.sql`.
+
 ## External Dependencies
 - **Database**: Supabase (PostgreSQL)
 - **Frontend Framework**: React 18
@@ -38,3 +67,5 @@ The project is structured with clear separation of concerns: `components`, `cont
 - **Routing**: React Router DOM v7
 - **Styling**: Tailwind CSS
 - **Icons**: Lucide React
+- **PWA**: vite-plugin-pwa, workbox-window
+- **Offline Storage**: Dexie.js (IndexedDB)

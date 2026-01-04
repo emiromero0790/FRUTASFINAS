@@ -74,7 +74,6 @@ export function AjustesInventario() {
       
       setNewMovement({
         warehouse_id: '',
-        warehouse_id: '',
         product_id: '',
         type: 'ajuste',
         quantity: 0,

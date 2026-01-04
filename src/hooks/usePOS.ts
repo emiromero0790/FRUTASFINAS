@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
 import { POSProduct, POSOrder, POSOrderItem, CashRegister, POSClient } from '../types/pos';
 import { useAuth } from '../context/AuthContext';
+import { queueOfflineSale, OfflineSaleItem } from '../db/indexeddb';
+import { v4 as uuidv4 } from 'uuid';
 
 export function usePOS() {
   const { user } = useAuth();
@@ -397,6 +399,61 @@ export function usePOS() {
     } catch (err) {
       console.error('Error in saveOrder:', err);
       throw new Error(err instanceof Error ? err.message : 'Error saving order');
+    }
+  };
+
+  // Process offline sale - saves to IndexedDB when no connection
+  const processOfflineSale = async (
+    orderId: string,
+    orderItems: POSOrderItem[],
+    clientId: string,
+    clientName: string,
+    total: number,
+    paymentMethod: string,
+    paymentReference?: string,
+    warehouseDistribution?: Record<string, Array<{warehouse_id: string; warehouse_name: string; quantity: number}>>
+  ): Promise<{ success: boolean; localId: number; message: string }> => {
+    try {
+      const saleUuid = uuidv4();
+      
+      const items: OfflineSaleItem[] = orderItems.map(item => {
+        const itemDist = warehouseDistribution?.[item.product_id];
+        return {
+          product_id: item.product_id,
+          product_name: item.product_name,
+          quantity: item.quantity,
+          unit_price: item.unit_price,
+          total: item.total,
+          warehouse_id: itemDist?.[0]?.warehouse_id,
+          warehouse_name: itemDist?.[0]?.warehouse_name
+        };
+      });
+
+      const localId = await queueOfflineSale({
+        uuid: saleUuid,
+        client_id: clientId,
+        client_name: clientName,
+        user_id: user?.id || '',
+        user_name: user?.name || 'POS User',
+        total,
+        payment_method: paymentMethod,
+        payment_reference: paymentReference,
+        status: 'paid',
+        items,
+        warehouse_distribution: warehouseDistribution || {},
+        created_at: new Date().toISOString()
+      });
+
+      console.log('📴 Venta guardada offline:', { localId, uuid: saleUuid, total });
+      
+      return {
+        success: true,
+        localId,
+        message: `Venta guardada offline. Se sincronizará automáticamente cuando haya conexión.`
+      };
+    } catch (error) {
+      console.error('Error guardando venta offline:', error);
+      throw new Error('Error al guardar la venta offline');
     }
   };
 
@@ -1649,6 +1706,7 @@ export function usePOS() {
     updateProductPrices,
     getEffectivePrice,
     refetch: refreshAllData,
-    processPayment
+    processPayment,
+    processOfflineSale
   };
 }

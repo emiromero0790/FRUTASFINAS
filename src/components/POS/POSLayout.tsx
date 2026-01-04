@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { X } from 'lucide-react';
+import { X, Wifi, WifiOff, RefreshCw, Cloud, CloudOff } from 'lucide-react';
+import { useOnlineStatus } from '../../context/OnlineStatusContext';
 import { POSMenuBar } from './POSMenuBar';
 import { POSOrderTabs } from './POSOrderTabs';
 import { POSOrderPanel } from './POSOrderPanel';
@@ -44,6 +45,8 @@ export function POSLayout() {
     refetch,
     processPayment
   } = usePOS();
+
+  const { isOnline, pendingSalesCount, syncStatus, triggerSync } = useOnlineStatus();
 
   const {
     tabs,
@@ -690,6 +693,45 @@ export function POSLayout() {
         cashRegister={cashRegister}
         lastOrder={lastOrder}
       />
+
+      {/* Online/Offline Status Indicator */}
+      <div className={`flex items-center justify-between px-4 py-1 text-xs ${isOnline ? 'bg-green-50 text-green-700' : 'bg-orange-50 text-orange-700'}`}>
+        <div className="flex items-center gap-2">
+          {isOnline ? (
+            <>
+              <Wifi className="h-3 w-3" />
+              <span>En línea</span>
+            </>
+          ) : (
+            <>
+              <WifiOff className="h-3 w-3" />
+              <span>Sin conexión - Modo offline activo</span>
+            </>
+          )}
+        </div>
+        {pendingSalesCount > 0 && (
+          <div className="flex items-center gap-2">
+            <CloudOff className="h-3 w-3 text-orange-500" />
+            <span className="text-orange-600">{pendingSalesCount} venta(s) pendiente(s) de sincronizar</span>
+            {isOnline && (
+              <button
+                onClick={triggerSync}
+                disabled={syncStatus.isSyncing}
+                className="flex items-center gap-1 px-2 py-0.5 bg-blue-500 text-white rounded text-xs hover:bg-blue-600 disabled:opacity-50"
+              >
+                <RefreshCw className={`h-3 w-3 ${syncStatus.isSyncing ? 'animate-spin' : ''}`} />
+                {syncStatus.isSyncing ? 'Sincronizando...' : 'Sincronizar'}
+              </button>
+            )}
+          </div>
+        )}
+        {pendingSalesCount === 0 && isOnline && (
+          <div className="flex items-center gap-1 text-green-600">
+            <Cloud className="h-3 w-3" />
+            <span>Todo sincronizado</span>
+          </div>
+        )}
+      </div>
 
       {/* Order Tabs */}
       <POSOrderTabs

@@ -1,0 +1,196 @@
+import { supabase } from '../lib/supabase';
+import { 
+  getPendingSales, 
+  markSaleAsSynced, 
+  markSaleSyncFailed,
+  OfflineSale,
+  db
+} from '../db/indexeddb';
+
+let isSyncing = false;
+let syncListeners: Array<(status: SyncStatus) => void> = [];
+
+export interface SyncStatus {
+  isSyncing: boolean;
+  pendingCount: number;
+  lastSyncTime: string | null;
+  lastError: string | null;
+}
+
+let currentStatus: SyncStatus = {
+  isSyncing: false,
+  pendingCount: 0,
+  lastSyncTime: null,
+  lastError: null
+};
+
+export const getSyncStatus = (): SyncStatus => currentStatus;
+
+export const addSyncListener = (listener: (status: SyncStatus) => void): (() => void) => {
+  syncListeners.push(listener);
+  return () => {
+    syncListeners = syncListeners.filter(l => l !== listener);
+  };
+};
+
+const notifyListeners = () => {
+  syncListeners.forEach(listener => listener(currentStatus));
+};
+
+const updateStatus = (updates: Partial<SyncStatus>) => {
+  currentStatus = { ...currentStatus, ...updates };
+  notifyListeners();
+};
+
+export const syncPendingSales = async (): Promise<{ success: number; failed: number }> => {
+  if (isSyncing) {
+    console.log('⏳ Ya hay una sincronización en progreso');
+    return { success: 0, failed: 0 };
+  }
+
+  if (!navigator.onLine) {
+    console.log('📴 Sin conexión - sincronización pospuesta');
+    return { success: 0, failed: 0 };
+  }
+
+  isSyncing = true;
+  updateStatus({ isSyncing: true });
+
+  let successCount = 0;
+  let failedCount = 0;
+
+  try {
+    const pendingSales = await getPendingSales();
+    updateStatus({ pendingCount: pendingSales.length });
+
+    if (pendingSales.length === 0) {
+      console.log('✅ No hay ventas pendientes de sincronizar');
+      return { success: 0, failed: 0 };
+    }
+
+    console.log(`🔄 Sincronizando ${pendingSales.length} ventas pendientes...`);
+
+    for (const sale of pendingSales) {
+      if (sale.sync_attempts >= 5) {
+        console.log(`⚠️ Venta ${sale.uuid} ha fallado demasiadas veces, saltando...`);
+        failedCount++;
+        continue;
+      }
+
+      try {
+        await syncSingleSale(sale);
+        successCount++;
+        updateStatus({ pendingCount: currentStatus.pendingCount - 1 });
+      } catch (error) {
+        failedCount++;
+        const errorMessage = error instanceof Error ? error.message : 'Error desconocido';
+        await markSaleSyncFailed(sale.uuid, errorMessage);
+        updateStatus({ lastError: errorMessage });
+      }
+
+      await new Promise(resolve => setTimeout(resolve, 100));
+    }
+
+    updateStatus({ 
+      lastSyncTime: new Date().toISOString(),
+      lastError: failedCount > 0 ? `${failedCount} ventas fallaron` : null
+    });
+
+    console.log(`✅ Sincronización completada: ${successCount} exitosas, ${failedCount} fallidas`);
+
+  } finally {
+    isSyncing = false;
+    updateStatus({ isSyncing: false });
+  }
+
+  return { success: successCount, failed: failedCount };
+};
+
+const syncSingleSale = async (sale: OfflineSale): Promise<void> => {
+  console.log(`🔄 Sincronizando venta ${sale.uuid}...`);
+
+  await db.syncLogs.add({
+    sale_uuid: sale.uuid,
+    action: 'syncing',
+    message: 'Iniciando sincronización...',
+    timestamp: new Date().toISOString()
+  });
+
+  const { data: existingSale } = await supabase
+    .from('sales')
+    .select('id')
+    .eq('id', sale.uuid)
+    .single();
+
+  if (existingSale) {
+    console.log(`⚠️ Venta ${sale.uuid} ya existe en el servidor`);
+    await markSaleAsSynced(sale.uuid);
+    return;
+  }
+
+  const { data: rpcResult, error: rpcError } = await supabase.rpc('sync_offline_sale', {
+    sale_data: {
+      id: sale.uuid,
+      client_id: sale.client_id,
+      client_name: sale.client_name,
+      user_id: sale.user_id,
+      user_name: sale.user_name,
+      total: sale.total,
+      payment_method: sale.payment_method,
+      payment_reference: sale.payment_reference,
+      status: sale.status,
+      created_at: sale.created_at,
+      anticipo_id: sale.anticipo_id,
+      anticipo_amount: sale.anticipo_amount,
+      cash_amount: sale.cash_amount
+    },
+    sale_items: sale.items.map(item => ({
+      product_id: item.product_id,
+      product_name: item.product_name,
+      quantity: item.quantity,
+      unit_price: item.unit_price,
+      total: item.total,
+      warehouse_id: item.warehouse_id
+    })),
+    warehouse_dist: sale.warehouse_distribution
+  });
+
+  if (rpcError) {
+    if (rpcError.code === '23505') {
+      console.log(`⚠️ Venta ${sale.uuid} ya existe (constraint violation)`);
+      await markSaleAsSynced(sale.uuid);
+      return;
+    }
+    throw new Error(rpcError.message);
+  }
+
+  await markSaleAsSynced(sale.uuid);
+  console.log(`✅ Venta ${sale.uuid} sincronizada exitosamente`);
+};
+
+export const setupOnlineListener = (): (() => void) => {
+  const handleOnline = () => {
+    console.log('🌐 Conexión restaurada - iniciando sincronización...');
+    setTimeout(() => {
+      syncPendingSales();
+    }, 1000);
+  };
+
+  const handleOffline = () => {
+    console.log('📴 Conexión perdida - modo offline activado');
+  };
+
+  window.addEventListener('online', handleOnline);
+  window.addEventListener('offline', handleOffline);
+
+  if (navigator.onLine) {
+    syncPendingSales();
+  }
+
+  return () => {
+    window.removeEventListener('online', handleOnline);
+    window.removeEventListener('offline', handleOffline);
+  };
+};
+
+export const isOnline = (): boolean => navigator.onLine;

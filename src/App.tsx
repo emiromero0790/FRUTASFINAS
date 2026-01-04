@@ -1,6 +1,7 @@
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import { OnlineStatusProvider } from './context/OnlineStatusContext';
 import { Layout } from './components/Layout/Layout';
 import { LoginForm } from './components/Auth/LoginForm';
 
@@ -281,9 +282,11 @@ function AppRoutes() {
 function App() {
   return (
     <AuthProvider>
-      <Router>
-        <AppRoutes />
-      </Router>
+      <OnlineStatusProvider>
+        <Router>
+          <AppRoutes />
+        </Router>
+      </OnlineStatusProvider>
     </AuthProvider>
   );
 }

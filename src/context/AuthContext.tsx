@@ -3,6 +3,7 @@ import { User } from '../types';
 import { supabase, signInWithEmail, signOut, getCurrentUser } from '../lib/supabase';
 import { useAutoSync } from '../hooks/useAutoSync';
 import { Database } from '../types/database';
+import { saveOfflineSession, getOfflineSession, clearOfflineSession } from '../db/indexeddb';
 
 interface AuthContextType {
   user: User | null;
@@ -178,13 +179,67 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           
           setUser(userData);
           setUserPermissions(permissions);
+          
+          // Save session to IndexedDB for offline access
+          try {
+            const session = await supabase.auth.getSession();
+            if (session.data.session) {
+              await saveOfflineSession({
+                id: 'current_session',
+                user_id: userData.id,
+                user_email: userData.email,
+                user_name: userData.name,
+                user_role: userData.role,
+                access_token: session.data.session.access_token,
+                refresh_token: session.data.session.refresh_token || '',
+                expires_at: session.data.session.expires_at ? session.data.session.expires_at * 1000 : Date.now() + 86400000,
+                created_at: new Date().toISOString()
+              });
+              console.log('💾 Sesión guardada para acceso offline');
+            }
+          } catch (sessionError) {
+            console.error('Error guardando sesión offline:', sessionError);
+          }
+          
           return true;
         }
       }
       return false;
     } catch (error) {
       console.error('POS Login error:', error);
-      // Re-throw the error so the component can handle it
+      
+      // Try offline login if network error - but ONLY if email matches stored session
+      if (!navigator.onLine || (error instanceof Error && error.message.includes('network'))) {
+        console.log('📴 Intentando login offline...');
+        const offlineSession = await getOfflineSession();
+        
+        if (offlineSession) {
+          // SECURITY: Verify that the email matches the stored session
+          if (offlineSession.user_email.toLowerCase() !== email.toLowerCase()) {
+            console.log('❌ Email no coincide con sesión guardada');
+            throw new Error('Sin conexión. El email no coincide con la sesión guardada. Intenta con el usuario que inició sesión previamente.');
+          }
+          
+          // Note: We cannot verify password offline as we don't store it
+          // The security relies on: 1) matching email, 2) session expiration (24h), 3) physical device access
+          console.log('⚠️ Acceso offline permitido para:', offlineSession.user_email);
+          
+          const userData: User = {
+            id: offlineSession.user_id,
+            name: offlineSession.user_name,
+            email: offlineSession.user_email,
+            role: offlineSession.user_role as 'Admin' | 'Warehouse' | 'Sales' | 'POS',
+            avatar: undefined
+          };
+          
+          setUser(userData);
+          console.log('✅ Login offline exitoso:', userData.name);
+          return true;
+        } else {
+          throw new Error('Sin conexión y no hay sesión guardada. Necesitas conexión a internet para iniciar sesión por primera vez.');
+        }
+      }
+      
       throw error;
     }
   };
@@ -195,6 +250,10 @@ const logout = async () => {
     setUser(null);
     setUserPermissions(null);
 
+    // Clear offline session
+    await clearOfflineSession();
+    console.log('🗑️ Sesión offline eliminada');
+
     // Elimina la info del sistema (POS o ERP)
     localStorage.removeItem('loginSystem');
 
@@ -202,6 +261,12 @@ const logout = async () => {
     window.location.href = '/login';
   } catch (error) {
     console.error('Logout error:', error);
+    // Clear offline session even on error
+    try {
+      await clearOfflineSession();
+    } catch (e) {
+      console.error('Error clearing offline session:', e);
+    }
     // Forzar redirección incluso si hay error
     localStorage.removeItem('loginSystem');
     window.location.href = '/login';
