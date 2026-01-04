@@ -19,7 +19,11 @@ DECLARE
   current_stock DECIMAL;
   new_stock DECIMAL;
   result JSONB;
+  resolved_warehouse_id UUID;
+  bodega_id UUID;
 BEGIN
+  -- Obtener el ID del almacén BODEGA para resolver 'BODEGA_OFFLINE'
+  SELECT id INTO bodega_id FROM almacenes WHERE nombre = 'BODEGA' AND activo = true LIMIT 1;
   -- Verificar si la venta ya existe (por UUID)
   IF EXISTS (SELECT 1 FROM sales WHERE id = (sale_data->>'id')::UUID) THEN
     RETURN jsonb_build_object(
@@ -83,17 +87,34 @@ BEGIN
       -- Actualizar stock por almacén
       FOR dist_entry IN SELECT * FROM jsonb_array_elements(item_warehouse_dist)
       LOOP
+        -- Resolver warehouse_id: si es 'BODEGA_OFFLINE', usar el ID real de BODEGA
+        IF dist_entry->>'warehouse_id' = 'BODEGA_OFFLINE' THEN
+          resolved_warehouse_id := bodega_id;
+        ELSE
+          -- Intentar parsear como UUID, si falla usar bodega_id como fallback
+          BEGIN
+            resolved_warehouse_id := (dist_entry->>'warehouse_id')::UUID;
+          EXCEPTION WHEN invalid_text_representation THEN
+            resolved_warehouse_id := bodega_id;
+          END;
+        END IF;
+        
+        -- Skip if no valid warehouse found
+        IF resolved_warehouse_id IS NULL THEN
+          CONTINUE;
+        END IF;
+        
         -- Actualizar stock en stock_almacenes
         UPDATE stock_almacenes
         SET stock = GREATEST(0, stock - (dist_entry->>'quantity')::DECIMAL)
-        WHERE almacen_id = (dist_entry->>'warehouse_id')::UUID
+        WHERE almacen_id = resolved_warehouse_id
           AND product_id = (item->>'product_id')::UUID;
 
         -- Si no existe el registro, crearlo
         IF NOT FOUND THEN
           INSERT INTO stock_almacenes (almacen_id, product_id, stock)
           VALUES (
-            (dist_entry->>'warehouse_id')::UUID,
+            resolved_warehouse_id,
             (item->>'product_id')::UUID,
             0
           )
