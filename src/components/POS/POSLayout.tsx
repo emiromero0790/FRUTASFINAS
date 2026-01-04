@@ -866,6 +866,7 @@ export function POSLayout() {
             onRefreshData={refetch}
             products={products}
             onUpdateOrder={updateActiveOrder}
+            isOnline={isOnline}
           />
         </div>
 
