@@ -105,7 +105,7 @@ export const queueOfflineSale = async (sale: Omit<OfflineSale, 'local_id' | 'dev
 };
 
 export const getPendingSales = async (): Promise<OfflineSale[]> => {
-  return await db.sales.where('synced').equals(0).toArray();
+  return await db.sales.where('synced').equals(false).toArray();
 };
 
 export const markSaleAsSynced = async (uuid: string): Promise<void> => {
@@ -169,10 +169,10 @@ export const clearOfflineSession = async (): Promise<void> => {
 };
 
 export const getPendingSalesCount = async (): Promise<number> => {
-  return await db.sales.where('synced').equals(0).count();
+  return await db.sales.where('synced').equals(false).count();
 };
 
 export const clearSyncedSales = async (): Promise<void> => {
-  await db.sales.where('synced').equals(1).delete();
+  await db.sales.where('synced').equals(true).delete();
   console.log('🗑️ Ventas sincronizadas eliminadas de IndexedDB');
 };

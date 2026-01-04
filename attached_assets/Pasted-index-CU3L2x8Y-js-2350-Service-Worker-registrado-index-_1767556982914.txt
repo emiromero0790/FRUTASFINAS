@@ -1,0 +1,76 @@
+index-CU3L2x8Y.js:2350 ✅ Service Worker registrado
+index-CU3L2x8Y.js:86 ✅ No hay ventas pendientes de sincronizar
+login:1 <meta name="apple-mobile-web-app-capable" content="yes"> is deprecated. Please include <meta name="mobile-web-app-capable" content="yes">
+login:1 Error while trying to use the following icon from the Manifest: https://frutasfinas-duran.replit.app/pwa-192x192.png (Download error or resource isn't a valid image)
+index-CU3L2x8Y.js:60 User data sync triggered
+index-CU3L2x8Y.js:1541 Fetching clients for POS...
+index-CU3L2x8Y.js:1541 Fetching clients for POS...
+index-CU3L2x8Y.js:60 💾 Sesión guardada offline: admin@duran.com
+index-CU3L2x8Y.js:86 💾 Sesión guardada para acceso offline
+index-CU3L2x8Y.js:431 POS
+index-CU3L2x8Y.js:1541 Raw client data from database: Array(562)
+index-CU3L2x8Y.js:1541 Formatted POS clients: Array(562)
+index-CU3L2x8Y.js:742 Client credit info: Object
+index-CU3L2x8Y.js:742 Client credit info: Object
+index-CU3L2x8Y.js:742 Client credit info: Object
+index-CU3L2x8Y.js:742 Client credit info: Object
+index-CU3L2x8Y.js:742 Client credit info: Object
+index-CU3L2x8Y.js:742 Client credit info: Object
+index-CU3L2x8Y.js:1541 Raw client data from database: Array(562)
+index-CU3L2x8Y.js:1541 Formatted POS clients: Array(562)
+index-CU3L2x8Y.js:742 Client credit info: Object
+index-CU3L2x8Y.js:742 Client credit info: Object
+index-CU3L2x8Y.js:742 Client credit info: Object
+index-CU3L2x8Y.js:1541 Fetching clients for POS...
+index-CU3L2x8Y.js:742 Client credit info: Object
+index-CU3L2x8Y.js:1541 Raw client data from database: Array(562)
+index-CU3L2x8Y.js:1541 Formatted POS clients: Array(562)
+index-CU3L2x8Y.js:742 Client credit info: Object
+index-CU3L2x8Y.js:742 Client credit info: Object
+index-CU3L2x8Y.js:742 Client credit info: Object
+index-CU3L2x8Y.js:86 📴 Conexión perdida - modo offline activado
+index-CU3L2x8Y.js:742 Client credit info: Object
+index-CU3L2x8Y.js:742 Client credit info: Object
+index-CU3L2x8Y.js:1568 📴 Offline mode: Skipping warehouse modal, using BODEGA by default
+index-CU3L2x8Y.js:1568 🚀 Auto-distributed ALL products to BODEGA (offline): Object
+index-CU3L2x8Y.js:742 Client credit info: Object
+index-CU3L2x8Y.js:1568 📴 Procesando pago OFFLINE
+index-CU3L2x8Y.js:60 📦 Venta guardada offline: Object
+index-CU3L2x8Y.js:742 Client credit info: Object
+index-CU3L2x8Y.js:742 Client credit info: Object
+pos:1 [Intervention] Slow network is detected. See https://www.chromestatus.com/feature/5636954674692096 for more details. Fallback font will be used while loading: chrome-extension://fheoggkfdfchfphceeifdbepaooicaho/fonts/Poppins-Regular.ttf
+index-CU3L2x8Y.js:58 Network unavailable - skipping auto-sync
+o @ index-CU3L2x8Y.js:58
+index-CU3L2x8Y.js:58 Network unavailable - skipping auto-sync
+o @ index-CU3L2x8Y.js:58
+index-CU3L2x8Y.js:58 Network unavailable - skipping auto-sync
+o @ index-CU3L2x8Y.js:58
+index-CU3L2x8Y.js:742 Client credit info: Object
+index-CU3L2x8Y.js:58 Network unavailable - skipping auto-sync
+o @ index-CU3L2x8Y.js:58
+index-CU3L2x8Y.js:742 Client credit info: Object
+index-CU3L2x8Y.js:58 Network unavailable - skipping auto-sync
+o @ index-CU3L2x8Y.js:58
+index-CU3L2x8Y.js:742 Client credit info: Object
+index-CU3L2x8Y.js:58 Network unavailable - skipping auto-sync
+o @ index-CU3L2x8Y.js:58
+index-CU3L2x8Y.js:742 Client credit info: Object
+index-CU3L2x8Y.js:58 Network unavailable - skipping auto-sync
+o @ index-CU3L2x8Y.js:58
+index-CU3L2x8Y.js:58 Network unavailable - skipping auto-sync
+o @ index-CU3L2x8Y.js:58
+index-CU3L2x8Y.js:58 Network unavailable - skipping auto-sync
+o @ index-CU3L2x8Y.js:58
+index-CU3L2x8Y.js:86 🌐 Conexión restaurada - iniciando sincronización...
+index-CU3L2x8Y.js:742 Client credit info: Object
+index-CU3L2x8Y.js:742 Client credit info: Object
+index-CU3L2x8Y.js:86 ✅ No hay ventas pendientes de sincronizar
+index-CU3L2x8Y.js:742 Client credit info: Object
+index-CU3L2x8Y.js:1568 🔄 Sincronización automática completada - refrescando productos...
+index-CU3L2x8Y.js:1541 Fetching clients for POS...
+index-CU3L2x8Y.js:742 Client credit info: Object
+index-CU3L2x8Y.js:742 Client credit info: Object
+index-CU3L2x8Y.js:742 Client credit info: Object
+index-CU3L2x8Y.js:1541 Raw client data from database: Array(562)
+index-CU3L2x8Y.js:1541 Formatted POS clients: Array(562)
+index-CU3L2x8Y.js:742 Client credit info: Object
