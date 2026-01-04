@@ -13,9 +13,9 @@ export interface OfflineSaleItem {
 export interface OfflineSale {
   local_id?: number;
   uuid: string;
-  client_id: string;
+  client_id: string | null;
   client_name: string;
-  user_id: string;
+  user_id: string | null;
   user_name: string;
   total: number;
   payment_method: string;

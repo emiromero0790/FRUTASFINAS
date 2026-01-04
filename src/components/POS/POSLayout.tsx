@@ -395,11 +395,13 @@ export function POSLayout() {
         const warehouseDistribution = JSON.parse(localStorage.getItem('warehouseDistribution') || '{}');
         
         // Prepare offline sale data
+        // Note: client_id must be null for Cliente General, not 'general' string (UUID validation)
+        const clientId = currentOrder.client_id && currentOrder.client_id !== 'general' ? currentOrder.client_id : null;
         const offlineSale = {
           uuid: uuidv4(),
-          client_id: currentOrder.client_id || 'general',
+          client_id: clientId,
           client_name: currentOrder.client_name || 'Cliente General',
-          user_id: user?.id || 'unknown',
+          user_id: user?.id || null,
           user_name: user?.name || user?.email || 'Usuario Offline',
           total: currentOrder.total,
           payment_method: paymentData.method,
