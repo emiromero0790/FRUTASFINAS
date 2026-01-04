@@ -24,7 +24,7 @@ import { usePOSTabs } from '../../hooks/usePOSTabs';
 import { useAutoSync } from '../../hooks/useAutoSync';
 import { useOrderLocks } from '../../hooks/useOrderLocks';
 import { POSProduct, POSClient } from '../../types/pos';
-import { queueOfflineSale, clearPendingSales } from '../../db/indexeddb';
+import { queueOfflineSale } from '../../db/indexeddb';
 import { v4 as uuidv4 } from 'uuid';
 import { useAuth } from '../../context/AuthContext';
 
@@ -790,17 +790,6 @@ export function POSLayout() {
     setPendingPaymentData(null);
   };
 
-  const handleClearOfflineSales = async () => {
-    try {
-      const count = await clearPendingSales();
-      setPendingSalesCount(0);
-      alert(`Se eliminaron ${count} venta(s) offline.`);
-    } catch (error) {
-      console.error('Error al borrar ventas offline:', error);
-      alert('Error al borrar las ventas offline');
-    }
-  };
-
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-900 flex items-center justify-center">
@@ -844,7 +833,6 @@ export function POSLayout() {
         pendingSalesCount={pendingSalesCount}
         syncStatus={syncStatus}
         onTriggerSync={triggerSync}
-        onClearOfflineSales={handleClearOfflineSales}
       />
 
       {/* Order Tabs */}
