@@ -1062,6 +1062,7 @@ export function POSLayout() {
       {showCashCutsModal && (
         <POSCashCutsModal
           onClose={() => setShowCashCutsModal(false)}
+          isOnline={isOnline}
         />
       )}
 

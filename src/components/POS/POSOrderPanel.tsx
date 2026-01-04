@@ -419,7 +419,7 @@ export function POSOrderPanel({
                         }
                       }}
                       onFocus={(e) => e.target.select()}
-                      className="w-16 sm:w-20 lg:w-24 bg-white border-2 border-orange-300 text-gray-900 px-2 py-1 sm:py-1.5 lg:py-2 rounded-lg text-center text-sm sm:text-base lg:text-lg font-semibold focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500 shadow-sm"
+                      className="w-12 sm:w-14 lg:w-16 bg-white border-2 border-orange-300 text-gray-900 px-1 py-0.5 sm:py-1 lg:py-1.5 rounded-lg text-center text-xs sm:text-sm lg:text-base font-semibold focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500 shadow-sm"
                       min="0.001"
                     />
                   </td>

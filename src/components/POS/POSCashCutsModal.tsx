@@ -10,32 +10,32 @@ import { useAuth } from '../../context/AuthContext';
 
 interface CashCut {
 
-  id: string;
+  id: string;
 
-  date: string;
+  date: string;
 
-  opening_amount: number;
+  opening_amount: number;
 
-  closing_amount: number;
+  closing_amount: number;
 
-  total_sales: number;
+  total_sales: number;
 
-  total_cash: number;
+  total_cash: number;
 
-  total_card: number;
+  total_card: number;
 
-  total_transfer: number;
+  total_transfer: number;
 
-  total_expenses: number;
+  total_expenses: number;
 
-  difference: number;
+  difference: number;
 
   user_id: string;
 
 
-  user_name: string;
+  user_name: string;
 
-  created_at: string;
+  created_at: string;
 
 
   closed_at: string | null;
@@ -45,133 +45,135 @@ interface CashCut {
 
 interface POSCashCutsModalProps {
 
-  onClose: () => void;
+  onClose: () => void;
+  isOnline?: boolean;
 
 }
 
 
 
-export function POSCashCutsModal({ onClose }: POSCashCutsModalProps) {
+export function POSCashCutsModal({ onClose, isOnline = true }: POSCashCutsModalProps) {
 
-  const { user } = useAuth();
+  const { user } = useAuth();
 
-  const [cashCuts, setCashCuts] = useState<CashCut[]>([]);
+  const [cashCuts, setCashCuts] = useState<CashCut[]>([]);
 
-  const [selectedCut, setSelectedCut] = useState<CashCut | null>(null);
+  const [selectedCut, setSelectedCut] = useState<CashCut | null>(null);
 
   const [selectedCutSales, setSelectedCutSales] = useState<any[]>([]);
 
   const [loadingSales, setLoadingSales] = useState(false);
 
-  const [showDetail, setShowDetail] = useState(false);
+  const [showDetail, setShowDetail] = useState(false);
 
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(true);
 
-  const [dateFilter, setDateFilter] = useState('');
+  const [dateFilter, setDateFilter] = useState('');
 
-  const [showPreCutModal, setShowPreCutModal] = useState(false);
+  const [showPreCutModal, setShowPreCutModal] = useState(false);
 
-  const [currentCashRegister, setCurrentCashRegister] = useState<any>(null);
-
-
-
-  useEffect(() => {
-
-    fetchCashCuts();
-
-  }, []);
+  const [currentCashRegister, setCurrentCashRegister] = useState<any>(null);
+  const [showOfflineWarning, setShowOfflineWarning] = useState(false);
 
 
 
-  const fetchCashCuts = async () => {
+  useEffect(() => {
 
-    try {
+    fetchCashCuts();
 
-      setLoading(true);
-
-      
-
-      // Fetch cash register data for current user only
-
-      const { data, error } = await supabase
-
-        .from('cash_registers')
-
-        .select(`
-
-          *,
-
-          users!cash_registers_user_id_fkey(name)
-
-        `)
-
-        .eq('user_id', user?.id)
-
-        .order('opened_at', { ascending: false });
+  }, []);
 
 
 
-      if (error) throw error;
+  const fetchCashCuts = async () => {
+
+    try {
+
+      setLoading(true);
+
+      
+
+      // Fetch cash register data for current user only
+
+      const { data, error } = await supabase
+
+        .from('cash_registers')
+
+        .select(`
+
+          *,
+
+          users!cash_registers_user_id_fkey(name)
+
+        `)
+
+        .eq('user_id', user?.id)
+
+        .order('opened_at', { ascending: false });
 
 
 
-      const formattedCashCuts: CashCut[] = data.map(register => {
+      if (error) throw error;
 
-        const openingDate = new Date(register.opened_at).toISOString().split('T')[0];
 
-        const difference = register.closing_amount ? register.closing_amount - (register.opening_amount + register.total_cash) : 0;
 
-        
+      const formattedCashCuts: CashCut[] = data.map(register => {
 
-        return {
+        const openingDate = new Date(register.opened_at).toISOString().split('T')[0];
 
-          id: register.id,
+        const difference = register.closing_amount ? register.closing_amount - (register.opening_amount + register.total_cash) : 0;
 
-          date: openingDate,
+        
 
-          opening_amount: register.opening_amount,
+        return {
 
-          closing_amount: register.closing_amount || 0,
+          id: register.id,
 
-          total_cash: register.total_cash,
+          date: openingDate,
 
-          total_card: register.total_card,
+          opening_amount: register.opening_amount,
 
-          total_transfer: register.total_transfer,
+          closing_amount: register.closing_amount || 0,
 
-          total_sales: register.total_sales || 0,
+          total_cash: register.total_cash,
 
-          difference: difference,
+          total_card: register.total_card,
+
+          total_transfer: register.total_transfer,
+
+          total_sales: register.total_sales || 0,
+
+          difference: difference,
 
           user_id: register.user_id,
 
-          user_name: register.users?.name || 'Usuario',
+          user_name: register.users?.name || 'Usuario',
 
-          created_at: register.opened_at,
+          created_at: register.opened_at,
 
           closed_at: register.closed_at || null
 
         };
 
-      });
+      });
 
-      
+      
 
-      setCashCuts(formattedCashCuts);
+      setCashCuts(formattedCashCuts);
 
-    } catch (err) {
+    } catch (err) {
 
-      console.error('Error fetching cash cuts:', err);
+      console.error('Error fetching cash cuts:', err);
 
-      setCashCuts([]);
+      setCashCuts([]);
 
-    } finally {
+    } finally {
 
-      setLoading(false);
+      setLoading(false);
 
-    }
+    }
 
-  };
+  };
   const fetchCutSales = async (cutId: string, userId: string, openedAt: string, closedAt: string | null) => {
 
     try {
@@ -245,9 +247,9 @@ export function POSCashCutsModal({ onClose }: POSCashCutsModalProps) {
 
 
 
-  const exportCashCut = (cut: CashCut) => {
+  const exportCashCut = (cut: CashCut) => {
 
-    const content = `
+    const content = `
 
 CORTE DE CAJA - ${new Date(cut.date).toLocaleDateString('es-MX')}
 
@@ -267,41 +269,41 @@ INFORMACIÓN GENERAL:
 
 MOVIMIENTOS DE EFECTIVO:
 
-- Apertura de Caja:       $${cut.opening_amount.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+- Apertura de Caja:       $${cut.opening_amount.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
 
-- Cierre de Caja:         $${cut.closing_amount.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+- Cierre de Caja:         $${cut.closing_amount.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
 
-- Diferencia:             $${cut.difference.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+- Diferencia:             $${cut.difference.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
 
 
 
 VENTAS POR MÉTODO DE PAGO:
 
-- Ventas en Efectivo:     $${cut.total_cash.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+- Ventas en Efectivo:     $${cut.total_cash.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
 
-- Ventas con Tarjeta:     $${cut.total_card.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+- Ventas con Tarjeta:     $${cut.total_card.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
 
-- Ventas Transferencia:   $${cut.total_transfer.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+- Ventas Transferencia:   $${cut.total_transfer.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
 
-                         _______________
+                         _______________
 
-Total Ventas:            $${cut.total_sales.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+Total Ventas:            $${cut.total_sales.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
 
 
 
 GASTOS:
 
-- Total Gastos:           $${cut.total_expenses.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+- Total Gastos:           $${cut.total_expenses.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
 
 
 
 RESUMEN:
 
-- Efectivo Esperado:      $${(cut.opening_amount + cut.total_cash - cut.total_expenses).toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+- Efectivo Esperado:      $${(cut.opening_amount + cut.total_cash - cut.total_expenses).toLocaleString('es-MX', { minimumFractionDigits: 2 })}
 
-- Efectivo Contado:       $${cut.closing_amount.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+- Efectivo Contado:       $${cut.closing_amount.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
 
-- Diferencia Final:       $${cut.difference.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+- Diferencia Final:       $${cut.difference.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
 
 
 
@@ -309,85 +311,90 @@ RESUMEN:
 
 Generado el ${new Date().toLocaleString('es-MX')}
 
-    `;
+    `;
 
 
 
-    const blob = new Blob([content], { type: 'text/plain' });
+    const blob = new Blob([content], { type: 'text/plain' });
 
-    const url = window.URL.createObjectURL(blob);
+    const url = window.URL.createObjectURL(blob);
 
-    const a = document.createElement('a');
+    const a = document.createElement('a');
 
-    a.href = url;
+    a.href = url;
 
-    a.download = `corte_caja_${cut.date}_${cut.user_name.replace(/\s+/g, '_')}.txt`;
+    a.download = `corte_caja_${cut.date}_${cut.user_name.replace(/\s+/g, '_')}.txt`;
 
-    a.click();
+    a.click();
 
-    window.URL.revokeObjectURL(url);
+    window.URL.revokeObjectURL(url);
 
-  };
-
-
-
-  const handlePreCutPreview = async () => {
-
-    try {
-
-      // Fetch current open cash register for the user
-
-      const { data: openRegister, error } = await supabase
-
-        .from('cash_registers')
-
-        .select(`
-
-          *,
-
-          users!cash_registers_user_id_fkey(name, avatar)
-
-        `)
-
-        .eq('user_id', user?.id)
-
-        .eq('status', 'open')
-
-        .maybeSingle();
+  };
 
 
 
-      if (error) throw error;
+  const handlePreCutPreview = async () => {
+    // Check if offline
+    if (!isOnline) {
+      setShowOfflineWarning(true);
+      return;
+    }
+
+    try {
+
+      // Fetch current open cash register for the user
+
+      const { data: openRegister, error } = await supabase
+
+        .from('cash_registers')
+
+        .select(`
+
+          *,
+
+          users!cash_registers_user_id_fkey(name, avatar)
+
+        `)
+
+        .eq('user_id', user?.id)
+
+        .eq('status', 'open')
+
+        .maybeSingle();
 
 
 
-      if (!openRegister) {
-
-        alert('No hay una caja abierta para generar el pre-corte');
-
-        return;
-
-      }
+      if (error) throw error;
 
 
 
-      // Fetch sales for this cash register session
+      if (!openRegister) {
 
-      const { data: salesData, error: salesError } = await supabase
+        alert('No hay una caja abierta para generar el pre-corte');
 
-        .from('sales')
+        return;
 
-        .select('id, total, created_at, client_name')
-
-        .eq('created_by', user?.id)
-
-        .gte('created_at', openRegister.opened_at)
-
-        .lte('created_at', new Date().toISOString());
+      }
 
 
 
-      if (salesError) throw salesError;
+      // Fetch sales for this cash register session
+
+      const { data: salesData, error: salesError } = await supabase
+
+        .from('sales')
+
+        .select('id, total, created_at, client_name')
+
+        .eq('created_by', user?.id)
+
+        .gte('created_at', openRegister.opened_at)
+
+        .lte('created_at', new Date().toISOString());
+
+
+
+      if (salesError) throw salesError;
 
       // Fetch anticipos received during this session
       const { data: anticiposData } = await supabase
@@ -413,13 +420,13 @@ Generado el ${new Date().toLocaleString('es-MX')}
 
 
 
-      const totalSales = salesData?.reduce((sum, sale) => sum + sale.total, 0) || 0;
+      const totalSales = salesData?.reduce((sum, sale) => sum + sale.total, 0) || 0;
 
-      const ticketCount = salesData?.length || 0;
+      const ticketCount = salesData?.length || 0;
 
-      const averageTicket = ticketCount > 0 ? totalSales / ticketCount : 0;
+      const averageTicket = ticketCount > 0 ? totalSales / ticketCount : 0;
 
-      const expectedCash = openRegister.opening_amount + openRegister.total_cash + totalAnticipos + totalAbonosCredito;
+      const expectedCash = openRegister.opening_amount + openRegister.total_cash + totalAnticipos + totalAbonosCredito;
 
 
 
@@ -515,15 +522,15 @@ ${new Date().toLocaleString('es-MX')}
         }, 250);
       }
 
-    } catch (err) {
+    } catch (err) {
 
-      console.error('Error fetching pre-cut data:', err);
+      console.error('Error fetching pre-cut data:', err);
 
-      alert('Error al obtener datos para el pre-corte');
+      alert('Error al obtener datos para el pre-corte');
 
-    }
+    }
 
-  };
+  };
 
 
 
@@ -594,341 +601,341 @@ ${new Date().toLocaleString('es-MX')}
 };
 
 
-  const filteredCuts = cashCuts.filter(cut => {
+  const filteredCuts = cashCuts.filter(cut => {
 
-    if (dateFilter && cut.date !== dateFilter) return false;
+    if (dateFilter && cut.date !== dateFilter) return false;
 
-    return true;
+    return true;
 
-  });
+  });
 
 
 
-  const totalSales = filteredCuts.reduce((sum, cut) => sum + cut.total_sales, 0);
+  const totalSales = filteredCuts.reduce((sum, cut) => sum + cut.total_sales, 0);
 
-  const totalDifferences = filteredCuts.reduce((sum, cut) => sum + Math.abs(cut.difference), 0);
+  const totalDifferences = filteredCuts.reduce((sum, cut) => sum + Math.abs(cut.difference), 0);
 
-  const averageSales = filteredCuts.length > 0 ? totalSales / filteredCuts.length : 0;
+  const averageSales = filteredCuts.length > 0 ? totalSales / filteredCuts.length : 0;
 
 
 
-  return (
+  return (
 
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-2 sm:p-4">
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-2 sm:p-4">
 
-      <div className="bg-white rounded-lg shadow-xl w-full max-w-xs sm:max-w-2xl lg:max-w-6xl max-h-[95vh] overflow-hidden">
+      <div className="bg-white rounded-lg shadow-xl w-full max-w-xs sm:max-w-2xl lg:max-w-6xl max-h-[95vh] overflow-hidden">
 
-        
+        
 
-        {/* Header */}
+        {/* Header */}
 
-        <div className="bg-gradient-to-br from-orange-400 via-red-500 to-red-400 p-2 sm:p-4 border-b border-orange-600">
+        <div className="bg-gradient-to-br from-orange-400 via-red-500 to-red-400 p-2 sm:p-4 border-b border-orange-600">
 
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between">
 
-            <h2 className="text-white font-bold text-sm sm:text-lg lg:text-xl">Mis Cortes de Caja</h2>
+            <h2 className="text-white font-bold text-sm sm:text-lg lg:text-xl">Mis Cortes de Caja</h2>
 
-            <button
+            <button
 
-              onClick={onClose}
+              onClick={onClose}
 
-              className="text-white hover:bg-white hover:text-red-500 rounded-full p-1 transition flex-shrink-0"
+              className="text-white hover:bg-white hover:text-red-500 rounded-full p-1 transition flex-shrink-0"
 
-            >
+            >
 
-              <X size={16} className="sm:w-5 sm:h-5 lg:w-6 lg:h-6" />
+              <X size={16} className="sm:w-5 sm:h-5 lg:w-6 lg:h-6" />
 
-            </button>
+            </button>
 
-          </div>
+          </div>
 
-        </div>
+        </div>
 
 
 
-        <div className="p-2 sm:p-4 lg:p-6 overflow-y-auto max-h-[calc(95vh-120px)]">
+        <div className="p-2 sm:p-4 lg:p-6 overflow-y-auto max-h-[calc(95vh-120px)]">
 
-          {/* Summary Cards */}
+          {/* Summary Cards */}
 
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-4 mb-4 sm:mb-6">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-4 mb-4 sm:mb-6">
 
-            <div className="bg-green-50 border border-green-200 rounded-lg p-2 sm:p-4 shadow-sm">
+            <div className="bg-green-50 border border-green-200 rounded-lg p-2 sm:p-4 shadow-sm">
 
-              <div className="flex items-center">
+              <div className="flex items-center">
 
-                <DollarSign className="h-4 w-4 sm:h-6 sm:w-6 lg:h-8 lg:w-8 text-green-600 mr-1 sm:mr-2 lg:mr-3" />
+                <DollarSign className="h-4 w-4 sm:h-6 sm:w-6 lg:h-8 lg:w-8 text-green-600 mr-1 sm:mr-2 lg:mr-3" />
 
-                <div>
+                <div>
 
-                  <div className="text-sm sm:text-lg lg:text-2xl font-bold text-green-600">
+                  <div className="text-sm sm:text-lg lg:text-2xl font-bold text-green-600">
 
-                    ${totalSales.toLocaleString('es-MX')}
+                    ${totalSales.toLocaleString('es-MX')}
 
-                  </div>
+                  </div>
 
-                  <div className="text-xs sm:text-sm text-green-700">Total Ventas</div>
+                  <div className="text-xs sm:text-sm text-green-700">Total Ventas</div>
 
-                </div>
+                </div>
 
-              </div>
+              </div>
 
-            </div>
+            </div>
 
 
 
-            <div className="bg-blue-50 border border-blue-200 rounded-lg p-2 sm:p-4 shadow-sm">
+            <div className="bg-blue-50 border border-blue-200 rounded-lg p-2 sm:p-4 shadow-sm">
 
-              <div className="flex items-center">
+              <div className="flex items-center">
 
-                <Calculator className="h-4 w-4 sm:h-6 sm:w-6 lg:h-8 lg:w-8 text-blue-600 mr-1 sm:mr-2 lg:mr-3" />
+                <Calculator className="h-4 w-4 sm:h-6 sm:w-6 lg:h-8 lg:w-8 text-blue-600 mr-1 sm:mr-2 lg:mr-3" />
 
-                <div>
+                <div>
 
-                  <div className="text-sm sm:text-lg lg:text-2xl font-bold text-blue-600">
+                  <div className="text-sm sm:text-lg lg:text-2xl font-bold text-blue-600">
 
-                    {filteredCuts.length}
+                    {filteredCuts.length}
 
-                  </div>
+                  </div>
 
-                  <div className="text-xs sm:text-sm text-blue-700">Cortes Realizados</div>
+                  <div className="text-xs sm:text-sm text-blue-700">Cortes Realizados</div>
 
-                </div>
+                </div>
 
-              </div>
+              </div>
 
-            </div>
+            </div>
 
 
 
-            <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-2 sm:p-4 shadow-sm">
+            <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-2 sm:p-4 shadow-sm">
 
-              <div className="flex items-center">
+              <div className="flex items-center">
 
-                <TrendingUp className="h-4 w-4 sm:h-6 sm:w-6 lg:h-8 lg:w-8 text-yellow-600 mr-1 sm:mr-2 lg:mr-3" />
+                <TrendingUp className="h-4 w-4 sm:h-6 sm:w-6 lg:h-8 lg:w-8 text-yellow-600 mr-1 sm:mr-2 lg:mr-3" />
 
-                <div>
+                <div>
 
-                  <div className="text-sm sm:text-lg lg:text-2xl font-bold text-yellow-600">
+                  <div className="text-sm sm:text-lg lg:text-2xl font-bold text-yellow-600">
 
-                    ${averageSales.toLocaleString('es-MX')}
+                    ${averageSales.toLocaleString('es-MX')}
 
-                  </div>
+                  </div>
 
-                  <div className="text-xs sm:text-sm text-yellow-700">Promedio Diario</div>
+                  <div className="text-xs sm:text-sm text-yellow-700">Promedio Diario</div>
 
-                </div>
+                </div>
 
-              </div>
+              </div>
 
-            </div>
+            </div>
 
 
 
-            <div className="bg-red-50 border border-red-200 rounded-lg p-2 sm:p-4 shadow-sm">
+            <div className="bg-red-50 border border-red-200 rounded-lg p-2 sm:p-4 shadow-sm">
 
-              <div className="flex items-center">
+              <div className="flex items-center">
 
-                <TrendingDown className="h-4 w-4 sm:h-6 sm:w-6 lg:h-8 lg:w-8 text-red-600 mr-1 sm:mr-2 lg:mr-3" />
+                <TrendingDown className="h-4 w-4 sm:h-6 sm:w-6 lg:h-8 lg:w-8 text-red-600 mr-1 sm:mr-2 lg:mr-3" />
 
-                <div>
+                <div>
 
-                  <div className="text-sm sm:text-lg lg:text-2xl font-bold text-red-600">
+                  <div className="text-sm sm:text-lg lg:text-2xl font-bold text-red-600">
 
-                    ${totalDifferences.toLocaleString('es-MX')}
+                    ${totalDifferences.toLocaleString('es-MX')}
 
-                  </div>
+                  </div>
 
-                  <div className="text-xs sm:text-sm text-red-700">Total Diferencias</div>
+                  <div className="text-xs sm:text-sm text-red-700">Total Diferencias</div>
 
-                </div>
+                </div>
 
-              </div>
+              </div>
 
-            </div>
+            </div>
 
-          </div>
+          </div>
 
 
 
-          {/* Filters */}
+          {/* Filters */}
 
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-4 sm:mb-6 space-y-2 sm:space-y-0">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-4 sm:mb-6 space-y-2 sm:space-y-0">
 
-            <div className="flex flex-col sm:flex-row items-start sm:items-center space-y-2 sm:space-y-0 sm:space-x-4 w-full sm:w-auto">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center space-y-2 sm:space-y-0 sm:space-x-4 w-full sm:w-auto">
 
-              <div>
+              <div>
 
-                <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1">Filtrar por Fecha</label>
+                <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1">Filtrar por Fecha</label>
 
-                <input
+                <input
 
-                  type="date"
+                  type="date"
 
-                  value={dateFilter}
+                  value={dateFilter}
 
-                  onChange={(e) => setDateFilter(e.target.value)}
+                  onChange={(e) => setDateFilter(e.target.value)}
 
-                  className="px-2 sm:px-3 py-1 sm:py-2 border border-gray-300 rounded-lg text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-orange-500 w-full sm:w-auto"
+                  className="px-2 sm:px-3 py-1 sm:py-2 border border-gray-300 rounded-lg text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-orange-500 w-full sm:w-auto"
 
-                />
+                />
 
-              </div>
+              </div>
 
-              <div className="flex items-end">
+              <div className="flex items-end">
 
-                <button
+                <button
 
-                  onClick={handlePreCutPreview}
+                  onClick={handlePreCutPreview}
 
-                  className="px-3 sm:px-4 py-1 sm:py-2 bg-gradient-to-r from-blue-500 to-blue-600 text-white rounded-lg hover:opacity-90 transition text-xs sm:text-sm font-medium"
+                  className="px-3 sm:px-4 py-1 sm:py-2 bg-gradient-to-r from-blue-500 to-blue-600 text-white rounded-lg hover:opacity-90 transition text-xs sm:text-sm font-medium"
 
-                >
+                >
 
-                  Vista Previa Pre-Corte
+                  Vista Previa Pre-Corte
 
-                </button>
+                </button>
 
-              </div>
+              </div>
 
-            </div>
+            </div>
 
 
 
-            <div className="text-xs sm:text-sm text-gray-600 mt-2 sm:mt-0">
+            <div className="text-xs sm:text-sm text-gray-600 mt-2 sm:mt-0">
 
-              Mostrando {filteredCuts.length} de {cashCuts.length} cortes
+              Mostrando {filteredCuts.length} de {cashCuts.length} cortes
 
-            </div>
+            </div>
 
-          </div>
+          </div>
 
 
 
-          {/* Table */}
+          {/* Table */}
 
-          <div className="bg-white border border-gray-200 rounded-lg overflow-hidden shadow overflow-x-auto">
+          <div className="bg-white border border-gray-200 rounded-lg overflow-hidden shadow overflow-x-auto">
 
-            <table className="w-full text-xs sm:text-sm min-w-[600px]">
+            <table className="w-full text-xs sm:text-sm min-w-[600px]">
 
-              <thead className="bg-gradient-to-r from-orange-100 to-red-100 sticky top-0">
+              <thead className="bg-gradient-to-r from-orange-100 to-red-100 sticky top-0">
 
-                <tr>
+                <tr>
 
-                  <th className="text-left p-1 sm:p-2 lg:p-3 text-gray-700 font-semibold">Fecha</th>
+                  <th className="text-left p-1 sm:p-2 lg:p-3 text-gray-700 font-semibold">Fecha</th>
 
-                  <th className="text-left p-1 sm:p-2 lg:p-3 text-gray-700 font-semibold">Usuario</th>
+                  <th className="text-left p-1 sm:p-2 lg:p-3 text-gray-700 font-semibold">Usuario</th>
 
-                  <th className="text-right p-1 sm:p-2 lg:p-3 text-gray-700 font-semibold">Apertura</th>
+                  <th className="text-right p-1 sm:p-2 lg:p-3 text-gray-700 font-semibold">Apertura</th>
 
-                  <th className="text-right p-1 sm:p-2 lg:p-3 text-gray-700 font-semibold">Cierre</th>
+                  <th className="text-right p-1 sm:p-2 lg:p-3 text-gray-700 font-semibold">Cierre</th>
 
-                  <th className="text-right p-1 sm:p-2 lg:p-3 text-gray-700 font-semibold">Total Ventas</th>
+                  <th className="text-right p-1 sm:p-2 lg:p-3 text-gray-700 font-semibold">Total Ventas</th>
 
-                  <th className="text-right p-1 sm:p-2 lg:p-3 text-gray-700 font-semibold">Diferencia</th>
+                  <th className="text-right p-1 sm:p-2 lg:p-3 text-gray-700 font-semibold">Diferencia</th>
 
-                  <th className="text-center p-1 sm:p-2 lg:p-3 text-gray-700 font-semibold">Acciones</th>
+                  <th className="text-center p-1 sm:p-2 lg:p-3 text-gray-700 font-semibold">Acciones</th>
 
-                </tr>
+                </tr>
 
-              </thead>
+              </thead>
 
-              <tbody>
+              <tbody>
 
-                {loading ? (
+                {loading ? (
 
-                  <tr>
+                  <tr>
 
-                    <td colSpan={7} className="p-4 sm:p-8 text-center text-gray-500">
+                    <td colSpan={7} className="p-4 sm:p-8 text-center text-gray-500">
 
-                      <div className="animate-spin rounded-full h-6 w-6 sm:h-8 sm:w-8 border-b-2 border-orange-500 mx-auto"></div>
+                      <div className="animate-spin rounded-full h-6 w-6 sm:h-8 sm:w-8 border-b-2 border-orange-500 mx-auto"></div>
 
-                    </td>
+                    </td>
 
-                  </tr>
+                  </tr>
 
-                ) : filteredCuts.length === 0 ? (
+                ) : filteredCuts.length === 0 ? (
 
-                  <tr>
+                  <tr>
 
-                    <td colSpan={7} className="p-4 sm:p-8 text-center text-gray-500">
+                    <td colSpan={7} className="p-4 sm:p-8 text-center text-gray-500">
 
-                      No se encontraron cortes de caja
+                      No se encontraron cortes de caja
 
-                    </td>
+                    </td>
 
-                  </tr>
+                  </tr>
 
-                ) : (
+                ) : (
 
-                  filteredCuts.map((cut, index) => (
+                  filteredCuts.map((cut, index) => (
 
-                    <tr
+                    <tr
 
-                      key={cut.id}
+                      key={cut.id}
 
-                      className={`border-b border-gray-200 ${
+                      className={`border-b border-gray-200 ${
 
-                        index % 2 === 0 ? 'bg-white' : 'bg-gray-50'
+                        index % 2 === 0 ? 'bg-white' : 'bg-gray-50'
 
-                      } hover:bg-orange-50 transition`}
+                      } hover:bg-orange-50 transition`}
 
-                    >
+                    >
 
-                      <td className="p-1 sm:p-2 lg:p-3 text-gray-900 font-medium">
+                      <td className="p-1 sm:p-2 lg:p-3 text-gray-900 font-medium">
 
-                        {new Date(cut.date).toLocaleDateString('es-MX')}
+                        {new Date(cut.date).toLocaleDateString('es-MX')}
 
-                      </td>
+                      </td>
 
-                      <td className="p-1 sm:p-2 lg:p-3 text-gray-700">
+                      <td className="p-1 sm:p-2 lg:p-3 text-gray-700">
 
-                        <span className="sm:hidden">{cut.user_name.length > 8 ? `${cut.user_name.substring(0, 8)}...` : cut.user_name}</span>
+                        <span className="sm:hidden">{cut.user_name.length > 8 ? `${cut.user_name.substring(0, 8)}...` : cut.user_name}</span>
 
-                        <span className="hidden sm:inline">{cut.user_name}</span>
+                        <span className="hidden sm:inline">{cut.user_name}</span>
 
-                      </td>
+                      </td>
 
-                      <td className="p-1 sm:p-2 lg:p-3 text-right font-mono text-blue-600">
+                      <td className="p-1 sm:p-2 lg:p-3 text-right font-mono text-blue-600">
 
-                        ${cut.opening_amount.toLocaleString('es-MX')}
+                        ${cut.opening_amount.toLocaleString('es-MX')}
 
-                      </td>
+                      </td>
 
-                      <td className="p-1 sm:p-2 lg:p-3 text-right font-mono text-green-600">
+                      <td className="p-1 sm:p-2 lg:p-3 text-right font-mono text-green-600">
 
-                        ${cut.closing_amount.toLocaleString('es-MX')}
+                        ${cut.closing_amount.toLocaleString('es-MX')}
 
-                      </td>
+                      </td>
 
-                      <td className="p-1 sm:p-2 lg:p-3 text-right font-mono font-bold text-orange-600">
+                      <td className="p-1 sm:p-2 lg:p-3 text-right font-mono font-bold text-orange-600">
 
-                        ${cut.total_sales.toLocaleString('es-MX')}
+                        ${cut.total_sales.toLocaleString('es-MX')}
 
-                      </td>
+                      </td>
 
-                      <td className="p-1 sm:p-2 lg:p-3 text-right font-mono font-bold">
+                      <td className="p-1 sm:p-2 lg:p-3 text-right font-mono font-bold">
 
-                        <span className={`${
+                        <span className={`${
 
-                          Math.abs(cut.difference) < 0.01 ? 'text-green-600' :
+                          Math.abs(cut.difference) < 0.01 ? 'text-green-600' :
 
-                          cut.difference > 0 ? 'text-blue-600' : 'text-red-600'
+                          cut.difference > 0 ? 'text-blue-600' : 'text-red-600'
 
-                        }`}>
+                        }`}>
 
-                          {cut.difference > 0 ? '+' : ''}${cut.difference.toLocaleString('es-MX')}
+                          {cut.difference > 0 ? '+' : ''}${cut.difference.toLocaleString('es-MX')}
 
-                        </span>
+                        </span>
 
-                      </td>
+                      </td>
 
-                      <td className="p-1 sm:p-2 lg:p-3">
+                      <td className="p-1 sm:p-2 lg:p-3">
 
-                        <div className="flex items-center justify-center space-x-1 sm:space-x-2">
+                        <div className="flex items-center justify-center space-x-1 sm:space-x-2">
 
-                          <button
+                          <button
 
-                            onClick={async () => {
+                            onClick={async () => {
 
                               setSelectedCut(cut);
 
@@ -938,199 +945,199 @@ ${new Date().toLocaleString('es-MX')}
 
                             }}
 
-                            className="p-0.5 sm:p-1 text-orange-600 hover:text-orange-800"
+                            className="p-0.5 sm:p-1 text-orange-600 hover:text-orange-800"
 
-                            title="Ver detalle"
+                            title="Ver detalle"
 
-                          >
+                          >
 
-                            <Eye size={12} className="sm:w-4 sm:h-4" />
+                            <Eye size={12} className="sm:w-4 sm:h-4" />
 
-                          </button>
+                          </button>
 
-                          <button
+                          <button
 
-                            onClick={() => exportCashCut(cut)}
+                            onClick={() => exportCashCut(cut)}
 
-                            className="p-0.5 sm:p-1 text-green-600 hover:text-green-800"
+                            className="p-0.5 sm:p-1 text-green-600 hover:text-green-800"
 
-                            title="Exportar"
+                            title="Exportar"
 
-                          >
+                          >
 
-                            <Download size={12} className="sm:w-4 sm:h-4" />
+                            <Download size={12} className="sm:w-4 sm:h-4" />
 
-                          </button>
+                          </button>
 
-                        </div>
+                        </div>
 
-                      </td>
+                      </td>
 
-                    </tr>
+                    </tr>
 
-                  ))
+                  ))
 
-                )}
+                )}
 
-              </tbody>
+              </tbody>
 
-            </table>
+            </table>
 
-          </div>
+          </div>
 
-        </div>
+        </div>
 
 
 
-        {/* Detail Modal */}
+        {/* Detail Modal */}
 
-        {showDetail && selectedCut && (
+        {showDetail && selectedCut && (
 
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-60 p-2 sm:p-4">
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-60 p-2 sm:p-4">
 
-            <div className="bg-white rounded-lg shadow-xl w-full max-w-xs sm:max-w-lg lg:max-w-2xl max-h-[95vh] overflow-hidden">
+            <div className="bg-white rounded-lg shadow-xl w-full max-w-xs sm:max-w-lg lg:max-w-2xl max-h-[95vh] overflow-hidden">
 
-              <div className=" bg-gradient-to-br from-orange-400 via-red-500 to-red-400 p-2 sm:p-4 rounded-t-lg">
+              <div className=" bg-gradient-to-br from-orange-400 via-red-500 to-red-400 p-2 sm:p-4 rounded-t-lg">
 
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between">
 
-                  <h3 className="text-white font-bold text-sm sm:text-base lg:text-lg">
+                  <h3 className="text-white font-bold text-sm sm:text-base lg:text-lg">
 
-                    Detalle del Corte - {new Date(selectedCut.date).toLocaleDateString('es-MX')}
+                    Detalle del Corte - {new Date(selectedCut.date).toLocaleDateString('es-MX')}
 
-                  </h3>
+                  </h3>
 
-                  <button
+                  <button
 
-                    onClick={() => {
+                    onClick={() => {
 
-                      setShowDetail(false);
+                      setShowDetail(false);
 
-                      setSelectedCut(null);
+                      setSelectedCut(null);
 
-                    }}
+                    }}
 
-                    className="text-orange-100 hover:text-white flex-shrink-0"
+                    className="text-orange-100 hover:text-white flex-shrink-0"
 
-                  >
+                  >
 
-                    <X size={16} className="sm:w-5 sm:h-5" />
+                    <X size={16} className="sm:w-5 sm:h-5" />
 
-                  </button>
+                  </button>
 
-                </div>
+                </div>
 
-              </div>
+              </div>
 
 
 
-              <div className="p-3 sm:p-6 overflow-y-auto max-h-[calc(95vh-120px)]">
+              <div className="p-3 sm:p-6 overflow-y-auto max-h-[calc(95vh-120px)]">
 
-                {/* General Info */}
+                {/* General Info */}
 
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-6 mb-4 sm:mb-6">
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-6 mb-4 sm:mb-6">
 
-                  <div className="bg-gray-50 p-2 sm:p-4 rounded-lg">
+                  <div className="bg-gray-50 p-2 sm:p-4 rounded-lg">
 
-                    <h4 className="font-semibold text-gray-900 mb-2 sm:mb-3 text-sm sm:text-base">Información General</h4>
+                    <h4 className="font-semibold text-gray-900 mb-2 sm:mb-3 text-sm sm:text-base">Información General</h4>
 
-                    <div className="space-y-1 sm:space-y-2 text-xs sm:text-sm">
+                    <div className="space-y-1 sm:space-y-2 text-xs sm:text-sm">
 
-                      <div className="flex justify-between">
+                      <div className="flex justify-between">
 
-                        <span className="text-gray-600">Fecha:</span>
+                        <span className="text-gray-600">Fecha:</span>
 
-                        <span className="font-medium">{new Date(selectedCut.date).toLocaleDateString('es-MX')}</span>
+                        <span className="font-medium">{new Date(selectedCut.date).toLocaleDateString('es-MX')}</span>
 
-                      </div>
+                      </div>
 
-                      <div className="flex justify-between">
+                      <div className="flex justify-between">
 
-                        <span className="text-gray-600">Usuario:</span>
+                        <span className="text-gray-600">Usuario:</span>
 
-                        <span className="font-medium">
+                        <span className="font-medium">
 
-                          <span className="sm:hidden">{selectedCut.user_name.length > 10 ? `${selectedCut.user_name.substring(0, 10)}...` : selectedCut.user_name}</span>
+                          <span className="sm:hidden">{selectedCut.user_name.length > 10 ? `${selectedCut.user_name.substring(0, 10)}...` : selectedCut.user_name}</span>
 
-                          <span className="hidden sm:inline">{selectedCut.user_name}</span>
+                          <span className="hidden sm:inline">{selectedCut.user_name}</span>
 
-                        </span>
+                        </span>
 
-                      </div>
+                      </div>
 
-                      <div className="flex justify-between">
+                      <div className="flex justify-between">
 
-                        <span className="text-gray-600">Hora de Corte:</span>
+                        <span className="text-gray-600">Hora de Corte:</span>
 
-                        <span>{new Date(selectedCut.created_at).toLocaleTimeString('es-MX')}</span>
+                        <span>{new Date(selectedCut.created_at).toLocaleTimeString('es-MX')}</span>
 
-                      </div>
+                      </div>
 
-                    </div>
+                    </div>
 
-                  </div>
+                  </div>
 
 
 
-                  <div className="bg-blue-50 p-2 sm:p-4 rounded-lg">
+                  <div className="bg-blue-50 p-2 sm:p-4 rounded-lg">
 
-                    <h4 className="font-semibold text-gray-900 mb-2 sm:mb-3 text-sm sm:text-base">Movimientos de Efectivo</h4>
+                    <h4 className="font-semibold text-gray-900 mb-2 sm:mb-3 text-sm sm:text-base">Movimientos de Efectivo</h4>
 
-                    <div className="space-y-1 sm:space-y-2 text-xs sm:text-sm">
+                    <div className="space-y-1 sm:space-y-2 text-xs sm:text-sm">
 
-                      <div className="flex justify-between">
+                      <div className="flex justify-between">
 
-                        <span className="text-gray-600">Apertura:</span>
+                        <span className="text-gray-600">Apertura:</span>
 
-                        <span className="font-mono text-blue-600">${selectedCut.opening_amount.toFixed(2)}</span>
+                        <span className="font-mono text-blue-600">${selectedCut.opening_amount.toFixed(2)}</span>
 
-                      </div>
+                      </div>
 
-                      <div className="flex justify-between">
+                      <div className="flex justify-between">
 
-                        <span className="text-gray-600">Cierre:</span>
+                        <span className="text-gray-600">Cierre:</span>
 
-                        <span className="font-mono text-green-600">${selectedCut.closing_amount.toFixed(2)}</span>
+                        <span className="font-mono text-green-600">${selectedCut.closing_amount.toFixed(2)}</span>
 
-                      </div>
+                      </div>
 
-                      <div className="flex justify-between border-t pt-2">
+                      <div className="flex justify-between border-t pt-2">
 
-                        <span className="font-semibold text-gray-900">Diferencia:</span>
+                        <span className="font-semibold text-gray-900">Diferencia:</span>
 
-                        <span className={`font-bold ${
+                        <span className={`font-bold ${
 
-                          Math.abs(selectedCut.difference) < 0.01 ? 'text-green-600' :
+                          Math.abs(selectedCut.difference) < 0.01 ? 'text-green-600' :
 
-                          selectedCut.difference > 0 ? 'text-blue-600' : 'text-red-600'
+                          selectedCut.difference > 0 ? 'text-blue-600' : 'text-red-600'
 
-                        }`}>
+                        }`}>
 
-                          {selectedCut.difference > 0 ? '+' : ''}${selectedCut.difference.toFixed(2)}
+                          {selectedCut.difference > 0 ? '+' : ''}${selectedCut.difference.toFixed(2)}
 
-                        </span>
+                        </span>
 
-                      </div>
+                      </div>
 
-                    </div>
+                    </div>
 
-                  </div>
+                  </div>
 
-                </div>
+                </div>
 
 
 
-                {/* Sales Breakdown */}
+                {/* Sales Breakdown */}
 
-                <div className="bg-white border border-gray-200 rounded-lg overflow-hidden mb-4 sm:mb-6">
+                <div className="bg-white border border-gray-200 rounded-lg overflow-hidden mb-4 sm:mb-6">
 
-                  <div className="bg-gray-50 px-2 sm:px-4 py-2 sm:py-3 border-b border-gray-200">
+                  <div className="bg-gray-50 px-2 sm:px-4 py-2 sm:py-3 border-b border-gray-200">
 
-                    <h4 className="font-semibold text-gray-900 text-sm sm:text-base">Desglose de Ventas</h4>
+                    <h4 className="font-semibold text-gray-900 text-sm sm:text-base">Desglose de Ventas</h4>
 
-                  </div>
+                  </div>
 
-                                    <div className="p-2 sm:p-4">
+                                    <div className="p-2 sm:p-4">
 
                     {loadingSales ? (
 
@@ -1244,230 +1251,255 @@ ${new Date().toLocaleString('es-MX')}
 
                   </div>
 
-                </div>
+                </div>
 
 
 
 
 
-                {/* Action Buttons */}
+                {/* Action Buttons */}
 
-                <div className="flex flex-col sm:flex-row justify-end space-y-2 sm:space-y-0 sm:space-x-3">
+                <div className="flex flex-col sm:flex-row justify-end space-y-2 sm:space-y-0 sm:space-x-3">
 
-                  <button
+                  <button
 
-                    onClick={() => exportCashCut(selectedCut)}
+                    onClick={() => exportCashCut(selectedCut)}
 
-                    className="w-full sm:w-auto px-3 sm:px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors flex items-center justify-center space-x-2 text-sm"
+                    className="w-full sm:w-auto px-3 sm:px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors flex items-center justify-center space-x-2 text-sm"
 
-                  >
+                  >
 
-                    <Download size={14} className="sm:w-4 sm:h-4" />
+                    <Download size={14} className="sm:w-4 sm:h-4" />
 
-                    <span>Exportar Corte</span>
+                    <span>Exportar Corte</span>
 
-                  </button>
+                  </button>
 
-                  <button
+                  <button
 
-                    onClick={() => {
+                    onClick={() => {
 
-                      setShowDetail(false);
+                      setShowDetail(false);
 
-                      setSelectedCut(null);
+                      setSelectedCut(null);
 
-                    }}
+                    }}
 
-                    className="w-full sm:w-auto px-3 sm:px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors text-sm"
+                    className="w-full sm:w-auto px-3 sm:px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors text-sm"
 
-                  >
+                  >
 
-                    Cerrar
+                    Cerrar
 
-                  </button>
+                  </button>
 
-                </div>
+                </div>
 
-              </div>
+              </div>
 
-            </div>
+            </div>
 
-          </div>
+          </div>
 
-        )}
+        )}
 
-      </div>
+      </div>
 
 
 
-      {/* Pre-Cut Preview Modal */}
+      {/* Pre-Cut Preview Modal */}
 
-      {showPreCutModal && currentCashRegister && (
+      {showPreCutModal && currentCashRegister && (
 
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-60 p-2 sm:p-4">
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-60 p-2 sm:p-4">
 
-          <div className="bg-white rounded-lg shadow-xl w-full max-w-md max-h-[95vh] overflow-hidden">
+          <div className="bg-white rounded-lg shadow-xl w-full max-w-md max-h-[95vh] overflow-hidden">
 
-            <div className="bg-gradient-to-br from-blue-400 via-blue-500 to-blue-600 p-4 rounded-t-lg">
+            <div className="bg-gradient-to-br from-blue-400 via-blue-500 to-blue-600 p-4 rounded-t-lg">
 
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between">
 
-                <h3 className="text-white font-bold text-lg">Vista Previa - Pre Corte de Caja</h3>
+                <h3 className="text-white font-bold text-lg">Vista Previa - Pre Corte de Caja</h3>
 
-                <button
+                <button
 
-                  onClick={() => {
+                  onClick={() => {
 
-                    setShowPreCutModal(false);
+                    setShowPreCutModal(false);
 
-                    setCurrentCashRegister(null);
+                    setCurrentCashRegister(null);
 
-                  }}
+                  }}
 
-                  className="text-blue-100 hover:text-white"
+                  className="text-blue-100 hover:text-white"
 
-                >
+                >
 
-                  <X size={20} />
+                  <X size={20} />
 
-                </button>
+                </button>
 
-              </div>
+              </div>
 
-            </div>
+            </div>
 
 
 
-            <div className="p-6 overflow-y-auto max-h-[calc(95vh-120px)]">
+            <div className="p-6 overflow-y-auto max-h-[calc(95vh-120px)]">
 
-              <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
+              <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
 
-                <h4 className="font-semibold text-blue-900 mb-3">Información de la Caja Actual</h4>
+                <h4 className="font-semibold text-blue-900 mb-3">Información de la Caja Actual</h4>
 
-                <div className="space-y-2 text-sm">
+                <div className="space-y-2 text-sm">
 
-                  <div className="flex justify-between">
+                  <div className="flex justify-between">
 
-                    <span className="text-gray-600">Usuario:</span>
+                    <span className="text-gray-600">Usuario:</span>
 
-                    <span className="font-medium">{currentCashRegister.users?.name || 'Usuario'}</span>
+                    <span className="font-medium">{currentCashRegister.users?.name || 'Usuario'}</span>
 
-                  </div>
+                  </div>
 
-                  <div className="flex justify-between">
+                  <div className="flex justify-between">
 
-                    <span className="text-gray-600">Avatar:</span>
+                    <span className="text-gray-600">Avatar:</span>
 
-                    <span className="font-medium">{currentCashRegister.users?.avatar || 'Sin avatar'}</span>
+                    <span className="font-medium">{currentCashRegister.users?.avatar || 'Sin avatar'}</span>
 
-                  </div>
+                  </div>
 
-                  <div className="flex justify-between">
+                  <div className="flex justify-between">
 
-                    <span className="text-gray-600">Apertura:</span>
+                    <span className="text-gray-600">Apertura:</span>
 
-                    <span className="font-mono text-blue-600">${currentCashRegister.opening_amount.toFixed(2)}</span>
+                    <span className="font-mono text-blue-600">${currentCashRegister.opening_amount.toFixed(2)}</span>
 
-                  </div>
+                  </div>
 
-                  <div className="flex justify-between">
+                  <div className="flex justify-between">
 
-                    <span className="text-gray-600">Ventas Totales:</span>
+                    <span className="text-gray-600">Ventas Totales:</span>
 
-                    <span className="font-mono text-green-600">${currentCashRegister.calculated_sales.toFixed(2)}</span>
+                    <span className="font-mono text-green-600">${currentCashRegister.calculated_sales.toFixed(2)}</span>
 
-                  </div>
+                  </div>
 
-                  <div className="flex justify-between">
+                  <div className="flex justify-between">
 
-                    <span className="text-gray-600">Tickets Emitidos:</span>
+                    <span className="text-gray-600">Tickets Emitidos:</span>
 
-                    <span className="font-bold text-purple-600">{currentCashRegister.ticket_count}</span>
+                    <span className="font-bold text-purple-600">{currentCashRegister.ticket_count}</span>
 
-                  </div>
+                  </div>
 
-                  <div className="flex justify-between">
+                  <div className="flex justify-between">
 
-                    <span className="text-gray-600">Efectivo Esperado:</span>
+                    <span className="text-gray-600">Efectivo Esperado:</span>
 
-                    <span className="font-bold text-orange-600">${currentCashRegister.expected_cash.toFixed(2)}</span>
+                    <span className="font-bold text-orange-600">${currentCashRegister.expected_cash.toFixed(2)}</span>
 
-                  </div>
+                  </div>
 
-                </div>
+                </div>
 
-              </div>
+              </div>
 
 
 
-              <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 mb-6">
+              <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 mb-6">
 
-                <div className="flex items-center">
+                <div className="flex items-center">
 
-                  <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-yellow-600 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-yellow-600 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
 
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
 
-                  </svg>
+                  </svg>
 
-                  <div className="text-sm text-yellow-800">
+                  <div className="text-sm text-yellow-800">
 
-                    <p className="font-medium">Nota:</p>
+                    <p className="font-medium">Nota:</p>
 
-                    <p>Este es un pre-corte informativo. El corte oficial se realiza al cerrar la caja.</p>
+                    <p>Este es un pre-corte informativo. El corte oficial se realiza al cerrar la caja.</p>
 
-                  </div>
+                  </div>
 
-                </div>
+                </div>
 
-              </div>
+              </div>
 
 
 
-              <div className="flex space-x-3">
+              <div className="flex space-x-3">
 
-                <button
+                <button
 
-                  onClick={downloadPreCutTicket}
+                  onClick={downloadPreCutTicket}
 
-                  className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+                  className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
 
-                >
+                >
 
-                  Imprimir Pre-Corte
+                  Imprimir Pre-Corte
 
-                </button>
+                </button>
 
-                <button
+                <button
 
-                  onClick={() => {
+                  onClick={() => {
 
-                    setShowPreCutModal(false);
+                    setShowPreCutModal(false);
 
-                    setCurrentCashRegister(null);
+                    setCurrentCashRegister(null);
 
-                  }}
+                  }}
 
-                  className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors"
+                  className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors"
 
-                >
+                >
 
-                  Cerrar
+                  Cerrar
 
-                </button>
+                </button>
 
-              </div>
+              </div>
 
-            </div>
+            </div>
 
-          </div>
+          </div>
 
-        </div>
+        </div>
 
-      )}
+      )}
 
-    </div>
+      {/* Offline Warning Modal */}
+      {showOfflineWarning && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[60]">
+          <div className="bg-white rounded-xl shadow-2xl p-6 max-w-md mx-4">
+            <div className="text-center">
+              <div className="mx-auto w-16 h-16 bg-orange-100 rounded-full flex items-center justify-center mb-4">
+                <svg className="w-8 h-8 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                </svg>
+              </div>
+              <h3 className="text-xl font-bold text-gray-900 mb-2">Sin Conexión</h3>
+              <p className="text-gray-600 mb-6">
+                SOLO PUEDES CERRAR CAJAS EN MODO ONLINE. Por favor, verifica tu conexión a internet e intenta de nuevo.
+              </p>
+              <button
+                onClick={() => setShowOfflineWarning(false)}
+                className="w-full px-4 py-2 bg-orange-600 text-white rounded-lg hover:bg-orange-700 transition-colors font-medium"
+              >
+                Entendido
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
-  );
+    </div>
+
+  );
 
 }
