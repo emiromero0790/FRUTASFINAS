@@ -1,0 +1,178 @@
+import Dexie, { Table } from 'dexie';
+
+export interface OfflineSaleItem {
+  product_id: string;
+  product_name: string;
+  quantity: number;
+  unit_price: number;
+  total: number;
+  warehouse_id?: string;
+  warehouse_name?: string;
+}
+
+export interface OfflineSale {
+  local_id?: number;
+  uuid: string;
+  client_id: string;
+  client_name: string;
+  user_id: string;
+  user_name: string;
+  total: number;
+  payment_method: string;
+  payment_reference?: string;
+  status: string;
+  items: OfflineSaleItem[];
+  warehouse_distribution: Record<string, Array<{ warehouse_id: string; warehouse_name: string; quantity: number }>>;
+  created_at: string;
+  device_id: string;
+  synced: boolean;
+  sync_attempts: number;
+  last_error?: string;
+  anticipo_id?: string;
+  anticipo_amount?: number;
+  cash_amount?: number;
+}
+
+export interface OfflineSession {
+  id: string;
+  user_id: string;
+  user_email: string;
+  user_name: string;
+  user_role: string;
+  access_token: string;
+  refresh_token: string;
+  expires_at: number;
+  created_at: string;
+}
+
+export interface SyncLog {
+  id?: number;
+  sale_uuid: string;
+  action: 'queued' | 'syncing' | 'synced' | 'failed';
+  message: string;
+  timestamp: string;
+}
+
+class DuranPOSDatabase extends Dexie {
+  sales!: Table<OfflineSale, number>;
+  sessions!: Table<OfflineSession, string>;
+  syncLogs!: Table<SyncLog, number>;
+
+  constructor() {
+    super('duranPOS');
+    
+    this.version(1).stores({
+      sales: '++local_id, uuid, synced, created_at, device_id',
+      sessions: 'id, user_id, expires_at',
+      syncLogs: '++id, sale_uuid, action, timestamp'
+    });
+  }
+}
+
+export const db = new DuranPOSDatabase();
+
+const getDeviceId = (): string => {
+  let deviceId = localStorage.getItem('duran_device_id');
+  if (!deviceId) {
+    deviceId = `device_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+    localStorage.setItem('duran_device_id', deviceId);
+  }
+  return deviceId;
+};
+
+export const queueOfflineSale = async (sale: Omit<OfflineSale, 'local_id' | 'device_id' | 'synced' | 'sync_attempts'>): Promise<number> => {
+  const deviceId = getDeviceId();
+  
+  const offlineSale: OfflineSale = {
+    ...sale,
+    device_id: deviceId,
+    synced: false,
+    sync_attempts: 0
+  };
+  
+  const localId = await db.sales.add(offlineSale);
+  
+  await db.syncLogs.add({
+    sale_uuid: sale.uuid,
+    action: 'queued',
+    message: `Venta guardada offline: $${sale.total.toFixed(2)} - ${sale.client_name}`,
+    timestamp: new Date().toISOString()
+  });
+  
+  console.log('📦 Venta guardada offline:', { localId, uuid: sale.uuid, total: sale.total });
+  
+  return localId;
+};
+
+export const getPendingSales = async (): Promise<OfflineSale[]> => {
+  return await db.sales.where('synced').equals(0).toArray();
+};
+
+export const markSaleAsSynced = async (uuid: string): Promise<void> => {
+  await db.sales.where('uuid').equals(uuid).modify({ synced: true });
+  
+  await db.syncLogs.add({
+    sale_uuid: uuid,
+    action: 'synced',
+    message: 'Venta sincronizada exitosamente',
+    timestamp: new Date().toISOString()
+  });
+  
+  console.log('✅ Venta sincronizada:', uuid);
+};
+
+export const markSaleSyncFailed = async (uuid: string, error: string): Promise<void> => {
+  const sale = await db.sales.where('uuid').equals(uuid).first();
+  if (sale) {
+    await db.sales.where('uuid').equals(uuid).modify({
+      sync_attempts: (sale.sync_attempts || 0) + 1,
+      last_error: error
+    });
+  }
+  
+  await db.syncLogs.add({
+    sale_uuid: uuid,
+    action: 'failed',
+    message: `Error de sincronización: ${error}`,
+    timestamp: new Date().toISOString()
+  });
+  
+  console.error('❌ Error sincronizando venta:', uuid, error);
+};
+
+export const getSyncLogs = async (limit: number = 50): Promise<SyncLog[]> => {
+  return await db.syncLogs.orderBy('id').reverse().limit(limit).toArray();
+};
+
+export const saveOfflineSession = async (session: OfflineSession): Promise<void> => {
+  await db.sessions.put(session);
+  console.log('💾 Sesión guardada offline:', session.user_email);
+};
+
+export const getOfflineSession = async (): Promise<OfflineSession | undefined> => {
+  const sessions = await db.sessions.toArray();
+  if (sessions.length === 0) return undefined;
+  
+  const session = sessions[0];
+  
+  if (session.expires_at < Date.now()) {
+    console.log('⏰ Sesión offline expirada');
+    return undefined;
+  }
+  
+  return session;
+};
+
+export const clearOfflineSession = async (): Promise<void> => {
+  await db.sessions.clear();
+  console.log('🗑️ Sesión offline eliminada');
+};
+
+export const getPendingSalesCount = async (): Promise<number> => {
+  return await db.sales.where('synced').equals(0).count();
+};
+
+export const clearSyncedSales = async (): Promise<void> => {
+  await db.sales.where('synced').equals(1).delete();
+  console.log('🗑️ Ventas sincronizadas eliminadas de IndexedDB');
+};
