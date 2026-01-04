@@ -192,3 +192,13 @@ export const clearAllOfflineData = async (): Promise<void> => {
   await db.syncLogs.clear();
   console.log('🗑️ Todos los datos offline eliminados');
 };
+
+export const clearPendingSales = async (): Promise<number> => {
+  const pendingSales = await db.sales.where('synced').equals(0).toArray();
+  const count = pendingSales.length;
+  if (count > 0) {
+    await db.sales.where('synced').equals(0).delete();
+    console.log(`🗑️ ${count} venta(s) pendiente(s) eliminada(s) de IndexedDB`);
+  }
+  return count;
+};

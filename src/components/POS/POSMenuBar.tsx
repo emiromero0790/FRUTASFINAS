@@ -50,6 +50,7 @@ interface POSMenuBarProps {
   pendingSalesCount?: number;
   syncStatus?: { isSyncing: boolean };
   onTriggerSync?: () => void;
+  onClearOfflineSales?: () => void;
 }
 
 export function POSMenuBar({ 
@@ -68,10 +69,12 @@ export function POSMenuBar({
   isOnline = true,
   pendingSalesCount = 0,
   syncStatus,
-  onTriggerSync
+  onTriggerSync,
+  onClearOfflineSales
 }: POSMenuBarProps) {
   const { user, logout } = useAuth();
   const [showMobileMenu, setShowMobileMenu] = useState(false);
+  const [showClearOfflineModal, setShowClearOfflineModal] = useState(false);
 
   return (
   <div className="bg-white border-b border-gray-200 shadow-sm">
@@ -114,6 +117,15 @@ export function POSMenuBar({
                     </button>
                   )}
                 </span>
+              )}
+              {pendingSalesCount > 0 && onClearOfflineSales && (
+                <button
+                  onClick={() => setShowClearOfflineModal(true)}
+                  className="ml-2 px-2 py-0.5 bg-red-100 text-red-700 hover:bg-red-200 rounded text-xs font-medium transition-colors"
+                  title="Borrar ventas offline guardadas"
+                >
+                  BORRAR VENTAS OFFLINE
+                </button>
               )}
             </div>
           )}
@@ -529,6 +541,47 @@ export function POSMenuBar({
                <span className="hidden lg:inline">Proyectar en TV</span>
                <span className="lg:hidden">TV</span>
              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal de confirmación para borrar ventas offline */}
+      {showClearOfflineModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[60]">
+          <div className="bg-white rounded-xl shadow-2xl p-6 max-w-md mx-4">
+            <div className="text-center">
+              <div className="mx-auto w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mb-4">
+                <svg className="w-8 h-8 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+              </div>
+              <h3 className="text-xl font-bold text-gray-900 mb-2">¿Borrar Ventas Offline?</h3>
+              <p className="text-gray-600 mb-2">
+                Esta acción eliminará <span className="font-bold text-red-600">{pendingSalesCount} venta(s)</span> guardada(s) localmente que aún no se han sincronizado.
+              </p>
+              <p className="text-red-600 font-medium mb-6">
+                Esta acción no se puede deshacer.
+              </p>
+              <div className="flex space-x-3">
+                <button
+                  onClick={() => setShowClearOfflineModal(false)}
+                  className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors font-medium"
+                >
+                  Cancelar
+                </button>
+                <button
+                  onClick={() => {
+                    if (onClearOfflineSales) {
+                      onClearOfflineSales();
+                    }
+                    setShowClearOfflineModal(false);
+                  }}
+                  className="flex-1 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors font-medium"
+                >
+                  Sí, Borrar Todo
+                </button>
+              </div>
             </div>
           </div>
         </div>
