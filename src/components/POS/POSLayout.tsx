@@ -806,7 +806,13 @@ export function POSLayout() {
       {/* Menu Bar */}
       <POSMenuBar
         onOpenOrders={() => setShowOrdersModal(true)}
-        onOpenCash={() => setShowCashModal(true)}
+        onOpenCash={() => {
+          if (!isOnline) {
+            setShowOfflineWarningModal(true);
+            return;
+          }
+          setShowCashModal(true);
+        }}
         onOpenCreditPayments={() => setShowCreditPaymentsModal(true)}
         onOpenAdvances={() => setShowAdvancesModal(true)}
         onOpenCashCuts={() => {
