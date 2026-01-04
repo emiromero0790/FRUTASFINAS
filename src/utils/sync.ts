@@ -116,11 +116,16 @@ const syncSingleSale = async (sale: OfflineSale): Promise<void> => {
     timestamp: new Date().toISOString()
   });
 
-  const { data: existingSale } = await supabase
+  // Check if sale already exists (use maybeSingle to avoid 406 error)
+  const { data: existingSale, error: checkError } = await supabase
     .from('sales')
     .select('id')
     .eq('id', sale.uuid)
-    .single();
+    .maybeSingle();
+
+  if (checkError) {
+    console.warn(`⚠️ Error verificando venta existente: ${checkError.message}`);
+  }
 
   if (existingSale) {
     console.log(`⚠️ Venta ${sale.uuid} ya existe en el servidor`);
@@ -128,6 +133,8 @@ const syncSingleSale = async (sale: OfflineSale): Promise<void> => {
     return;
   }
 
+  console.log('📤 Llamando RPC sync_offline_sale...');
+  
   const { data: rpcResult, error: rpcError } = await supabase.rpc('sync_offline_sale', {
     sale_data: {
       id: sale.uuid,
@@ -155,13 +162,30 @@ const syncSingleSale = async (sale: OfflineSale): Promise<void> => {
     warehouse_dist: sale.warehouse_distribution
   });
 
+  console.log('📥 Resultado RPC:', rpcResult, 'Error:', rpcError);
+
   if (rpcError) {
+    console.error('❌ Error RPC:', rpcError);
     if (rpcError.code === '23505') {
       console.log(`⚠️ Venta ${sale.uuid} ya existe (constraint violation)`);
       await markSaleAsSynced(sale.uuid);
       return;
     }
+    // Check if RPC function doesn't exist
+    if (rpcError.message?.includes('function') && rpcError.message?.includes('does not exist')) {
+      throw new Error('La función sync_offline_sale no existe en Supabase. Ejecuta el SQL del archivo sql/sync_offline_sale_rpc.sql');
+    }
     throw new Error(rpcError.message);
+  }
+
+  // Verify RPC result indicates success
+  if (rpcResult && typeof rpcResult === 'object') {
+    const result = rpcResult as { success?: boolean; message?: string; error_code?: string };
+    if (result.success === false) {
+      console.error('❌ RPC retornó error:', result.message);
+      throw new Error(result.message || 'Error desconocido en sincronización');
+    }
+    console.log('✅ RPC ejecutado correctamente:', result.message);
   }
 
   await markSaleAsSynced(sale.uuid);
