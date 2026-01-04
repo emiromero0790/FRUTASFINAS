@@ -1,0 +1,124 @@
+🛠️ PROMPT FINAL PARA VIBE CODING — PWA + INDEXEDDB + SYNC + RPC
+
+El proyecto React + Supabase ya existe y se conoce.
+NO reescribir ni refactorizar el proyecto completo.
+Aplicar solo las modificaciones descritas.
+
+1️⃣ Convertir la app en PWA
+
+Agregar soporte PWA:
+
+manifest.json
+
+service worker
+
+Cachear HTML, JS y CSS para que:
+
+La app abra sin internet
+
+Pueda instalarse como app (desktop / tablet)
+
+No modificar la lógica actual de Supabase.
+
+2️⃣ IndexedDB SOLO para ventas
+
+Usar Dexie.js para guardar ventas offline pendientes.
+
+Estructura por venta:
+
+local_id (auto)
+
+uuid → para sales.id
+
+sale_data compatible con tabla sales
+
+items compatible con sale_items
+
+created_at
+
+device_id
+
+synced (boolean)
+
+3️⃣ Guardado de ventas offline
+
+Al crear venta:
+
+Con internet → flujo actual de Supabase
+
+Sin internet → guardar en IndexedDB (synced = false)
+
+No modificar stock offline
+
+Guardar solo eventos de venta
+
+4️⃣ Sincronización con Supabase
+
+Detectar conexión:
+
+window.addEventListener("online", syncSales);
+
+
+Al volver internet:
+
+Leer ventas pendientes de IndexedDB
+
+Llamar un RPC que:
+
+Inserte la venta en sales
+
+Inserte los productos en sale_items
+
+Descuente el stock en products (stock = stock - quantity)
+
+Marcar venta como synced = true en IndexedDB
+
+Evitar duplicados por sales.id (UUID)
+
+Operación insert-only, segura, atómica
+
+5️⃣ Reglas de inventario
+
+Stock solo se modifica en Supabase mediante RPC
+
+Nunca modificar stock offline
+
+Soporta múltiples PCs offline
+
+El orden de sincronización no debe afectar resultados
+
+Se permiten stocks negativos si el negocio lo acepta
+
+6️⃣ Extras opcionales
+
+Indicador Online / Offline
+
+Logs de sincronización
+
+Reintentos automáticos
+
+7️⃣ Resultado esperado
+
+La app abre sin internet (PWA)
+
+Las ventas se guardan offline con IndexedDB
+
+Al volver internet:
+
+Se insertan ventas en sales
+
+Se insertan items en sale_items
+
+Se descuenta correctamente products.stock
+
+Funciona con múltiples PCs offline sin conflictos
+
+⚡ Instrucción extra para la IA:
+Además de implementar PWA e IndexedDB, crea el RPC completo en Supabase que haga:
+
+Insertar la venta en sales
+
+Insertar los productos en sale_items
+
+Descontar products.stock por cada producto vendido
+Todo debe hacerse en una transacción segura para evitar conflictos y errores si varias PCs sincronizan al mismo tiempo.
