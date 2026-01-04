@@ -13,7 +13,11 @@ import {
   Clock,
   User,
   Menu,
-  X
+  X,
+  Wifi,
+  WifiOff,
+  RefreshCw,
+  CloudOff
 } from 'lucide-react';
 import { CashRegister } from '../../types/pos';
 import { useAuth } from '../../context/AuthContext';
@@ -42,6 +46,10 @@ interface POSMenuBarProps {
     date: string;
     status: string;
   } | null;
+  isOnline?: boolean;
+  pendingSalesCount?: number;
+  syncStatus?: { isSyncing: boolean };
+  onTriggerSync?: () => void;
 }
 
 export function POSMenuBar({ 
@@ -56,7 +64,11 @@ export function POSMenuBar({
   onOpenVales,
   onOpenPrintPrices,
   onOpenCollectOrder,
-  lastOrder 
+  lastOrder,
+  isOnline = true,
+  pendingSalesCount = 0,
+  syncStatus,
+  onTriggerSync
 }: POSMenuBarProps) {
   const { user, logout } = useAuth();
   const [showMobileMenu, setShowMobileMenu] = useState(false);
@@ -75,6 +87,28 @@ export function POSMenuBar({
             <span className="text-black font-bold text-xs sm:text-sm lg:text-base">
               DURAN-PUNTO DE VENTA
             </span>
+          </div>
+          
+          {/* Online/Offline Indicator */}
+          <div className={`flex items-center gap-1 px-2 py-0.5 rounded-full text-xs ${isOnline ? 'bg-green-100 text-green-700' : 'bg-orange-100 text-orange-700'}`}>
+            {isOnline ? <Wifi className="h-3 w-3" /> : <WifiOff className="h-3 w-3" />}
+            <span className="hidden sm:inline">{isOnline ? 'En línea' : 'Offline'}</span>
+            {pendingSalesCount > 0 && (
+              <span className="flex items-center gap-1 ml-1">
+                <CloudOff className="h-3 w-3" />
+                <span>{pendingSalesCount}</span>
+                {isOnline && onTriggerSync && (
+                  <button
+                    onClick={onTriggerSync}
+                    disabled={syncStatus?.isSyncing}
+                    className="p-0.5 hover:bg-blue-200 rounded"
+                    title="Sincronizar ventas pendientes"
+                  >
+                    <RefreshCw className={`h-3 w-3 ${syncStatus?.isSyncing ? 'animate-spin' : ''}`} />
+                  </button>
+                )}
+              </span>
+            )}
           </div>
 
           {/* Menu Items */}

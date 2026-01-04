@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { X, Wifi, WifiOff, RefreshCw, Cloud, CloudOff } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { X } from 'lucide-react';
 import { useOnlineStatus } from '../../context/OnlineStatusContext';
 import { POSMenuBar } from './POSMenuBar';
 import { POSOrderTabs } from './POSOrderTabs';
@@ -47,6 +47,12 @@ export function POSLayout() {
   } = usePOS();
 
   const { isOnline, pendingSalesCount, syncStatus, triggerSync } = useOnlineStatus();
+  
+  // Ref to track isOnline in event handlers
+  const isOnlineRef = useRef(isOnline);
+  useEffect(() => {
+    isOnlineRef.current = isOnline;
+  }, [isOnline]);
 
   const {
     tabs,
@@ -171,8 +177,34 @@ export function POSLayout() {
     const handleStartWarehouseDistribution = (event: CustomEvent) => {
       const order = event.detail.order;
       if (order && order.items.length > 0) {
-        // Prepare products with complete product data
-        const productsForDistribution = order.items.map(item => {
+        // If offline, skip warehouse modal and use BODEGA by default
+        if (!isOnlineRef.current) {
+          console.log('📴 Offline mode: Skipping warehouse modal, using BODEGA by default');
+          
+          // Create automatic distribution using BODEGA for all products
+          const autoDistribution: Record<string, Array<{ warehouse_id: string; warehouse_name: string; quantity: number }>> = {};
+          
+          order.items.forEach((item: any) => {
+            autoDistribution[item.product_id] = [{
+              warehouse_id: 'BODEGA_OFFLINE', // Will be resolved during sync
+              warehouse_name: 'BODEGA',
+              quantity: item.quantity
+            }];
+          });
+          
+          // Store distribution and proceed to payment
+          setWarehouseDistributionData(autoDistribution);
+          localStorage.setItem('warehouseDistribution', JSON.stringify(autoDistribution));
+          
+          console.log('🚀 Auto-distributed ALL products to BODEGA (offline):', autoDistribution);
+          
+          // Open payment modal directly
+          setShowPaymentModal(true);
+          return;
+        }
+        
+        // Online mode: Prepare products with complete product data for warehouse modal
+        const productsForDistribution = order.items.map((item: any) => {
           const fullProduct = products.find(p => p.id === item.product_id);
           if (!fullProduct) {
             console.error('Product not found for item:', item);
@@ -692,46 +724,11 @@ export function POSLayout() {
         onOpenCollectOrder={() => setShowCollectOrderModal(true)}
         cashRegister={cashRegister}
         lastOrder={lastOrder}
+        isOnline={isOnline}
+        pendingSalesCount={pendingSalesCount}
+        syncStatus={syncStatus}
+        onTriggerSync={triggerSync}
       />
-
-      {/* Online/Offline Status Indicator */}
-      <div className={`flex items-center justify-between px-4 py-1 text-xs ${isOnline ? 'bg-green-50 text-green-700' : 'bg-orange-50 text-orange-700'}`}>
-        <div className="flex items-center gap-2">
-          {isOnline ? (
-            <>
-              <Wifi className="h-3 w-3" />
-              <span>En línea</span>
-            </>
-          ) : (
-            <>
-              <WifiOff className="h-3 w-3" />
-              <span>Sin conexión - Modo offline activo</span>
-            </>
-          )}
-        </div>
-        {pendingSalesCount > 0 && (
-          <div className="flex items-center gap-2">
-            <CloudOff className="h-3 w-3 text-orange-500" />
-            <span className="text-orange-600">{pendingSalesCount} venta(s) pendiente(s) de sincronizar</span>
-            {isOnline && (
-              <button
-                onClick={triggerSync}
-                disabled={syncStatus.isSyncing}
-                className="flex items-center gap-1 px-2 py-0.5 bg-blue-500 text-white rounded text-xs hover:bg-blue-600 disabled:opacity-50"
-              >
-                <RefreshCw className={`h-3 w-3 ${syncStatus.isSyncing ? 'animate-spin' : ''}`} />
-                {syncStatus.isSyncing ? 'Sincronizando...' : 'Sincronizar'}
-              </button>
-            )}
-          </div>
-        )}
-        {pendingSalesCount === 0 && isOnline && (
-          <div className="flex items-center gap-1 text-green-600">
-            <Cloud className="h-3 w-3" />
-            <span>Todo sincronizado</span>
-          </div>
-        )}
-      </div>
 
       {/* Order Tabs */}
       <POSOrderTabs
