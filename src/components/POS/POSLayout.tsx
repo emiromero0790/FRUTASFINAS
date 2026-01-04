@@ -49,7 +49,7 @@ export function POSLayout() {
     processPayment
   } = usePOS();
 
-  const { isOnline, pendingSalesCount, syncStatus, triggerSync } = useOnlineStatus();
+  const { isOnline, pendingSalesCount, syncStatus, triggerSync, registerSyncCallback } = useOnlineStatus();
   const { user } = useAuth();
   
   // Ref to track isOnline in event handlers
@@ -57,6 +57,26 @@ export function POSLayout() {
   useEffect(() => {
     isOnlineRef.current = isOnline;
   }, [isOnline]);
+
+  // Register callback to refresh products after sync completes
+  useEffect(() => {
+    const unregister = registerSyncCallback(() => {
+      console.log('🔄 Sincronización completada - refrescando productos...');
+      refetch();
+    });
+    return unregister;
+  }, [registerSyncCallback, refetch]);
+
+  // Also watch for sync status changes to auto-refetch when sync finishes
+  const prevSyncingRef = useRef(syncStatus.isSyncing);
+  useEffect(() => {
+    // When isSyncing goes from true to false, refetch products
+    if (prevSyncingRef.current === true && syncStatus.isSyncing === false) {
+      console.log('🔄 Sincronización automática completada - refrescando productos...');
+      refetch();
+    }
+    prevSyncingRef.current = syncStatus.isSyncing;
+  }, [syncStatus.isSyncing, refetch]);
 
   const {
     tabs,

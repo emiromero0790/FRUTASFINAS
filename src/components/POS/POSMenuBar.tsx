@@ -90,26 +90,33 @@ export function POSMenuBar({
           </div>
           
           {/* Online/Offline Indicator */}
-          <div className={`flex items-center gap-1.5 px-2 py-0.5 rounded-full ${isOnline ? 'bg-green-100 text-green-700' : 'bg-orange-100 text-orange-700'}`}>
-            {isOnline ? <Wifi className="h-4 w-4" /> : <WifiOff className="h-4 w-4" />}
-            <span className="hidden sm:inline text-sm font-semibold">{isOnline ? 'En línea' : 'Offline'}</span>
-            {pendingSalesCount > 0 && (
-              <span className="flex items-center gap-1 ml-1">
-                <CloudOff className="h-3 w-3" />
-                <span>{pendingSalesCount}</span>
-                {isOnline && onTriggerSync && (
-                  <button
-                    onClick={onTriggerSync}
-                    disabled={syncStatus?.isSyncing}
-                    className="p-0.5 hover:bg-blue-200 rounded"
-                    title="Sincronizar ventas pendientes"
-                  >
-                    <RefreshCw className={`h-3 w-3 ${syncStatus?.isSyncing ? 'animate-spin' : ''}`} />
-                  </button>
-                )}
-              </span>
-            )}
-          </div>
+          {syncStatus?.isSyncing ? (
+            <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-blue-100 text-blue-700 animate-pulse">
+              <RefreshCw className="h-4 w-4 animate-spin" />
+              <span className="text-sm font-semibold">Sincronizando ventas...</span>
+            </div>
+          ) : (
+            <div className={`flex items-center gap-1.5 px-2 py-0.5 rounded-full ${isOnline ? 'bg-green-100 text-green-700' : 'bg-orange-100 text-orange-700'}`}>
+              {isOnline ? <Wifi className="h-4 w-4" /> : <WifiOff className="h-4 w-4" />}
+              <span className="hidden sm:inline text-sm font-semibold">{isOnline ? 'En línea' : 'Offline'}</span>
+              {pendingSalesCount > 0 && (
+                <span className="flex items-center gap-1 ml-1">
+                  <CloudOff className="h-3 w-3" />
+                  <span>{pendingSalesCount}</span>
+                  {isOnline && onTriggerSync && (
+                    <button
+                      onClick={onTriggerSync}
+                      disabled={syncStatus?.isSyncing}
+                      className="p-0.5 hover:bg-blue-200 rounded"
+                      title="Sincronizar ventas pendientes"
+                    >
+                      <RefreshCw className="h-3 w-3" />
+                    </button>
+                  )}
+                </span>
+              )}
+            </div>
+          )}
 
           {/* Menu Items */}
           <div className="hidden lg:flex items-center space-x-1">
