@@ -1,0 +1,82 @@
+index-RqZSIkK3.js:2350 ✅ Service Worker registrado
+index-RqZSIkK3.js:86 Uncaught (in promise) k
+index-RqZSIkK3.js:86 Uncaught (in promise) k
+login:1 <meta name="apple-mobile-web-app-capable" content="yes"> is deprecated. Please include <meta name="mobile-web-app-capable" content="yes">
+login:1 Error while trying to use the following icon from the Manifest: https://frutasfinas-duran.replit.app/pwa-192x192.png (Download error or resource isn't a valid image)
+index-RqZSIkK3.js:60 User data sync triggered
+index-RqZSIkK3.js:86 Uncaught (in promise) k
+index-RqZSIkK3.js:1541 Fetching clients for POS...
+index-RqZSIkK3.js:1541 Fetching clients for POS...
+index-RqZSIkK3.js:60 💾 Sesión guardada offline: admin@duran.com
+index-RqZSIkK3.js:86 💾 Sesión guardada para acceso offline
+index-RqZSIkK3.js:431 POS
+index-RqZSIkK3.js:1541 Raw client data from database: Array(562)
+index-RqZSIkK3.js:1541 Formatted POS clients: Array(562)
+index-RqZSIkK3.js:742 Client credit info: Object
+index-RqZSIkK3.js:742 Client credit info: Object
+index-RqZSIkK3.js:742 Client credit info: Object
+index-RqZSIkK3.js:1541 Raw client data from database: Array(562)
+index-RqZSIkK3.js:1541 Formatted POS clients: Array(562)
+index-RqZSIkK3.js:742 Client credit info: Object
+index-RqZSIkK3.js:742 Client credit info: Object
+index-RqZSIkK3.js:742 Client credit info: Object
+index-RqZSIkK3.js:742 Client credit info: Object
+index-RqZSIkK3.js:742 Client credit info: Object
+index-RqZSIkK3.js:742 Client credit info: Object
+index-RqZSIkK3.js:1541 Fetching clients for POS...
+index-RqZSIkK3.js:742 Client credit info: Object
+index-RqZSIkK3.js:1541 Raw client data from database: Array(562)
+index-RqZSIkK3.js:1541 Formatted POS clients: Array(562)
+index-RqZSIkK3.js:742 Client credit info: Object
+index-RqZSIkK3.js:742 Client credit info: Object
+index-RqZSIkK3.js:742 Client credit info: Object
+index-RqZSIkK3.js:86 Uncaught (in promise) k
+index-RqZSIkK3.js:86 Uncaught (in promise) k
+index-RqZSIkK3.js:86 📴 Conexión perdida - modo offline activado
+index-RqZSIkK3.js:742 Client credit info: Object
+index-RqZSIkK3.js:742 Client credit info: Object
+index-RqZSIkK3.js:1568 📴 Offline mode: Skipping warehouse modal, using BODEGA by default
+index-RqZSIkK3.js:1568 🚀 Auto-distributed ALL products to BODEGA (offline): Object
+index-RqZSIkK3.js:742 Client credit info: Object
+index-RqZSIkK3.js:86 Uncaught (in promise) k
+index-RqZSIkK3.js:1568 📴 Procesando pago OFFLINE
+index-RqZSIkK3.js:60 📦 Venta guardada offline: Object
+index-RqZSIkK3.js:742 Client credit info: Object
+index-RqZSIkK3.js:742 Client credit info: Object
+pos:1 [Intervention] Slow network is detected. See https://www.chromestatus.com/feature/5636954674692096 for more details. Fallback font will be used while loading: chrome-extension://fheoggkfdfchfphceeifdbepaooicaho/fonts/Poppins-Regular.ttf
+index-RqZSIkK3.js:86 Uncaught (in promise) k
+index-RqZSIkK3.js:86 Uncaught (in promise) k
+index-RqZSIkK3.js:58 Network unavailable - skipping auto-sync
+o @ index-RqZSIkK3.js:58
+index-RqZSIkK3.js:58 Network unavailable - skipping auto-sync
+o @ index-RqZSIkK3.js:58
+index-RqZSIkK3.js:58 Network unavailable - skipping auto-sync
+o @ index-RqZSIkK3.js:58
+index-RqZSIkK3.js:58 Network unavailable - skipping auto-sync
+o @ index-RqZSIkK3.js:58
+index-RqZSIkK3.js:58 Network unavailable - skipping auto-sync
+o @ index-RqZSIkK3.js:58
+index-RqZSIkK3.js:58 Network unavailable - skipping auto-sync
+o @ index-RqZSIkK3.js:58
+index-RqZSIkK3.js:58 Network unavailable - skipping auto-sync
+o @ index-RqZSIkK3.js:58
+index-RqZSIkK3.js:58 Network unavailable - skipping auto-sync
+o @ index-RqZSIkK3.js:58
+index-RqZSIkK3.js:58 Network unavailable - skipping auto-sync
+o @ index-RqZSIkK3.js:58
+index-RqZSIkK3.js:86 🌐 Conexión restaurada - iniciando sincronización...
+index-RqZSIkK3.js:742 Client credit info: Object
+index-RqZSIkK3.js:86 Uncaught (in promise) k
+index-RqZSIkK3.js:742 Client credit info: Object
+index-RqZSIkK3.js:86 Uncaught (in promise) k
+index-RqZSIkK3.js:742 Client credit info: Object
+index-RqZSIkK3.js:742 Client credit info: Object
+index-RqZSIkK3.js:742 Client credit info: Object
+index-RqZSIkK3.js:742 Client credit info: Object
+index-RqZSIkK3.js:86 Uncaught (in promise) k
+index-RqZSIkK3.js:86 Uncaught (in promise) k {name: 'DataError', message: "Failed to execute 'bound' on 'IDBKeyRange': The pa… 'IDBKeyRange': The parameter is not a valid key.", inner: DataError: Failed to execute 'bound' on 'IDBKeyRange': The parameter is not a valid key.
+    at k (…}
+b @ index-RqZSIkK3.js:86
+index-RqZSIkK3.js:86 Uncaught (in promise) k {name: 'DataError', message: "Failed to execute 'bound' on 'IDBKeyRange': The pa… 'IDBKeyRange': The parameter is not a valid key.", inner: DataError: Failed to execute 'bound' on 'IDBKeyRange': The parameter is not a valid key.
+    at k (…}
+b @ index-RqZSIkK3.js:86

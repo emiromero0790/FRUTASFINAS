@@ -25,7 +25,7 @@ export interface OfflineSale {
   warehouse_distribution: Record<string, Array<{ warehouse_id: string; warehouse_name: string; quantity: number }>>;
   created_at: string;
   device_id: string;
-  synced: boolean;
+  synced: number; // 0 = not synced, 1 = synced (IndexedDB doesn't support boolean indexes)
   sync_attempts: number;
   last_error?: string;
   anticipo_id?: string;
@@ -86,7 +86,7 @@ export const queueOfflineSale = async (sale: Omit<OfflineSale, 'local_id' | 'dev
   const offlineSale: OfflineSale = {
     ...sale,
     device_id: deviceId,
-    synced: false,
+    synced: 0, // 0 = not synced
     sync_attempts: 0
   };
   
@@ -105,11 +105,11 @@ export const queueOfflineSale = async (sale: Omit<OfflineSale, 'local_id' | 'dev
 };
 
 export const getPendingSales = async (): Promise<OfflineSale[]> => {
-  return await db.sales.where('synced').equals(false).toArray();
+  return await db.sales.where('synced').equals(0).toArray();
 };
 
 export const markSaleAsSynced = async (uuid: string): Promise<void> => {
-  await db.sales.where('uuid').equals(uuid).modify({ synced: true });
+  await db.sales.where('uuid').equals(uuid).modify({ synced: 1 }); // 1 = synced
   
   await db.syncLogs.add({
     sale_uuid: uuid,
@@ -169,10 +169,10 @@ export const clearOfflineSession = async (): Promise<void> => {
 };
 
 export const getPendingSalesCount = async (): Promise<number> => {
-  return await db.sales.where('synced').equals(false).count();
+  return await db.sales.where('synced').equals(0).count();
 };
 
 export const clearSyncedSales = async (): Promise<void> => {
-  await db.sales.where('synced').equals(true).delete();
+  await db.sales.where('synced').equals(1).delete();
   console.log('🗑️ Ventas sincronizadas eliminadas de IndexedDB');
 };
