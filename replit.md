@@ -49,8 +49,13 @@ The application has been converted to a Progressive Web App (PWA) with offline-f
 
 - **Offline Authentication**:
   - After successful online login, session is stored in IndexedDB
-  - Users who previously logged in can access POS offline
+  - Users who previously logged in can access POS offline (email must match)
   - Session tokens expire after 24 hours
+
+- **Offline Warehouse Handling**:
+  - When offline, the warehouse distribution modal is skipped
+  - All sales default to "BODEGA" warehouse
+  - Stock is decremented from BODEGA when synced online
 
 - **Key Files**:
   - `src/db/indexeddb.ts` - Dexie database schema and helpers
