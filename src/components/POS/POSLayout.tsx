@@ -24,6 +24,9 @@ import { usePOSTabs } from '../../hooks/usePOSTabs';
 import { useAutoSync } from '../../hooks/useAutoSync';
 import { useOrderLocks } from '../../hooks/useOrderLocks';
 import { POSProduct, POSClient } from '../../types/pos';
+import { queueOfflineSale } from '../../db/indexeddb';
+import { v4 as uuidv4 } from 'uuid';
+import { useAuth } from '../../context/AuthContext';
 
 export function POSLayout() {
   const {
@@ -47,6 +50,7 @@ export function POSLayout() {
   } = usePOS();
 
   const { isOnline, pendingSalesCount, syncStatus, triggerSync } = useOnlineStatus();
+  const { user } = useAuth();
   
   // Ref to track isOnline in event handlers
   const isOnlineRef = useRef(isOnline);
@@ -357,6 +361,72 @@ export function POSLayout() {
       setPendingAction(null);
       setPendingPaymentData(null);
       
+      // OFFLINE PAYMENT PROCESSING
+      if (!isOnlineRef.current) {
+        console.log('📴 Procesando pago OFFLINE');
+        
+        // Only allow cash payments offline (no vales, anticipos, or credit)
+        if (paymentData.method !== 'cash' && paymentData.method !== 'card' && paymentData.method !== 'transfer') {
+          alert('⚠️ Sin conexión: Solo se permiten pagos en efectivo, tarjeta o transferencia cuando estás offline. Los pagos con vales, anticipos o crédito requieren conexión a internet.');
+          return;
+        }
+        
+        // Get warehouse distribution from localStorage (set by offline bypass)
+        const warehouseDistribution = JSON.parse(localStorage.getItem('warehouseDistribution') || '{}');
+        
+        // Prepare offline sale data
+        const offlineSale = {
+          uuid: uuidv4(),
+          client_id: currentOrder.client_id || 'general',
+          client_name: currentOrder.client_name || 'Cliente General',
+          user_id: user?.id || 'unknown',
+          user_name: user?.name || user?.email || 'Usuario Offline',
+          total: currentOrder.total,
+          payment_method: paymentData.method,
+          payment_reference: paymentData.method === 'transfer' ? paymentData.bankAccount?.banco : undefined,
+          status: 'paid',
+          items: currentOrder.items.map(item => ({
+            product_id: item.product_id,
+            product_name: item.product_name,
+            quantity: item.quantity,
+            unit_price: item.unit_price,
+            total: item.total,
+            warehouse_id: warehouseDistribution[item.product_id]?.[0]?.warehouse_id || 'BODEGA_OFFLINE',
+            warehouse_name: warehouseDistribution[item.product_id]?.[0]?.warehouse_name || 'BODEGA'
+          })),
+          warehouse_distribution: warehouseDistribution,
+          created_at: new Date().toISOString()
+        };
+        
+        // Queue the sale for offline storage
+        await queueOfflineSale(offlineSale);
+        
+        // Update UI
+        setLastOrder({
+          id: offlineSale.uuid,
+          client_name: currentOrder.client_name,
+          total: currentOrder.total,
+          items_count: currentOrder.items.length,
+          date: new Date().toISOString(),
+          status: 'paid'
+        });
+        
+        // Clear the order
+        markTabAsSaved(activeTabId);
+        closeTab(activeTabId);
+        setShowPaymentModal(false);
+        
+        // Clear warehouse distribution from localStorage
+        localStorage.removeItem('warehouseDistribution');
+        
+        // Trigger sync check (will show pending count)
+        triggerSync();
+        
+        alert('✅ Venta guardada offline - Se sincronizará automáticamente cuando haya conexión');
+        return;
+      }
+      
+      // ONLINE PAYMENT PROCESSING (original logic)
       // Determine if this is an existing order being paid
       const isExistingOrder = !currentOrder.id.startsWith('temp-');
       

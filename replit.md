@@ -44,8 +44,9 @@ The application has been converted to a Progressive Web App (PWA) with offline-f
   - Uses Dexie.js (IndexedDB wrapper) to store sales when offline
   - Sales are queued locally with UUID for deduplication
   - Automatic sync when connection is restored
-  - Visual indicator shows online/offline status and pending sales count
+  - Visual indicator shows online/offline status and pending sales count (navbar)
   - Manual sync button available when online
+  - **Offline Payment Processing**: Only cash, card, and transfer payments allowed offline; vales, anticipos, and credit require internet connection
 
 - **Offline Authentication**:
   - After successful online login, session is stored in IndexedDB

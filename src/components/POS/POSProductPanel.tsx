@@ -128,9 +128,9 @@ export function POSProductPanel({
         <h2 className="text-white font-bold text-sm sm:text-base lg:text-lg mb-1 sm:mb-2 lg:mb-3">Catálogo de Productos</h2>
         
         {/* Controls */}
-        <div className="grid grid-cols-10 gap-1 sm:gap-2 lg:gap-3">
+        <div className="grid grid-cols-12 gap-1 sm:gap-2 lg:gap-3">
           {/* Quantity */}
-          <div className="col-span-2 sm:col-span-2">
+          <div className="col-span-2 sm:col-span-1">
             <label className="block text-orange-50 text-[10px] sm:text-xs mb-0.5 sm:mb-1 font-medium">Cant.</label>
             <input
               type="text"
@@ -156,12 +156,12 @@ export function POSProductPanel({
                 }
               }}
               onFocus={(e) => e.target.select()}
-              className="w-full bg-white border-2 border-orange-400 text-gray-900 px-1 sm:px-2 lg:px-3 py-1 sm:py-2 lg:py-3 rounded-lg text-center font-bold text-sm sm:text-base lg:text-lg focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
+              className="w-full bg-white border-2 border-orange-400 text-gray-900 px-1 py-1 sm:py-1.5 rounded-lg text-center font-bold text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
             />
           </div>
 
           {/* Search */}
-          <div className="col-span-6 sm:col-span-6 lg:col-span-6">
+          <div className="col-span-8 sm:col-span-9 lg:col-span-9">
             <label className="block text-orange-50 text-[10px] sm:text-xs mb-0.5 sm:mb-1 font-medium">
               <span className="hidden md:inline">Búsqueda (F5)</span>
               <span className="md:hidden">Buscar</span>

@@ -90,9 +90,9 @@ export function POSMenuBar({
           </div>
           
           {/* Online/Offline Indicator */}
-          <div className={`flex items-center gap-1 px-2 py-0.5 rounded-full text-xs ${isOnline ? 'bg-green-100 text-green-700' : 'bg-orange-100 text-orange-700'}`}>
-            {isOnline ? <Wifi className="h-3 w-3" /> : <WifiOff className="h-3 w-3" />}
-            <span className="hidden sm:inline">{isOnline ? 'En línea' : 'Offline'}</span>
+          <div className={`flex items-center gap-1.5 px-2 py-0.5 rounded-full ${isOnline ? 'bg-green-100 text-green-700' : 'bg-orange-100 text-orange-700'}`}>
+            {isOnline ? <Wifi className="h-4 w-4" /> : <WifiOff className="h-4 w-4" />}
+            <span className="hidden sm:inline text-sm font-semibold">{isOnline ? 'En línea' : 'Offline'}</span>
             {pendingSalesCount > 0 && (
               <span className="flex items-center gap-1 ml-1">
                 <CloudOff className="h-3 w-3" />
