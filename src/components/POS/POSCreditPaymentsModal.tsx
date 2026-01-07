@@ -524,7 +524,7 @@ export function POSCreditPaymentsModal({ onClose, onPaymentProcessed }: POSCredi
       // Change is returned from cash, so: netCash = efectivo - cambio
       const netCashReceived = Math.max(0, paymentData.efectivo - cambio);
       if (netCashReceived > 0) {
-        await supabase
+        const { error: cashMoveError } = await supabase
           .from('cash_movements')
           .insert({
             tipo: 'ingreso',
@@ -533,8 +533,15 @@ export function POSCreditPaymentsModal({ onClose, onPaymentProcessed }: POSCredi
             descripcion: `Abono a crédito de ${selectedClient?.client_name} - Efectivo${cambio > 0 ? ` (Cambio: $${cambio.toFixed(2)})` : ''}`,
             usuario: user?.name || 'Sistema',
             numero_caja: 'CAJA-01',
-            fecha: new Date().toISOString().split('T')[0]
+            fecha: new Date().toISOString().split('T')[0],
+            created_at: new Date().toISOString()
           });
+        
+        if (cashMoveError) {
+          console.error('Error registrando movimiento de caja:', cashMoveError);
+        } else {
+          console.log('Movimiento de caja registrado:', netCashReceived);
+        }
       }
 
       // Handle anticipo deduction
@@ -671,7 +678,7 @@ Atendio: ${user?.name || 'Usuario POS'}
     const url = window.URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `abono_credito_${selectedClient?.client_name.replace(/\s+/g, '_')}_${Date.now()}.txtffd`;
+    a.download = `abono_credito_${selectedClient?.client_name.replace(/\s+/g, '_')}_${Date.now()}_ffd.txt`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);

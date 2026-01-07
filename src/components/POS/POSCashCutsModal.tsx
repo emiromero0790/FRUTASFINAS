@@ -418,6 +418,8 @@ Generado el ${new Date().toLocaleString('es-MX')}
 
       const abonosCredito = creditPaymentsData || [];
       const totalAbonosCredito = abonosCredito.reduce((sum: number, p: any) => sum + Math.abs(p.monto || 0), 0);
+      
+      console.log('Abonos a crédito encontrados:', abonosCredito.length, 'Total:', totalAbonosCredito);
 
 
 
