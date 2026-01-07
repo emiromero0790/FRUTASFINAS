@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { X, Search, CreditCard, DollarSign, Calendar, User, AlertCircle, Eye, CheckCircle } from 'lucide-react';
+import { useState, useEffect, useMemo } from 'react';
+import { X, Search, DollarSign, User, AlertCircle, Eye } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../context/AuthContext';
 
@@ -22,9 +22,52 @@ interface Payment {
   id: string;
   sale_id: string;
   amount: number;
-  payment_method: 'cash' | 'card' | 'transfer';
+  payment_method: string;
   date: string;
   reference: string;
+}
+
+interface ClientDebt {
+  client_id: string;
+  client_name: string;
+  total_debt: number;
+  sales_count: number;
+  oldest_sale_date: string;
+  max_days_overdue: number;
+  sales: CreditSale[];
+}
+
+interface SalePaymentSelection {
+  sale_id: string;
+  selected: boolean;
+  amount_to_pay: number;
+  original_balance: number;
+}
+
+interface CuentaBancaria {
+  id: string;
+  banco: string;
+  numero_cuenta: string;
+  tipo: string;
+  activa: boolean;
+}
+
+interface Anticipo {
+  id: string;
+  ticket_number: string;
+  client_name: string;
+  amount: number;
+  remaining_amount: number;
+  date: string;
+}
+
+interface Vale {
+  id: string;
+  folio: string;
+  client_name: string;
+  monto: number;
+  disponible: number;
+  estatus: string;
 }
 
 interface POSCreditPaymentsModalProps {
@@ -36,24 +79,39 @@ export function POSCreditPaymentsModal({ onClose, onPaymentProcessed }: POSCredi
   const { user } = useAuth();
   const [creditSales, setCreditSales] = useState<CreditSale[]>([]);
   const [clients, setClients] = useState<any[]>([]);
-  const [payments, setPayments] = useState<Payment[]>([]);
-  const [showPaymentForm, setShowPaymentForm] = useState(false);
-  const [selectedSale, setSelectedSale] = useState<CreditSale | null>(null);
+  const [bankAccounts, setBankAccounts] = useState<CuentaBancaria[]>([]);
+  const [anticipos, setAnticipos] = useState<Anticipo[]>([]);
+  const [vales, setVales] = useState<Vale[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
-  const [statusFilter, setStatusFilter] = useState<string>('');
   const [loading, setLoading] = useState(true);
-  const [showSaleDetail, setShowSaleDetail] = useState(false);
-
-  const [newPayment, setNewPayment] = useState({
-    amount: 0,
-    payment_method: 'cash' as const,
-    reference: ''
+  
+  // View states
+  const [selectedClient, setSelectedClient] = useState<ClientDebt | null>(null);
+  const [viewMode, setViewMode] = useState<'list' | 'view_sales' | 'pay_sales'>('list');
+  
+  // Payment selection state
+  const [saleSelections, setSaleSelections] = useState<SalePaymentSelection[]>([]);
+  const [payByAmountMode, setPayByAmountMode] = useState(false);
+  const [payByAmountValue, setPayByAmountValue] = useState(0);
+  
+  // Payment modal state
+  const [showPaymentModal, setShowPaymentModal] = useState(false);
+  const [paymentData, setPaymentData] = useState({
+    efectivo: 0,
+    tarjetas: [] as { importe: number; tipo: string; terminal: string }[],
+    cheque: { monto: 0, banco_emisor: '', numero_cuenta_pago: '', cuenta_receptora_id: '' },
+    transferencia: { monto: 0, banco_emisor: '', cuenta_receptora_id: '' },
+    vale: { monto: 0, numero_vale: '', vale_id: '' },
+    anticipo: { monto: 0, anticipo_id: '' },
+    descuento: { porcentaje: 0, monto: 0 }
   });
 
   useEffect(() => {
     fetchCreditSales();
     fetchClients();
-    fetchPayments();
+    fetchBankAccounts();
+    fetchAnticipos();
+    fetchVales();
   }, []);
 
   const fetchCreditSales = async () => {
@@ -81,7 +139,7 @@ export function POSCreditPaymentsModal({ onClose, onPaymentProcessed }: POSCredi
         `)
         .eq('status', 'pending')
         .gt('remaining_balance', 0)
-        .order('created_at', { ascending: false });
+        .order('created_at', { ascending: true });
 
       if (error) throw error;
 
@@ -103,7 +161,7 @@ export function POSCreditPaymentsModal({ onClose, onPaymentProcessed }: POSCredi
           amount_paid: amountPaid,
           original_total: sale.total,
           status: amountPaid > 0 && remainingBalance > 0 ? 'partial' : 'pending',
-          days_overdue: Math.max(0, diffDays - 30), // Asumiendo 30 días de crédito
+          days_overdue: Math.max(0, diffDays - 30),
           items: sale.sale_items || [],
           payments: sale.payments || []
         };
@@ -131,208 +189,466 @@ export function POSCreditPaymentsModal({ onClose, onPaymentProcessed }: POSCredi
     }
   };
 
-  const fetchPayments = async () => {
+  const fetchBankAccounts = async () => {
     try {
-      // En un sistema real, tendríamos una tabla de pagos
-      // Por ahora simulamos algunos pagos
-      const mockPayments: Payment[] = [
-        {
-          id: '1',
-          sale_id: 'sale-1',
-          amount: 1500.00,
-          payment_method: 'cash',
-          date: '2025-01-15',
-          reference: 'PAG-001'
-        }
-      ];
-      setPayments(mockPayments);
+      const { data, error } = await supabase
+        .from('bank_accounts')
+        .select('*')
+        .eq('activa', true)
+        .order('banco');
+
+      if (error) throw error;
+      setBankAccounts(data || []);
     } catch (err) {
-      console.error('Error fetching payments:', err);
+      console.error('Error fetching bank accounts:', err);
     }
   };
 
-  const handleProcessPayment = async () => {
-    if (!selectedSale || newPayment.amount <= 0) {
-      alert('Por favor complete todos los campos');
+  const fetchAnticipos = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('cash_movements')
+        .select('*')
+        .eq('cargo', 'Anticipo de Cliente')
+        .gt('monto', 0)
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+
+      const formattedAnticipos: Anticipo[] = (data || []).map(mov => ({
+        id: mov.id,
+        ticket_number: `ANT-${mov.id?.toString().slice(-6)?.toUpperCase() || '000000'}`,
+        client_name: mov.descripcion?.split(' - ')[0] || 'Cliente General',
+        amount: Math.abs(mov.monto),
+        remaining_amount: Math.abs(mov.monto),
+        date: mov.created_at
+      }));
+
+      setAnticipos(formattedAnticipos);
+    } catch (err) {
+      console.error('Error fetching anticipos:', err);
+    }
+  };
+
+  const fetchVales = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('vales_devolucion')
+        .select('*')
+        .in('estatus', ['activo', 'parcial'])
+        .gt('disponible', 0)
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+
+      setVales(data || []);
+    } catch (err) {
+      console.error('Error fetching vales:', err);
+    }
+  };
+
+  // Group sales by client
+  const clientDebts = useMemo((): ClientDebt[] => {
+    const grouped = creditSales.reduce((acc, sale) => {
+      const clientId = sale.client_id || 'sin-cliente';
+      if (!acc[clientId]) {
+        acc[clientId] = {
+          client_id: clientId,
+          client_name: sale.client_name || 'Cliente General',
+          total_debt: 0,
+          sales_count: 0,
+          oldest_sale_date: sale.date,
+          max_days_overdue: 0,
+          sales: []
+        };
+      }
+      acc[clientId].total_debt += sale.balance;
+      acc[clientId].sales_count += 1;
+      acc[clientId].sales.push(sale);
+      if (sale.days_overdue > acc[clientId].max_days_overdue) {
+        acc[clientId].max_days_overdue = sale.days_overdue;
+      }
+      if (new Date(sale.date) < new Date(acc[clientId].oldest_sale_date)) {
+        acc[clientId].oldest_sale_date = sale.date;
+      }
+      return acc;
+    }, {} as Record<string, ClientDebt>);
+
+    return Object.values(grouped).sort((a, b) => b.total_debt - a.total_debt);
+  }, [creditSales]);
+
+  const filteredClients = useMemo(() => {
+    return clientDebts.filter(client =>
+      client.client_name.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+  }, [clientDebts, searchTerm]);
+
+  const totalDebt = clientDebts.reduce((sum, c) => sum + c.total_debt, 0);
+  const totalOverdue = clientDebts.filter(c => c.max_days_overdue > 0).reduce((sum, c) => sum + c.total_debt, 0);
+  const clientsWithDebt = clientDebts.length;
+
+  // Handle opening payment view
+  const handleOpenPayView = (client: ClientDebt) => {
+    setSelectedClient(client);
+    const selections: SalePaymentSelection[] = client.sales
+      .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
+      .map(sale => ({
+        sale_id: sale.id,
+        selected: true,
+        amount_to_pay: sale.balance,
+        original_balance: sale.balance
+      }));
+    setSaleSelections(selections);
+    setPayByAmountMode(false);
+    setPayByAmountValue(0);
+    setViewMode('pay_sales');
+  };
+
+  // Handle opening view sales
+  const handleOpenViewSales = (client: ClientDebt) => {
+    setSelectedClient(client);
+    setViewMode('view_sales');
+  };
+
+  // Calculate total to pay based on selections
+  const totalToPay = useMemo(() => {
+    return saleSelections
+      .filter(s => s.selected)
+      .reduce((sum, s) => sum + s.amount_to_pay, 0);
+  }, [saleSelections]);
+
+  // Handle pay by amount - distribute from oldest to newest
+  const handlePayByAmount = (amount: number) => {
+    setPayByAmountValue(amount);
+    let remaining = amount;
+    
+    const newSelections = saleSelections.map(selection => {
+      if (remaining <= 0) {
+        return { ...selection, selected: false, amount_to_pay: 0 };
+      }
+      
+      const payAmount = Math.min(remaining, selection.original_balance);
+      remaining -= payAmount;
+      
+      return {
+        ...selection,
+        selected: payAmount > 0,
+        amount_to_pay: payAmount
+      };
+    });
+    
+    setSaleSelections(newSelections);
+  };
+
+  // Toggle sale selection
+  const toggleSaleSelection = (saleId: string) => {
+    setSaleSelections(prev => prev.map(s => {
+      if (s.sale_id === saleId) {
+        return {
+          ...s,
+          selected: !s.selected,
+          amount_to_pay: !s.selected ? s.original_balance : 0
+        };
+      }
+      return s;
+    }));
+    setPayByAmountMode(false);
+  };
+
+  // Update individual sale amount
+  const updateSaleAmount = (saleId: string, amount: number) => {
+    setSaleSelections(prev => prev.map(s => {
+      if (s.sale_id === saleId) {
+        const validAmount = Math.min(Math.max(0, amount), s.original_balance);
+        return {
+          ...s,
+          amount_to_pay: validAmount,
+          selected: validAmount > 0
+        };
+      }
+      return s;
+    }));
+    setPayByAmountMode(false);
+  };
+
+  // Open payment modal
+  const handleOpenPaymentModal = () => {
+    if (totalToPay <= 0) {
+      alert('Seleccione al menos una venta para pagar');
       return;
     }
+    setPaymentData({
+      efectivo: 0,
+      tarjetas: [],
+      cheque: { monto: 0, banco_emisor: '', numero_cuenta_pago: '', cuenta_receptora_id: '' },
+      transferencia: { monto: 0, banco_emisor: '', cuenta_receptora_id: '' },
+      vale: { monto: 0, numero_vale: '', vale_id: '' },
+      anticipo: { monto: 0, anticipo_id: '' },
+      descuento: { porcentaje: 0, monto: 0 }
+    });
+    setShowPaymentModal(true);
+  };
 
-    if (newPayment.amount > selectedSale.balance) {
-      alert('El monto no puede ser mayor al saldo pendiente');
+  // Calculate payment totals
+  const calculatePaymentTotal = () => {
+    const tarjetasTotal = paymentData.tarjetas.reduce((sum, t) => sum + t.importe, 0);
+    return paymentData.efectivo + 
+           tarjetasTotal + 
+           paymentData.cheque.monto + 
+           paymentData.transferencia.monto + 
+           paymentData.vale.monto + 
+           paymentData.anticipo.monto -
+           paymentData.descuento.monto;
+  };
+
+  const paymentTotal = calculatePaymentTotal();
+  const porPagar = Math.max(0, totalToPay - paymentTotal);
+  const cambio = Math.max(0, paymentTotal - totalToPay);
+
+  // Add card payment
+  const addCardPayment = () => {
+    setPaymentData(prev => ({
+      ...prev,
+      tarjetas: [...prev.tarjetas, { importe: 0, tipo: 'debito', terminal: '' }]
+    }));
+  };
+
+  // Remove card payment
+  const removeCardPayment = (index: number) => {
+    setPaymentData(prev => ({
+      ...prev,
+      tarjetas: prev.tarjetas.filter((_, i) => i !== index)
+    }));
+  };
+
+  // Update card payment
+  const updateCardPayment = (index: number, field: string, value: any) => {
+    setPaymentData(prev => ({
+      ...prev,
+      tarjetas: prev.tarjetas.map((t, i) => i === index ? { ...t, [field]: value } : t)
+    }));
+  };
+
+  // Process the payment
+  const handleProcessPayment = async () => {
+    if (paymentTotal < totalToPay) {
+      alert('El monto total de pago es menor al total a pagar');
       return;
     }
 
     try {
-      // Create payment record
-      const { error: paymentError } = await supabase
-        .from('payments')
-        .insert({
-          sale_id: selectedSale.id,
-          amount: newPayment.amount,
-          payment_method: newPayment.payment_method,
-          reference: newPayment.reference || `PAY-${Date.now().toString().slice(-6)}`,
-          created_by: user?.id
-        });
+      // Validate transfer has bank account selected
+      if (paymentData.transferencia.monto > 0 && !paymentData.transferencia.cuenta_receptora_id) {
+        alert('Por favor seleccione la cuenta receptora para la transferencia');
+        return;
+      }
 
-      if (paymentError) throw paymentError;
+      // Validate check has bank account selected
+      if (paymentData.cheque.monto > 0 && !paymentData.cheque.cuenta_receptora_id) {
+        alert('Por favor seleccione la cuenta receptora para el cheque');
+        return;
+      }
 
-      // Calculate new totals
-      const newAmountPaid = selectedSale.amount_paid + newPayment.amount;
-      const newRemainingBalance = Math.max(0, selectedSale.original_total - newAmountPaid);
-      const newStatus = newRemainingBalance <= 0.01 ? 'paid' : 'pending';
+      // Determine payment method for record
+      let paymentMethod = 'mixed';
+      if (paymentData.efectivo > 0 && paymentTotal === paymentData.efectivo) paymentMethod = 'cash';
+      else if (paymentData.tarjetas.length > 0 && paymentTotal === paymentData.tarjetas.reduce((s, t) => s + t.importe, 0)) paymentMethod = 'card';
+      else if (paymentData.transferencia.monto > 0 && paymentTotal === paymentData.transferencia.monto) paymentMethod = 'transfer';
+      else if (paymentData.cheque.monto > 0 && paymentTotal === paymentData.cheque.monto) paymentMethod = 'check';
 
-      // Update sale with payment info
-      const { error: updateError } = await supabase
-        .from('sales')
-        .update({
-          amount_paid: newAmountPaid,
-          remaining_balance: newRemainingBalance,
-          status: newStatus
-        })
-        .eq('id', selectedSale.id);
+      // Calculate total payment to deduct from client balance
+      let totalPaymentAmount = 0;
 
-      if (updateError) throw updateError;
+      // Process each selected sale
+      for (const selection of saleSelections.filter(s => s.selected && s.amount_to_pay > 0)) {
+        const sale = selectedClient?.sales.find(s => s.id === selection.sale_id);
+        if (!sale) continue;
 
-      // Update client balance
-      if (newPayment.payment_method !== 'credit') {
-        const client = clients.find(c => c.id === selectedSale.client_id);
-        if (client) {
-          const newClientBalance = Math.max(0, client.balance - newPayment.amount);
+        // Calculate new amounts
+        const newAmountPaid = sale.amount_paid + selection.amount_to_pay;
+        const newRemainingBalance = Math.max(0, sale.original_total - newAmountPaid);
+        const newStatus = newRemainingBalance <= 0.01 ? 'paid' : 'pending';
+
+        // Create payment record
+        const { error: paymentError } = await supabase
+          .from('payments')
+          .insert({
+            sale_id: sale.id,
+            amount: selection.amount_to_pay,
+            payment_method: paymentMethod,
+            reference: `PAY-${Date.now().toString().slice(-6)}`,
+            created_by: user?.id
+          });
+
+        if (paymentError) {
+          console.error('Error creating payment:', paymentError);
+          throw paymentError;
+        }
+
+        // Update sale
+        const { error: updateError } = await supabase
+          .from('sales')
+          .update({
+            amount_paid: newAmountPaid,
+            remaining_balance: newRemainingBalance,
+            status: newStatus
+          })
+          .eq('id', sale.id);
+
+        if (updateError) throw updateError;
+
+        // Accumulate total payment for client balance update
+        totalPaymentAmount += selection.amount_to_pay;
+      }
+
+      // Update client balance once with the total amount paid (cumulative)
+      if (totalPaymentAmount > 0 && selectedClient?.client_id) {
+        // Fetch the latest client balance to ensure accurate update
+        const { data: latestClient } = await supabase
+          .from('clients')
+          .select('balance')
+          .eq('id', selectedClient.client_id)
+          .single();
+        
+        if (latestClient) {
+          const newClientBalance = Math.max(0, latestClient.balance - totalPaymentAmount);
           await supabase
             .from('clients')
             .update({ balance: newClientBalance })
-            .eq('id', selectedSale.client_id);
+            .eq('id', selectedClient.client_id);
         }
       }
 
-      // Print payment ticket automatically
-      printPaymentTicket(selectedSale, newPayment.amount, newRemainingBalance, newPayment.payment_method);
+      // Record cash movement ONLY for cash payment (affects cash register)
+      // Net cash = efectivo minus any change that must be returned
+      // Change is returned from cash, so: netCash = efectivo - cambio
+      const netCashReceived = Math.max(0, paymentData.efectivo - cambio);
+      if (netCashReceived > 0) {
+        await supabase
+          .from('cash_movements')
+          .insert({
+            tipo: 'ingreso',
+            monto: netCashReceived,
+            cargo: 'Abono a Crédito',
+            descripcion: `Abono a crédito de ${selectedClient?.client_name} - Efectivo${cambio > 0 ? ` (Cambio: $${cambio.toFixed(2)})` : ''}`,
+            usuario: user?.name || 'Sistema',
+            numero_caja: 'CAJA-01',
+            fecha: new Date().toISOString().split('T')[0]
+          });
+      }
 
-      setNewPayment({
-        amount: 0,
-        payment_method: 'cash',
-        reference: ''
-      });
-      setShowPaymentForm(false);
-      setSelectedSale(null);
-      
-      // Mensaje de confirmación más detallado
-      const message = newRemainingBalance <= 0.01 
-        ? `¡Pago procesado! La venta ha sido pagada completamente.`
-        : `¡Abono procesado! Saldo restante: $${newRemainingBalance.toFixed(2)}`;
-      alert(message);
-      
-      // Refrescar datos
+      // Handle anticipo deduction
+      if (paymentData.anticipo.monto > 0 && paymentData.anticipo.anticipo_id) {
+        const anticipo = anticipos.find(a => a.id === paymentData.anticipo.anticipo_id);
+        if (anticipo) {
+          const newBalance = Math.max(0, anticipo.remaining_amount - paymentData.anticipo.monto);
+          await supabase
+            .from('cash_movements')
+            .update({ monto: newBalance })
+            .eq('id', paymentData.anticipo.anticipo_id);
+        }
+      }
+
+      // Handle vale deduction
+      if (paymentData.vale.monto > 0 && paymentData.vale.vale_id) {
+        const vale = vales.find(v => v.id === paymentData.vale.vale_id);
+        if (vale) {
+          const newBalance = Math.max(0, vale.disponible - paymentData.vale.monto);
+          const newStatus = newBalance <= 0.01 ? 'aplicado' : 'parcial';
+          await supabase
+            .from('vales_devolucion')
+            .update({ disponible: newBalance, estatus: newStatus })
+            .eq('id', paymentData.vale.vale_id);
+        }
+      }
+
+      // Record bank transaction for transfers/checks (doesn't affect cash register)
+      if (paymentData.transferencia.monto > 0) {
+        await supabase
+          .from('bank_transactions')
+          .insert({
+            bank_account_id: paymentData.transferencia.cuenta_receptora_id,
+            type: 'income',
+            amount: paymentData.transferencia.monto,
+            description: `Abono a crédito de ${selectedClient?.client_name} - Transferencia`,
+            reference: `TRANS-${Date.now().toString().slice(-6)}`,
+            created_by: user?.id
+          });
+      }
+
+      if (paymentData.cheque.monto > 0) {
+        await supabase
+          .from('bank_transactions')
+          .insert({
+            bank_account_id: paymentData.cheque.cuenta_receptora_id,
+            type: 'income',
+            amount: paymentData.cheque.monto,
+            description: `Abono a crédito de ${selectedClient?.client_name} - Cheque ${paymentData.cheque.numero_cuenta_pago}`,
+            reference: `CHK-${Date.now().toString().slice(-6)}`,
+            created_by: user?.id
+          });
+      }
+
+      // Print receipt
+      printCreditPaymentReceipt();
+
+      alert('Pago procesado exitosamente');
+      setShowPaymentModal(false);
+      setViewMode('list');
+      setSelectedClient(null);
       await fetchCreditSales();
       await fetchClients();
-      
-      // Notificar al componente padre para que actualice sus datos
+      await fetchAnticipos();
+      await fetchVales();
+
       if (onPaymentProcessed) {
         onPaymentProcessed();
       }
-      
+
     } catch (err) {
       console.error('Error processing payment:', err);
       alert('Error al procesar el pago: ' + (err instanceof Error ? err.message : 'Error desconocido'));
     }
   };
 
-  const printPaymentTicket = (sale: CreditSale, paymentAmount: number, remainingBalance: number, paymentMethod: string) => {
-    const client = clients.find(c => c.id === sale.client_id);
-    const ticketContent = `
-COMPROBANTE DE ABONO
-====================
-
-FOLIO: ${sale.id.slice(-6).toUpperCase()}
-FECHA: ${new Date().toLocaleDateString('es-MX')}
-HORA: ${new Date().toLocaleTimeString('es-MX')}
-
-CLIENTE: ${sale.client_name}
-RFC: ${client?.rfc || 'N/A'}
-
-INFORMACIÓN DE LA VENTA:
-- Total de la venta:      $${sale.original_total.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
-- Pagado anteriormente:   $${sale.amount_paid.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
-- Saldo antes del abono:  $${sale.balance.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
-
-ABONO REALIZADO:
-- Monto abonado:          $${paymentAmount.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
-- Método de pago:         ${paymentMethod === 'cash' ? 'Efectivo' : paymentMethod === 'card' ? 'Tarjeta' : 'Transferencia'}
-- Referencia:             ${newPayment.reference || 'N/A'}
-
-SALDO RESTANTE:           $${remainingBalance.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
-
-${remainingBalance <= 0.01 ? '*** VENTA PAGADA COMPLETAMENTE ***' : '*** SALDO PENDIENTE ***'}
-
-ATENDIÓ: ${user?.name || 'Usuario POS'}
-
-====================
-SISTEMA ERP DURAN
-${new Date().toLocaleString('es-MX')}
-    `;
-
-    // Create print window with ticket format
+  const printCreditPaymentReceipt = () => {
+    const tarjetasTotal = paymentData.tarjetas.reduce((sum, t) => sum + t.importe, 0);
     const printWindow = window.open('', '_blank');
     if (printWindow) {
       printWindow.document.write(`
         <html>
         <head>
-          <title>Comprobante_Abono_${sale.id.slice(-6).toUpperCase()}_ffd.txt</title>
+          <title>Recibo de Abono</title>
           <style>
-            body { 
-              font-family: 'Courier New', monospace; 
-              font-size: 12px; 
-              margin: 20px;
-              max-width: 300px;
-              line-height: 1.3;
-            }
-            .logo { text-align: left; margin-bottom: 10px; }
-            .logo img { max-width: 80px; height: auto; }
-            .header { text-align: left; font-weight: bold; margin-bottom: 10px; }
-            .separator { text-align: center; margin: 10px 0; }
+            body { font-family: 'Courier New', monospace; font-size: 12px; margin: 20px; max-width: 300px; }
+            .header { text-align: center; font-weight: bold; margin-bottom: 10px; }
+            .separator { border-top: 1px dashed #000; margin: 10px 0; }
             .field { margin: 3px 0; }
             .total { font-weight: bold; font-size: 14px; }
-            .footer { text-align: center; margin-top: 15px; font-size: 10px; }
-            .highlight { background-color: #f0f0f0; padding: 5px; margin: 5px 0; }
           </style>
         </head>
         <body>
-          <div class="logo">
-            <img src="${window.location.origin}/logoduran2.png" alt="DURAN" />
-          </div>
-          <div class="header">COMPROBANTE DE ABONO</div>
-          <div class="separator">====================</div>
-          <br>
-          <div class="field">FOLIO: ${sale.id.slice(-6).toUpperCase()}</div>
-          <div class="field">FECHA: ${new Date().toLocaleDateString('es-MX')}</div>
-          <div class="field">HORA: ${new Date().toLocaleTimeString('es-MX')}</div>
-          <br>
-          <div class="field">CLIENTE: ${sale.client_name}</div>
-          <div class="field">RFC: ${client?.rfc || 'N/A'}</div>
-          <br>
-          <div class="field">INFORMACIÓN DE LA VENTA:</div>
-          <div class="field">- Total de la venta: $${sale.original_total.toFixed(2)}</div>
-          <div class="field">- Pagado anteriormente: $${sale.amount_paid.toFixed(2)}</div>
-          <div class="field">- Saldo antes del abono: $${sale.balance.toFixed(2)}</div>
-          <br>
-          <div class="highlight">
-            <div class="field">ABONO REALIZADO:</div>
-            <div class="field total">- Monto abonado: $${paymentAmount.toFixed(2)}</div>
-            <div class="field">- Método de pago: ${paymentMethod === 'cash' ? 'Efectivo' : paymentMethod === 'card' ? 'Tarjeta' : 'Transferencia'}</div>
-            <div class="field">- Referencia: ${newPayment.reference || 'N/A'}</div>
-          </div>
-          <br>
-          <div class="field total">SALDO RESTANTE: $${remainingBalance.toFixed(2)}</div>
-          <br>
-          <div class="highlight">
-            <div class="field total">${remainingBalance <= 0.01 ? '*** VENTA PAGADA COMPLETAMENTE ***' : '*** SALDO PENDIENTE ***'}</div>
-          </div>
-          <br>
-          <div class="field">ATENDIÓ: ${user?.name || 'Usuario POS'}</div>
-          <br>
-          <div class="separator">====================</div>
-          <div class="footer">SISTEMA ERP DURAN</div>
-          <div class="footer">${new Date().toLocaleString('es-MX')}</div>
+          <div class="header">COMPROBANTE DE ABONO A CRÉDITO</div>
+          <div class="separator"></div>
+          <div class="field">Fecha: ${new Date().toLocaleDateString('es-MX')}</div>
+          <div class="field">Hora: ${new Date().toLocaleTimeString('es-MX')}</div>
+          <div class="separator"></div>
+          <div class="field">Cliente: ${selectedClient?.client_name}</div>
+          <div class="separator"></div>
+          <div class="field total">TOTAL ABONADO: $${totalToPay.toFixed(2)}</div>
+          <div class="separator"></div>
+          <div class="field">DESGLOSE DE PAGO:</div>
+          ${paymentData.efectivo > 0 ? `<div class="field">Efectivo: $${paymentData.efectivo.toFixed(2)}</div>` : ''}
+          ${tarjetasTotal > 0 ? `<div class="field">Tarjeta: $${tarjetasTotal.toFixed(2)}</div>` : ''}
+          ${paymentData.cheque.monto > 0 ? `<div class="field">Cheque: $${paymentData.cheque.monto.toFixed(2)}</div>` : ''}
+          ${paymentData.transferencia.monto > 0 ? `<div class="field">Transferencia: $${paymentData.transferencia.monto.toFixed(2)}</div>` : ''}
+          ${paymentData.vale.monto > 0 ? `<div class="field">Vale: $${paymentData.vale.monto.toFixed(2)}</div>` : ''}
+          ${paymentData.anticipo.monto > 0 ? `<div class="field">Anticipo: $${paymentData.anticipo.monto.toFixed(2)}</div>` : ''}
+          ${cambio > 0 ? `<div class="field">Cambio: $${cambio.toFixed(2)}</div>` : ''}
+          <div class="separator"></div>
+          <div class="field">Atendió: ${user?.name || 'Usuario POS'}</div>
+          <div class="separator"></div>
+          <div style="text-align: center;">SISTEMA ERP DURAN</div>
         </body>
         </html>
       `);
@@ -344,583 +660,787 @@ ${new Date().toLocaleString('es-MX')}
     }
   };
 
-  const handleQuickPayment = (percentage: number) => {
-    if (selectedSale) {
-      const amount = selectedSale.balance * (percentage / 100);
-      setNewPayment(prev => ({ ...prev, amount }));
-    }
-  };
+  // Filter anticipos for selected client
+  const clientAnticipos = useMemo(() => {
+    if (!selectedClient) return [];
+    return anticipos.filter(a => 
+      a.client_name.toLowerCase().includes(selectedClient.client_name.toLowerCase().split(' ')[0])
+    );
+  }, [anticipos, selectedClient]);
 
-  const filteredSales = creditSales.filter(sale => {
-    const matchesSearch = sale.client_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         sale.id.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesStatus = !statusFilter || sale.status === statusFilter;
-    return matchesSearch && matchesStatus;
-  });
-
-  const totalPending = creditSales.filter(s => s.status === 'pending').reduce((sum, s) => sum + s.balance, 0);
-  const totalOverdue = creditSales.filter(s => s.days_overdue > 0).reduce((sum, s) => sum + s.balance, 0);
-  const totalPartial = creditSales.filter(s => s.status === 'partial').reduce((sum, s) => sum + s.balance, 0);
-
-  const getStatusColor = (status: string, daysOverdue: number) => {
-    if (daysOverdue > 0) return 'bg-red-100 text-red-800';
-    switch (status) {
-      case 'pending': return 'bg-yellow-100 text-yellow-800';
-      case 'partial': return 'bg-blue-100 text-blue-800';
-      case 'paid': return 'bg-green-100 text-green-800';
-      default: return 'bg-gray-100 text-gray-800';
-    }
-  };
-
-  const getStatusText = (status: string, daysOverdue: number) => {
-    if (daysOverdue > 0) return `Vencida (${daysOverdue}d)`;
-    switch (status) {
-      case 'pending': return 'Pendiente';
-      case 'partial': return 'Parcial';
-      case 'paid': return 'Pagada';
-      default: return status;
-    }
-  };
+  // Filter vales for selected client
+  const clientVales = useMemo(() => {
+    if (!selectedClient) return [];
+    return vales.filter(v => 
+      v.client_name?.toLowerCase().includes(selectedClient.client_name.toLowerCase().split(' ')[0])
+    );
+  }, [vales, selectedClient]);
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-40 flex items-center justify-center z-50 p-2 sm:p-4">
-  <div className="bg-white rounded-lg shadow-xl w-full max-w-xs sm:max-w-2xl lg:max-w-6xl max-h-[95vh] overflow-hidden">
-    
-    {/* Header */}
-    <div className="bg-gradient-to-br from-orange-400 via-red-500 to-red-400 p-2 sm:p-4 border-b border-orange-600">
-      <div className="flex items-center justify-between">
-        <h2 className="text-white font-bold text-sm sm:text-lg lg:text-xl">
-          Abonar/Pagar Ventas a Crédito
-        </h2>
-        <button
-          onClick={onClose}
-          className="text-white hover:bg-white hover:text-red-500 rounded-full p-1 transition flex-shrink-0"
-        >
-          <X size={16} className="sm:w-5 sm:h-5 lg:w-6 lg:h-6" />
-        </button>
-      </div>
-    </div>
-
-    <div className="p-2 sm:p-4 lg:p-6 overflow-y-auto max-h-[calc(95vh-120px)]">
-      {/* Summary Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-4 mb-4 sm:mb-6">
-        {/* Total por Cobrar */}
-        <div className="bg-orange-50 border border-orange-200 rounded-lg p-2 sm:p-4 shadow-sm">
-          <div className="flex items-center">
-            <DollarSign className="h-4 w-4 sm:h-6 sm:w-6 lg:h-8 lg:w-8 text-orange-600 mr-1 sm:mr-2 lg:mr-3" />
-            <div>
-              <div className="text-sm sm:text-lg lg:text-2xl font-bold text-orange-600">
-                ${totalPending.toLocaleString('es-MX')}
-              </div>
-              <div className="text-xs sm:text-sm text-orange-700">Total por Cobrar</div>
-            </div>
-          </div>
-        </div>
-
-        {/* Ventas Vencidas */}
-        <div className="bg-red-50 border border-red-200 rounded-lg p-2 sm:p-4 shadow-sm">
-          <div className="flex items-center">
-            <AlertCircle className="h-4 w-4 sm:h-6 sm:w-6 lg:h-8 lg:w-8 text-red-600 mr-1 sm:mr-2 lg:mr-3" />
-            <div>
-              <div className="text-sm sm:text-lg lg:text-2xl font-bold text-red-600">
-                ${totalOverdue.toLocaleString('es-MX')}
-              </div>
-              <div className="text-xs sm:text-sm text-red-700">Ventas Vencidas</div>
-            </div>
-          </div>
-        </div>
-
-        {/* Pagos Parciales */}
-        <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-2 sm:p-4 shadow-sm">
-          <div className="flex items-center">
-            <CreditCard className="h-4 w-4 sm:h-6 sm:w-6 lg:h-8 lg:w-8 text-yellow-600 mr-1 sm:mr-2 lg:mr-3" />
-            <div>
-              <div className="text-sm sm:text-lg lg:text-2xl font-bold text-yellow-600">
-                ${totalPartial.toLocaleString('es-MX')}
-              </div>
-              <div className="text-xs sm:text-sm text-yellow-700">Pagos Parciales</div>
-            </div>
-          </div>
-        </div>
-
-        {/* Ventas a Crédito */}
-        <div className="bg-green-50 border border-green-200 rounded-lg p-2 sm:p-4 shadow-sm">
-          <div className="flex items-center">
-            <User className="h-4 w-4 sm:h-6 sm:w-6 lg:h-8 lg:w-8 text-green-600 mr-1 sm:mr-2 lg:mr-3" />
-            <div>
-              <div className="text-sm sm:text-lg lg:text-2xl font-bold text-green-600">
-                {creditSales.length}
-              </div>
-              <div className="text-xs sm:text-sm text-green-700">Ventas a Crédito</div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Filters */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-4 sm:mb-6 space-y-2 sm:space-y-0">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center space-y-2 sm:space-y-0 sm:space-x-4 w-full sm:w-auto">
-          <div className="relative">
-            <Search className="absolute left-2 sm:left-3 top-2 sm:top-2.5 h-3 w-3 sm:h-4 sm:w-4 text-gray-400" />
-            <input
-              type="text"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="pl-6 sm:pl-10 pr-2 sm:pr-3 py-1 sm:py-2 border border-gray-300 rounded-lg text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-orange-500 w-full sm:w-auto"
-              placeholder="Buscar cliente o folio..."
-            />
-          </div>
-
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="px-2 sm:px-3 py-1 sm:py-2 border border-gray-300 rounded-lg text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-orange-500 w-full sm:w-auto"
-          >
-            <option value="">Todos los estados</option>
-            <option value="pending">Pendientes</option>
-            <option value="partial">Pagos Parciales</option>
-            <option value="paid">Pagadas</option>
-          </select>
-        </div>
-
-        <div className="text-xs sm:text-sm text-gray-600 mt-2 sm:mt-0">
-          Mostrando {filteredSales.length} de {creditSales.length} ventas
-        </div>
-      </div>
-
-      {/* Table */}
-      <div className="bg-white border border-gray-200 rounded-lg overflow-hidden shadow overflow-x-auto">
-        <table className="w-full text-xs sm:text-sm min-w-[600px]">
-          <thead className="bg-gradient-to-r from-orange-100 to-red-100 sticky top-0">
-            <tr>
-              <th className="text-left p-1 sm:p-2 lg:p-3 text-gray-700 font-semibold">Folio</th>
-              <th className="text-left p-1 sm:p-2 lg:p-3 text-gray-700 font-semibold">Cliente</th>
-              <th className="text-left p-1 sm:p-2 lg:p-3 text-gray-700 font-semibold">Fecha</th>
-              <th className="text-right p-1 sm:p-2 lg:p-3 text-gray-700 font-semibold">Total</th>
-              <th className="text-right p-1 sm:p-2 lg:p-3 text-gray-700 font-semibold">Saldo</th>
-              <th className="text-center p-1 sm:p-2 lg:p-3 text-gray-700 font-semibold">Estado</th>
-              <th className="text-center p-1 sm:p-2 lg:p-3 text-gray-700 font-semibold">Acciones</th>
-            </tr>
-          </thead>
-          <tbody>
-            {loading ? (
-              <tr>
-                <td colSpan={7} className="p-4 sm:p-8 text-center text-gray-500">
-                  <div className="animate-spin rounded-full h-6 w-6 sm:h-8 sm:w-8 border-b-2 border-orange-500 mx-auto"></div>
-                </td>
-              </tr>
-            ) : filteredSales.length === 0 ? (
-              <tr>
-                <td colSpan={7} className="p-4 sm:p-8 text-center text-gray-500">
-                  No se encontraron ventas a crédito
-                </td>
-              </tr>
-            ) : (
-              filteredSales.map((sale, index) => (
-                <tr
-                  key={sale.id}
-                  className={`border-b border-gray-200 ${
-                    index % 2 === 0 ? 'bg-white' : 'bg-gray-50'
-                  } hover:bg-orange-50 transition`}
+      <div className="bg-white rounded-lg shadow-xl w-full max-w-xs sm:max-w-2xl lg:max-w-6xl max-h-[95vh] overflow-hidden">
+        
+        {/* Header */}
+        <div className="bg-gradient-to-br from-orange-400 via-red-500 to-red-400 p-2 sm:p-4 border-b border-orange-600">
+          <div className="flex items-center justify-between">
+            <h2 className="text-white font-bold text-sm sm:text-lg lg:text-xl">
+              {viewMode === 'list' && 'Abonar a Crédito - Clientes con Deuda'}
+              {viewMode === 'view_sales' && `Ventas a Crédito - ${selectedClient?.client_name}`}
+              {viewMode === 'pay_sales' && `Abonar Deuda - ${selectedClient?.client_name}`}
+            </h2>
+            <div className="flex items-center space-x-2">
+              {viewMode !== 'list' && (
+                <button
+                  onClick={() => {
+                    setViewMode('list');
+                    setSelectedClient(null);
+                  }}
+                  className="text-white bg-white/20 hover:bg-white/30 rounded px-2 py-1 text-sm"
                 >
-                  <td className="p-1 sm:p-2 lg:p-3 font-mono text-orange-600">
-                    #{sale.id.slice(-6).toUpperCase()}
-                  </td>
-                  <td className="p-1 sm:p-2 lg:p-3 text-gray-900 font-medium">
-                    <span className="sm:hidden">{sale.client_name.length > 10 ? `${sale.client_name.substring(0, 10)}...` : sale.client_name}</span>
-                    <span className="hidden sm:inline">{sale.client_name}</span>
-                  </td>
-                  <td className="p-1 sm:p-2 lg:p-3 text-gray-700">
-                    {new Date(sale.date).toLocaleDateString('es-MX')}
-                  </td>
-                  <td className="p-1 sm:p-2 lg:p-3 text-right font-mono text-gray-900">
-                    ${sale.total.toLocaleString('es-MX')}
-                  </td>
-                  <td className="p-1 sm:p-2 lg:p-3 text-right font-mono font-bold text-red-600">
-                    ${sale.balance.toLocaleString('es-MX')}
-                    {sale.amount_paid > 0 && (
-                      <div className="text-xs text-blue-600">
-                        Pagado: ${sale.amount_paid.toLocaleString('es-MX')}
+                  ← Volver
+                </button>
+              )}
+              <button
+                onClick={onClose}
+                className="text-white hover:bg-white hover:text-red-500 rounded-full p-1 transition flex-shrink-0"
+              >
+                <X size={16} className="sm:w-5 sm:h-5 lg:w-6 lg:h-6" />
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div className="p-2 sm:p-4 lg:p-6 overflow-y-auto max-h-[calc(95vh-80px)]">
+          
+          {/* CLIENT LIST VIEW */}
+          {viewMode === 'list' && (
+            <>
+              {/* Summary Cards */}
+              <div className="grid grid-cols-3 gap-2 sm:gap-4 mb-4 sm:mb-6">
+                <div className="bg-orange-50 border border-orange-200 rounded-lg p-2 sm:p-4 shadow-sm">
+                  <div className="flex items-center">
+                    <DollarSign className="h-4 w-4 sm:h-6 sm:w-6 text-orange-600 mr-1 sm:mr-2" />
+                    <div>
+                      <div className="text-sm sm:text-lg lg:text-2xl font-bold text-orange-600">
+                        ${totalDebt.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
                       </div>
+                      <div className="text-xs sm:text-sm text-orange-700">Total por Cobrar</div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="bg-red-50 border border-red-200 rounded-lg p-2 sm:p-4 shadow-sm">
+                  <div className="flex items-center">
+                    <AlertCircle className="h-4 w-4 sm:h-6 sm:w-6 text-red-600 mr-1 sm:mr-2" />
+                    <div>
+                      <div className="text-sm sm:text-lg lg:text-2xl font-bold text-red-600">
+                        ${totalOverdue.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                      </div>
+                      <div className="text-xs sm:text-sm text-red-700">Deuda Vencida</div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="bg-blue-50 border border-blue-200 rounded-lg p-2 sm:p-4 shadow-sm">
+                  <div className="flex items-center">
+                    <User className="h-4 w-4 sm:h-6 sm:w-6 text-blue-600 mr-1 sm:mr-2" />
+                    <div>
+                      <div className="text-sm sm:text-lg lg:text-2xl font-bold text-blue-600">
+                        {clientsWithDebt}
+                      </div>
+                      <div className="text-xs sm:text-sm text-blue-700">Clientes con Deuda</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Search */}
+              <div className="mb-4">
+                <div className="relative">
+                  <Search className="absolute left-3 top-2.5 h-4 w-4 text-gray-400" />
+                  <input
+                    type="text"
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="pl-10 pr-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-orange-500 w-full"
+                    placeholder="Buscar cliente..."
+                  />
+                </div>
+              </div>
+
+              {/* Client List */}
+              <div className="bg-white border border-gray-200 rounded-lg overflow-hidden shadow">
+                <table className="w-full text-xs sm:text-sm">
+                  <thead className="bg-gradient-to-r from-orange-100 to-red-100">
+                    <tr>
+                      <th className="text-left p-2 sm:p-3 text-gray-700 font-semibold">Cliente</th>
+                      <th className="text-center p-2 sm:p-3 text-gray-700 font-semibold">Ventas</th>
+                      <th className="text-right p-2 sm:p-3 text-gray-700 font-semibold">Deuda Total</th>
+                      <th className="text-center p-2 sm:p-3 text-gray-700 font-semibold">Estado</th>
+                      <th className="text-center p-2 sm:p-3 text-gray-700 font-semibold">Acciones</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {loading ? (
+                      <tr>
+                        <td colSpan={5} className="p-8 text-center text-gray-500">
+                          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-orange-500 mx-auto"></div>
+                        </td>
+                      </tr>
+                    ) : filteredClients.length === 0 ? (
+                      <tr>
+                        <td colSpan={5} className="p-8 text-center text-gray-500">
+                          No se encontraron clientes con deuda
+                        </td>
+                      </tr>
+                    ) : (
+                      filteredClients.map((client, index) => (
+                        <tr
+                          key={client.client_id}
+                          className={`border-b border-gray-200 ${index % 2 === 0 ? 'bg-white' : 'bg-gray-50'} hover:bg-orange-50 transition`}
+                        >
+                          <td className="p-2 sm:p-3">
+                            <div className="font-medium text-gray-900">{client.client_name}</div>
+                            <div className="text-xs text-gray-500">
+                              Desde: {new Date(client.oldest_sale_date).toLocaleDateString('es-MX')}
+                            </div>
+                          </td>
+                          <td className="p-2 sm:p-3 text-center">
+                            <span className="bg-blue-100 text-blue-800 px-2 py-1 rounded-full text-xs font-medium">
+                              {client.sales_count}
+                            </span>
+                          </td>
+                          <td className="p-2 sm:p-3 text-right">
+                            <div className="font-bold text-red-600 text-sm sm:text-base">
+                              ${client.total_debt.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                            </div>
+                          </td>
+                          <td className="p-2 sm:p-3 text-center">
+                            {client.max_days_overdue > 0 ? (
+                              <span className="bg-red-100 text-red-800 px-2 py-1 rounded-full text-xs font-medium">
+                                Vencida ({client.max_days_overdue}d)
+                              </span>
+                            ) : (
+                              <span className="bg-yellow-100 text-yellow-800 px-2 py-1 rounded-full text-xs font-medium">
+                                Pendiente
+                              </span>
+                            )}
+                          </td>
+                          <td className="p-2 sm:p-3">
+                            <div className="flex items-center justify-center space-x-2">
+                              <button
+                                onClick={() => handleOpenViewSales(client)}
+                                className="flex items-center px-2 py-1 bg-blue-500 hover:bg-blue-600 text-white rounded text-xs"
+                                title="Ver ventas"
+                              >
+                                <Eye size={12} className="mr-1" />
+                                Ver
+                              </button>
+                              <button
+                                onClick={() => handleOpenPayView(client)}
+                                className="flex items-center px-2 py-1 bg-green-500 hover:bg-green-600 text-white rounded text-xs"
+                                title="Abonar"
+                              >
+                                <DollarSign size={12} className="mr-1" />
+                                Abonar
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))
                     )}
-                  </td>
-                  <td className="p-1 sm:p-2 lg:p-3 text-center">
-                    <span
-                      className={`px-1 sm:px-2 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-xs font-medium ${getStatusColor(
-                        sale.status,
-                        sale.days_overdue
-                      )}`}
-                    >
-                      {getStatusText(sale.status, sale.days_overdue)}
-                    </span>
-                  </td>
-                  <td className="p-1 sm:p-2 lg:p-3">
-                    <div className="flex items-center justify-center space-x-1 sm:space-x-2">
-                      <button
-                        onClick={() => {
-                          setSelectedSale(sale);
-                          setNewPayment((prev) => ({ ...prev, amount: sale.balance }));
-                          setShowPaymentForm(true);
-                        }}
-                        className="p-0.5 sm:p-1 text-green-600 hover:text-green-800"
-                        title="Procesar pago"
-                      >
-                        <DollarSign size={12} className="sm:w-4 sm:h-4" />
-                      </button>
-                      <button
-                        onClick={() => {
-                          setSelectedSale(sale);
-                          setShowSaleDetail(true);
-                        }}
-                        className="p-0.5 sm:p-1 text-orange-600 hover:text-orange-800"
-                        title="Ver detalles"
-                      >
-                        <Eye size={12} className="sm:w-4 sm:h-4" />
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
-    </div>
-{/* Payment Form Modal */}
-{showPaymentForm && selectedSale && (
-  <div className="fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center z-50 p-2 sm:p-4">
-    <div className="bg-white rounded-xl shadow-2xl w-full max-w-xs sm:max-w-lg overflow-hidden max-h-[95vh]">
-      
-      {/* Header con degradado */}
-      <div className="bg-gradient-to-br from-orange-400 via-red-500 to-red-400 p-2 sm:p-4">
-        <div className="flex items-center justify-between">
-          <h3 className="text-white font-bold text-sm sm:text-lg">Procesar Pago</h3>
-          <button
-            onClick={() => {
-              setShowPaymentForm(false);
-              setSelectedSale(null);
-            }}
-            className="text-white hover:text-gray-100 transition flex-shrink-0"
-          >
-            <X size={16} className="sm:w-5 sm:h-5" />
-          </button>
-        </div>
-      </div>
-
-      {/* Contenido Scrollable */}
-      <div className="p-3 sm:p-6 max-h-[calc(95vh-120px)] overflow-y-auto custom-scrollbar space-y-3 sm:space-y-5">
-
-        {/* Info de la Venta */}
-        <div className="bg-gradient-to-r from-orange-50 to-red-50 p-2 sm:p-4 rounded-lg shadow-inner">
-          <div className="space-y-1 sm:space-y-2 text-xs sm:text-sm">
-            <div className="flex justify-between">
-              <span className="text-gray-700">Cliente:</span>
-              <span className="font-semibold">
-                <span className="sm:hidden">{selectedSale.client_name.length > 15 ? `${selectedSale.client_name.substring(0, 15)}...` : selectedSale.client_name}</span>
-                <span className="hidden sm:inline">{selectedSale.client_name}</span>
-              </span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-gray-700">Folio:</span>
-              <span className="font-mono text-gray-800">
-                #{selectedSale.id.slice(-6).toUpperCase()}
-              </span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-gray-700">Total Venta:</span>
-              <span className="font-mono text-gray-900">
-                ${selectedSale.original_total.toLocaleString('es-MX')}
-              </span>
-            </div>
-            {selectedSale.amount_paid > 0 && (
-              <div className="flex justify-between">
-                <span className="text-gray-700">Pagado:</span>
-                <span className="font-mono text-blue-600">
-                  ${selectedSale.amount_paid.toLocaleString('es-MX')}
-                </span>
+                  </tbody>
+                </table>
               </div>
-            )}
-            <div className="flex justify-between border-t border-gray-300 pt-2">
-              <span className="text-gray-700 font-medium">Saldo Pendiente:</span>
-              <span className="font-bold text-red-600">
-                ${selectedSale.balance.toLocaleString('es-MX')}
-              </span>
-            </div>
-          </div>
-        </div>
+            </>
+          )}
 
-        {/* Payment History */}
-        {selectedSale.payments && selectedSale.payments.length > 0 && (
-          <div className="bg-blue-50 p-2 sm:p-4 rounded-lg">
-            <h5 className="font-semibold text-blue-900 mb-2 text-xs sm:text-sm">Historial de Pagos</h5>
-            <div className="space-y-1 text-xs">
-              {selectedSale.payments.map((payment: any, index: number) => (
-                <div key={index} className="flex justify-between">
-                  <span className="text-blue-700">
-                    {new Date(payment.date).toLocaleDateString('es-MX')} - {payment.payment_method}
-                  </span>
-                  <span className="font-mono text-blue-800">
-                    ${payment.amount.toLocaleString('es-MX')}
-                  </span>
+          {/* VIEW SALES */}
+          {viewMode === 'view_sales' && selectedClient && (
+            <div className="space-y-4">
+              <div className="bg-orange-50 border border-orange-200 rounded-lg p-4">
+                <div className="flex justify-between items-center">
+                  <div>
+                    <div className="font-bold text-lg text-gray-900">{selectedClient.client_name}</div>
+                    <div className="text-sm text-gray-600">{selectedClient.sales_count} ventas a crédito</div>
+                  </div>
+                  <div className="text-right">
+                    <div className="text-2xl font-bold text-red-600">
+                      ${selectedClient.total_debt.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                    </div>
+                    <div className="text-sm text-gray-600">Deuda Total</div>
+                  </div>
                 </div>
-              ))}
+              </div>
+
+              <div className="bg-white border border-gray-200 rounded-lg overflow-hidden shadow">
+                <table className="w-full text-sm">
+                  <thead className="bg-gray-100">
+                    <tr>
+                      <th className="text-left p-3 text-gray-700 font-semibold">Folio</th>
+                      <th className="text-left p-3 text-gray-700 font-semibold">Fecha</th>
+                      <th className="text-right p-3 text-gray-700 font-semibold">Total Venta</th>
+                      <th className="text-right p-3 text-gray-700 font-semibold">Abonado</th>
+                      <th className="text-right p-3 text-gray-700 font-semibold">Saldo</th>
+                      <th className="text-center p-3 text-gray-700 font-semibold">Estado</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {selectedClient.sales.map((sale, index) => (
+                      <tr key={sale.id} className={`border-b ${index % 2 === 0 ? 'bg-white' : 'bg-gray-50'}`}>
+                        <td className="p-3 font-mono text-orange-600">#{sale.id.slice(-6).toUpperCase()}</td>
+                        <td className="p-3 text-gray-700">{new Date(sale.date).toLocaleDateString('es-MX')}</td>
+                        <td className="p-3 text-right font-mono">${sale.original_total.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</td>
+                        <td className="p-3 text-right font-mono text-green-600">${sale.amount_paid.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</td>
+                        <td className="p-3 text-right font-mono font-bold text-red-600">${sale.balance.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</td>
+                        <td className="p-3 text-center">
+                          {sale.days_overdue > 0 ? (
+                            <span className="bg-red-100 text-red-800 px-2 py-1 rounded-full text-xs">Vencida</span>
+                          ) : sale.amount_paid > 0 ? (
+                            <span className="bg-blue-100 text-blue-800 px-2 py-1 rounded-full text-xs">Parcial</span>
+                          ) : (
+                            <span className="bg-yellow-100 text-yellow-800 px-2 py-1 rounded-full text-xs">Pendiente</span>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              <div className="flex justify-end">
+                <button
+                  onClick={() => handleOpenPayView(selectedClient)}
+                  className="px-6 py-2 bg-green-500 hover:bg-green-600 text-white rounded-lg font-medium flex items-center"
+                >
+                  <DollarSign size={18} className="mr-2" />
+                  Abonar a este Cliente
+                </button>
+              </div>
             </div>
-          </div>
-        )}
+          )}
 
-        {/* Monto a Pagar */}
-        <div>
-          <label className="block text-xs sm:text-sm font-semibold text-gray-700 mb-1 sm:mb-2">Monto a Pagar</label>
-          <input
-            type="number"
-            step="0.01"
-            value={newPayment.amount}
-            onChange={(e) => setNewPayment(prev => ({ ...prev, amount: parseFloat(e.target.value) || 0 }))}
-            className="w-full px-2 sm:px-4 py-1 sm:py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-400 text-sm sm:text-lg"
-            placeholder="0.00"
-            max={selectedSale.balance}
-            min="0"
-          />
+          {/* PAY SALES VIEW */}
+          {viewMode === 'pay_sales' && selectedClient && (
+            <div className="space-y-4">
+              {/* Client Header */}
+              <div className="bg-orange-50 border border-orange-200 rounded-lg p-4">
+                <div className="flex justify-between items-center">
+                  <div>
+                    <div className="font-bold text-lg text-gray-900">{selectedClient.client_name}</div>
+                    <div className="text-sm text-gray-600">Seleccione las ventas a pagar</div>
+                  </div>
+                  <div className="text-right">
+                    <div className="text-2xl font-bold text-green-600">
+                      ${totalToPay.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                    </div>
+                    <div className="text-sm text-gray-600">Total a Pagar</div>
+                  </div>
+                </div>
+              </div>
 
-          {/* Botones rápidos */}
-          <div className="flex space-x-1 sm:space-x-2 mt-2 sm:mt-3">
-            <button
-              onClick={() => handleQuickPayment(50)}
-              className="flex-1 bg-gradient-to-r from-orange-100 to-red-100 hover:from-orange-200 hover:to-red-200 text-orange-700 font-medium py-1 sm:py-2 rounded-lg text-xs sm:text-sm"
-            >
-              50%
-            </button>
-            <button
-              onClick={() => handleQuickPayment(100)}
-              className="flex-1 bg-gradient-to-r from-red-100 to-orange-100 hover:from-red-200 hover:to-orange-200 text-orange-700 font-medium py-1 sm:py-2 rounded-lg text-xs sm:text-sm"
-            >
-              Total
-            </button>
-          </div>
-        </div>
-
-        {/* Método de pago */}
-        <div>
-          <label className="block text-xs sm:text-sm font-semibold text-gray-700 mb-1 sm:mb-2">Método de Pago</label>
-          <select
-            value={newPayment.payment_method}
-            onChange={(e) => setNewPayment(prev => ({ ...prev, payment_method: e.target.value as any }))}
-            className="w-full px-2 sm:px-4 py-1 sm:py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-400 text-xs sm:text-sm"
-          >
-            <option value="cash">Efectivo</option>
-            <option value="card">Tarjeta</option>
-            <option value="transfer">Transferencia</option>
-          </select>
-        </div>
-
-        {/* Referencia */}
-        <div>
-          <label className="block text-xs sm:text-sm font-semibold text-gray-700 mb-1 sm:mb-2">Referencia (Opcional)</label>
-          <input
-            type="text"
-            value={newPayment.reference}
-            onChange={(e) => setNewPayment(prev => ({ ...prev, reference: e.target.value }))}
-            className="w-full px-2 sm:px-4 py-1 sm:py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-400 text-xs sm:text-sm"
-            placeholder="Ej: PAG-001"
-          />
-        </div>
-      </div>
-
-{/* Footer compacto */}
-<div className="bg-gradient-to-br from-orange-400 via-red-500 to-red-400 py-1 sm:py-2 px-2 sm:px-3">
-  <div className="grid grid-cols-2 gap-2 sm:gap-3">
-    
-    {/* Botón Pagar */}
-    <button
-      onClick={handleProcessPayment}
-      disabled={newPayment.amount <= 0 || newPayment.amount > selectedSale.balance}
-      className="flex flex-col items-center justify-center gap-0.5 min-h-[40px] sm:min-h-[48px] px-4 rounded-lg font-medium text-sm sm:text-base shadow-md transition-all
-                 bg-gradient-to-r from-green-400 to-green-500 text-white hover:from-green-500 hover:to-green-600 
-                 disabled:from-gray-300 disabled:to-gray-400 disabled:text-gray-700 w-full"
-    >
-      <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-      </svg>
-      PAGAR
-    </button>
-
-    {/* Botón Cancelar */}
-    <button
-      onClick={() => {
-        setShowPaymentForm(false);
-        setSelectedSale(null);
-      }}
-      className="flex flex-col items-center justify-center gap-0.5 min-h-[40px] sm:min-h-[48px] px-4 rounded-lg font-medium text-sm sm:text-base shadow-md transition-all
-                 bg-white text-red-500 border border-red-500 hover:bg-red-50 w-full"
-    >
-      <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-      </svg>
-      CANCELAR
-    </button>
-
-        </div>
-      </div>
-    </div>
-  </div>
-)}
-
-
-
-
-        {/* Sale Detail Modal */}
-        {showSaleDetail && selectedSale && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-60 p-2 sm:p-4">
-            <div className="bg-white rounded-lg shadow-xl w-full max-w-xs sm:max-w-2xl lg:max-w-4xl max-h-[95vh] overflow-hidden">
-              <div className="bg-gradient-to-br from-orange-400 via-red-500 to-red-400 p-2 sm:p-4 rounded-t-lg">
+              {/* Pay by Amount Option */}
+              <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-white font-bold text-sm sm:text-base lg:text-lg">Detalle de Venta a Crédito</h3>
-                  <button
-                    onClick={() => {
-                      setShowSaleDetail(false);
-                      setSelectedSale(null);
-                    }}
-                    className="text-blue-100 hover:text-white flex-shrink-0"
-                  >
-                    <X size={16} className="sm:w-5 sm:h-5" />
-                  </button>
+                  <label className="flex items-center">
+                    <input
+                      type="checkbox"
+                      checked={payByAmountMode}
+                      onChange={(e) => {
+                        setPayByAmountMode(e.target.checked);
+                        if (!e.target.checked) {
+                          setSaleSelections(prev => prev.map(s => ({
+                            ...s,
+                            selected: true,
+                            amount_to_pay: s.original_balance
+                          })));
+                        }
+                      }}
+                      className="mr-2 h-4 w-4"
+                    />
+                    <span className="font-medium text-blue-800">Pagar a Monto Específico</span>
+                  </label>
+                  {payByAmountMode && (
+                    <div className="flex items-center space-x-2">
+                      <span className="text-blue-700">$</span>
+                      <input
+                        type="number"
+                        value={payByAmountValue}
+                        onChange={(e) => handlePayByAmount(parseFloat(e.target.value) || 0)}
+                        className="w-32 px-2 py-1 border border-blue-300 rounded focus:ring-2 focus:ring-blue-500"
+                        placeholder="0.00"
+                        min="0"
+                        max={selectedClient.total_debt}
+                      />
+                    </div>
+                  )}
                 </div>
+                {payByAmountMode && (
+                  <p className="text-xs text-blue-600 mt-2">
+                    El monto se distribuirá automáticamente desde la venta más antigua
+                  </p>
+                )}
               </div>
 
-              <div className="p-3 sm:p-6 overflow-y-auto max-h-[calc(95vh-120px)]">
-                {/* Sale Info */}
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-6 mb-4 sm:mb-6">
-                  <div className="bg-gray-50 p-2 sm:p-4 rounded-lg">
-                    <h4 className="font-semibold text-gray-900 mb-2 sm:mb-3 text-sm sm:text-base">Información de la Venta</h4>
-                    <div className="space-y-1 sm:space-y-2 text-xs sm:text-sm">
-                      <div className="flex justify-between">
-                        <span className="text-gray-600">Folio:</span>
-                        <span className="font-mono">#{selectedSale.id.slice(-6).toUpperCase()}</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-gray-600">Cliente:</span>
-                        <span className="font-medium">
-                          <span className="sm:hidden">{selectedSale.client_name.length > 12 ? `${selectedSale.client_name.substring(0, 12)}...` : selectedSale.client_name}</span>
-                          <span className="hidden sm:inline">{selectedSale.client_name}</span>
-                        </span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-gray-600">Fecha:</span>
-                        <span>{new Date(selectedSale.date).toLocaleDateString('es-MX')}</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-gray-600">Estado:</span>
-                        <span className={`px-1 sm:px-2 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-xs font-medium ${getStatusColor(selectedSale.status, selectedSale.days_overdue)}`}>
-                          {getStatusText(selectedSale.status, selectedSale.days_overdue)}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
+              {/* Sales Selection Table */}
+              <div className="bg-white border border-gray-200 rounded-lg overflow-hidden shadow">
+                <table className="w-full text-sm">
+                  <thead className="bg-gray-100">
+                    <tr>
+                      <th className="p-3 w-10">
+                        <input
+                          type="checkbox"
+                          checked={saleSelections.every(s => s.selected)}
+                          onChange={(e) => {
+                            setSaleSelections(prev => prev.map(s => ({
+                              ...s,
+                              selected: e.target.checked,
+                              amount_to_pay: e.target.checked ? s.original_balance : 0
+                            })));
+                            setPayByAmountMode(false);
+                          }}
+                          className="h-4 w-4"
+                        />
+                      </th>
+                      <th className="text-left p-3 text-gray-700 font-semibold">Folio</th>
+                      <th className="text-left p-3 text-gray-700 font-semibold">Fecha</th>
+                      <th className="text-right p-3 text-gray-700 font-semibold">Saldo</th>
+                      <th className="text-right p-3 text-gray-700 font-semibold">Monto a Pagar</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {selectedClient.sales
+                      .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
+                      .map((sale, index) => {
+                        const selection = saleSelections.find(s => s.sale_id === sale.id);
+                        if (!selection) return null;
+                        
+                        return (
+                          <tr key={sale.id} className={`border-b ${index % 2 === 0 ? 'bg-white' : 'bg-gray-50'} ${selection.selected ? 'bg-green-50' : ''}`}>
+                            <td className="p-3">
+                              <input
+                                type="checkbox"
+                                checked={selection.selected}
+                                onChange={() => toggleSaleSelection(sale.id)}
+                                className="h-4 w-4"
+                                disabled={payByAmountMode}
+                              />
+                            </td>
+                            <td className="p-3 font-mono text-orange-600">#{sale.id.slice(-6).toUpperCase()}</td>
+                            <td className="p-3 text-gray-700">{new Date(sale.date).toLocaleDateString('es-MX')}</td>
+                            <td className="p-3 text-right font-mono text-red-600">${selection.original_balance.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</td>
+                            <td className="p-3 text-right">
+                              <input
+                                type="number"
+                                value={selection.amount_to_pay}
+                                onChange={(e) => updateSaleAmount(sale.id, parseFloat(e.target.value) || 0)}
+                                className="w-28 px-2 py-1 border border-gray-300 rounded text-right font-mono focus:ring-2 focus:ring-green-500"
+                                min="0"
+                                max={selection.original_balance}
+                                disabled={payByAmountMode}
+                              />
+                            </td>
+                          </tr>
+                        );
+                      })}
+                  </tbody>
+                </table>
+              </div>
 
-                  <div className="bg-red-50 p-2 sm:p-4 rounded-lg">
-                    <h4 className="font-semibold text-gray-900 mb-2 sm:mb-3 text-sm sm:text-base">Información de Crédito</h4>
-                    <div className="space-y-1 sm:space-y-2 text-xs sm:text-sm">
-                      <div className="flex justify-between">
-                        <span className="text-gray-600">Total Venta:</span>
-                        <span className="font-mono">${selectedSale.original_total.toFixed(2)}</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-gray-600">Saldo Pendiente:</span>
-                        <span className="font-bold text-red-600">${selectedSale.balance.toFixed(2)}</span>
-                      </div>
-                      {selectedSale.days_overdue > 0 && (
-                        <div className="flex justify-between">
-                          <span className="text-gray-600">Días Vencidos:</span>
-                          <span className="font-bold text-red-600">{selectedSale.days_overdue} días</span>
-                        </div>
-                      )}
-                    </div>
-                  </div>
+              {/* Total and Pay Button */}
+              <div className="flex justify-between items-center bg-gray-100 rounded-lg p-4">
+                <div>
+                  <span className="text-gray-600">Deuda Total: </span>
+                  <span className="font-bold text-red-600">${selectedClient.total_debt.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</span>
                 </div>
-
-                {/* Products Table */}
-                {selectedSale.items && selectedSale.items.length > 0 && (
-                  <div className="bg-white border border-gray-200 rounded-lg overflow-hidden">
-                    <div className="bg-gray-50 px-2 sm:px-4 py-2 sm:py-3 border-b border-gray-200">
-                      <h4 className="font-semibold text-gray-900 text-sm sm:text-base">Productos Vendidos</h4>
-                    </div>
-                    <div className="overflow-x-auto">
-                      <table className="w-full text-xs sm:text-sm min-w-[400px]">
-                        <thead className="bg-gray-50">
-                          <tr>
-                            <th className="text-left p-1 sm:p-2 lg:p-3 text-gray-700 font-semibold">Producto</th>
-                            <th className="text-center p-1 sm:p-2 lg:p-3 text-gray-700 font-semibold">Cantidad</th>
-                            <th className="text-right p-1 sm:p-2 lg:p-3 text-gray-700 font-semibold">Precio Unit.</th>
-                            <th className="text-right p-1 sm:p-2 lg:p-3 text-gray-700 font-semibold">Importe</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {selectedSale.items.map((item: any, index: number) => (
-                            <tr key={index} className={`border-b border-gray-200 ${
-                              index % 2 === 0 ? 'bg-white' : 'bg-gray-50'
-                            }`}>
-                              <td className="p-1 sm:p-2 lg:p-3">
-                                <div className="font-medium text-gray-900">
-                                  <span className="sm:hidden">{item.product_name.length > 15 ? `${item.product_name.substring(0, 15)}...` : item.product_name}</span>
-                                  <span className="hidden sm:inline">{item.product_name}</span>
-                                </div>
-                                <div className="text-[10px] sm:text-xs text-gray-500 hidden sm:block">ID: {item.product_id}</div>
-                              </td>
-                              <td className="p-1 sm:p-2 lg:p-3 text-center font-semibold text-blue-600">
-                                {item.quantity}
-                              </td>
-                              <td className="p-1 sm:p-2 lg:p-3 text-right font-mono text-green-600">
-                                ${item.price.toFixed(2)}
-                              </td>
-                              <td className="p-1 sm:p-2 lg:p-3 text-right font-mono font-bold text-gray-900">
-                                ${item.total.toFixed(2)}
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                        <tfoot className="bg-gray-100">
-                          <tr>
-                            <td colSpan={3} className="p-1 sm:p-2 lg:p-3 text-right font-semibold text-gray-900">
-                              TOTAL:
-                            </td>
-                            <td className="p-1 sm:p-2 lg:p-3 text-right font-bold text-red-600 text-sm sm:text-lg">
-                              ${selectedSale.total.toFixed(2)}
-                            </td>
-                          </tr>
-                        </tfoot>
-                      </table>
-                    </div>
+                <div className="flex items-center space-x-4">
+                  <div>
+                    <span className="text-gray-600">Total a Pagar: </span>
+                    <span className="font-bold text-green-600 text-xl">${totalToPay.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</span>
                   </div>
-                )}
-
-                {/* Action Buttons */}
-                <div className="flex flex-col sm:flex-row justify-end space-y-2 sm:space-y-0 sm:space-x-3 mt-4 sm:mt-6">
                   <button
-                    onClick={() => {
-                      setShowSaleDetail(false);
-                      setNewPayment(prev => ({ ...prev, amount: selectedSale.balance }));
-                      setShowPaymentForm(true);
-                    }}
-                    className="w-full sm:w-auto px-3 sm:px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors flex items-center justify-center space-x-2 text-sm"
+                    onClick={handleOpenPaymentModal}
+                    disabled={totalToPay <= 0}
+                    className="px-6 py-2 bg-green-500 hover:bg-green-600 disabled:bg-gray-400 text-white rounded-lg font-medium flex items-center"
                   >
-                    <DollarSign size={14} className="sm:w-4 sm:h-4" />
-                    <span>Procesar Pago</span>
-                  </button>
-                  <button
-                    onClick={() => {
-                      setShowSaleDetail(false);
-                      setSelectedSale(null);
-                    }}
-                    className="w-full sm:w-auto px-3 sm:px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors text-sm"
-                  >
-                    Cerrar
+                    <DollarSign size={18} className="mr-2" />
+                    Proceder a Pagar
                   </button>
                 </div>
               </div>
             </div>
-          </div>
-        )}
+          )}
+        </div>
       </div>
+
+      {/* PAYMENT MODAL */}
+      {showPaymentModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[60] p-4">
+          <div className="bg-white rounded-lg shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-hidden">
+            {/* Payment Modal Header */}
+            <div className="bg-gradient-to-r from-green-500 to-green-600 p-4">
+              <div className="flex justify-between items-center">
+                <h3 className="text-white font-bold text-lg">Cobrar Abono</h3>
+                <button onClick={() => setShowPaymentModal(false)} className="text-white hover:bg-white/20 rounded-full p-1">
+                  <X size={20} />
+                </button>
+              </div>
+            </div>
+
+            <div className="p-4 overflow-y-auto max-h-[calc(90vh-200px)]">
+              {/* Total Display */}
+              <div className="text-right mb-4">
+                <span className="text-gray-600">TOTAL A PAGAR:</span>
+                <span className="ml-2 text-2xl font-bold text-gray-900">${totalToPay.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</span>
+              </div>
+
+              <div className="space-y-4">
+                {/* EFECTIVO */}
+                <div className="flex items-center justify-between bg-gray-50 p-3 rounded-lg">
+                  <label className="font-medium text-gray-700 w-32">EFECTIVO</label>
+                  <input
+                    type="number"
+                    value={paymentData.efectivo || ''}
+                    onChange={(e) => setPaymentData(prev => ({ ...prev, efectivo: parseFloat(e.target.value) || 0 }))}
+                    className="w-32 px-2 py-1 border border-gray-300 rounded text-right"
+                    placeholder="0.00"
+                  />
+                  <span className="text-xs text-green-600 w-24 text-right">Afecta caja</span>
+                </div>
+
+                {/* TARJETA */}
+                <div className="bg-gray-50 p-3 rounded-lg">
+                  <div className="flex items-center justify-between mb-2">
+                    <label className="font-medium text-gray-700">TARJETA</label>
+                    <button
+                      onClick={addCardPayment}
+                      className="text-xs bg-blue-500 hover:bg-blue-600 text-white px-2 py-1 rounded"
+                    >
+                      + Tarjeta
+                    </button>
+                  </div>
+                  {paymentData.tarjetas.length > 0 && (
+                    <div className="space-y-2">
+                      <div className="grid grid-cols-4 gap-2 text-xs text-gray-600 font-medium">
+                        <span>Importe</span>
+                        <span>Tipo</span>
+                        <span>Terminal</span>
+                        <span></span>
+                      </div>
+                      {paymentData.tarjetas.map((tarjeta, index) => (
+                        <div key={index} className="grid grid-cols-4 gap-2">
+                          <input
+                            type="number"
+                            value={tarjeta.importe || ''}
+                            onChange={(e) => updateCardPayment(index, 'importe', parseFloat(e.target.value) || 0)}
+                            className="px-2 py-1 border border-gray-300 rounded text-right text-sm"
+                            placeholder="0.00"
+                          />
+                          <select
+                            value={tarjeta.tipo}
+                            onChange={(e) => updateCardPayment(index, 'tipo', e.target.value)}
+                            className="px-2 py-1 border border-gray-300 rounded text-sm"
+                          >
+                            <option value="debito">Débito</option>
+                            <option value="credito">Crédito</option>
+                          </select>
+                          <input
+                            type="text"
+                            value={tarjeta.terminal}
+                            onChange={(e) => updateCardPayment(index, 'terminal', e.target.value)}
+                            className="px-2 py-1 border border-gray-300 rounded text-sm"
+                            placeholder="Terminal"
+                          />
+                          <button
+                            onClick={() => removeCardPayment(index)}
+                            className="text-red-500 hover:text-red-700"
+                          >
+                            <X size={16} />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  <div className="text-right mt-1">
+                    <span className="text-sm font-medium">Total: ${paymentData.tarjetas.reduce((s, t) => s + t.importe, 0).toFixed(2)}</span>
+                  </div>
+                </div>
+
+                {/* CHEQUE */}
+                <div className="bg-gray-50 p-3 rounded-lg">
+                  <label className="font-medium text-gray-700 block mb-2">CHEQUE</label>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <span className="text-xs text-gray-500">Monto</span>
+                      <input
+                        type="number"
+                        value={paymentData.cheque.monto || ''}
+                        onChange={(e) => setPaymentData(prev => ({
+                          ...prev,
+                          cheque: { ...prev.cheque, monto: parseFloat(e.target.value) || 0 }
+                        }))}
+                        className="w-full px-2 py-1 border border-gray-300 rounded text-right"
+                        placeholder="0.00"
+                      />
+                    </div>
+                    <div>
+                      <span className="text-xs text-gray-500">Banco Emisor</span>
+                      <input
+                        type="text"
+                        value={paymentData.cheque.banco_emisor}
+                        onChange={(e) => setPaymentData(prev => ({
+                          ...prev,
+                          cheque: { ...prev.cheque, banco_emisor: e.target.value }
+                        }))}
+                        className="w-full px-2 py-1 border border-gray-300 rounded"
+                        placeholder="Ej: BBVA"
+                      />
+                    </div>
+                    <div>
+                      <span className="text-xs text-gray-500">No. Cuenta Pago</span>
+                      <input
+                        type="text"
+                        value={paymentData.cheque.numero_cuenta_pago}
+                        onChange={(e) => setPaymentData(prev => ({
+                          ...prev,
+                          cheque: { ...prev.cheque, numero_cuenta_pago: e.target.value }
+                        }))}
+                        className="w-full px-2 py-1 border border-gray-300 rounded"
+                        placeholder="Número del cheque"
+                      />
+                    </div>
+                    <div>
+                      <span className="text-xs text-gray-500">Cuenta Receptora</span>
+                      <select
+                        value={paymentData.cheque.cuenta_receptora_id}
+                        onChange={(e) => setPaymentData(prev => ({
+                          ...prev,
+                          cheque: { ...prev.cheque, cuenta_receptora_id: e.target.value }
+                        }))}
+                        className="w-full px-2 py-1 border border-gray-300 rounded"
+                      >
+                        <option value="">Elija cuenta</option>
+                        {bankAccounts.map(acc => (
+                          <option key={acc.id} value={acc.id}>
+                            {acc.banco} - {acc.numero_cuenta}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                  <span className="text-xs text-blue-600">No afecta efectivo en caja</span>
+                </div>
+
+                {/* TRANSFERENCIA */}
+                <div className="bg-gray-50 p-3 rounded-lg">
+                  <label className="font-medium text-gray-700 block mb-2">TRANSFERENCIA</label>
+                  <div className="grid grid-cols-3 gap-2">
+                    <div>
+                      <span className="text-xs text-gray-500">Monto</span>
+                      <input
+                        type="number"
+                        value={paymentData.transferencia.monto || ''}
+                        onChange={(e) => setPaymentData(prev => ({
+                          ...prev,
+                          transferencia: { ...prev.transferencia, monto: parseFloat(e.target.value) || 0 }
+                        }))}
+                        className="w-full px-2 py-1 border border-gray-300 rounded text-right"
+                        placeholder="0.00"
+                      />
+                    </div>
+                    <div>
+                      <span className="text-xs text-gray-500">Banco Emisor</span>
+                      <input
+                        type="text"
+                        value={paymentData.transferencia.banco_emisor}
+                        onChange={(e) => setPaymentData(prev => ({
+                          ...prev,
+                          transferencia: { ...prev.transferencia, banco_emisor: e.target.value }
+                        }))}
+                        className="w-full px-2 py-1 border border-gray-300 rounded"
+                        placeholder="Banco del cliente"
+                      />
+                    </div>
+                    <div>
+                      <span className="text-xs text-gray-500">Cuenta Receptora</span>
+                      <select
+                        value={paymentData.transferencia.cuenta_receptora_id}
+                        onChange={(e) => setPaymentData(prev => ({
+                          ...prev,
+                          transferencia: { ...prev.transferencia, cuenta_receptora_id: e.target.value }
+                        }))}
+                        className="w-full px-2 py-1 border border-gray-300 rounded"
+                      >
+                        <option value="">Elija cuenta</option>
+                        {bankAccounts.map(acc => (
+                          <option key={acc.id} value={acc.id}>
+                            {acc.banco} - {acc.numero_cuenta}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                  <span className="text-xs text-blue-600">No afecta efectivo en caja</span>
+                </div>
+
+                {/* VALE */}
+                <div className="bg-gray-50 p-3 rounded-lg">
+                  <label className="font-medium text-gray-700 block mb-2">VALE DE DEVOLUCIÓN</label>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <span className="text-xs text-gray-500">Monto</span>
+                      <input
+                        type="number"
+                        value={paymentData.vale.monto || ''}
+                        onChange={(e) => setPaymentData(prev => ({
+                          ...prev,
+                          vale: { ...prev.vale, monto: parseFloat(e.target.value) || 0 }
+                        }))}
+                        className="w-full px-2 py-1 border border-gray-300 rounded text-right"
+                        placeholder="0.00"
+                      />
+                    </div>
+                    <div>
+                      <span className="text-xs text-gray-500">Seleccionar Vale</span>
+                      <select
+                        value={paymentData.vale.vale_id}
+                        onChange={(e) => {
+                          const vale = vales.find(v => v.id === e.target.value);
+                          setPaymentData(prev => ({
+                            ...prev,
+                            vale: { 
+                              ...prev.vale, 
+                              vale_id: e.target.value,
+                              numero_vale: vale?.folio || '',
+                              monto: vale?.disponible || 0
+                            }
+                          }));
+                        }}
+                        className="w-full px-2 py-1 border border-gray-300 rounded"
+                      >
+                        <option value="">Seleccionar vale</option>
+                        {(clientVales.length > 0 ? clientVales : vales).map(vale => (
+                          <option key={vale.id} value={vale.id}>
+                            {vale.folio} - ${vale.disponible.toFixed(2)} ({vale.client_name || 'Sin cliente'})
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                  <span className="text-xs text-blue-600">No afecta efectivo en caja</span>
+                </div>
+
+                {/* ANTICIPO */}
+                <div className="bg-gray-50 p-3 rounded-lg">
+                  <label className="font-medium text-gray-700 block mb-2">ANTICIPO</label>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <span className="text-xs text-gray-500">Monto</span>
+                      <input
+                        type="number"
+                        value={paymentData.anticipo.monto || ''}
+                        onChange={(e) => setPaymentData(prev => ({
+                          ...prev,
+                          anticipo: { ...prev.anticipo, monto: parseFloat(e.target.value) || 0 }
+                        }))}
+                        className="w-full px-2 py-1 border border-gray-300 rounded text-right"
+                        placeholder="0.00"
+                      />
+                    </div>
+                    <div>
+                      <span className="text-xs text-gray-500">Seleccionar Anticipo</span>
+                      <select
+                        value={paymentData.anticipo.anticipo_id}
+                        onChange={(e) => {
+                          const anticipo = anticipos.find(a => a.id === e.target.value);
+                          setPaymentData(prev => ({
+                            ...prev,
+                            anticipo: { 
+                              anticipo_id: e.target.value,
+                              monto: anticipo?.remaining_amount || 0
+                            }
+                          }));
+                        }}
+                        className="w-full px-2 py-1 border border-gray-300 rounded"
+                      >
+                        <option value="">Seleccionar anticipo</option>
+                        {(clientAnticipos.length > 0 ? clientAnticipos : anticipos).map(ant => (
+                          <option key={ant.id} value={ant.id}>
+                            {ant.ticket_number} - ${ant.remaining_amount.toFixed(2)} ({ant.client_name})
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                  <span className="text-xs text-blue-600">No afecta efectivo en caja</span>
+                </div>
+
+                {/* DESCUENTO */}
+                <div className="bg-yellow-50 p-3 rounded-lg">
+                  <label className="font-medium text-gray-700 block mb-2">DESCUENTO</label>
+                  <div className="grid grid-cols-3 gap-2 items-end">
+                    <div>
+                      <span className="text-xs text-gray-500">Porcentaje %</span>
+                      <input
+                        type="number"
+                        value={paymentData.descuento.porcentaje || ''}
+                        onChange={(e) => {
+                          const pct = parseFloat(e.target.value) || 0;
+                          const monto = (totalToPay * pct) / 100;
+                          setPaymentData(prev => ({
+                            ...prev,
+                            descuento: { porcentaje: pct, monto }
+                          }));
+                        }}
+                        className="w-full px-2 py-1 border border-gray-300 rounded text-right"
+                        placeholder="0"
+                        max="100"
+                      />
+                    </div>
+                    <div>
+                      <span className="text-xs text-gray-500">Total Descuento</span>
+                      <div className="px-2 py-1 bg-yellow-100 rounded text-right font-medium">
+                        ${paymentData.descuento.monto.toFixed(2)}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Payment Modal Footer */}
+            <div className="border-t bg-gray-100 p-4">
+              <div className="flex justify-between items-center mb-4">
+                <div className="text-lg">
+                  <span className="text-gray-600">POR PAGAR:</span>
+                  <span className={`ml-2 font-bold ${porPagar > 0 ? 'text-red-600' : 'text-green-600'}`}>
+                    ${porPagar.toFixed(2)}
+                  </span>
+                </div>
+                <div className="text-lg">
+                  <span className="text-gray-600">CAMBIO:</span>
+                  <span className="ml-2 font-bold text-green-600">${cambio.toFixed(2)}</span>
+                </div>
+              </div>
+              <div className="flex justify-end space-x-3">
+                <button
+                  onClick={() => setShowPaymentModal(false)}
+                  className="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50"
+                >
+                  Cancelar
+                </button>
+                <button
+                  onClick={handleProcessPayment}
+                  disabled={porPagar > 0}
+                  className="px-6 py-2 bg-green-500 hover:bg-green-600 disabled:bg-gray-400 text-white rounded-lg font-medium"
+                >
+                  Aceptar
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
