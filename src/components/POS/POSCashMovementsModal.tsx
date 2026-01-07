@@ -386,7 +386,7 @@ ${new Date().toLocaleString('es-MX')}
 
   // Calculate totals from date-filtered movements
   const totalMovements = dateFilteredMovements.reduce((sum, m) => sum + m.monto, 0);
-  const gastos = dateFilteredMovements.filter(m => m.tipo !== 'caja_mayor').reduce((sum, m) => sum + m.monto, 0);
+  const gastos = dateFilteredMovements.filter(m => m.tipo !== 'caja_mayor' && m.tipo !== 'traspaso_caja').reduce((sum, m) => sum + m.monto, 0);
   const boveda = dateFilteredMovements.filter(m => m.tipo === 'caja_mayor').reduce((sum, m) => sum + m.monto, 0);
 
   return (

@@ -48,8 +48,7 @@ export function POSRemisionesModal({ onClose }: POSRemisionesModalProps) {
   const [historialCustomStartDate, setHistorialCustomStartDate] = useState(new Date().toISOString().split('T')[0]);
   const [historialCustomEndDate, setHistorialCustomEndDate] = useState(new Date().toISOString().split('T')[0]);
   
-  // State for expanded sale details
-  const [expandedSaleId, setExpandedSaleId] = useState<string | null>(null);
+  // State for double-click detection
   const [lastClickTime, setLastClickTime] = useState<number>(0);
   const [lastClickedId, setLastClickedId] = useState<string | null>(null);
 
@@ -237,9 +236,8 @@ export function POSRemisionesModal({ onClose }: POSRemisionesModalProps) {
       // Double-click: auto-create remision
       handleAutoCreateRemision(saleId);
     } else {
-      // Single click: select and toggle expand
+      // Single click: select to show details in right panel
       setSelectedSaleId(saleId);
-      setExpandedSaleId(expandedSaleId === saleId ? null : saleId);
     }
     
     setLastClickTime(now);
@@ -302,8 +300,7 @@ export function POSRemisionesModal({ onClose }: POSRemisionesModalProps) {
 
       setRemisiones(prev => [newRemisionData, ...prev]);
       setSelectedSaleId(null);
-      setExpandedSaleId(null);
-      alert(`Remisión ${uniqueRemisionFolio} creada exitosamente (doble-clic)`);
+      alert(`Remisión ${uniqueRemisionFolio} creada exitosamente`);
     } catch (err) {
       console.error('Error creating remision:', err);
       alert('Error al crear la remisión automáticamente');
@@ -480,51 +477,6 @@ export function POSRemisionesModal({ onClose }: POSRemisionesModalProps) {
                             </span>
                           </td>
                         </tr>
-                        {/* Expanded row with sale details */}
-                        {expandedSaleId === sale.id && (
-                          <tr className="bg-orange-50">
-                            <td colSpan={6} className="p-3">
-                              <div className="bg-white rounded-lg border border-orange-200 p-3 shadow-sm">
-                                <div className="flex items-center justify-between mb-2">
-                                  <span className="font-semibold text-gray-700 text-sm">Detalle de Productos</span>
-                                  <span className="text-xs text-gray-500">Doble-clic para crear remisión</span>
-                                </div>
-                                {(sale as any).observations && (
-                                  <div className="bg-yellow-50 border border-yellow-200 rounded p-2 mb-2 text-sm">
-                                    <span className="font-medium text-yellow-800">Observaciones: </span>
-                                    <span className="text-yellow-700">{(sale as any).observations}</span>
-                                  </div>
-                                )}
-                                <table className="w-full text-xs">
-                                  <thead className="bg-gray-100">
-                                    <tr>
-                                      <th className="text-left p-2 font-medium text-gray-600">Producto</th>
-                                      <th className="text-center p-2 font-medium text-gray-600">Cantidad</th>
-                                      <th className="text-right p-2 font-medium text-gray-600">Precio Unit.</th>
-                                      <th className="text-right p-2 font-medium text-gray-600">Total</th>
-                                    </tr>
-                                  </thead>
-                                  <tbody>
-                                    {sale.items.map((item, idx) => (
-                                      <tr key={idx} className={idx % 2 === 0 ? 'bg-white' : 'bg-gray-50'}>
-                                        <td className="p-2 text-gray-800">{item.product_name}</td>
-                                        <td className="p-2 text-center font-medium text-blue-600">{item.quantity}</td>
-                                        <td className="p-2 text-right text-gray-600">${item.price.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</td>
-                                        <td className="p-2 text-right font-medium text-green-600">${item.total.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</td>
-                                      </tr>
-                                    ))}
-                                  </tbody>
-                                  <tfoot className="bg-gray-100">
-                                    <tr>
-                                      <td colSpan={3} className="p-2 text-right font-semibold text-gray-700">Total:</td>
-                                      <td className="p-2 text-right font-bold text-green-700">${sale.total.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</td>
-                                    </tr>
-                                  </tfoot>
-                                </table>
-                              </div>
-                            </td>
-                          </tr>
-                        )}
                       </React.Fragment>
                     ))
                   )}
@@ -534,7 +486,7 @@ export function POSRemisionesModal({ onClose }: POSRemisionesModalProps) {
 
             {/* Footer info */}
             <div className="p-2 bg-gray-50 border-t border-gray-200 text-xs text-gray-500 flex-shrink-0">
-              {filteredSales.length} pedidos • <span className="font-medium">Clic: ver detalles</span> • <span className="font-medium text-orange-600">Doble-clic: crear remisión</span>
+              {filteredSales.length} pedidos • <span className="font-medium">Clic: seleccionar</span> • <span className="font-medium text-orange-600">Doble-clic: crear remisión</span>
             </div>
           </div>
 
@@ -567,6 +519,42 @@ export function POSRemisionesModal({ onClose }: POSRemisionesModalProps) {
                       <span className="text-lg font-bold text-green-600">
                         ${selectedSale.total.toLocaleString('es-MX')}
                       </span>
+                    </div>
+                  </div>
+
+                  {/* Product Details */}
+                  <div className="bg-white border border-gray-200 rounded-lg shadow-sm overflow-hidden">
+                    <div className="bg-gray-100 px-3 py-2 border-b border-gray-200">
+                      <span className="font-semibold text-gray-700 text-sm flex items-center">
+                        <Package className="mr-2 text-orange-500" size={16} />
+                        Detalle de Productos
+                      </span>
+                    </div>
+                    {(selectedSale as any).observations && (
+                      <div className="bg-yellow-50 border-b border-yellow-200 px-3 py-2 text-xs">
+                        <span className="font-medium text-yellow-800">Obs: </span>
+                        <span className="text-yellow-700">{(selectedSale as any).observations}</span>
+                      </div>
+                    )}
+                    <div className="max-h-48 overflow-auto">
+                      <table className="w-full text-xs">
+                        <thead className="bg-gray-50 sticky top-0">
+                          <tr>
+                            <th className="text-left p-2 font-medium text-gray-600">Producto</th>
+                            <th className="text-center p-2 font-medium text-gray-600">Cant.</th>
+                            <th className="text-right p-2 font-medium text-gray-600">Total</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {selectedSale.items.map((item, idx) => (
+                            <tr key={idx} className={idx % 2 === 0 ? 'bg-white' : 'bg-gray-50'}>
+                              <td className="p-2 text-gray-800 truncate max-w-[120px]" title={item.product_name}>{item.product_name}</td>
+                              <td className="p-2 text-center font-medium text-blue-600">{item.quantity}</td>
+                              <td className="p-2 text-right font-medium text-green-600">${item.total.toLocaleString('es-MX')}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
                     </div>
                   </div>
 
