@@ -66,10 +66,13 @@ export function Dashboard() {
   // Total de ingresos = ventas + anticipos
   const totalIngresos = totalVentas + totalAnticipos;
   
-  // Solo contar gastos reales, NO bóveda (caja_mayor) porque solo es movimiento de dinero
+  // Contar todos los gastos: expenses + movimientos de efectivo que son gastos
+  // Incluye: gasto, deposito_bancario, pago_proveedor, prestamo, otros
+  // Excluye: caja_mayor (solo movimiento interno) y traspaso_caja (movimiento entre cajas)
+  const gastoTipos = ['gasto', 'deposito_bancario', 'pago_proveedor', 'prestamo', 'otros'];
   const totalGastos = expenses.reduce((sum, expense) => sum + expense.amount, 0) + 
                      cashMovements
-                       .filter(movement => movement.tipo === 'gasto')
+                       .filter(movement => gastoTipos.includes(movement.tipo))
                        .reduce((sum, movement) => sum + movement.monto, 0);
   const utilidad = totalIngresos - totalGastos;
   const margenUtilidad = totalVentas > 0 ? (utilidad / totalVentas) * 100 : 0;

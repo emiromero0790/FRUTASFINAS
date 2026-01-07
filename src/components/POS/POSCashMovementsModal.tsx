@@ -77,6 +77,7 @@ export function POSCashMovementsModal({ onClose }: POSCashMovementsModalProps) {
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<TabType>('gastos');
   const [currentCashRegister, setCurrentCashRegister] = useState<string | null>(null);
+  const [currentCashRegisterId, setCurrentCashRegisterId] = useState<string | null>(null);
   const [hasOpenCashRegister, setHasOpenCashRegister] = useState<boolean>(false);
   
   // Date filter states
@@ -158,9 +159,11 @@ export function POSCashMovementsModal({ onClose }: POSCashMovementsModalProps) {
 
       if (data) {
         setCurrentCashRegister(`CAJA-${data.id.toString().padStart(2, '0')}`);
+        setCurrentCashRegisterId(data.id);
         setHasOpenCashRegister(true);
       } else {
         setCurrentCashRegister(null);
+        setCurrentCashRegisterId(null);
         setHasOpenCashRegister(false);
       }
     } catch (err) {
@@ -323,6 +326,25 @@ ${new Date().toLocaleString('es-MX')}
         usuario: data.usuario,
         created_at: data.created_at
       };
+
+      // Actualizar total_expenses en cash_registers si es un gasto (no traspaso ni bóveda)
+      const gastoTipos = ['gasto', 'deposito_bancario', 'pago_proveedor', 'prestamo', 'otros'];
+      if (gastoTipos.includes(tipoMovimiento) && currentCashRegisterId) {
+        // Obtener el valor actual de total_expenses
+        const { data: registerData } = await supabase
+          .from('cash_registers')
+          .select('total_expenses')
+          .eq('id', currentCashRegisterId)
+          .single();
+        
+        const currentExpenses = registerData?.total_expenses || 0;
+        
+        // Actualizar sumando el nuevo gasto
+        await supabase
+          .from('cash_registers')
+          .update({ total_expenses: currentExpenses + newMovement.monto })
+          .eq('id', currentCashRegisterId);
+      }
 
       downloadMovementTicket(formattedMovement, activeTab === 'boveda' ? newMovement.persona_recibio : undefined);
 
