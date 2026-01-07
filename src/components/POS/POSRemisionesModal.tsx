@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { X, FileText, Search, DollarSign, Truck, Printer, History, Calendar, Package, Check, Filter } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../context/AuthContext';
@@ -47,6 +47,11 @@ export function POSRemisionesModal({ onClose }: POSRemisionesModalProps) {
   const [showHistorialDatePicker, setShowHistorialDatePicker] = useState(false);
   const [historialCustomStartDate, setHistorialCustomStartDate] = useState(new Date().toISOString().split('T')[0]);
   const [historialCustomEndDate, setHistorialCustomEndDate] = useState(new Date().toISOString().split('T')[0]);
+  
+  // State for expanded sale details
+  const [expandedSaleId, setExpandedSaleId] = useState<string | null>(null);
+  const [lastClickTime, setLastClickTime] = useState<number>(0);
+  const [lastClickedId, setLastClickedId] = useState<string | null>(null);
 
   useEffect(() => {
     fetchRemisiones();
@@ -223,6 +228,90 @@ export function POSRemisionesModal({ onClose }: POSRemisionesModalProps) {
     sale.id.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
+  // Handle row click for selection and double-click for auto-create
+  const handleRowClick = (saleId: string) => {
+    const now = Date.now();
+    const isDoubleClick = lastClickedId === saleId && now - lastClickTime < 300;
+    
+    if (isDoubleClick) {
+      // Double-click: auto-create remision
+      handleAutoCreateRemision(saleId);
+    } else {
+      // Single click: select and toggle expand
+      setSelectedSaleId(saleId);
+      setExpandedSaleId(expandedSaleId === saleId ? null : saleId);
+    }
+    
+    setLastClickTime(now);
+    setLastClickedId(saleId);
+  };
+
+  // Auto-create remision with double-click
+  const handleAutoCreateRemision = async (saleId: string) => {
+    const sale = sales.find(s => s.id === saleId);
+    if (!sale) return;
+    
+    const autoFolio = `REM-${Date.now().toString().slice(-6)}`;
+    const saleObservations = (sale as any).observations || '';
+    
+    setSaving(true);
+    const uniqueRemisionFolio = `${autoFolio}-${Date.now().toString().slice(-6)}`;
+
+    try {
+      const { data, error } = await supabase
+        .from('remisiones')
+        .insert({
+          folio: `VTA-${Date.now().toString().slice(-6)}`,
+          folio_remision: uniqueRemisionFolio,
+          sale_id: saleId,
+          fecha: new Date().toISOString().split('T')[0],
+          importe: sale.total,
+          cliente: sale.client_name,
+          estatus: 'CERRADA',
+          tipo_pago: sale.status === 'paid' ? 'Contado' : 'Crédito',
+          forma_pago: sale.status === 'paid' ? 'Efectivo' : 'Crédito',
+          caja: 'CAJA-01',
+          dev: 'NO',
+          factura: sale.status === 'paid' ? `FAC-${sale.id.slice(-3)}` : 'Pendiente',
+          vendedor: user?.name || 'Usuario',
+          cajero: user?.name || 'Usuario',
+          observaciones: saleObservations
+        })
+        .select()
+        .single();
+
+      if (error) throw error;
+
+      const newRemisionData: Remision = {
+        id: data.id,
+        folio: data.folio,
+        folio_remision: uniqueRemisionFolio,
+        fecha: data.fecha,
+        importe: data.importe,
+        cliente: data.cliente,
+        estatus: data.estatus,
+        tipo_pago: data.tipo_pago,
+        forma_pago: data.forma_pago,
+        caja: data.caja,
+        dev: data.dev,
+        factura: data.factura,
+        vendedor: data.vendedor,
+        cajero: data.cajero,
+        observaciones: data.observaciones
+      };
+
+      setRemisiones(prev => [newRemisionData, ...prev]);
+      setSelectedSaleId(null);
+      setExpandedSaleId(null);
+      alert(`Remisión ${uniqueRemisionFolio} creada exitosamente (doble-clic)`);
+    } catch (err) {
+      console.error('Error creating remision:', err);
+      alert('Error al crear la remisión automáticamente');
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const getHistorialDateRange = () => {
     const now = new Date();
     const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -356,40 +445,87 @@ export function POSRemisionesModal({ onClose }: POSRemisionesModalProps) {
                     </tr>
                   ) : (
                     filteredSales.map((sale, index) => (
-                      <tr
-                        key={sale.id}
-                        onClick={() => setSelectedSaleId(sale.id)}
-                        className={`border-b border-gray-100 cursor-pointer transition ${
-                          selectedSaleId === sale.id 
-                            ? 'bg-orange-100 border-l-4 border-l-orange-500' 
-                            : index % 2 === 0 ? 'bg-white hover:bg-orange-50' : 'bg-gray-50 hover:bg-orange-50'
-                        }`}
-                      >
-                        <td className="p-2 sm:p-3 font-mono text-orange-600 font-semibold">
-                          #{sale.id.slice(-6).toUpperCase()}
-                        </td>
-                        <td className="p-2 sm:p-3 text-gray-900 font-medium">
-                          {sale.client_name}
-                        </td>
-                        <td className="p-2 sm:p-3 text-gray-600 hidden md:table-cell">
-                          {new Date(sale.date).toLocaleDateString('es-MX')}
-                        </td>
-                        <td className="p-2 sm:p-3 text-center hidden sm:table-cell">
-                          <span className="bg-gray-100 text-gray-700 px-2 py-1 rounded-full text-xs">
-                            {sale.items.length}
-                          </span>
-                        </td>
-                        <td className="p-2 sm:p-3 text-right font-mono font-bold text-green-600">
-                          ${sale.total.toLocaleString('es-MX')}
-                        </td>
-                        <td className="p-2 sm:p-3 text-center">
-                          <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                            sale.status === 'paid' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'
-                          }`}>
-                            {sale.status === 'paid' ? 'Pagado' : 'Pendiente'}
-                          </span>
-                        </td>
-                      </tr>
+                      <React.Fragment key={sale.id}>
+                        <tr
+                          onClick={() => handleRowClick(sale.id)}
+                          className={`border-b border-gray-100 cursor-pointer transition ${
+                            selectedSaleId === sale.id 
+                              ? 'bg-orange-100 border-l-4 border-l-orange-500' 
+                              : index % 2 === 0 ? 'bg-white hover:bg-orange-50' : 'bg-gray-50 hover:bg-orange-50'
+                          }`}
+                          title="Clic: ver detalles | Doble-clic: crear remisión"
+                        >
+                          <td className="p-2 sm:p-3 font-mono text-orange-600 font-semibold">
+                            #{sale.id.slice(-6).toUpperCase()}
+                          </td>
+                          <td className="p-2 sm:p-3 text-gray-900 font-medium">
+                            {sale.client_name}
+                          </td>
+                          <td className="p-2 sm:p-3 text-gray-600 hidden md:table-cell">
+                            {new Date(sale.date).toLocaleDateString('es-MX')}
+                          </td>
+                          <td className="p-2 sm:p-3 text-center hidden sm:table-cell">
+                            <span className="bg-gray-100 text-gray-700 px-2 py-1 rounded-full text-xs">
+                              {sale.items.length}
+                            </span>
+                          </td>
+                          <td className="p-2 sm:p-3 text-right font-mono font-bold text-green-600">
+                            ${sale.total.toLocaleString('es-MX')}
+                          </td>
+                          <td className="p-2 sm:p-3 text-center">
+                            <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+                              sale.status === 'paid' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'
+                            }`}>
+                              {sale.status === 'paid' ? 'Pagado' : 'Pendiente'}
+                            </span>
+                          </td>
+                        </tr>
+                        {/* Expanded row with sale details */}
+                        {expandedSaleId === sale.id && (
+                          <tr className="bg-orange-50">
+                            <td colSpan={6} className="p-3">
+                              <div className="bg-white rounded-lg border border-orange-200 p-3 shadow-sm">
+                                <div className="flex items-center justify-between mb-2">
+                                  <span className="font-semibold text-gray-700 text-sm">Detalle de Productos</span>
+                                  <span className="text-xs text-gray-500">Doble-clic para crear remisión</span>
+                                </div>
+                                {(sale as any).observations && (
+                                  <div className="bg-yellow-50 border border-yellow-200 rounded p-2 mb-2 text-sm">
+                                    <span className="font-medium text-yellow-800">Observaciones: </span>
+                                    <span className="text-yellow-700">{(sale as any).observations}</span>
+                                  </div>
+                                )}
+                                <table className="w-full text-xs">
+                                  <thead className="bg-gray-100">
+                                    <tr>
+                                      <th className="text-left p-2 font-medium text-gray-600">Producto</th>
+                                      <th className="text-center p-2 font-medium text-gray-600">Cantidad</th>
+                                      <th className="text-right p-2 font-medium text-gray-600">Precio Unit.</th>
+                                      <th className="text-right p-2 font-medium text-gray-600">Total</th>
+                                    </tr>
+                                  </thead>
+                                  <tbody>
+                                    {sale.items.map((item, idx) => (
+                                      <tr key={idx} className={idx % 2 === 0 ? 'bg-white' : 'bg-gray-50'}>
+                                        <td className="p-2 text-gray-800">{item.product_name}</td>
+                                        <td className="p-2 text-center font-medium text-blue-600">{item.quantity}</td>
+                                        <td className="p-2 text-right text-gray-600">${item.price.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</td>
+                                        <td className="p-2 text-right font-medium text-green-600">${item.total.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</td>
+                                      </tr>
+                                    ))}
+                                  </tbody>
+                                  <tfoot className="bg-gray-100">
+                                    <tr>
+                                      <td colSpan={3} className="p-2 text-right font-semibold text-gray-700">Total:</td>
+                                      <td className="p-2 text-right font-bold text-green-700">${sale.total.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</td>
+                                    </tr>
+                                  </tfoot>
+                                </table>
+                              </div>
+                            </td>
+                          </tr>
+                        )}
+                      </React.Fragment>
                     ))
                   )}
                 </tbody>
@@ -398,7 +534,7 @@ export function POSRemisionesModal({ onClose }: POSRemisionesModalProps) {
 
             {/* Footer info */}
             <div className="p-2 bg-gray-50 border-t border-gray-200 text-xs text-gray-500 flex-shrink-0">
-              {filteredSales.length} pedidos disponibles • Haz clic en un pedido para seleccionarlo
+              {filteredSales.length} pedidos • <span className="font-medium">Clic: ver detalles</span> • <span className="font-medium text-orange-600">Doble-clic: crear remisión</span>
             </div>
           </div>
 
