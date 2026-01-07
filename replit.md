@@ -27,6 +27,9 @@ The frontend is built with React 18 and TypeScript, using Vite 5 as the build to
 - **Multi-role Authentication**: Supports Admin, Warehouse, Sales, and POS user roles with granular permissions managed via a `usePermissions` hook, allowing fine-grained control over features like cancellations, free pricing, and sales without stock.
 - **User & Employee Management**: Includes fields for job titles (`puesto`) and associated users (`usuario_asociado`), with improved error handling for user edits.
 - **Purchase Order Management**: Robust handling of purchase orders with inventory movement tracking, complete stock reversion on deletion, and detailed Kardex entries. Warehouse changes during purchase edits are carefully managed with corresponding stock adjustments.
+- **POS Edit Sale Modal**: Allows editing paid/pending sales with admin authorization (Admin role or permiso_cancelar permission). Supports quantity modifications, item deletion, and observation edits with automatic stock adjustment and inventory movement tracking.
+- **Cash Movements**: Dual-selector system with "Tipo de Movimiento" (Depósito Bancario, Gasto, Otros, Pago Proveedor, Préstamo, Traspaso Caja) and "Categoría de Gasto" (30+ expense categories). All tipos except 'traspaso_caja' generate ERP expenses.
+- **Remisiones Enhancement**: Single-click expands row to show product details; double-click auto-creates remisión with folio and original sale observations.
 
 ### System Design Choices
 The project is structured with clear separation of concerns: `components`, `context`, `data`, `hooks`, `lib`, `pages`, and `types`. Environment variables are used for Supabase configuration, with graceful fallbacks. The Vite server is configured for Replit compatibility, binding to `0.0.0.0:5000` and using WSS for HMR. Database migrations are managed through Supabase CLI.
