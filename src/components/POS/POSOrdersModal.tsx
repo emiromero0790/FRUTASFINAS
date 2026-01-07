@@ -3,6 +3,7 @@ import { X, Search, Eye, Trash2, CreditCard, Edit, FileText, Save, List } from '
 import { POSOrder } from '../../types/pos';
 import { useAuth } from '../../context/AuthContext';
 import { supabase } from '../../lib/supabase';
+import { POSEditSaleModal } from './POSEditSaleModal';
 
 interface POSOrdersModalProps {
   orders: POSOrder[];
@@ -22,6 +23,8 @@ export function POSOrdersModal({ orders, onClose, onSelectOrder, onEditOrder, on
   const [showDetailModal, setShowDetailModal] = useState(false);
   const [selectedOrderDetail, setSelectedOrderDetail] = useState<POSOrder | null>(null);
   const [viewMode, setViewMode] = useState<ViewMode>('guardados');
+  const [showEditSaleModal, setShowEditSaleModal] = useState(false);
+  const [orderToEdit, setOrderToEdit] = useState<POSOrder | null>(null);
 
   const handleDeleteOrder = async (orderId: string) => {
     if (!confirm('¿Está seguro de eliminar este pedido? Se revertirá el inventario de todos los productos vendidos. Esta acción no se puede deshacer.')) {
@@ -387,12 +390,9 @@ return (
                     <button
                       onClick={(e) => {
                         e.stopPropagation();
-                        if (order.status === 'paid') {
-                          alert('NO PUEDES EDITAR ESTE PEDIDO PORQUE YA HA SIDO PAGADO');
-                          return;
-                        }
-                        if (order.status === 'pending') {
-                          alert('NO PUEDES EDITAR ESTE PEDIDO PORQUE YA HA SIDO DADO A CRÉDITO');
+                        if (order.status === 'paid' || order.status === 'pending') {
+                          setOrderToEdit(order);
+                          setShowEditSaleModal(true);
                           return;
                         }
                         if (onEditOrder) {
@@ -403,10 +403,12 @@ return (
                       }}
                       className={`p-0.5 sm:p-1 ${
                         order.status === 'paid' || order.status === 'pending'
-                          ? 'text-gray-400 cursor-not-allowed' 
+                          ? 'text-orange-500 hover:text-orange-700' 
                           : 'text-blue-600 hover:text-blue-800'
                       }`}
-                      title="Editar pedido"
+                      title={order.status === 'paid' || order.status === 'pending' 
+                        ? "Editar venta (requiere autorización)" 
+                        : "Editar pedido"}
                     >
                       <Edit size={12} className="sm:w-4 sm:h-4" />
                     </button>
@@ -714,6 +716,22 @@ return (
           </div>
         </div>
       </div>
+    )}
+
+    {/* Edit Sale Modal for paid/pending orders */}
+    {showEditSaleModal && orderToEdit && (
+      <POSEditSaleModal
+        order={orderToEdit}
+        onClose={() => {
+          setShowEditSaleModal(false);
+          setOrderToEdit(null);
+        }}
+        onSaleUpdated={() => {
+          if (onOrderDeleted) {
+            onOrderDeleted();
+          }
+        }}
+      />
     )}
   </div>
 );
