@@ -23,6 +23,53 @@ interface POSCashMovementsModalProps {
 
 type TabType = 'gastos' | 'boveda';
 
+type TipoMovimiento = 'deposito_bancario' | 'gasto' | 'otros' | 'pago_proveedor' | 'prestamo' | 'traspaso_caja';
+
+const TIPOS_MOVIMIENTO: { value: TipoMovimiento; label: string }[] = [
+  { value: 'deposito_bancario', label: 'Depósito Bancario' },
+  { value: 'gasto', label: 'Gasto' },
+  { value: 'otros', label: 'Otros' },
+  { value: 'pago_proveedor', label: 'Pago Proveedor' },
+  { value: 'prestamo', label: 'Préstamo' },
+  { value: 'traspaso_caja', label: 'Traspaso Caja' }
+];
+
+const CATEGORIAS_GASTO: string[] = [
+  'AGUA',
+  'ALMUERZOS',
+  'APORTACIÓN CENTRAL DE ABASTOS',
+  'ARTÍCULOS DE LIMPIEZA: ESCOBA, JABÓN, PINO, CLORO, JABÓN PARA MANOS',
+  'AZÚCAR',
+  'BASURA',
+  'BOLSA',
+  'BOTAS DE TRABAJO',
+  'BOTIQUÍN MÉDICO',
+  'CAFÉ',
+  'COMBUSTIBLE: GAS, DIÉSEL, GASOLINA',
+  'EQUIPO DE OFICINA',
+  'EQUIPO DE VIDEO VIGILANCIA',
+  'ESTACIONAMIENTOS',
+  'FLETE',
+  'HERRAMIENTA',
+  'INTERNET',
+  'LONAS PARA VEHÍCULOS DE CARGA',
+  'LUZ',
+  'MANTENIMIENTO DE HERRAMIENTAS DE TRABAJO: MONTACARGAS, DIABLITOS, ELEVADOR',
+  'MANTENIMIENTO DE REFRIGERADORES',
+  'NEUMÁTICOS',
+  'PAPEL HIGIÉNICO',
+  'PAPEL PARA EMPACAR',
+  'PAPELERÍA',
+  'PLOMERO',
+  'PUBLICIDAD',
+  'SERVICIO MECÁNICO DE AUTOS',
+  'SUELDOS',
+  'TAXI',
+  'TELÉFONOS',
+  'UNIFORMES',
+  'VELADOR'
+];
+
 export function POSCashMovementsModal({ onClose }: POSCashMovementsModalProps) {
   const { user } = useAuth();
   const [movements, setMovements] = useState<CashMovement[]>([]);
@@ -40,6 +87,8 @@ export function POSCashMovementsModal({ onClose }: POSCashMovementsModalProps) {
 
   const [newMovement, setNewMovement] = useState({
     monto: 0,
+    tipo_movimiento: '' as TipoMovimiento | '',
+    categoria_gasto: '',
     cargo: '',
     descripcion: '',
     persona_recibio: ''
@@ -206,12 +255,44 @@ ${new Date().toLocaleString('es-MX')}
       return;
     }
 
-    if (!newMovement.cargo.trim() || newMovement.monto <= 0) {
-      alert('Por favor complete todos los campos requeridos');
-      return;
+    // Validation for gastos tab
+    if (activeTab === 'gastos') {
+      if (!newMovement.tipo_movimiento) {
+        alert('Por favor seleccione el tipo de movimiento');
+        return;
+      }
+      if (newMovement.tipo_movimiento === 'gasto' && !newMovement.categoria_gasto) {
+        alert('Por favor seleccione la categoría de gasto');
+        return;
+      }
+      if (newMovement.monto <= 0) {
+        alert('Por favor ingrese un monto válido');
+        return;
+      }
+    } else {
+      if (!newMovement.cargo.trim() || newMovement.monto <= 0) {
+        alert('Por favor complete todos los campos requeridos');
+        return;
+      }
     }
 
-    const tipoMovimiento = activeTab === 'boveda' ? 'caja_mayor' : 'gasto';
+    // Determine tipo and cargo based on form
+    let tipoMovimiento: string;
+    let cargoFinal: string;
+    
+    if (activeTab === 'boveda') {
+      tipoMovimiento = 'caja_mayor';
+      cargoFinal = newMovement.cargo;
+    } else {
+      tipoMovimiento = newMovement.tipo_movimiento || 'gasto';
+      // For gastos, use categoria as cargo; for others use tipo label + descripcion
+      if (newMovement.tipo_movimiento === 'gasto') {
+        cargoFinal = newMovement.categoria_gasto;
+      } else {
+        const tipoLabel = TIPOS_MOVIMIENTO.find(t => t.value === newMovement.tipo_movimiento)?.label || '';
+        cargoFinal = tipoLabel + (newMovement.descripcion ? ` - ${newMovement.descripcion}` : '');
+      }
+    }
 
     try {
       const { data, error } = await supabase
@@ -220,10 +301,11 @@ ${new Date().toLocaleString('es-MX')}
           fecha: new Date().toISOString().split('T')[0],
           tipo: tipoMovimiento,
           monto: newMovement.monto,
-          cargo: newMovement.cargo,
+          cargo: cargoFinal,
           numero_caja: currentCashRegister,
           descripcion: newMovement.descripcion,
-          usuario: user?.name || 'Usuario POS'
+          usuario: user?.name || 'Usuario POS',
+          created_at: new Date().toISOString()
         })
         .select()
         .single();
@@ -247,6 +329,8 @@ ${new Date().toLocaleString('es-MX')}
       setMovements(prev => [formattedMovement, ...prev]);
       setNewMovement({
         monto: 0,
+        tipo_movimiento: '',
+        categoria_gasto: '',
         cargo: '',
         descripcion: '',
         persona_recibio: ''
@@ -254,7 +338,7 @@ ${new Date().toLocaleString('es-MX')}
       setShowForm(false);
     } catch (err) {
       console.error('Error creating cash movement:', err);
-      alert(`Error al registrar el ${activeTab === 'boveda' ? 'movimiento a bóveda' : 'gasto'}`);
+      alert(`Error al registrar el ${activeTab === 'boveda' ? 'movimiento a bóveda' : 'movimiento'}`);
     }
   };
 
@@ -293,14 +377,16 @@ ${new Date().toLocaleString('es-MX')}
       })
     : movements;
   
-  // Then apply tab filter
+  // Then apply tab filter - gastos includes all movement types except caja_mayor
   const filteredMovements = dateFilteredMovements.filter(m => 
-    activeTab === 'boveda' ? m.tipo === 'caja_mayor' : m.tipo === 'gasto'
+    activeTab === 'boveda' 
+      ? m.tipo === 'caja_mayor' 
+      : m.tipo !== 'caja_mayor' // All other types go to gastos tab
   );
 
   // Calculate totals from date-filtered movements
   const totalMovements = dateFilteredMovements.reduce((sum, m) => sum + m.monto, 0);
-  const gastos = dateFilteredMovements.filter(m => m.tipo === 'gasto').reduce((sum, m) => sum + m.monto, 0);
+  const gastos = dateFilteredMovements.filter(m => m.tipo !== 'caja_mayor').reduce((sum, m) => sum + m.monto, 0);
   const boveda = dateFilteredMovements.filter(m => m.tipo === 'caja_mayor').reduce((sum, m) => sum + m.monto, 0);
 
   return (
@@ -701,11 +787,59 @@ ${new Date().toLocaleString('es-MX')}
                     }`}>
                       {activeTab === 'boveda' 
                         ? `Este movimiento se registrará como salida de ${currentCashRegister} hacia la bóveda.`
-                        : 'Todos los gastos de efectivo se registran en el sistema contable.'
+                        : newMovement.tipo_movimiento === 'traspaso_caja'
+                          ? 'Este traspaso NO se registra como gasto en el sistema contable.'
+                          : 'Este movimiento se registra como gasto en el sistema contable.'
                       }
                     </span>
                   </div>
                 </div>
+
+                {/* For gastos tab - show tipo and categoria selectors */}
+                {activeTab === 'gastos' && (
+                  <>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                        Tipo de Movimiento
+                      </label>
+                      <select
+                        value={newMovement.tipo_movimiento}
+                        onChange={(e) => setNewMovement(prev => ({ 
+                          ...prev, 
+                          tipo_movimiento: e.target.value as TipoMovimiento,
+                          categoria_gasto: '' // Reset categoria when tipo changes
+                        }))}
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500"
+                        required
+                      >
+                        <option value="">Seleccione Tipo</option>
+                        {TIPOS_MOVIMIENTO.map(tipo => (
+                          <option key={tipo.value} value={tipo.value}>{tipo.label}</option>
+                        ))}
+                      </select>
+                    </div>
+
+                    {/* Show categoria gasto only when tipo is 'gasto' */}
+                    {newMovement.tipo_movimiento === 'gasto' && (
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                          Categoría de Gasto
+                        </label>
+                        <select
+                          value={newMovement.categoria_gasto}
+                          onChange={(e) => setNewMovement(prev => ({ ...prev, categoria_gasto: e.target.value }))}
+                          className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500"
+                          required
+                        >
+                          <option value="">Seleccione Categoría</option>
+                          {CATEGORIAS_GASTO.map(cat => (
+                            <option key={cat} value={cat}>{cat}</option>
+                          ))}
+                        </select>
+                      </div>
+                    )}
+                  </>
+                )}
 
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -725,24 +859,22 @@ ${new Date().toLocaleString('es-MX')}
                   />
                 </div>
 
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Cargo / Concepto
-                  </label>
-                  <input
-                    type="text"
-                    value={newMovement.cargo}
-                    onChange={(e) => setNewMovement(prev => ({ ...prev, cargo: e.target.value }))}
-                    className={`w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 ${
-                      activeTab === 'boveda' ? 'focus:ring-indigo-500' : 'focus:ring-orange-500'
-                    }`}
-                    placeholder={activeTab === 'boveda' 
-                      ? 'Ej: Resguardo de ventas, Excedente de caja...' 
-                      : 'Ej: Pago a proveedor, Préstamo, Traspaso caja...'
-                    }
-                    required
-                  />
-                </div>
+                {/* For boveda tab - show cargo field */}
+                {activeTab === 'boveda' && (
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Cargo / Concepto
+                    </label>
+                    <input
+                      type="text"
+                      value={newMovement.cargo}
+                      onChange={(e) => setNewMovement(prev => ({ ...prev, cargo: e.target.value }))}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                      placeholder="Ej: Resguardo de ventas, Excedente de caja..."
+                      required
+                    />
+                  </div>
+                )}
 
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -754,7 +886,7 @@ ${new Date().toLocaleString('es-MX')}
                     className={`w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 ${
                       activeTab === 'boveda' ? 'focus:ring-indigo-500' : 'focus:ring-orange-500'
                     }`}
-                    rows={3}
+                    rows={2}
                     placeholder="Descripción adicional del movimiento..."
                   />
                 </div>
