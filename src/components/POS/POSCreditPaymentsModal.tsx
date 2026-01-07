@@ -613,6 +613,71 @@ export function POSCreditPaymentsModal({ onClose, onPaymentProcessed }: POSCredi
 
   const printCreditPaymentReceipt = () => {
     const tarjetasTotal = paymentData.tarjetas.reduce((sum, t) => sum + t.importe, 0);
+    
+    // Get paid sales and remaining sales
+    const paidSales = saleSelections.filter(s => s.selected && s.amount_to_pay > 0);
+    const unpaidSales = saleSelections.filter(s => !s.selected || s.amount_to_pay === 0);
+    const remainingBalance = selectedClient ? Math.max(0, selectedClient.total_debt - totalToPay) : 0;
+    
+    // Generate ticket content
+    const ticketContent = `
+COMPROBANTE DE ABONO A CREDITO
+================================================
+Fecha: ${new Date().toLocaleDateString('es-MX')}
+Hora: ${new Date().toLocaleTimeString('es-MX')}
+================================================
+CLIENTE: ${selectedClient?.client_name}
+================================================
+
+DEUDAS PAGADAS:
+${paidSales.map((sale, index) => {
+  return `  ${index + 1}. Folio: #${sale.sale_id.slice(-6).toUpperCase()}
+     Original: $${sale.original_balance.toFixed(2)}
+     Pagado: $${sale.amount_to_pay.toFixed(2)}
+     Restante: $${Math.max(0, sale.original_balance - sale.amount_to_pay).toFixed(2)}`;
+}).join('\n')}
+
+------------------------------------------------
+TOTAL ABONADO: $${totalToPay.toFixed(2)}
+------------------------------------------------
+
+DESGLOSE DE PAGO:
+${paymentData.efectivo > 0 ? `  Efectivo: $${paymentData.efectivo.toFixed(2)}` : ''}
+${tarjetasTotal > 0 ? `  Tarjeta: $${tarjetasTotal.toFixed(2)}` : ''}
+${paymentData.cheque.monto > 0 ? `  Cheque: $${paymentData.cheque.monto.toFixed(2)}` : ''}
+${paymentData.transferencia.monto > 0 ? `  Transferencia: $${paymentData.transferencia.monto.toFixed(2)}` : ''}
+${paymentData.vale.monto > 0 ? `  Vale: $${paymentData.vale.monto.toFixed(2)}` : ''}
+${paymentData.anticipo.monto > 0 ? `  Anticipo: $${paymentData.anticipo.monto.toFixed(2)}` : ''}
+${cambio > 0 ? `  Cambio: $${cambio.toFixed(2)}` : ''}
+${unpaidSales.length > 0 ? `
+DEUDAS PENDIENTES:
+${unpaidSales.filter(s => s.original_balance > 0).map((sale, index) => {
+  return `  ${index + 1}. Folio: #${sale.sale_id.slice(-6).toUpperCase()}
+     Debe: $${sale.original_balance.toFixed(2)}`;
+}).join('\n')}
+` : ''}
+================================================
+SALDO TOTAL PENDIENTE: $${remainingBalance.toFixed(2)}
+================================================
+
+Atendio: ${user?.name || 'Usuario POS'}
+
+         SISTEMA ERP DURAN
+        ${new Date().toLocaleString('es-MX')}
+`.trim();
+
+    // Download as .txt file ending with ffd
+    const blob = new Blob([ticketContent + '\n\x0C'], { type: 'text/plain' });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `abono_credito_${selectedClient?.client_name.replace(/\s+/g, '_')}_${Date.now()}.txtffd`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    window.URL.revokeObjectURL(url);
+    
+    // Also open print window
     const printWindow = window.open('', '_blank');
     if (printWindow) {
       printWindow.document.write(`
@@ -620,36 +685,10 @@ export function POSCreditPaymentsModal({ onClose, onPaymentProcessed }: POSCredi
         <head>
           <title>Recibo de Abono</title>
           <style>
-            body { font-family: 'Courier New', monospace; font-size: 12px; margin: 20px; max-width: 300px; }
-            .header { text-align: center; font-weight: bold; margin-bottom: 10px; }
-            .separator { border-top: 1px dashed #000; margin: 10px 0; }
-            .field { margin: 3px 0; }
-            .total { font-weight: bold; font-size: 14px; }
+            body { font-family: 'Courier New', monospace; font-size: 12px; margin: 20px; max-width: 350px; white-space: pre-wrap; }
           </style>
         </head>
-        <body>
-          <div class="header">COMPROBANTE DE ABONO A CRÉDITO</div>
-          <div class="separator"></div>
-          <div class="field">Fecha: ${new Date().toLocaleDateString('es-MX')}</div>
-          <div class="field">Hora: ${new Date().toLocaleTimeString('es-MX')}</div>
-          <div class="separator"></div>
-          <div class="field">Cliente: ${selectedClient?.client_name}</div>
-          <div class="separator"></div>
-          <div class="field total">TOTAL ABONADO: $${totalToPay.toFixed(2)}</div>
-          <div class="separator"></div>
-          <div class="field">DESGLOSE DE PAGO:</div>
-          ${paymentData.efectivo > 0 ? `<div class="field">Efectivo: $${paymentData.efectivo.toFixed(2)}</div>` : ''}
-          ${tarjetasTotal > 0 ? `<div class="field">Tarjeta: $${tarjetasTotal.toFixed(2)}</div>` : ''}
-          ${paymentData.cheque.monto > 0 ? `<div class="field">Cheque: $${paymentData.cheque.monto.toFixed(2)}</div>` : ''}
-          ${paymentData.transferencia.monto > 0 ? `<div class="field">Transferencia: $${paymentData.transferencia.monto.toFixed(2)}</div>` : ''}
-          ${paymentData.vale.monto > 0 ? `<div class="field">Vale: $${paymentData.vale.monto.toFixed(2)}</div>` : ''}
-          ${paymentData.anticipo.monto > 0 ? `<div class="field">Anticipo: $${paymentData.anticipo.monto.toFixed(2)}</div>` : ''}
-          ${cambio > 0 ? `<div class="field">Cambio: $${cambio.toFixed(2)}</div>` : ''}
-          <div class="separator"></div>
-          <div class="field">Atendió: ${user?.name || 'Usuario POS'}</div>
-          <div class="separator"></div>
-          <div style="text-align: center;">SISTEMA ERP DURAN</div>
-        </body>
+        <body>${ticketContent}</body>
         </html>
       `);
       printWindow.document.close();
@@ -1339,13 +1378,29 @@ export function POSCreditPaymentsModal({ onClose, onPaymentProcessed }: POSCredi
                       <input
                         type="number"
                         value={paymentData.anticipo.monto || ''}
-                        onChange={(e) => setPaymentData(prev => ({
-                          ...prev,
-                          anticipo: { ...prev.anticipo, monto: parseFloat(e.target.value) || 0 }
-                        }))}
-                        className="w-full px-2 py-1 border border-gray-300 rounded text-right"
+                        onChange={(e) => {
+                          const value = parseFloat(e.target.value) || 0;
+                          const selectedAnticipo = anticipos.find(a => a.id === paymentData.anticipo.anticipo_id);
+                          const maxAmount = selectedAnticipo?.remaining_amount || 0;
+                          const validAmount = Math.min(value, maxAmount);
+                          setPaymentData(prev => ({
+                            ...prev,
+                            anticipo: { ...prev.anticipo, monto: validAmount }
+                          }));
+                        }}
+                        max={anticipos.find(a => a.id === paymentData.anticipo.anticipo_id)?.remaining_amount || 0}
+                        className={`w-full px-2 py-1 border rounded text-right ${
+                          paymentData.anticipo.anticipo_id && paymentData.anticipo.monto > (anticipos.find(a => a.id === paymentData.anticipo.anticipo_id)?.remaining_amount || 0) 
+                            ? 'border-red-500 bg-red-50' 
+                            : 'border-gray-300'
+                        }`}
                         placeholder="0.00"
                       />
+                      {paymentData.anticipo.anticipo_id && (
+                        <span className="text-xs text-gray-500">
+                          Máx: ${(anticipos.find(a => a.id === paymentData.anticipo.anticipo_id)?.remaining_amount || 0).toFixed(2)}
+                        </span>
+                      )}
                     </div>
                     <div>
                       <span className="text-xs text-gray-500">Seleccionar Anticipo</span>

@@ -407,16 +407,17 @@ Generado el ${new Date().toLocaleString('es-MX')}
       const anticiposRecibidos = anticiposData || [];
       const totalAnticipos = anticiposRecibidos.reduce((sum: number, ant: any) => sum + Math.abs(ant.monto || 0), 0);
 
-      // Fetch credit payments (abonos) in cash during this session
+      // Fetch credit payments (abonos) in cash during this session from cash_movements
       const { data: creditPaymentsData } = await supabase
-        .from('payments')
-        .select('amount, payment_method, created_at')
-        .eq('payment_method', 'cash')
+        .from('cash_movements')
+        .select('*')
+        .eq('cargo', 'Abono a Crédito')
+        .eq('tipo', 'ingreso')
         .gte('created_at', openRegister.opened_at)
         .lte('created_at', new Date().toISOString());
 
       const abonosCredito = creditPaymentsData || [];
-      const totalAbonosCredito = abonosCredito.reduce((sum: number, p: any) => sum + (p.amount || 0), 0);
+      const totalAbonosCredito = abonosCredito.reduce((sum: number, p: any) => sum + Math.abs(p.monto || 0), 0);
 
 
 
@@ -458,11 +459,17 @@ ${anticiposRecibidos.length > 0 ? `
 ANTICIPOS RECIBIDOS (${anticiposRecibidos.length}):
 ${anticiposRecibidos.map((ant: any, i: number) => `  ${i + 1}. ${ant.descripcion?.split(' - ')[0] || 'Cliente'}: $${Math.abs(ant.monto).toFixed(2)}`).join('\n')}
 - Total Anticipos: $${totalAnticipos.toFixed(2)}
+` : ''}${abonosCredito.length > 0 ? `
+
+ABONOS A CREDITO (${abonosCredito.length}):
+${abonosCredito.map((abono: any, i: number) => `  ${i + 1}. ${abono.descripcion || 'Abono'}: $${Math.abs(abono.monto).toFixed(2)}`).join('\n')}
+- Total Abonos: $${totalAbonosCredito.toFixed(2)}
 ` : ''}
 EFECTIVO ESPERADO:
 - Apertura: $${openRegister.opening_amount.toFixed(2)}
 - + Ventas Efectivo: $${openRegister.total_cash.toFixed(2)}${totalAnticipos > 0 ? `
-- + Anticipos: $${totalAnticipos.toFixed(2)}` : ''}
+- + Anticipos: $${totalAnticipos.toFixed(2)}` : ''}${totalAbonosCredito > 0 ? `
+- + Abonos Credito: $${totalAbonosCredito.toFixed(2)}` : ''}
 - = Efectivo Esperado: $${expectedCash.toFixed(2)}
 
 DETALLE DE VENTAS:
