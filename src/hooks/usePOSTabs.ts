@@ -57,18 +57,23 @@ export function usePOSTabs() {
       return true;
     }
 
-    // Check if order is locked by another user
-    const lockStatus = isOrderLocked(order.id);
-    if (lockStatus.locked) {
-      alert(`Este pedido está siendo modificado por ${lockStatus.lockedBy} y no puede abrirse en este momento.`);
-      return false;
-    }
+    // Skip locking for temp orders (new orders or edited orders)
+    const isTempOrder = order.id.startsWith('temp-');
+    
+    if (!isTempOrder) {
+      // Check if order is locked by another user
+      const lockStatus = isOrderLocked(order.id);
+      if (lockStatus.locked) {
+        alert(`Este pedido está siendo modificado por ${lockStatus.lockedBy} y no puede abrirse en este momento.`);
+        return false;
+      }
 
-    // Try to create lock for this order
-    const lockCreated = await createLock(order.id);
-    if (!lockCreated) {
-      alert('No se pudo obtener el bloqueo para este pedido. Puede estar siendo editado por otro usuario.');
-      return false;
+      // Try to create lock for this order
+      const lockCreated = await createLock(order.id);
+      if (!lockCreated) {
+        alert('No se pudo obtener el bloqueo para este pedido. Puede estar siendo editado por otro usuario.');
+        return false;
+      }
     }
 
     // Create new tab with the order
@@ -78,7 +83,7 @@ export function usePOSTabs() {
       order: order,
       isActive: true,
       isLocked: false,
-      hasUnsavedChanges: false
+      hasUnsavedChanges: isTempOrder // Mark temp orders as having unsaved changes
     };
 
     setTabs(prev => {
