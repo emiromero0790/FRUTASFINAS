@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, Search, Eye, Trash2, CreditCard, Edit, FileText, Save, List, ExternalLink } from 'lucide-react';
+import { X, Search, Eye, Trash2, CreditCard, Edit, FileText, Save, List } from 'lucide-react';
 import { POSOrder } from '../../types/pos';
 import { useAuth } from '../../context/AuthContext';
 import { supabase } from '../../lib/supabase';
@@ -391,9 +391,11 @@ return (
                     <button
                       onClick={(e) => {
                         e.stopPropagation();
-                        if (order.status === 'paid' || order.status === 'pending') {
-                          setOrderToEdit(order);
-                          setShowEditSaleModal(true);
+                        if ((order.status === 'paid' || order.status === 'pending') && onFullEditSale) {
+                          if (confirm('¿Desea editar esta venta? Se eliminará la venta original, se revertirá el inventario y crédito, y podrá modificar productos libremente.')) {
+                            onFullEditSale(order);
+                            onClose();
+                          }
                           return;
                         }
                         if (onEditOrder) {
@@ -408,27 +410,11 @@ return (
                           : 'text-blue-600 hover:text-blue-800'
                       }`}
                       title={order.status === 'paid' || order.status === 'pending' 
-                        ? "Editar cantidades (requiere autorización)" 
+                        ? "Editar venta (elimina original y abre para edición)" 
                         : "Editar pedido"}
                     >
                       <Edit size={12} className="sm:w-4 sm:h-4" />
                     </button>
-
-                    {(order.status === 'paid' || order.status === 'pending') && onFullEditSale && (
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          if (confirm('¿Desea editar esta venta completamente? Se revertirá el inventario y crédito utilizado, y podrá modificar productos libremente.')) {
-                            onFullEditSale(order);
-                            onClose();
-                          }
-                        }}
-                        className="p-0.5 sm:p-1 text-purple-600 hover:text-purple-800"
-                        title="Editar completo en ventana principal"
-                      >
-                        <ExternalLink size={12} className="sm:w-4 sm:h-4" />
-                      </button>
-                    )}
 
                     <button
                       onClick={(e) => {
