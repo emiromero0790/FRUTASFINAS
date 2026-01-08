@@ -424,21 +424,20 @@ Generado el ${new Date().toLocaleString('es-MX')}
       // Fetch cash movements that take money OUT of the register (gastos)
       // Includes: gasto, deposito_bancario, pago_proveedor, prestamo, otros, traspaso_caja
       // Excludes: caja_mayor (just internal vault movement, doesn't affect this register's expected cash)
-      // Filter by numero_caja to only count movements for THIS specific cash register
+      // Filter by cash_register_id (UUID) to reliably match movements for THIS specific cash register
       const gastosTipos = ['gasto', 'deposito_bancario', 'pago_proveedor', 'prestamo', 'otros', 'traspaso_caja'];
-      const currentCajaNumber = `CAJA-${openRegister.id.toString().padStart(2, '0')}`;
       const { data: gastosData } = await supabase
         .from('cash_movements')
         .select('*')
         .in('tipo', gastosTipos)
-        .eq('numero_caja', currentCajaNumber)
+        .eq('cash_register_id', openRegister.id)
         .gte('created_at', openRegister.opened_at)
         .lte('created_at', new Date().toISOString());
 
       const gastosMovimientos = gastosData || [];
       const totalGastos = gastosMovimientos.reduce((sum: number, g: any) => sum + Math.abs(g.monto || 0), 0);
       
-      console.log('Gastos/Movimientos encontrados para caja', currentCajaNumber, ':', gastosMovimientos.length, 'Total:', totalGastos);
+      console.log('Gastos/Movimientos encontrados para caja', openRegister.id, ':', gastosMovimientos.length, 'Total:', totalGastos);
 
       const totalSales = salesData?.reduce((sum, sale) => sum + sale.total, 0) || 0;
 

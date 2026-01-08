@@ -47,6 +47,12 @@ export function POSRemisionesModal({ onClose }: POSRemisionesModalProps) {
   const [historialCustomStartDate, setHistorialCustomStartDate] = useState(new Date().toISOString().split('T')[0]);
   const [historialCustomEndDate, setHistorialCustomEndDate] = useState(new Date().toISOString().split('T')[0]);
   
+  // States for main view date filters
+  const [mainDateFilter, setMainDateFilter] = useState<DateFilterType>('all');
+  const [showMainDatePicker, setShowMainDatePicker] = useState(false);
+  const [mainCustomStartDate, setMainCustomStartDate] = useState(new Date().toISOString().split('T')[0]);
+  const [mainCustomEndDate, setMainCustomEndDate] = useState(new Date().toISOString().split('T')[0]);
+  
   // State for double-click detection
   const [lastClickTime, setLastClickTime] = useState<number>(0);
   const [lastClickedId, setLastClickedId] = useState<string | null>(null);
@@ -219,7 +225,52 @@ export function POSRemisionesModal({ onClose }: POSRemisionesModalProps) {
     }
   };
 
-  const filteredSales = sales.filter(sale =>
+  // Helper function to get date range for main filter
+  const getMainDateRange = () => {
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    
+    switch (mainDateFilter) {
+      case 'today':
+        return { start: today, end: new Date(today.getTime() + 24 * 60 * 60 * 1000) };
+      case 'week':
+        const weekStart = new Date(today);
+        weekStart.setDate(weekStart.getDate() - 7);
+        return { start: weekStart, end: new Date(today.getTime() + 24 * 60 * 60 * 1000) };
+      case 'month':
+        const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+        return { start: monthStart, end: new Date(today.getTime() + 24 * 60 * 60 * 1000) };
+      case 'custom':
+        return { 
+          start: new Date(mainCustomStartDate), 
+          end: new Date(new Date(mainCustomEndDate).getTime() + 24 * 60 * 60 * 1000) 
+        };
+      default:
+        return null;
+    }
+  };
+
+  const mainDateRange = getMainDateRange();
+
+  const getMainFilterLabel = (filter: DateFilterType) => {
+    switch (filter) {
+      case 'today': return 'Hoy';
+      case 'week': return 'Semana';
+      case 'month': return 'Mes';
+      case 'all': return 'Todo';
+      case 'custom': return 'Rango';
+    }
+  };
+
+  // Apply date filter to sales
+  const dateFilteredSales = mainDateRange 
+    ? sales.filter(sale => {
+        const saleDate = new Date(sale.date);
+        return saleDate >= mainDateRange.start && saleDate < mainDateRange.end;
+      })
+    : sales;
+
+  const filteredSales = dateFilteredSales.filter(sale =>
     sale.client_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
     sale.id.toLowerCase().includes(searchTerm.toLowerCase())
   );
@@ -405,7 +456,7 @@ export function POSRemisionesModal({ onClose }: POSRemisionesModalProps) {
           <div className="flex-1 flex flex-col border-r border-gray-200 overflow-hidden">
             {/* Search */}
             <div className="p-3 border-b border-gray-200 bg-gray-50">
-              <div className="relative">
+              <div className="relative mb-3">
                 <Search className="absolute left-3 top-2.5 h-4 w-4 text-gray-400" />
                 <input
                   type="text"
@@ -415,6 +466,79 @@ export function POSRemisionesModal({ onClose }: POSRemisionesModalProps) {
                   placeholder="Buscar pedido por cliente o folio..."
                 />
               </div>
+              
+              {/* Date Filters */}
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="flex items-center mr-2">
+                  <Filter size={14} className="text-gray-500 mr-1" />
+                  <span className="text-xs font-medium text-gray-700">Filtrar:</span>
+                </div>
+                
+                <div className="flex flex-wrap gap-1.5">
+                  {(['today', 'week', 'month', 'all'] as DateFilterType[]).map((filter) => (
+                    <button
+                      key={filter}
+                      onClick={() => {
+                        setMainDateFilter(filter);
+                        setShowMainDatePicker(false);
+                      }}
+                      className={`px-2.5 py-1 rounded text-xs font-medium transition-colors ${
+                        mainDateFilter === filter && !showMainDatePicker
+                          ? 'bg-orange-500 text-white shadow-sm'
+                          : 'bg-white text-gray-600 border border-gray-300 hover:bg-gray-100'
+                      }`}
+                    >
+                      {getMainFilterLabel(filter)}
+                    </button>
+                  ))}
+                  
+                  <button
+                    onClick={() => {
+                      setMainDateFilter('custom');
+                      setShowMainDatePicker(!showMainDatePicker);
+                    }}
+                    className={`flex items-center px-2.5 py-1 rounded text-xs font-medium transition-colors ${
+                      mainDateFilter === 'custom'
+                        ? 'bg-blue-500 text-white shadow-sm'
+                        : 'bg-white text-gray-600 border border-gray-300 hover:bg-gray-100'
+                    }`}
+                  >
+                    <Calendar size={12} className="mr-1" />
+                    Rango
+                  </button>
+                </div>
+              </div>
+              
+              {showMainDatePicker && mainDateFilter === 'custom' && (
+                <div className="mt-2 p-2 bg-white rounded-lg border border-blue-200">
+                  <div className="flex flex-wrap items-end gap-2">
+                    <div>
+                      <label className="block text-xs font-medium text-gray-700 mb-1">Inicio</label>
+                      <input
+                        type="date"
+                        value={mainCustomStartDate}
+                        onChange={(e) => setMainCustomStartDate(e.target.value)}
+                        className="px-2 py-1 border border-gray-300 rounded text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-gray-700 mb-1">Fin</label>
+                      <input
+                        type="date"
+                        value={mainCustomEndDate}
+                        onChange={(e) => setMainCustomEndDate(e.target.value)}
+                        className="px-2 py-1 border border-gray-300 rounded text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      />
+                    </div>
+                    <button
+                      onClick={() => setShowMainDatePicker(false)}
+                      className="px-2.5 py-1 bg-blue-500 text-white rounded hover:bg-blue-600 transition-colors text-xs"
+                    >
+                      Aplicar
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Table */}
@@ -766,6 +890,7 @@ export function POSRemisionesModal({ onClose }: POSRemisionesModalProps) {
                     <th className="text-left p-3 text-gray-700 font-semibold">Fecha</th>
                     <th className="text-right p-3 text-gray-700 font-semibold">Importe</th>
                     <th className="text-center p-3 text-gray-700 font-semibold">Tipo Venta</th>
+                    <th className="text-center p-3 text-gray-700 font-semibold">Forma Pago</th>
                     <th className="text-center p-3 text-gray-700 font-semibold">Estado</th>
                     <th className="text-center p-3 text-gray-700 font-semibold">Acciones</th>
                   </tr>
@@ -773,13 +898,13 @@ export function POSRemisionesModal({ onClose }: POSRemisionesModalProps) {
                 <tbody>
                   {loading ? (
                     <tr>
-                      <td colSpan={8} className="p-8 text-center text-gray-500">
+                      <td colSpan={9} className="p-8 text-center text-gray-500">
                         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500 mx-auto"></div>
                       </td>
                     </tr>
                   ) : filteredRemisiones.length === 0 ? (
                     <tr>
-                      <td colSpan={8} className="p-8 text-center text-gray-500">
+                      <td colSpan={9} className="p-8 text-center text-gray-500">
                         <FileText className="h-12 w-12 mx-auto mb-2 text-gray-300" />
                         <p>No se encontraron remisiones</p>
                       </td>
@@ -812,6 +937,18 @@ export function POSRemisionesModal({ onClose }: POSRemisionesModalProps) {
                             remision.tipo_pago === 'Contado' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'
                           }`}>
                             {remision.tipo_pago === 'Contado' ? 'Pagada' : 'Crédito'}
+                          </span>
+                        </td>
+                        <td className="p-3 text-center">
+                          <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+                            remision.forma_pago === 'Efectivo' ? 'bg-green-100 text-green-800' :
+                            remision.forma_pago === 'Transferencia' ? 'bg-blue-100 text-blue-800' :
+                            remision.forma_pago === 'Tarjeta' ? 'bg-purple-100 text-purple-800' :
+                            remision.forma_pago === 'Vales' ? 'bg-orange-100 text-orange-800' :
+                            remision.forma_pago === 'Mixto' ? 'bg-indigo-100 text-indigo-800' :
+                            'bg-gray-100 text-gray-800'
+                          }`}>
+                            {remision.forma_pago || 'N/A'}
                           </span>
                         </td>
                         <td className="p-3 text-center">

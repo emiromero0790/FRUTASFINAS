@@ -306,6 +306,7 @@ ${new Date().toLocaleString('es-MX')}
           monto: newMovement.monto,
           cargo: cargoFinal,
           numero_caja: currentCashRegister,
+          cash_register_id: currentCashRegisterId,
           descripcion: newMovement.descripcion,
           usuario: user?.name || 'Usuario POS',
           created_at: new Date().toISOString()
