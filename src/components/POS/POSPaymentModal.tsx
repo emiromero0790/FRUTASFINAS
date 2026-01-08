@@ -103,6 +103,8 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
   const [clientAnticipos, setClientAnticipos] = useState<Anticipo[]>([]);
   const [selectedAnticipo, setSelectedAnticipo] = useState<Anticipo | null>(null);
   const [loadingAnticipos, setLoadingAnticipos] = useState(false);
+  const [valeCashReceived, setValeCashReceived] = useState<number>(0);
+  const [anticipoCashReceived, setAnticipoCashReceived] = useState<number>(0);
   const [showStockValidation, setShowStockValidation] = useState(false);
   const [stockIssues, setStockIssues] = useState<Array<{product_name: string, required: number, available: number}>>([]);
   const [pendingPaymentData, setPendingPaymentData] = useState<any>(null);
@@ -1706,13 +1708,40 @@ SISTEMA ERP DURAN
                                 <span className="font-mono text-green-600">${selectedVale.disponible.toFixed(2)}</span>
                               </div>
                               <div className="flex justify-between">
-                                <span className="text-gray-600">Pago en Efectivo:</span>
+                                <span className="text-gray-600">Pago en Efectivo requerido:</span>
                                 <span className="font-mono text-blue-600">${(amountToPay - selectedVale.disponible).toFixed(2)}</span>
                               </div>
                               <div className="border-t pt-2 flex justify-between">
                                 <span className="font-semibold">Total a Pagar:</span>
                                 <span className="font-bold text-orange-600">${amountToPay.toFixed(2)}</span>
                               </div>
+                              
+                              <div className="border-t pt-3 mt-2">
+                                <label className="block text-gray-700 font-medium text-sm mb-1">Efectivo Recibido:</label>
+                                <input
+                                  type="number"
+                                  min="0"
+                                  step="0.01"
+                                  value={valeCashReceived || ''}
+                                  onChange={(e) => setValeCashReceived(parseFloat(e.target.value) || 0)}
+                                  placeholder={`Mínimo $${(amountToPay - selectedVale.disponible).toFixed(2)}`}
+                                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-lg font-mono focus:outline-none focus:ring-2 focus:ring-blue-400"
+                                />
+                                {valeCashReceived > 0 && (
+                                  <div className={`mt-2 p-2 rounded-lg ${valeCashReceived >= (amountToPay - selectedVale.disponible) ? 'bg-green-100 border border-green-300' : 'bg-red-100 border border-red-300'}`}>
+                                    <div className="flex justify-between items-center">
+                                      <span className="font-semibold text-gray-700">Cambio:</span>
+                                      <span className={`text-xl font-bold font-mono ${valeCashReceived >= (amountToPay - selectedVale.disponible) ? 'text-green-700' : 'text-red-600'}`}>
+                                        ${(valeCashReceived - (amountToPay - selectedVale.disponible)).toFixed(2)}
+                                      </span>
+                                    </div>
+                                    {valeCashReceived < (amountToPay - selectedVale.disponible) && (
+                                      <p className="text-red-600 text-xs mt-1">Falta efectivo</p>
+                                    )}
+                                  </div>
+                                )}
+                              </div>
+                              
                               <div className="bg-green-50 border border-green-200 rounded-lg p-2 mt-2">
                                 <div className="text-xs text-yellow-800">
                                   <p className="font-medium">Nota:</p>
@@ -1829,12 +1858,43 @@ SISTEMA ERP DURAN
                         </div>
                         
                         {selectedAnticipo.remaining_amount < amountToPay && (
-                          <div className="bg-orange-50 border border-orange-200 rounded-lg p-2 mt-2">
-                            <div className="flex items-center">
-                              <AlertTriangle className="h-4 w-4 text-orange-600 mr-2" />
-                              <span className="text-orange-800 text-sm font-medium">
-                                El anticipo no cubre el total. Deberá completar con efectivo: ${(amountToPay - selectedAnticipo.remaining_amount).toFixed(2)}
-                              </span>
+                          <div className="bg-orange-50 border border-orange-200 rounded-lg p-3 mt-2">
+                            <h5 className="font-semibold text-orange-900 mb-2">Completar con Efectivo</h5>
+                            <div className="space-y-2">
+                              <div className="flex justify-between">
+                                <span className="text-gray-600">Pago con Anticipo:</span>
+                                <span className="font-mono text-green-600">${selectedAnticipo.remaining_amount.toFixed(2)}</span>
+                              </div>
+                              <div className="flex justify-between">
+                                <span className="text-gray-600">Pago en Efectivo requerido:</span>
+                                <span className="font-mono text-orange-600">${(amountToPay - selectedAnticipo.remaining_amount).toFixed(2)}</span>
+                              </div>
+                              
+                              <div className="border-t pt-3 mt-2">
+                                <label className="block text-gray-700 font-medium text-sm mb-1">Efectivo Recibido:</label>
+                                <input
+                                  type="number"
+                                  min="0"
+                                  step="0.01"
+                                  value={anticipoCashReceived || ''}
+                                  onChange={(e) => setAnticipoCashReceived(parseFloat(e.target.value) || 0)}
+                                  placeholder={`Mínimo $${(amountToPay - selectedAnticipo.remaining_amount).toFixed(2)}`}
+                                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-lg font-mono focus:outline-none focus:ring-2 focus:ring-orange-400"
+                                />
+                                {anticipoCashReceived > 0 && (
+                                  <div className={`mt-2 p-2 rounded-lg ${anticipoCashReceived >= (amountToPay - selectedAnticipo.remaining_amount) ? 'bg-green-100 border border-green-300' : 'bg-red-100 border border-red-300'}`}>
+                                    <div className="flex justify-between items-center">
+                                      <span className="font-semibold text-gray-700">Cambio:</span>
+                                      <span className={`text-xl font-bold font-mono ${anticipoCashReceived >= (amountToPay - selectedAnticipo.remaining_amount) ? 'text-green-700' : 'text-red-600'}`}>
+                                        ${(anticipoCashReceived - (amountToPay - selectedAnticipo.remaining_amount)).toFixed(2)}
+                                      </span>
+                                    </div>
+                                    {anticipoCashReceived < (amountToPay - selectedAnticipo.remaining_amount) && (
+                                      <p className="text-red-600 text-xs mt-1">Falta efectivo</p>
+                                    )}
+                                  </div>
+                                )}
+                              </div>
                             </div>
                           </div>
                         )}
