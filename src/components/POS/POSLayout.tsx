@@ -794,17 +794,19 @@ export function POSLayout() {
       console.log(`✅ Original sale ${order.id} deleted completely`);
 
       // Step 4: Create new order in tab with reference to original
+      const originalRef = order.id.slice(-6).toUpperCase();
       const editedOrder: POSOrder = {
         ...order,
         id: `temp-edit-${Date.now()}`,
         status: 'draft',
-        observations: `[EDITADO DE #${order.id.slice(-6)}] ${order.observations || ''}`,
+        observations: `*** VENTA MODIFICADA *** Venta original: #${originalRef} | Fecha original: ${order.date} | ${order.observations || ''}`.trim(),
         created_at: new Date().toISOString(),
         date: new Date().toISOString().split('T')[0]
       };
 
       // Store reference to original sale for tracking
       localStorage.setItem('editingOriginalSaleId', order.id);
+      localStorage.setItem('editingOriginalSaleRef', originalRef);
 
       // Open the order in a new tab
       const tabId = `tab-${Date.now()}`;
