@@ -42,6 +42,7 @@ export function POSRemisionesModal({ onClose }: POSRemisionesModalProps) {
   const [showHistorial, setShowHistorial] = useState(false);
   const [historialSearch, setHistorialSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
+  const [tipoVentaFilter, setTipoVentaFilter] = useState('');
   
   const [historialDateFilter, setHistorialDateFilter] = useState<DateFilterType>('all');
   const [showHistorialDatePicker, setShowHistorialDatePicker] = useState(false);
@@ -346,7 +347,8 @@ export function POSRemisionesModal({ onClose }: POSRemisionesModalProps) {
                          remision.folio.toLowerCase().includes(historialSearch.toLowerCase()) ||
                          remision.folio_remision.toLowerCase().includes(historialSearch.toLowerCase());
     const matchesStatus = !statusFilter || remision.estatus === statusFilter;
-    return matchesSearch && matchesStatus;
+    const matchesTipoVenta = !tipoVentaFilter || remision.tipo_pago === tipoVentaFilter;
+    return matchesSearch && matchesStatus && matchesTipoVenta;
   });
 
   const getHistorialFilterLabel = (filter: DateFilterType) => {
@@ -730,6 +732,15 @@ export function POSRemisionesModal({ onClose }: POSRemisionesModalProps) {
                   />
                 </div>
                 <select
+                  value={tipoVentaFilter}
+                  onChange={(e) => setTipoVentaFilter(e.target.value)}
+                  className="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                >
+                  <option value="">Tipo de Venta</option>
+                  <option value="Contado">Pagadas</option>
+                  <option value="Crédito">A Crédito</option>
+                </select>
+                <select
                   value={statusFilter}
                   onChange={(e) => setStatusFilter(e.target.value)}
                   className="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -772,6 +783,7 @@ export function POSRemisionesModal({ onClose }: POSRemisionesModalProps) {
                     <th className="text-left p-3 text-gray-700 font-semibold">Cliente</th>
                     <th className="text-left p-3 text-gray-700 font-semibold">Fecha</th>
                     <th className="text-right p-3 text-gray-700 font-semibold">Importe</th>
+                    <th className="text-center p-3 text-gray-700 font-semibold">Tipo Venta</th>
                     <th className="text-center p-3 text-gray-700 font-semibold">Estado</th>
                     <th className="text-center p-3 text-gray-700 font-semibold">Acciones</th>
                   </tr>
