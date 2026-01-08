@@ -1021,21 +1021,21 @@ export function usePOS() {
         }
 
         // Update sale - mark as paid
-        // For anticipo payments, we store cashAmount in observations for tracking
-        const anticipoObservation = `[ANTICIPO: $${anticipoAmount.toFixed(2)} | EFECTIVO: $${cashAmount.toFixed(2)}]`;
+        // For anticipo payments, only the cash amount counts as new revenue
         const { error: updateError } = await supabase
           .from('sales')
           .update({
             total: cashAmount, // Only cash counts as new revenue (anticipo already counted when created)
-            amount_paid: orderData.total, // Full amount paid (anticipo + cash)
+            amount_paid: orderData.total, // Full amount paid (anticipo + cash) for record
             remaining_balance: 0,
-            status: 'paid',
-            payment_method: 'anticipo',
-            observations: anticipoObservation
+            status: 'paid'
           })
           .eq('id', orderId);
 
-        if (updateError) throw updateError;
+        if (updateError) {
+          console.error('❌ Error updating sale:', updateError);
+          throw updateError;
+        }
         
         console.log(`💵 Anticipo sale recorded: original_total=${orderData.total}, sale_total=${cashAmount} (only cash counts)`);
 
