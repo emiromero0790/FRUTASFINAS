@@ -56,14 +56,8 @@ export function Dashboard() {
   }
 
   // Real sales data from database
-  // Use amount_for_total when available (for sales paid with anticipo/vale), otherwise use total
-  const totalVentas = sales.reduce((sum, sale) => {
-    // If amount_for_total exists and is different from total, use it (anticipo/vale payments)
-    const saleAmount = sale.amount_for_total !== undefined && sale.amount_for_total !== null 
-      ? sale.amount_for_total 
-      : sale.total;
-    return sum + saleAmount;
-  }, 0);
+  // For anticipo payments, total already contains only cash portion (anticipo not counted)
+  const totalVentas = sales.reduce((sum, sale) => sum + sale.total, 0);
   
   // Anticipos de clientes (son ingresos recibidos)
   const totalAnticipos = cashMovements
