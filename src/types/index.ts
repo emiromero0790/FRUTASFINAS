@@ -65,6 +65,8 @@ export interface Sale {
   client_name: string;
   date: string;
   total: number;
+  amount_for_total?: number; // For anticipo/vale payments, only this amount counts as new revenue
+  payment_method?: string;
   status: 'pending' | 'paid' | 'overdue' | 'saved';
   items: SaleItem[];
 }

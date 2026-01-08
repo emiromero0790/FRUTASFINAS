@@ -33,7 +33,9 @@ export function useSales() {
         client_name: item.client_name,
         date: item.date,
         total: item.total,
+        amount_for_total: item.amount_for_total, // For anticipo/vale payments, only this amount counts as new revenue
         status: item.status,
+        payment_method: item.payment_method,
         items: item.sale_items.map((saleItem: any) => ({
           product_id: saleItem.product_id,
           product_name: saleItem.product_name,

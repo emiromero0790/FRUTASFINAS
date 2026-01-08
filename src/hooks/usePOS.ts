@@ -1021,17 +1021,22 @@ export function usePOS() {
         }
 
         // Update sale - mark as paid with cash amount recorded
+        // amount_for_total = only cash portion (anticipo was already counted when created)
         const { error: updateError } = await supabase
           .from('sales')
           .update({
             total: orderData.total,
             amount_paid: orderData.total, // Full amount paid (anticipo + cash)
+            amount_for_total: cashAmount, // Only cash counts as new revenue
             remaining_balance: 0,
-            status: 'paid'
+            status: 'paid',
+            payment_method: 'anticipo'
           })
           .eq('id', orderId);
 
         if (updateError) throw updateError;
+        
+        console.log(`💵 Anticipo sale recorded: total=${orderData.total}, amount_for_total=${cashAmount} (only cash counts)`);
 
         // Process inventory movements
         for (const item of orderData.sale_items) {
