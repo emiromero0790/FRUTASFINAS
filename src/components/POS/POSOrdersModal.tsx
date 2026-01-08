@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, Search, Eye, Trash2, CreditCard, Edit, FileText, Save, List } from 'lucide-react';
+import { X, Search, Eye, Trash2, CreditCard, Edit, FileText, Save, List, ExternalLink } from 'lucide-react';
 import { POSOrder } from '../../types/pos';
 import { useAuth } from '../../context/AuthContext';
 import { supabase } from '../../lib/supabase';
@@ -11,11 +11,12 @@ interface POSOrdersModalProps {
   onSelectOrder: (order: POSOrder) => void;
   onEditOrder?: (order: POSOrder) => void;
   onOrderDeleted?: () => void;
+  onFullEditSale?: (order: POSOrder) => void;
 }
 
 type ViewMode = 'guardados' | 'todos';
 
-export function POSOrdersModal({ orders, onClose, onSelectOrder, onEditOrder, onOrderDeleted }: POSOrdersModalProps) {
+export function POSOrdersModal({ orders, onClose, onSelectOrder, onEditOrder, onOrderDeleted, onFullEditSale }: POSOrdersModalProps) {
   const { user } = useAuth();
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('');
@@ -407,11 +408,27 @@ return (
                           : 'text-blue-600 hover:text-blue-800'
                       }`}
                       title={order.status === 'paid' || order.status === 'pending' 
-                        ? "Editar venta (requiere autorización)" 
+                        ? "Editar cantidades (requiere autorización)" 
                         : "Editar pedido"}
                     >
                       <Edit size={12} className="sm:w-4 sm:h-4" />
                     </button>
+
+                    {(order.status === 'paid' || order.status === 'pending') && onFullEditSale && (
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          if (confirm('¿Desea editar esta venta completamente? Se revertirá el inventario y crédito utilizado, y podrá modificar productos libremente.')) {
+                            onFullEditSale(order);
+                            onClose();
+                          }
+                        }}
+                        className="p-0.5 sm:p-1 text-purple-600 hover:text-purple-800"
+                        title="Editar completo en ventana principal"
+                      >
+                        <ExternalLink size={12} className="sm:w-4 sm:h-4" />
+                      </button>
+                    )}
 
                     <button
                       onClick={(e) => {

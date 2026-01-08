@@ -660,6 +660,159 @@ export function POSLayout() {
     }
   };
 
+  const handleFullEditSale = async (order: POSOrder) => {
+    try {
+      console.log('🔄 Iniciando edición completa de venta:', order.id);
+      
+      // Step 1: Revert stock for all products
+      for (const item of order.items) {
+        const { data: product, error: productError } = await supabase
+          .from('products')
+          .select('stock, name')
+          .eq('id', item.product_id)
+          .single();
+
+        if (productError || !product) {
+          console.error(`❌ Product ${item.product_id} not found`);
+          continue;
+        }
+
+        // Add back the quantity to stock
+        const newStock = product.stock + item.quantity;
+        await supabase
+          .from('products')
+          .update({ stock: newStock })
+          .eq('id', item.product_id);
+
+        console.log(`✅ Stock restored for ${product.name}: ${product.stock} → ${newStock} (+${item.quantity})`);
+
+        // Revert warehouse stock - return to BODEGA
+        const { data: warehouses } = await supabase
+          .from('almacenes')
+          .select('*')
+          .eq('nombre', 'BODEGA')
+          .eq('activo', true)
+          .single();
+
+        if (warehouses) {
+          const { data: existingStock } = await supabase
+            .from('stock_almacenes')
+            .select('stock')
+            .eq('almacen_id', warehouses.id)
+            .eq('product_id', item.product_id)
+            .maybeSingle();
+
+          if (existingStock) {
+            await supabase
+              .from('stock_almacenes')
+              .update({ stock: existingStock.stock + item.quantity })
+              .eq('almacen_id', warehouses.id)
+              .eq('product_id', item.product_id);
+          } else {
+            await supabase
+              .from('stock_almacenes')
+              .insert({
+                almacen_id: warehouses.id,
+                product_id: item.product_id,
+                stock: item.quantity
+              });
+          }
+        }
+
+        // Create inventory movement record
+        await supabase
+          .from('inventory_movements')
+          .insert({
+            product_id: item.product_id,
+            product_name: product.name,
+            type: 'entrada',
+            quantity: item.quantity,
+            date: new Date().toISOString().split('T')[0],
+            reference: `EDICION-COMPLETA-${order.id.slice(-6)}`,
+            user_name: user?.name || 'Sistema',
+            created_by: user?.id
+          });
+      }
+
+      // Step 2: If credit was used, return balance to client
+      if (order.is_credit && order.client_id && order.client_id !== 'general') {
+        const { data: clientData } = await supabase
+          .from('clients')
+          .select('balance, name')
+          .eq('id', order.client_id)
+          .single();
+
+        if (clientData) {
+          // Return the credit (subtract from balance since balance = used credit)
+          const newBalance = Math.max(0, clientData.balance - order.total);
+          await supabase
+            .from('clients')
+            .update({ balance: newBalance })
+            .eq('id', order.client_id);
+
+          console.log(`✅ Credit returned to ${clientData.name}: $${order.total} (balance: ${clientData.balance} → ${newBalance})`);
+
+          // Create payment record for credit return
+          await supabase
+            .from('payments')
+            .insert({
+              client_id: order.client_id,
+              monto: order.total,
+              tipo: 'ajuste',
+              referencia: `EDICION-VENTA-${order.id.slice(-6)}`,
+              created_at: new Date().toISOString()
+            });
+        }
+      }
+
+      // Step 3: Mark original sale as being edited
+      await supabase
+        .from('sales')
+        .update({ 
+          status: 'cancelled',
+          observations: `${order.observations || ''} [REEMPLAZADA POR EDICION - ${new Date().toLocaleString('es-MX')}]`
+        })
+        .eq('id', order.id);
+
+      // Step 4: Create new order in tab with reference to original
+      const editedOrder: POSOrder = {
+        ...order,
+        id: `temp-edit-${Date.now()}`,
+        status: 'draft',
+        observations: `[EDITADO DE #${order.id.slice(-6)}] ${order.observations || ''}`,
+        created_at: new Date().toISOString(),
+        date: new Date().toISOString().split('T')[0]
+      };
+
+      // Store reference to original sale for tracking
+      localStorage.setItem('editingOriginalSaleId', order.id);
+
+      // Open the order in a new tab
+      const tabId = `tab-${Date.now()}`;
+      const newTab = {
+        id: tabId,
+        order: editedOrder,
+        isActive: true,
+        isLocked: false,
+        hasUnsavedChanges: true
+      };
+
+      // Use openOrderInTab to open the edited order
+      await openOrderInTab(editedOrder);
+      
+      setShowOrdersModal(false);
+      
+      // Refresh data
+      refetch();
+      
+      alert('✅ Venta abierta para edición. El inventario y crédito han sido revertidos. Al pagar, la venta quedará marcada como editada.');
+      
+    } catch (err) {
+      console.error('Error in full edit sale:', err);
+      alert('Error al preparar la venta para edición: ' + (err instanceof Error ? err.message : 'Error desconocido'));
+    }
+  };
+
   const handleSaveOrder = async () => {
     if (currentOrder) {
       try {
@@ -957,6 +1110,7 @@ export function POSLayout() {
           }}
           onEditOrder={handleEditOrder}
           onOrderDeleted={refetch}
+          onFullEditSale={handleFullEditSale}
         />
       )}
 
