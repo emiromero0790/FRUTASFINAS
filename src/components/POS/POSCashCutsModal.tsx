@@ -421,7 +421,21 @@ Generado el ${new Date().toLocaleString('es-MX')}
       
       console.log('Abonos a crédito encontrados:', abonosCredito.length, 'Total:', totalAbonosCredito);
 
+      // Fetch cash movements that take money OUT of the register (gastos)
+      // Includes: gasto, deposito_bancario, pago_proveedor, prestamo, otros, traspaso_caja
+      // Excludes: caja_mayor (just internal vault movement, doesn't affect this register's expected cash)
+      const gastosTipos = ['gasto', 'deposito_bancario', 'pago_proveedor', 'prestamo', 'otros', 'traspaso_caja'];
+      const { data: gastosData } = await supabase
+        .from('cash_movements')
+        .select('*')
+        .in('tipo', gastosTipos)
+        .gte('created_at', openRegister.opened_at)
+        .lte('created_at', new Date().toISOString());
 
+      const gastosMovimientos = gastosData || [];
+      const totalGastos = gastosMovimientos.reduce((sum: number, g: any) => sum + Math.abs(g.monto || 0), 0);
+      
+      console.log('Gastos/Movimientos encontrados:', gastosMovimientos.length, 'Total:', totalGastos);
 
       const totalSales = salesData?.reduce((sum, sale) => sum + sale.total, 0) || 0;
 
@@ -429,7 +443,8 @@ Generado el ${new Date().toLocaleString('es-MX')}
 
       const averageTicket = ticketCount > 0 ? totalSales / ticketCount : 0;
 
-      const expectedCash = openRegister.opening_amount + openRegister.total_cash + totalAnticipos + totalAbonosCredito;
+      // Expected cash = opening + cash sales + anticipos + abonos - gastos (all outflows)
+      const expectedCash = openRegister.opening_amount + openRegister.total_cash + totalAnticipos + totalAbonosCredito - totalGastos;
 
 
 
@@ -471,7 +486,8 @@ EFECTIVO ESPERADO:
 - Apertura: $${openRegister.opening_amount.toFixed(2)}
 - + Ventas Efectivo: $${openRegister.total_cash.toFixed(2)}${totalAnticipos > 0 ? `
 - + Anticipos: $${totalAnticipos.toFixed(2)}` : ''}${totalAbonosCredito > 0 ? `
-- + Abonos Credito: $${totalAbonosCredito.toFixed(2)}` : ''}
+- + Abonos Credito: $${totalAbonosCredito.toFixed(2)}` : ''}${totalGastos > 0 ? `
+- - Gastos/Salidas: $${totalGastos.toFixed(2)}` : ''}
 - = Efectivo Esperado: $${expectedCash.toFixed(2)}
 
 DETALLE DE VENTAS:
