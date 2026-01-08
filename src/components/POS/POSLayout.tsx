@@ -765,14 +765,33 @@ export function POSLayout() {
         }
       }
 
-      // Step 3: Mark original sale as being edited
+      // Step 3: Delete the original sale and its items (to reduce dashboard totals)
+      // First delete sale_items
+      await supabase
+        .from('sale_items')
+        .delete()
+        .eq('sale_id', order.id);
+      
+      // Delete any payments associated with this sale
+      await supabase
+        .from('payments')
+        .delete()
+        .eq('sale_id', order.id);
+      
+      // Delete inventory movements for this sale
+      await supabase
+        .from('inventory_movements')
+        .delete()
+        .eq('reference_id', order.id)
+        .eq('movement_type', 'sale');
+      
+      // Finally delete the sale itself
       await supabase
         .from('sales')
-        .update({ 
-          status: 'cancelled',
-          observations: `${order.observations || ''} [REEMPLAZADA POR EDICION - ${new Date().toLocaleString('es-MX')}]`
-        })
+        .delete()
         .eq('id', order.id);
+      
+      console.log(`✅ Original sale ${order.id} deleted completely`);
 
       // Step 4: Create new order in tab with reference to original
       const editedOrder: POSOrder = {
@@ -805,7 +824,7 @@ export function POSLayout() {
       // Refresh data
       refetch();
       
-      alert('✅ Venta abierta para edición. El inventario y crédito han sido revertidos. Al pagar, la venta quedará marcada como editada.');
+      alert('✅ Venta abierta para edición. La venta original fue eliminada, el inventario y crédito fueron revertidos.');
       
     } catch (err) {
       console.error('Error in full edit sale:', err);
