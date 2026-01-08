@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, FileText, Search, DollarSign, Truck, Printer, History, Calendar, Package, Check, Filter } from 'lucide-react';
+import { X, FileText, Search, Truck, Printer, History, Calendar, Package, Check, Filter } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../context/AuthContext';
 import { useSales } from '../../hooks/useSales';
@@ -36,8 +36,6 @@ export function POSRemisionesModal({ onClose }: POSRemisionesModalProps) {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [selectedSaleId, setSelectedSaleId] = useState<string | null>(null);
-  const [folioRemision, setFolioRemision] = useState('');
-  const [observaciones, setObservaciones] = useState('');
   
   const [showHistorial, setShowHistorial] = useState(false);
   const [historialSearch, setHistorialSearch] = useState('');
@@ -153,8 +151,8 @@ export function POSRemisionesModal({ onClose }: POSRemisionesModalProps) {
   };
 
   const handleCreateRemision = async () => {
-    if (!selectedSaleId || !folioRemision.trim()) {
-      alert('Por favor seleccione un pedido e ingrese el folio de remisión');
+    if (!selectedSaleId) {
+      alert('Por favor seleccione un pedido de la lista');
       return;
     }
 
@@ -165,7 +163,7 @@ export function POSRemisionesModal({ onClose }: POSRemisionesModalProps) {
     }
 
     setSaving(true);
-    const uniqueRemisionFolio = `${folioRemision.trim()}-${Date.now().toString().slice(-6)}`;
+    const uniqueRemisionFolio = `REM-${Date.now().toString().slice(-6)}`;
 
     try {
       const { data, error } = await supabase
@@ -185,7 +183,7 @@ export function POSRemisionesModal({ onClose }: POSRemisionesModalProps) {
           factura: selectedSale.status === 'paid' ? `FAC-${selectedSale.id.slice(-3)}` : 'Pendiente',
           vendedor: user?.name || 'Usuario',
           cajero: user?.name || 'Usuario',
-          observaciones: observaciones
+          observaciones: (selectedSale as any).observations || ''
         })
         .select()
         .single();
@@ -212,9 +210,7 @@ export function POSRemisionesModal({ onClose }: POSRemisionesModalProps) {
 
       setRemisiones(prev => [newRemisionData, ...prev]);
       setSelectedSaleId(null);
-      setFolioRemision('');
-      setObservaciones('');
-      alert('Remisión creada exitosamente');
+      alert(`Remisión ${uniqueRemisionFolio} creada exitosamente`);
     } catch (err) {
       console.error('Error creating remision:', err);
       alert('Error al crear la remisión');
@@ -560,32 +556,18 @@ export function POSRemisionesModal({ onClose }: POSRemisionesModalProps) {
                     </div>
                   </div>
 
-                  {/* Folio Input */}
+                  {/* Folio automático (solo lectura) */}
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">
-                      Folio de Remisión <span className="text-red-500">*</span>
+                      Folio de Remisión
                     </label>
                     <input
                       type="text"
-                      value={folioRemision}
-                      onChange={(e) => setFolioRemision(e.target.value)}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500"
-                      placeholder="REM-001"
+                      value={`REM-${Date.now().toString().slice(-6)}`}
+                      readOnly
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg bg-gray-100 text-gray-700 font-mono"
                     />
-                  </div>
-
-                  {/* Observaciones */}
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
-                      Observaciones
-                    </label>
-                    <textarea
-                      value={observaciones}
-                      onChange={(e) => setObservaciones(e.target.value)}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500 resize-none"
-                      rows={3}
-                      placeholder="Notas adicionales..."
-                    />
+                    <p className="text-xs text-gray-500 mt-1">Folio generado automáticamente</p>
                   </div>
                 </div>
               ) : (
@@ -598,11 +580,11 @@ export function POSRemisionesModal({ onClose }: POSRemisionesModalProps) {
               )}
             </div>
 
-            {/* Create Button */}
+            {/* Create Button - Siempre activo */}
             <div className="p-4 border-t border-gray-200 flex-shrink-0">
               <button
                 onClick={handleCreateRemision}
-                disabled={saving || !selectedSaleId || !folioRemision.trim()}
+                disabled={saving}
                 className="w-full px-4 py-3 bg-gradient-to-r from-orange-500 to-red-500 text-white rounded-lg hover:from-orange-600 hover:to-red-600 disabled:from-gray-300 disabled:to-gray-400 disabled:cursor-not-allowed transition font-semibold flex items-center justify-center"
               >
                 {saving ? (
@@ -791,13 +773,13 @@ export function POSRemisionesModal({ onClose }: POSRemisionesModalProps) {
                 <tbody>
                   {loading ? (
                     <tr>
-                      <td colSpan={7} className="p-8 text-center text-gray-500">
+                      <td colSpan={8} className="p-8 text-center text-gray-500">
                         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500 mx-auto"></div>
                       </td>
                     </tr>
                   ) : filteredRemisiones.length === 0 ? (
                     <tr>
-                      <td colSpan={7} className="p-8 text-center text-gray-500">
+                      <td colSpan={8} className="p-8 text-center text-gray-500">
                         <FileText className="h-12 w-12 mx-auto mb-2 text-gray-300" />
                         <p>No se encontraron remisiones</p>
                       </td>
@@ -824,6 +806,13 @@ export function POSRemisionesModal({ onClose }: POSRemisionesModalProps) {
                         </td>
                         <td className="p-3 text-right font-mono font-bold text-green-600">
                           ${remision.importe.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                        </td>
+                        <td className="p-3 text-center">
+                          <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+                            remision.tipo_pago === 'Contado' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'
+                          }`}>
+                            {remision.tipo_pago === 'Contado' ? 'Pagada' : 'Crédito'}
+                          </span>
                         </td>
                         <td className="p-3 text-center">
                           <span className={`px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(remision.estatus)}`}>
