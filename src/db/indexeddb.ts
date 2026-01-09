@@ -1,5 +1,13 @@
 import Dexie, { Table } from 'dexie';
 
+export interface OfflineClient {
+  id: string;
+  name: string;
+  credit_limit: number;
+  balance: number;
+  default_price_level: number;
+}
+
 export interface OfflineSaleItem {
   product_id: string;
   product_name: string;
@@ -31,6 +39,8 @@ export interface OfflineSale {
   anticipo_id?: string;
   anticipo_amount?: number;
   cash_amount?: number;
+  is_credit?: boolean;
+  new_client_balance?: number;
 }
 
 export interface OfflineSession {
@@ -57,6 +67,7 @@ class DuranPOSDatabase extends Dexie {
   sales!: Table<OfflineSale, number>;
   sessions!: Table<OfflineSession, string>;
   syncLogs!: Table<SyncLog, number>;
+  clients!: Table<OfflineClient, string>;
 
   constructor() {
     super('duranPOS');
@@ -65,6 +76,13 @@ class DuranPOSDatabase extends Dexie {
       sales: '++local_id, uuid, synced, created_at, device_id',
       sessions: 'id, user_id, expires_at',
       syncLogs: '++id, sale_uuid, action, timestamp'
+    });
+
+    this.version(2).stores({
+      sales: '++local_id, uuid, synced, created_at, device_id',
+      sessions: 'id, user_id, expires_at',
+      syncLogs: '++id, sale_uuid, action, timestamp',
+      clients: 'id, name'
     });
   }
 }
@@ -191,4 +209,28 @@ export const clearAllOfflineData = async (): Promise<void> => {
   await db.sales.clear();
   await db.syncLogs.clear();
   console.log('🗑️ Todos los datos offline eliminados');
+};
+
+// Client functions for offline credit sales
+export const saveOfflineClients = async (clients: OfflineClient[]): Promise<void> => {
+  await db.clients.clear();
+  await db.clients.bulkPut(clients);
+  console.log(`💾 ${clients.length} clientes guardados offline`);
+};
+
+export const getOfflineClients = async (): Promise<OfflineClient[]> => {
+  return await db.clients.toArray();
+};
+
+export const getOfflineClient = async (id: string): Promise<OfflineClient | undefined> => {
+  return await db.clients.get(id);
+};
+
+export const updateOfflineClientBalance = async (clientId: string, newBalance: number): Promise<void> => {
+  await db.clients.update(clientId, { balance: newBalance });
+  console.log(`📝 Balance del cliente ${clientId} actualizado a ${newBalance}`);
+};
+
+export const getOfflineClientsCount = async (): Promise<number> => {
+  return await db.clients.count();
 };
