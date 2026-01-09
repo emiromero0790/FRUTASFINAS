@@ -924,11 +924,12 @@ export function POSLayout() {
             client_name: currentOrder!.client_name || 'Cliente General',
             user_id: user?.id || null,
             items: currentOrder!.items.map(item => ({
-              product_id: item.id,
-              product_name: item.name,
+              product_id: item.product_id,
+              product_name: item.product_name,
               quantity: item.quantity,
-              price: item.price,
-              total: item.quantity * item.price
+              unit_price: item.unit_price,
+              total: item.total,
+              warehouse_id: null
             })),
             total: currentOrder!.total,
             discount: currentOrder!.discount || 0,
