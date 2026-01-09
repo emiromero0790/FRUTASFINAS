@@ -400,20 +400,11 @@ export function POSLayout() {
         const clientId = currentOrder.client_id && currentOrder.client_id !== 'general' ? currentOrder.client_id : null;
         const isCredit = paymentData.method === 'credit';
         
-        // For credit sales, update client balance in IndexedDB
-        if (isCredit && clientId) {
-          try {
-            const { updateOfflineClientBalance, getOfflineClients } = await import('../../db/indexeddb');
-            const offlineClients = await getOfflineClients();
-            const offlineClient = offlineClients.find(c => c.id === clientId);
-            if (offlineClient) {
-              const newBalance = offlineClient.balance + currentOrder.total;
-              await updateOfflineClientBalance(clientId, newBalance);
-              console.log(`📴 Balance del cliente actualizado offline: ${offlineClient.balance} -> ${newBalance}`);
-            }
-          } catch (err) {
-            console.error('Error updating offline client balance:', err);
-          }
+        // NOTE: For credit sales, we do NOT update the client balance in IndexedDB
+        // The balance will be updated in Supabase when the sale syncs online
+        // This ensures we add to the CURRENT balance in Supabase, not a stale offline value
+        if (isCredit) {
+          console.log('📴 Venta a crédito offline - El balance se actualizará al sincronizar');
         }
         
         const offlineSale = {
