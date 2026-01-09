@@ -670,6 +670,26 @@ export function usePOS() {
              }
            }
            
+          // Create cash movement for vale+cash payment (NEW ORDERS)
+          const { error: cashMovementError } = await supabase
+            .from('cash_movements')
+            .insert({
+              tipo: 'otros',
+              cargo: 'Pago Vale + Efectivo',
+              monto: cashAmount,
+              descripcion: `${currentOrderItems[0]?.client_name || 'Cliente'} - Efectivo adicional en pago con vale`,
+              usuario: user?.name || user?.email || 'POS User',
+              numero_caja: 'CAJA-01',
+              fecha: new Date().toISOString().split('T')[0],
+              created_by: user?.id
+            });
+
+          if (cashMovementError) {
+            console.error('Error creating cash movement for vale+cash (new order):', cashMovementError);
+          } else {
+            console.log(`💵 Cash movement created for vale+cash (new order): $${cashAmount}`);
+          }
+           
           console.log(`✅ Sale created with cash amount only: ${cashAmount}`);
           return { newAmountPaid: cashAmount, newRemainingBalance: 0, newStatus: 'paid', saleId: newSale.id };
         } else {
