@@ -396,11 +396,11 @@ Generado el ${new Date().toLocaleString('es-MX')}
 
       if (salesError) throw salesError;
 
-      // Fetch anticipos received during this session
+      // Fetch anticipos and vale+cash payments received during this session
       const { data: anticiposData } = await supabase
         .from('cash_movements')
         .select('*')
-        .eq('cargo', 'Anticipo de Cliente')
+        .in('cargo', ['Anticipo de Cliente', 'Pago Vale + Efectivo'])
         .gte('created_at', openRegister.opened_at)
         .lte('created_at', new Date().toISOString());
 

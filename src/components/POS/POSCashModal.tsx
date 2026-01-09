@@ -74,10 +74,11 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
     if (!cashRegister) return;
     
     try {
+      // Fetch anticipos and vale+cash payments (both are cash income)
       let query = supabase
         .from('cash_movements')
-        .select('id, monto, descripcion, created_at')
-        .eq('cargo', 'Anticipo de Cliente')
+        .select('id, monto, descripcion, cargo, created_at')
+        .in('cargo', ['Anticipo de Cliente', 'Pago Vale + Efectivo'])
         .gte('created_at', cashRegister.opened_at);
 
       if (cashRegister.closed_at) {
@@ -94,13 +95,15 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
           id: item.id,
           client_name: clientName,
           amount: Math.abs(item.monto || 0),
-          date: item.created_at
+          date: item.created_at,
+          type: item.cargo
         };
       });
       
       setAnticipos(anticiposList);
       const total = anticiposList.reduce((sum, a) => sum + a.amount, 0);
       setTotalAnticipos(total);
+      console.log('💰 Total anticipos + vale cash:', total);
     } catch (err) {
       console.error('Error fetching anticipos:', err);
       setAnticipos([]);

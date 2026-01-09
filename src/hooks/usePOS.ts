@@ -1223,6 +1223,8 @@ export function usePOS() {
         }
         
         // STEP 3: Handle sale record based on cash amount - only create if cash > 0
+        let createdSaleId: string | null = null;
+        
         if (cashAmount > 0) {
           // If there's cash payment, create/update sale record with only cash amount
           console.log('💰 Updating sale record with cash amount only:', cashAmount);
@@ -1248,6 +1250,8 @@ export function usePOS() {
               console.error('Error creating sale with cash amount:', createError);
               throw new Error('Error al crear la venta con el monto en efectivo');
             }
+            
+            createdSaleId = newSale.id;
             
             // Create sale items proportionally for the cash amount
             const cashRatio = cashAmount / orderData.total;
@@ -1285,13 +1289,15 @@ export function usePOS() {
               console.error('Error updating sale with cash amount:', updateError);
               throw new Error('Error al actualizar la venta con el monto en efectivo');
             }
+            
+            createdSaleId = orderId;
           }
           
           // Create payment record for cash portion
           const { error: paymentError } = await supabase
             .from('payments')
             .insert({
-              sale_id: isNewOrder ? newSale.id : orderId,
+              sale_id: createdSaleId,
               amount: cashAmount,
               payment_method: 'cash',
               reference: paymentData.reference || `VALE-CASH-${Date.now().toString().slice(-6)}`,
@@ -1301,6 +1307,24 @@ export function usePOS() {
           if (paymentError) {
             console.error('Error creating cash payment:', paymentError);
             // Don't throw error here as the main transaction succeeded
+          }
+          
+          // Create cash movement for vale+cash payment (like anticipos)
+          const { error: cashMovementError } = await supabase
+            .from('cash_movements')
+            .insert({
+              tipo: 'ingreso',
+              cargo: 'Pago Vale + Efectivo',
+              monto: cashAmount,
+              descripcion: `${orderData.client_name || 'Cliente'} - Efectivo adicional en pago con vale`,
+              usuario: user?.name || user?.email || 'POS User',
+              created_by: user?.id
+            });
+
+          if (cashMovementError) {
+            console.error('Error creating cash movement for vale+cash:', cashMovementError);
+          } else {
+            console.log(`💵 Cash movement created for vale+cash: $${cashAmount}`);
           }
           
           console.log(`✅ Sale updated with cash amount: ${cashAmount}. Vale amount (${valeAmount}) not counted as revenue.`);
