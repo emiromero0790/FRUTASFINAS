@@ -49,7 +49,8 @@ The application has been converted to a Progressive Web App (PWA) with offline-f
   - Automatic sync when connection is restored
   - Visual indicator shows online/offline status and pending sales count (navbar)
   - Manual sync button available when online
-  - **Offline Payment Processing**: Only cash, card, and transfer payments allowed offline; vales, anticipos, and credit require internet connection
+  - **Offline Payment Processing**: Cash, card, transfer, and credit payments allowed offline; vales and anticipos require internet connection
+  - **Offline Credit Sales**: Clients synced to IndexedDB on login; credit limit validation happens locally; warning modal (no admin password required) allows user to continue or cancel when limit exceeded; balance updates stored locally and synced to Supabase when online
 
 - **Offline Authentication**:
   - After successful online login, session is stored in IndexedDB
