@@ -220,7 +220,7 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
     }
   };
 
-  const expectedCash = cashRegister ? cashRegister.opening_amount + cashRegister.total_cash + totalAnticipos + totalCreditPayments - totalCashMovements : 0;
+  const expectedCash = cashRegister ? cashRegister.opening_amount + totalSales + totalAnticipos + totalCreditPayments - totalCashMovements : 0;
   const difference = closingAmount - expectedCash;
 
   return (
@@ -447,7 +447,9 @@ SALIDAS DE EFECTIVO:
 
 EFECTIVO ESPERADO:
 - Apertura: $${cashRegister.opening_amount.toFixed(2)}
-- + Ventas Efectivo: $${cashRegister.total_cash.toFixed(2)}
+- + Ventas: $${totalSales.toFixed(2)}
+- + Anticipos/Vales: $${totalAnticipos.toFixed(2)}
+- + Abonos Crédito: $${totalCreditPayments.toFixed(2)}
 - - Salidas: $${totalCashMovements.toFixed(2)}
 - = Efectivo Esperado: $${expectedCash.toFixed(2)}
 
@@ -515,7 +517,9 @@ ${new Date().toLocaleString('es-MX')}
                         <br>
                         <div>EFECTIVO ESPERADO:</div>
                         <div>- Apertura: $${cashRegister.opening_amount.toFixed(2)}</div>
-                        <div>- + Ventas Efectivo: $${cashRegister.total_cash.toFixed(2)}</div>
+                        <div>- + Ventas: $${totalSales.toFixed(2)}</div>
+                        <div>- + Anticipos/Vales: $${totalAnticipos.toFixed(2)}</div>
+                        <div>- + Abonos Crédito: $${totalCreditPayments.toFixed(2)}</div>
                         <div>- - Salidas: $${totalCashMovements.toFixed(2)}</div>
                         <div class="total">- = Efectivo Esperado: $${expectedCash.toFixed(2)}</div>
                         <br>
