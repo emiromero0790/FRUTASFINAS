@@ -24,7 +24,7 @@ import { usePOSTabs } from '../../hooks/usePOSTabs';
 import { useAutoSync } from '../../hooks/useAutoSync';
 import { useOrderLocks } from '../../hooks/useOrderLocks';
 import { POSProduct, POSClient } from '../../types/pos';
-import { queueOfflineSale } from '../../db/indexeddb';
+import { queueOfflineSale, clearPendingSales } from '../../db/indexeddb';
 import { v4 as uuidv4 } from 'uuid';
 import { useAuth } from '../../context/AuthContext';
 
@@ -1032,6 +1032,24 @@ export function POSLayout() {
     setPendingPaymentData(null);
   };
 
+  const handleClearPendingSales = async () => {
+    if (!confirm('¿Estás seguro de borrar todas las ventas offline pendientes? Esta acción no se puede deshacer.')) {
+      return;
+    }
+    try {
+      const count = await clearPendingSales();
+      if (count > 0) {
+        alert(`✅ ${count} venta(s) offline eliminada(s)`);
+        triggerSync();
+      } else {
+        alert('No hay ventas pendientes para borrar');
+      }
+    } catch (err) {
+      console.error('Error clearing pending sales:', err);
+      alert('Error al borrar ventas pendientes');
+    }
+  };
+
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-900 flex items-center justify-center">
@@ -1075,6 +1093,7 @@ export function POSLayout() {
         pendingSalesCount={pendingSalesCount}
         syncStatus={syncStatus}
         onTriggerSync={triggerSync}
+        onClearPendingSales={handleClearPendingSales}
       />
 
       {/* Order Tabs */}

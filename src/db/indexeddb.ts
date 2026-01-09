@@ -211,6 +211,16 @@ export const clearAllOfflineData = async (): Promise<void> => {
   console.log('🗑️ Todos los datos offline eliminados');
 };
 
+export const clearPendingSales = async (): Promise<number> => {
+  const pendingSales = await db.sales.where('synced').equals(0).toArray();
+  const count = pendingSales.length;
+  if (count > 0) {
+    await db.sales.where('synced').equals(0).delete();
+    console.log(`🗑️ ${count} ventas pendientes eliminadas de IndexedDB`);
+  }
+  return count;
+};
+
 // Client functions for offline credit sales
 export const saveOfflineClients = async (clients: OfflineClient[]): Promise<void> => {
   await db.clients.clear();

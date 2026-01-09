@@ -17,7 +17,8 @@ import {
   Wifi,
   WifiOff,
   RefreshCw,
-  CloudOff
+  CloudOff,
+  Trash2
 } from 'lucide-react';
 import { CashRegister } from '../../types/pos';
 import { useAuth } from '../../context/AuthContext';
@@ -50,6 +51,7 @@ interface POSMenuBarProps {
   pendingSalesCount?: number;
   syncStatus?: { isSyncing: boolean };
   onTriggerSync?: () => void;
+  onClearPendingSales?: () => void;
 }
 
 export function POSMenuBar({ 
@@ -68,7 +70,8 @@ export function POSMenuBar({
   isOnline = true,
   pendingSalesCount = 0,
   syncStatus,
-  onTriggerSync
+  onTriggerSync,
+  onClearPendingSales
 }: POSMenuBarProps) {
   const { user, logout } = useAuth();
   const [showMobileMenu, setShowMobileMenu] = useState(false);
@@ -111,6 +114,15 @@ export function POSMenuBar({
                       title="Sincronizar ventas pendientes"
                     >
                       <RefreshCw className="h-3 w-3" />
+                    </button>
+                  )}
+                  {onClearPendingSales && (
+                    <button
+                      onClick={onClearPendingSales}
+                      className="p-0.5 hover:bg-red-200 rounded text-red-600"
+                      title="Borrar ventas offline"
+                    >
+                      <Trash2 className="h-3 w-3" />
                     </button>
                   )}
                 </span>
