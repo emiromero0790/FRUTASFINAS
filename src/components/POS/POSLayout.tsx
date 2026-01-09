@@ -386,9 +386,9 @@ export function POSLayout() {
       if (!isOnlineRef.current) {
         console.log('📴 Procesando pago OFFLINE');
         
-        // Only allow cash payments offline (no vales, anticipos, or credit)
-        if (paymentData.method !== 'cash' && paymentData.method !== 'card' && paymentData.method !== 'transfer') {
-          alert('⚠️ Sin conexión: Solo se permiten pagos en efectivo, tarjeta o transferencia cuando estás offline. Los pagos con vales, anticipos o crédito requieren conexión a internet.');
+        // Only allow cash, card, transfer, and credit payments offline (no vales, anticipos)
+        if (paymentData.method !== 'cash' && paymentData.method !== 'card' && paymentData.method !== 'transfer' && paymentData.method !== 'credit') {
+          alert('⚠️ Sin conexión: Solo se permiten pagos en efectivo, tarjeta, transferencia o crédito cuando estás offline. Los pagos con vales o anticipos requieren conexión a internet.');
           return;
         }
         
@@ -398,6 +398,24 @@ export function POSLayout() {
         // Prepare offline sale data
         // Note: client_id must be null for Cliente General, not 'general' string (UUID validation)
         const clientId = currentOrder.client_id && currentOrder.client_id !== 'general' ? currentOrder.client_id : null;
+        const isCredit = paymentData.method === 'credit';
+        
+        // For credit sales, update client balance in IndexedDB
+        if (isCredit && clientId) {
+          try {
+            const { updateOfflineClientBalance, getOfflineClients } = await import('../../db/indexeddb');
+            const offlineClients = await getOfflineClients();
+            const offlineClient = offlineClients.find(c => c.id === clientId);
+            if (offlineClient) {
+              const newBalance = offlineClient.balance + currentOrder.total;
+              await updateOfflineClientBalance(clientId, newBalance);
+              console.log(`📴 Balance del cliente actualizado offline: ${offlineClient.balance} -> ${newBalance}`);
+            }
+          } catch (err) {
+            console.error('Error updating offline client balance:', err);
+          }
+        }
+        
         const offlineSale = {
           uuid: uuidv4(),
           client_id: clientId,
@@ -407,7 +425,7 @@ export function POSLayout() {
           total: currentOrder.total,
           payment_method: paymentData.method,
           payment_reference: paymentData.method === 'transfer' ? paymentData.bankAccount?.banco : undefined,
-          status: 'paid',
+          status: isCredit ? 'pending' : 'paid',
           items: currentOrder.items.map(item => ({
             product_id: item.product_id,
             product_name: item.product_name,
@@ -418,7 +436,8 @@ export function POSLayout() {
             warehouse_name: warehouseDistribution[item.product_id]?.[0]?.warehouse_name || 'BODEGA'
           })),
           warehouse_distribution: warehouseDistribution,
-          created_at: new Date().toISOString()
+          created_at: new Date().toISOString(),
+          is_credit: isCredit
         };
         
         // Queue the sale for offline storage
@@ -431,7 +450,7 @@ export function POSLayout() {
           total: currentOrder.total,
           items_count: currentOrder.items.length,
           date: new Date().toISOString(),
-          status: 'paid'
+          status: isCredit ? 'pending' : 'paid'
         });
         
         // Clear the order
@@ -445,7 +464,10 @@ export function POSLayout() {
         // Trigger sync check (will show pending count)
         triggerSync();
         
-        alert('✅ Venta guardada offline - Se sincronizará automáticamente cuando haya conexión');
+        const successMessage = isCredit 
+          ? '✅ Venta a crédito guardada offline - Se sincronizará automáticamente cuando haya conexión'
+          : '✅ Venta guardada offline - Se sincronizará automáticamente cuando haya conexión';
+        alert(successMessage);
         return;
       }
       
