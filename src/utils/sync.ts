@@ -4,7 +4,10 @@ import {
   markSaleAsSynced, 
   markSaleSyncFailed,
   OfflineSale,
-  db
+  OfflineClient,
+  db,
+  saveOfflineClients,
+  getOfflineClientsCount
 } from '../db/indexeddb';
 
 let isSyncing = false;
@@ -218,3 +221,44 @@ export const setupOnlineListener = (): (() => void) => {
 };
 
 export const isOnline = (): boolean => navigator.onLine;
+
+// Sync clients from Supabase to IndexedDB for offline credit sales
+export const syncClientsToOffline = async (): Promise<number> => {
+  if (!navigator.onLine) {
+    console.log('📴 Sin conexión - no se pueden sincronizar clientes');
+    return 0;
+  }
+
+  try {
+    console.log('🔄 Sincronizando clientes para modo offline...');
+    
+    const { data: clients, error } = await supabase
+      .from('clients')
+      .select('id, name, credit_limit, balance, default_price_level')
+      .order('name');
+
+    if (error) {
+      console.error('❌ Error fetching clients:', error);
+      return 0;
+    }
+
+    if (clients && clients.length > 0) {
+      const offlineClients: OfflineClient[] = clients.map(client => ({
+        id: client.id,
+        name: client.name || '',
+        credit_limit: parseFloat(client.credit_limit) || 0,
+        balance: parseFloat(client.balance) || 0,
+        default_price_level: client.default_price_level || 1
+      }));
+
+      await saveOfflineClients(offlineClients);
+      console.log(`✅ ${offlineClients.length} clientes sincronizados para modo offline`);
+      return offlineClients.length;
+    }
+
+    return 0;
+  } catch (error) {
+    console.error('❌ Error sincronizando clientes:', error);
+    return 0;
+  }
+};

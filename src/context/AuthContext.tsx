@@ -4,6 +4,7 @@ import { supabase, signInWithEmail, signOut, getCurrentUser } from '../lib/supab
 import { useAutoSync } from '../hooks/useAutoSync';
 import { Database } from '../types/database';
 import { saveOfflineSession, getOfflineSession, clearOfflineSession } from '../db/indexeddb';
+import { syncClientsToOffline } from '../utils/sync';
 
 interface AuthContextType {
   user: User | null;
@@ -196,6 +197,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                 created_at: new Date().toISOString()
               });
               console.log('💾 Sesión guardada para acceso offline');
+              
+              // Sync clients to IndexedDB for offline credit sales
+              syncClientsToOffline().then(count => {
+                console.log(`👥 ${count} clientes sincronizados para ventas a crédito offline`);
+              }).catch(err => {
+                console.error('Error sincronizando clientes:', err);
+              });
             }
           } catch (sessionError) {
             console.error('Error guardando sesión offline:', sessionError);
