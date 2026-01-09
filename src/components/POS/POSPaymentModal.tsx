@@ -929,7 +929,64 @@ SISTEMA ERP DURAN
     const route = order.route && order.route.trim() ? order.route : 'Sin ruta';
     const userAvatar = user?.avatar || 'Sin avatar';
 
-    // Ticket para el Cliente
+    // Calculate due date (one month from today)
+    const dueDate = new Date();
+    dueDate.setMonth(dueDate.getMonth() + 1);
+    const dueDateStr = dueDate.toLocaleDateString('es-MX', { day: '2-digit', month: 'long', year: 'numeric' });
+
+    // Convert amount to words (simplified Spanish)
+    const convertAmountToWords = (amount: number): string => {
+      const units = ['', 'UN', 'DOS', 'TRES', 'CUATRO', 'CINCO', 'SEIS', 'SIETE', 'OCHO', 'NUEVE'];
+      const teens = ['DIEZ', 'ONCE', 'DOCE', 'TRECE', 'CATORCE', 'QUINCE', 'DIECISEIS', 'DIECISIETE', 'DIECIOCHO', 'DIECINUEVE'];
+      const tens = ['', '', 'VEINTE', 'TREINTA', 'CUARENTA', 'CINCUENTA', 'SESENTA', 'SETENTA', 'OCHENTA', 'NOVENTA'];
+      const hundreds = ['', 'CIENTO', 'DOSCIENTOS', 'TRESCIENTOS', 'CUATROCIENTOS', 'QUINIENTOS', 'SEISCIENTOS', 'SETECIENTOS', 'OCHOCIENTOS', 'NOVECIENTOS'];
+      
+      const intPart = Math.floor(amount);
+      const centPart = Math.round((amount - intPart) * 100);
+      
+      if (intPart === 0) return `CERO PESOS ${centPart}/100 M.N.`;
+      if (intPart === 100) return `CIEN PESOS ${centPart}/100 M.N.`;
+      if (intPart === 1000) return `MIL PESOS ${centPart}/100 M.N.`;
+      
+      let words = '';
+      
+      if (intPart >= 1000) {
+        const thousands = Math.floor(intPart / 1000);
+        if (thousands === 1) words += 'MIL ';
+        else words += (thousands < 10 ? units[thousands] : '') + ' MIL ';
+        const remainder = intPart % 1000;
+        if (remainder > 0) {
+          if (remainder >= 100) words += hundreds[Math.floor(remainder / 100)] + ' ';
+          const lastTwo = remainder % 100;
+          if (lastTwo >= 10 && lastTwo < 20) words += teens[lastTwo - 10] + ' ';
+          else {
+            if (lastTwo >= 20) words += tens[Math.floor(lastTwo / 10)] + (lastTwo % 10 > 0 ? ' Y ' : ' ');
+            if (lastTwo % 10 > 0 || lastTwo < 10) words += units[lastTwo % 10] + ' ';
+          }
+        }
+      } else if (intPart >= 100) {
+        words += hundreds[Math.floor(intPart / 100)] + ' ';
+        const lastTwo = intPart % 100;
+        if (lastTwo >= 10 && lastTwo < 20) words += teens[lastTwo - 10] + ' ';
+        else {
+          if (lastTwo >= 20) words += tens[Math.floor(lastTwo / 10)] + (lastTwo % 10 > 0 ? ' Y ' : ' ');
+          if (lastTwo % 10 > 0 || lastTwo < 10) words += units[lastTwo % 10] + ' ';
+        }
+      } else if (intPart >= 20) {
+        words += tens[Math.floor(intPart / 10)] + (intPart % 10 > 0 ? ' Y ' : ' ');
+        if (intPart % 10 > 0) words += units[intPart % 10] + ' ';
+      } else if (intPart >= 10) {
+        words += teens[intPart - 10] + ' ';
+      } else {
+        words += units[intPart] + ' ';
+      }
+      
+      return `${words.trim()} PESOS ${centPart}/100 M.N.`;
+    };
+
+    const amountInWords = convertAmountToWords(amountToPay);
+
+    // Ticket para el Cliente - includes legal text
     const clientTicketContent = `
 DURAN ERP - PUNTO DE VENTA
 ==========================
@@ -966,6 +1023,27 @@ AVATAR: ${userAvatar}
 
 *** VENTA A CREDITO ***
 CONSERVE ESTE COMPROBANTE
+
+==================================================
+PAGARE
+
+EXPEDIDO EN: PEPINO 18-19, CENTRAL DE ABASTOS,
+MORELIA, MORELIA, MICHOACAN CP 58118.
+
+DEBO Y PAGARE INCONDICIONALMENTE EN EL LUGAR DE
+EXPEDICION ESTE PAGARE A LA ORDEN DE CESAR DURAN
+NIETO, LA CANTIDAD DE $${amountToPay.toFixed(2)}
+(${amountInWords})
+
+VALOR RECIBIDO A MI ENTERA SATISFACCION. ESTE
+PAGARE CAUSARA INTERESES A RAZON DEL ____%
+MENSUAL DESDE LA FECHA DE VENCIMIENTO HASTA SU
+TOTAL LIQUIDACION, PAGADERO CONJUNTAMENTE CON
+EL PRINCIPAL.
+
+FECHA DE VENCIMIENTO: ${dueDateStr.toUpperCase()}
+==================================================
+
 ==========================
 ${new Date().toLocaleString('es-MX')}
 SISTEMA ERP DURAN

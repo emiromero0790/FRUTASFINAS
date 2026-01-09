@@ -43,13 +43,14 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
   }, [cashRegister]);
 
   const fetchCreditPaymentsForRegister = async () => {
-    if (!cashRegister) return;
+    if (!cashRegister || !user) return;
     
     try {
       let query = supabase
         .from('payments')
-        .select('amount, payment_method, created_at')
+        .select('amount, payment_method, created_at, created_by')
         .in('payment_method', ['cash'])
+        .eq('created_by', user.id)
         .gte('created_at', cashRegister.opened_at);
 
       if (cashRegister.closed_at) {
@@ -62,6 +63,7 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
       
       const total = data?.reduce((sum, p) => sum + (p.amount || 0), 0) || 0;
       setTotalCreditPayments(total);
+      console.log('💵 Total cash payments for user:', total);
     } catch (err) {
       console.error('Error fetching credit payments:', err);
       setTotalCreditPayments(0);
@@ -116,7 +118,7 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
         .from('cash_movements')
         .select('monto, tipo')
         .eq('numero_caja', cashRegisterId)
-        .in('tipo', ['gasto', 'caja_mayor'])
+        .in('tipo', ['gasto', 'deposito_bancario', 'pago_proveedor', 'prestamo', 'otros', 'traspaso_caja', 'caja_mayor'])
         .gte('created_at', cashRegister.opened_at);
 
       if (cashRegister.closed_at) {
