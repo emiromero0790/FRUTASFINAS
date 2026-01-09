@@ -910,59 +910,113 @@ export function POSLayout() {
         alert('Error al guardar el pedido');
       }
     } else if (pendingAction === 'pay' && pendingPaymentData) {
-      try {
-        const orderToSave = {
-          ...currentOrder!,
-          payment_method: pendingPaymentData.method,
-          is_credit: pendingPaymentData.method === 'credit',
-          status: pendingPaymentData.method === 'credit' ? 'pending' : 'paid'
-        } as any;
+      // Check if we're offline - use offline flow
+      if (!isOnlineRef.current) {
+        try {
+          console.log('📴 Procesando venta a crédito autorizada en modo offline...');
+          
+          const warehouseDistribution = JSON.parse(localStorage.getItem('warehouseDistribution') || '{}');
+          const clientId = currentOrder!.client_id && currentOrder!.client_id !== 'general' ? currentOrder!.client_id : null;
+          
+          const offlineSale = {
+            uuid: uuidv4(),
+            client_id: clientId,
+            client_name: currentOrder!.client_name || 'Cliente General',
+            user_id: user?.id || null,
+            items: currentOrder!.items.map(item => ({
+              product_id: item.id,
+              product_name: item.name,
+              quantity: item.quantity,
+              price: item.price,
+              total: item.quantity * item.price
+            })),
+            total: currentOrder!.total,
+            discount: currentOrder!.discount || 0,
+            payment_method: 'credit',
+            status: 'pending',
+            observations: currentOrder!.observations || '',
+            warehouse_distribution: warehouseDistribution,
+            created_at: new Date().toISOString()
+          };
+          
+          await queueOfflineSale(offlineSale);
+          
+          setLastOrder({
+            id: offlineSale.uuid,
+            client_name: currentOrder!.client_name,
+            total: currentOrder!.total,
+            items_count: currentOrder!.items.length,
+            date: new Date().toISOString(),
+            status: 'pending'
+          });
+          
+          markTabAsSaved(activeTabId);
+          closeTab(activeTabId);
+          setShowPaymentModal(false);
+          localStorage.removeItem('warehouseDistribution');
+          triggerSync();
+          
+          alert('✅ Venta a crédito (autorizada) guardada offline - Se sincronizará automáticamente cuando haya conexión');
+        } catch (err) {
+          console.error('Error saving offline credit sale:', err);
+          alert('Error al guardar la venta offline');
+        }
+      } else {
+        // ONLINE flow - original logic
+        try {
+          const orderToSave = {
+            ...currentOrder!,
+            payment_method: pendingPaymentData.method,
+            is_credit: pendingPaymentData.method === 'credit',
+            status: pendingPaymentData.method === 'credit' ? 'pending' : 'paid'
+          } as any;
 
-        // For credit sales with admin authorization, process payment with warehouse distribution
-        if (pendingPaymentData.method === 'credit') {
-          // Save order first if it's a temp order
-          let orderToProcess = orderToSave;
-          if (currentOrder!.id.startsWith('temp-')) {
-            orderToProcess = await saveOrder(orderToSave, false);
+          // For credit sales with admin authorization, process payment with warehouse distribution
+          if (pendingPaymentData.method === 'credit') {
+            // Save order first if it's a temp order
+            let orderToProcess = orderToSave;
+            if (currentOrder!.id.startsWith('temp-')) {
+              orderToProcess = await saveOrder(orderToSave, false);
+            }
+            
+            // Process credit payment with warehouse distribution
+            const result = await processPayment(orderToProcess.id, {
+              amount: orderToProcess.total,
+              method: 'credit',
+              reference: `CREDIT-AUTH-${Date.now().toString().slice(-6)}`,
+              stockOverride: false,
+              warehouseDistribution: JSON.parse(localStorage.getItem('warehouseDistribution') || '{}')
+            });
+            
+            setLastOrder({
+              id: orderToProcess.id,
+              client_name: orderToProcess.client_name,
+              total: orderToProcess.total,
+              items_count: orderToProcess.items.length,
+              date: new Date().toISOString(),
+              status: result.newStatus
+            });
+          } else {
+            const savedOrder = await saveOrder(orderToSave, false);
+            
+            setLastOrder({
+              id: savedOrder.id,
+              client_name: orderToSave.client_name,
+              total: orderToSave.total,
+              items_count: orderToSave.items.length,
+              date: new Date().toISOString(),
+              status: orderToSave.status
+            });
           }
           
-          // Process credit payment with warehouse distribution
-          const result = await processPayment(orderToProcess.id, {
-            amount: orderToProcess.total,
-            method: 'credit',
-            reference: `CREDIT-AUTH-${Date.now().toString().slice(-6)}`,
-            stockOverride: false,
-            warehouseDistribution: JSON.parse(localStorage.getItem('warehouseDistribution') || '{}')
-          });
-          
-          setLastOrder({
-            id: orderToProcess.id,
-            client_name: orderToProcess.client_name,
-            total: orderToProcess.total,
-            items_count: orderToProcess.items.length,
-            date: new Date().toISOString(),
-            status: result.newStatus
-          });
-        } else {
-          const savedOrder = await saveOrder(orderToSave, false);
-          
-          setLastOrder({
-            id: savedOrder.id,
-            client_name: orderToSave.client_name,
-            total: orderToSave.total,
-            items_count: orderToSave.items.length,
-            date: new Date().toISOString(),
-            status: orderToSave.status
-          });
+          markTabAsSaved(activeTabId);
+          closeTab(activeTabId); // Close the tab after payment
+          setShowPaymentModal(false);
+          alert('Pedido procesado con autorización de administrador');
+        } catch (err) {
+          console.error('Error processing payment:', err);
+          alert('Error al procesar el pago');
         }
-        
-        markTabAsSaved(activeTabId);
-        closeTab(activeTabId); // Close the tab after payment
-        setShowPaymentModal(false);
-        alert('Pedido procesado con autorización de administrador');
-      } catch (err) {
-        console.error('Error processing payment:', err);
-        alert('Error al procesar el pago');
       }
     }
 
