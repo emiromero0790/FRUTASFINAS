@@ -1313,11 +1313,13 @@ export function usePOS() {
           const { error: cashMovementError } = await supabase
             .from('cash_movements')
             .insert({
-              tipo: 'ingreso',
+              tipo: 'otros',
               cargo: 'Pago Vale + Efectivo',
               monto: cashAmount,
               descripcion: `${orderData.client_name || 'Cliente'} - Efectivo adicional en pago con vale`,
               usuario: user?.name || user?.email || 'POS User',
+              numero_caja: 'CAJA-01',
+              fecha: new Date().toISOString().split('T')[0],
               created_by: user?.id
             });
 
