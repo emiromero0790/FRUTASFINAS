@@ -1365,11 +1365,15 @@ Atendio: ${user?.name || 'Usuario POS'}
                         className="w-full px-2 py-1 border border-gray-300 rounded"
                       >
                         <option value="">Seleccionar vale</option>
-                        {(clientVales.length > 0 ? clientVales : vales).map(vale => (
-                          <option key={vale.id} value={vale.id}>
-                            {vale.folio} - ${vale.disponible.toFixed(2)} ({vale.client_name || 'Sin cliente'})
-                          </option>
-                        ))}
+                        {clientVales.length > 0 ? (
+                          clientVales.map(vale => (
+                            <option key={vale.id} value={vale.id}>
+                              {vale.folio} - ${vale.disponible.toFixed(2)} ({vale.client_name || 'Sin cliente'})
+                            </option>
+                          ))
+                        ) : (
+                          <option disabled>Este cliente no tiene vales</option>
+                        )}
                       </select>
                     </div>
                   </div>
@@ -1426,11 +1430,15 @@ Atendio: ${user?.name || 'Usuario POS'}
                         className="w-full px-2 py-1 border border-gray-300 rounded"
                       >
                         <option value="">Seleccionar anticipo</option>
-                        {(clientAnticipos.length > 0 ? clientAnticipos : anticipos).map(ant => (
-                          <option key={ant.id} value={ant.id}>
-                            {ant.ticket_number} - ${ant.remaining_amount.toFixed(2)} ({ant.client_name})
-                          </option>
-                        ))}
+                        {clientAnticipos.length > 0 ? (
+                          clientAnticipos.map(ant => (
+                            <option key={ant.id} value={ant.id}>
+                              {ant.ticket_number} - ${ant.remaining_amount.toFixed(2)} ({ant.client_name})
+                            </option>
+                          ))
+                        ) : (
+                          <option disabled>Este cliente no tiene anticipos</option>
+                        )}
                       </select>
                     </div>
                   </div>
