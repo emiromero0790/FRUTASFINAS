@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { X, FileText, Search, Eye, Download, Plus, DollarSign, ShoppingCart } from 'lucide-react';
+import { X, FileText, Search, Eye, Download, Plus, DollarSign, ShoppingCart, Calendar, Filter } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../context/AuthContext';
+
+type DateFilterType = 'today' | 'week' | 'month' | 'all' | 'range';
 
 interface Vale {
   id: string;
@@ -35,6 +37,9 @@ export function POSValesModal({ onClose }: POSValesModalProps) {
   const [clients, setClients] = useState<any[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
+  const [dateFilter, setDateFilter] = useState<DateFilterType>('all');
+  const [dateRangeStart, setDateRangeStart] = useState(new Date().toISOString().split('T')[0]);
+  const [dateRangeEnd, setDateRangeEnd] = useState(new Date().toISOString().split('T')[0]);
   const [loading, setLoading] = useState(true);
   const [loadingClients, setLoadingClients] = useState(false);
   const [showForm, setShowForm] = useState(false);
@@ -357,12 +362,51 @@ ${separator}
       alert('Error al marcar el vale como usado');
     }
   };
+  const getDateRange = (filter: DateFilterType): { start: Date; end: Date } | null => {
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    
+    switch (filter) {
+      case 'today':
+        return { start: today, end: new Date(today.getTime() + 24 * 60 * 60 * 1000) };
+      case 'week': {
+        const startOfWeek = new Date(today);
+        startOfWeek.setDate(today.getDate() - today.getDay());
+        const endOfWeek = new Date(startOfWeek);
+        endOfWeek.setDate(startOfWeek.getDate() + 7);
+        return { start: startOfWeek, end: endOfWeek };
+      }
+      case 'month': {
+        const startOfMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+        const endOfMonth = new Date(today.getFullYear(), today.getMonth() + 1, 1);
+        return { start: startOfMonth, end: endOfMonth };
+      }
+      case 'range': {
+        const start = new Date(dateRangeStart);
+        const end = new Date(dateRangeEnd);
+        end.setDate(end.getDate() + 1);
+        return { start, end };
+      }
+      case 'all':
+      default:
+        return null;
+    }
+  };
+
   const filteredVales = vales.filter(vale => {
     const matchesSearch = vale.cliente.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          vale.folio_vale.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          vale.folio_remision.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesStatus = !statusFilter || vale.estatus === statusFilter;
-    return matchesSearch && matchesStatus;
+    
+    const dateRange = getDateRange(dateFilter);
+    let matchesDate = true;
+    if (dateRange) {
+      const valeDate = new Date(vale.fecha_expedicion);
+      matchesDate = valeDate >= dateRange.start && valeDate < dateRange.end;
+    }
+    
+    return matchesSearch && matchesStatus && matchesDate;
   });
 
   const totalDisponible = filteredVales.reduce((sum, v) => sum + v.disponible, 0);
@@ -430,7 +474,72 @@ ${separator}
             </div>
           </div>
 
-          {/* Filters */}
+          {/* Date Filters */}
+          <div className="bg-gray-50 border border-gray-200 rounded-lg p-4 mb-6">
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="flex items-center gap-2 text-gray-600">
+                <Filter size={16} />
+                <span className="font-medium text-sm">Filtrar:</span>
+              </div>
+              
+              <div className="flex flex-wrap gap-2">
+                {[
+                  { value: 'today', label: 'Hoy' },
+                  { value: 'week', label: 'Semana' },
+                  { value: 'month', label: 'Mes' },
+                  { value: 'all', label: 'Todo' },
+                ].map(option => (
+                  <button
+                    key={option.value}
+                    onClick={() => setDateFilter(option.value as DateFilterType)}
+                    className={`px-3 py-1.5 rounded-lg text-sm font-medium transition ${
+                      dateFilter === option.value
+                        ? 'bg-gray-700 text-white'
+                        : 'bg-white border border-gray-300 text-gray-700 hover:bg-gray-100'
+                    }`}
+                  >
+                    {option.label}
+                  </button>
+                ))}
+                <button
+                  onClick={() => setDateFilter('range')}
+                  className={`px-3 py-1.5 rounded-lg text-sm font-medium flex items-center gap-1 transition ${
+                    dateFilter === 'range'
+                      ? 'bg-blue-500 text-white'
+                      : 'bg-white border border-gray-300 text-gray-700 hover:bg-gray-100'
+                  }`}
+                >
+                  <Calendar size={14} />
+                  Rango
+                </button>
+              </div>
+
+              {dateFilter === 'range' && (
+                <div className="flex items-center gap-2 bg-white border border-gray-200 rounded-lg p-2 ml-2">
+                  <div className="flex items-center gap-1">
+                    <span className="text-xs text-gray-500">Inicio</span>
+                    <input
+                      type="date"
+                      value={dateRangeStart}
+                      onChange={(e) => setDateRangeStart(e.target.value)}
+                      className="px-2 py-1 border border-gray-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <span className="text-xs text-gray-500">Fin</span>
+                    <input
+                      type="date"
+                      value={dateRangeEnd}
+                      onChange={(e) => setDateRangeEnd(e.target.value)}
+                      className="px-2 py-1 border border-gray-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Search and Status Filters */}
           <div className="flex items-center justify-between mb-6">
             <div className="flex items-center space-x-4">
               <div className="relative">
