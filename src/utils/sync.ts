@@ -193,6 +193,57 @@ const syncSingleSale = async (sale: OfflineSale): Promise<void> => {
 
   await markSaleAsSynced(sale.uuid);
   console.log(`✅ Venta ${sale.uuid} sincronizada exitosamente`);
+
+  // For credit sales, update client balance in Supabase
+  if (sale.payment_method === 'credit' && sale.client_id) {
+    try {
+      console.log(`💳 Actualizando balance del cliente ${sale.client_id} por venta a crédito...`);
+      
+      // Get current client balance from Supabase
+      const { data: clientData, error: clientError } = await supabase
+        .from('clients')
+        .select('balance')
+        .eq('id', sale.client_id)
+        .single();
+
+      if (clientError) {
+        console.error('❌ Error fetching client balance:', clientError);
+      } else if (clientData) {
+        const currentBalance = parseFloat(clientData.balance) || 0;
+        const newBalance = currentBalance + sale.total;
+
+        // Update client balance in Supabase
+        const { error: updateError } = await supabase
+          .from('clients')
+          .update({ balance: newBalance })
+          .eq('id', sale.client_id);
+
+        if (updateError) {
+          console.error('❌ Error updating client balance:', updateError);
+        } else {
+          console.log(`✅ Balance del cliente actualizado: ${currentBalance} -> ${newBalance}`);
+          
+          // Also update the client balance in IndexedDB
+          await updateOfflineClientBalanceFromSync(sale.client_id, newBalance);
+        }
+      }
+    } catch (error) {
+      console.error('❌ Error processing credit sale balance update:', error);
+    }
+  }
+};
+
+// Update offline client balance after sync (to keep IndexedDB in sync with Supabase)
+const updateOfflineClientBalanceFromSync = async (clientId: string, newBalance: number): Promise<void> => {
+  try {
+    const existingClient = await db.clients.get(clientId);
+    if (existingClient) {
+      await db.clients.update(clientId, { balance: newBalance });
+      console.log(`📴 Balance del cliente actualizado en IndexedDB: ${newBalance}`);
+    }
+  } catch (error) {
+    console.error('❌ Error updating offline client balance:', error);
+  }
 };
 
 export const setupOnlineListener = (): (() => void) => {
