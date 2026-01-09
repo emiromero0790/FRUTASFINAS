@@ -411,7 +411,9 @@ export function usePOS() {
     total: number,
     paymentMethod: string,
     paymentReference?: string,
-    warehouseDistribution?: Record<string, Array<{warehouse_id: string; warehouse_name: string; quantity: number}>>
+    warehouseDistribution?: Record<string, Array<{warehouse_id: string; warehouse_name: string; quantity: number}>>,
+    isCredit?: boolean,
+    newClientBalance?: number
   ): Promise<{ success: boolean; localId: number; message: string }> => {
     try {
       const saleUuid = uuidv4();
@@ -438,18 +440,22 @@ export function usePOS() {
         total,
         payment_method: paymentMethod,
         payment_reference: paymentReference,
-        status: 'paid',
+        status: isCredit ? 'pending' : 'paid',
         items,
         warehouse_distribution: warehouseDistribution || {},
-        created_at: new Date().toISOString()
+        created_at: new Date().toISOString(),
+        is_credit: isCredit,
+        new_client_balance: newClientBalance
       });
 
-      console.log('📴 Venta guardada offline:', { localId, uuid: saleUuid, total });
+      console.log('📴 Venta guardada offline:', { localId, uuid: saleUuid, total, isCredit });
       
       return {
         success: true,
         localId,
-        message: `Venta guardada offline. Se sincronizará automáticamente cuando haya conexión.`
+        message: isCredit 
+          ? `Venta a crédito guardada offline. Se sincronizará automáticamente cuando haya conexión.`
+          : `Venta guardada offline. Se sincronizará automáticamente cuando haya conexión.`
       };
     } catch (error) {
       console.error('Error guardando venta offline:', error);

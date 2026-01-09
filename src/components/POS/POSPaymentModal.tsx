@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 
-import { X, CreditCard, DollarSign, Smartphone, Calculator, AlertTriangle, Lock, FileText, Warehouse, Package } from 'lucide-react';
+import { X, CreditCard, DollarSign, Smartphone, Calculator, AlertTriangle, Lock, FileText, Warehouse, Package, WifiOff } from 'lucide-react';
 
 import { POSOrder, POSClient, PaymentBreakdown, Payment } from '../../types/pos';
 
@@ -8,6 +8,8 @@ import { supabase } from '../../lib/supabase';
 import { useProducts } from '../../hooks/useProducts';
 import { useAuth } from '../../context/AuthContext';
 import { PermissionModal } from '../Common/PermissionModal';
+import { useOnlineStatus } from '../../context/OnlineStatusContext';
+import { getOfflineClients, updateOfflineClientBalance, OfflineClient } from '../../db/indexeddb';
 
 
 
@@ -123,6 +125,30 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
   const [bankAccounts, setBankAccounts] = useState<CuentaBancaria[]>(DEFAULT_BANK_ACCOUNTS);
   const [selectedBankAccount, setSelectedBankAccount] = useState<CuentaBancaria | null>(null);
   const [loadingBankAccounts, setLoadingBankAccounts] = useState(false);
+
+  // Offline credit sales
+  const { isOnline } = useOnlineStatus();
+  const [offlineClients, setOfflineClients] = useState<OfflineClient[]>([]);
+  const [showOfflineCreditWarning, setShowOfflineCreditWarning] = useState(false);
+  const [offlineCreditExceeded, setOfflineCreditExceeded] = useState(false);
+
+  // Load offline clients when offline
+  useEffect(() => {
+    const loadOfflineClients = async () => {
+      if (!isOnline) {
+        const clients = await getOfflineClients();
+        setOfflineClients(clients);
+        console.log(`📴 ${clients.length} clientes cargados desde IndexedDB para modo offline`);
+      }
+    };
+    loadOfflineClients();
+  }, [isOnline]);
+
+  // Get client data from offline storage if needed
+  const getOfflineClientData = (): OfflineClient | null => {
+    if (!client) return null;
+    return offlineClients.find(c => c.id === client.id) || null;
+  };
 
   // Fetch bank accounts from database
   React.useEffect(() => {
@@ -566,9 +592,30 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
 
     // Check credit limit for credit sales
     const creditAmount = paymentMethod === 'credit' ? amountToPay : paymentMethod === 'mixed' ? paymentBreakdown.credit : 0;
-    const creditExceededCondition = client && creditAmount > 0 && (client.balance + creditAmount) > client.credit_limit;
+    
+    // Use offline client data if offline, otherwise use online client data
+    let clientBalance = client?.balance || 0;
+    let clientCreditLimit = client?.credit_limit || 0;
+    
+    if (!isOnline && client) {
+      const offlineClient = getOfflineClientData();
+      if (offlineClient) {
+        clientBalance = offlineClient.balance;
+        clientCreditLimit = offlineClient.credit_limit;
+        console.log('📴 Usando datos de cliente offline:', { balance: clientBalance, limit: clientCreditLimit });
+      }
+    }
+    
+    const creditExceededCondition = client && creditAmount > 0 && (clientBalance + creditAmount) > clientCreditLimit;
 
     if (creditExceededCondition) {
+      if (!isOnline) {
+        // For offline mode, show simple warning modal (no password required)
+        setOfflineCreditExceeded(true);
+        setShowOfflineCreditWarning(true);
+        setIsProcessingPayment(false);
+        return;
+      }
       setShowCreditAuthModal(true);
       setIsProcessingPayment(false);
       return;
@@ -2336,6 +2383,94 @@ SISTEMA ERP DURAN
 
           </div>
 
+        )}
+
+        {/* Offline Credit Warning Modal (no password required) */}
+        {showOfflineCreditWarning && (
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-60">
+            <div className="bg-white rounded-lg shadow-xl max-w-md w-full mx-4">
+              <div className="bg-yellow-500 p-4 border-b border-yellow-600 rounded-t-lg">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center space-x-2">
+                    <WifiOff className="h-5 w-5 text-white" />
+                    <h3 className="text-white font-bold">Advertencia de Crédito (Offline)</h3>
+                  </div>
+                  <button
+                    onClick={() => {
+                      setShowOfflineCreditWarning(false);
+                      setOfflineCreditExceeded(false);
+                    }}
+                    className="text-yellow-100 hover:text-white"
+                  >
+                    <X size={20} />
+                  </button>
+                </div>
+              </div>
+              <div className="p-6">
+                <div className="text-center mb-6">
+                  <AlertTriangle className="h-12 w-12 text-yellow-500 mx-auto mb-3" />
+                  <h4 className="text-lg font-semibold text-gray-900 mb-2">
+                    Límite de Crédito Excedido
+                  </h4>
+                  <p className="text-gray-600 text-sm">
+                    El cliente {client?.name} excederá su límite de crédito con esta venta.
+                  </p>
+                  <div className="mt-3 bg-yellow-50 border border-yellow-200 rounded-lg p-3">
+                    <div className="text-sm text-yellow-800">
+                      {(() => {
+                        const offlineClient = getOfflineClientData();
+                        const balance = offlineClient?.balance || client?.balance || 0;
+                        const limit = offlineClient?.credit_limit || client?.credit_limit || 0;
+                        return (
+                          <>
+                            <p>Límite: ${limit.toLocaleString('es-MX')}</p>
+                            <p>Saldo actual: ${balance.toLocaleString('es-MX')}</p>
+                            <p>Este pedido: ${order.total.toLocaleString('es-MX')}</p>
+                            <p className="font-bold">Nuevo saldo: ${(balance + order.total).toLocaleString('es-MX')}</p>
+                          </>
+                        );
+                      })()}
+                    </div>
+                  </div>
+                  <div className="mt-3 bg-blue-50 border border-blue-200 rounded-lg p-3">
+                    <div className="flex items-center text-sm text-blue-800">
+                      <WifiOff className="h-4 w-4 mr-2" />
+                      <span>Modo Offline: La venta se guardará y sincronizará cuando haya conexión</span>
+                    </div>
+                  </div>
+                </div>
+                <div className="flex space-x-3">
+                  <button
+                    onClick={async () => {
+                      setShowOfflineCreditWarning(false);
+                      // Update offline client balance
+                      if (client?.id) {
+                        const offlineClient = getOfflineClientData();
+                        const currentBalance = offlineClient?.balance || client?.balance || 0;
+                        const newBalance = currentBalance + order.total;
+                        await updateOfflineClientBalance(client.id, newBalance);
+                        console.log(`📴 Balance del cliente actualizado offline: ${currentBalance} -> ${newBalance}`);
+                      }
+                      // Proceed with payment
+                      processPayment();
+                    }}
+                    className="flex-1 px-4 py-2 bg-yellow-500 text-white rounded-lg hover:bg-yellow-600"
+                  >
+                    Continuar con la Venta
+                  </button>
+                  <button
+                    onClick={() => {
+                      setShowOfflineCreditWarning(false);
+                      setOfflineCreditExceeded(false);
+                    }}
+                    className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50"
+                  >
+                    Cancelar
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
         )}
 
       </div>
