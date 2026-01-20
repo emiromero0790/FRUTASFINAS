@@ -237,13 +237,22 @@ export function POSCreditPaymentsModal({ onClose, onPaymentProcessed }: POSCredi
       const { data, error } = await supabase
         .from('vales_devolucion')
         .select('*')
-        .in('estatus', ['activo', 'parcial'])
+        .in('estatus', ['HABILITADO', 'activo', 'parcial'])
         .gt('disponible', 0)
         .order('created_at', { ascending: false });
 
       if (error) throw error;
 
-      setVales(data || []);
+      const formattedVales: Vale[] = (data || []).map(v => ({
+        id: v.id,
+        folio: v.folio_vale || v.folio || `VALE-${v.id.slice(-6)}`,
+        client_name: v.cliente || v.client_name || 'Sin cliente',
+        monto: v.importe || v.monto || 0,
+        disponible: v.disponible || 0,
+        estatus: v.estatus
+      }));
+
+      setVales(formattedVales);
     } catch (err) {
       console.error('Error fetching vales:', err);
     }
@@ -1311,16 +1320,25 @@ Atendio: ${user?.name || 'Usuario POS'}
                     </div>
                     <div>
                       <span className="text-xs text-gray-500">Banco Emisor</span>
-                      <input
-                        type="text"
+                      <select
                         value={paymentData.transferencia.banco_emisor}
                         onChange={(e) => setPaymentData(prev => ({
                           ...prev,
                           transferencia: { ...prev.transferencia, banco_emisor: e.target.value }
                         }))}
                         className="w-full px-2 py-1 border border-gray-300 rounded"
-                        placeholder="Banco del cliente"
-                      />
+                      >
+                        <option value="">Seleccione banco</option>
+                        <option value="Banamex">Banamex</option>
+                        <option value="Banregio">Banregio</option>
+                        <option value="Banco Azteca">Banco Azteca</option>
+                        <option value="BBVA">BBVA</option>
+                        <option value="Banbajío">Banbajío</option>
+                        <option value="HSBC">HSBC</option>
+                        <option value="Santander">Santander</option>
+                        <option value="Scotiabank">Scotiabank</option>
+                        <option value="Otros">Otros</option>
+                      </select>
                     </div>
                     <div>
                       <span className="text-xs text-gray-500">Cuenta Receptora</span>
