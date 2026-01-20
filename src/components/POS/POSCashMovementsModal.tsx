@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { X, DollarSign, Plus, Calendar, Building2, Vault, Receipt, ChevronLeft, ChevronRight, Filter } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../context/AuthContext';
+import { getMexicoCityDate, getMexicoCityDateString } from '../../utils/timezone';
 
 type DateFilterType = 'today' | 'week' | 'month' | 'custom' | 'all';
 
@@ -82,8 +83,8 @@ export function POSCashMovementsModal({ onClose }: POSCashMovementsModalProps) {
   
   // Date filter states
   const [dateFilter, setDateFilter] = useState<DateFilterType>('today');
-  const [customStartDate, setCustomStartDate] = useState<string>(new Date().toISOString().split('T')[0]);
-  const [customEndDate, setCustomEndDate] = useState<string>(new Date().toISOString().split('T')[0]);
+  const [customStartDate, setCustomStartDate] = useState<string>(getMexicoCityDateString());
+  const [customEndDate, setCustomEndDate] = useState<string>(getMexicoCityDateString());
   const [showDatePicker, setShowDatePicker] = useState(false);
 
   const [newMovement, setNewMovement] = useState({
@@ -97,9 +98,9 @@ export function POSCashMovementsModal({ onClose }: POSCashMovementsModalProps) {
   
   // Helper function to get date range based on filter type
   const getDateRange = (filter: DateFilterType): { start: Date; end: Date } | null => {
-    const today = new Date();
+    const today = getMexicoCityDate();
     today.setHours(0, 0, 0, 0);
-    const endOfToday = new Date();
+    const endOfToday = getMexicoCityDate();
     endOfToday.setHours(23, 59, 59, 999);
     
     switch (filter) {
@@ -301,7 +302,7 @@ ${new Date().toLocaleString('es-MX')}
       const { data, error } = await supabase
         .from('cash_movements')
         .insert({
-          fecha: new Date().toISOString().split('T')[0],
+          fecha: getMexicoCityDateString(),
           tipo: tipoMovimiento,
           monto: newMovement.monto,
           cargo: cargoFinal,

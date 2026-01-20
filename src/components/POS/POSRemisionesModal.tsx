@@ -3,6 +3,7 @@ import { X, FileText, Search, Truck, Printer, History, Calendar, Package, Check,
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../context/AuthContext';
 import { useSales } from '../../hooks/useSales';
+import { getMexicoCityDate, getMexicoCityDateString } from '../../utils/timezone';
 
 interface Remision {
   id: string;
@@ -44,14 +45,14 @@ export function POSRemisionesModal({ onClose }: POSRemisionesModalProps) {
   
   const [historialDateFilter, setHistorialDateFilter] = useState<DateFilterType>('all');
   const [showHistorialDatePicker, setShowHistorialDatePicker] = useState(false);
-  const [historialCustomStartDate, setHistorialCustomStartDate] = useState(new Date().toISOString().split('T')[0]);
-  const [historialCustomEndDate, setHistorialCustomEndDate] = useState(new Date().toISOString().split('T')[0]);
+  const [historialCustomStartDate, setHistorialCustomStartDate] = useState(getMexicoCityDateString());
+  const [historialCustomEndDate, setHistorialCustomEndDate] = useState(getMexicoCityDateString());
   
   // States for main view date filters
   const [mainDateFilter, setMainDateFilter] = useState<DateFilterType>('all');
   const [showMainDatePicker, setShowMainDatePicker] = useState(false);
-  const [mainCustomStartDate, setMainCustomStartDate] = useState(new Date().toISOString().split('T')[0]);
-  const [mainCustomEndDate, setMainCustomEndDate] = useState(new Date().toISOString().split('T')[0]);
+  const [mainCustomStartDate, setMainCustomStartDate] = useState(getMexicoCityDateString());
+  const [mainCustomEndDate, setMainCustomEndDate] = useState(getMexicoCityDateString());
   
   // State for double-click detection
   const [lastClickTime, setLastClickTime] = useState<number>(0);
@@ -178,7 +179,7 @@ export function POSRemisionesModal({ onClose }: POSRemisionesModalProps) {
           folio: `VTA-${Date.now().toString().slice(-6)}`,
           folio_remision: uniqueRemisionFolio,
           sale_id: selectedSaleId,
-          fecha: new Date().toISOString().split('T')[0],
+          fecha: getMexicoCityDateString(),
           importe: selectedSale.total,
           cliente: selectedSale.client_name,
           estatus: 'CERRADA',
@@ -310,7 +311,7 @@ export function POSRemisionesModal({ onClose }: POSRemisionesModalProps) {
           folio: `VTA-${Date.now().toString().slice(-6)}`,
           folio_remision: uniqueRemisionFolio,
           sale_id: saleId,
-          fecha: new Date().toISOString().split('T')[0],
+          fecha: getMexicoCityDateString(),
           importe: sale.total,
           cliente: sale.client_name,
           estatus: 'CERRADA',
