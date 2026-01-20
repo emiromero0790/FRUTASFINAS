@@ -840,7 +840,8 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
         bankAccount: selectedBankAccount ? {
           id: selectedBankAccount.id,
           banco: selectedBankAccount.banco,
-          last4: selectedBankAccount.numero_cuenta.slice(-4)
+          last4: selectedBankAccount.numero_cuenta.slice(-4),
+          bancoEmisor: bancoEmisor || undefined
         } : undefined,
         warehouseDistribution: autoDistributeComplete ? autoDistribution : undefined
       };
@@ -894,6 +895,9 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
             const last4 = selectedBankAccount.numero_cuenta.slice(-4);
             details += `CUENTA: ${selectedBankAccount.banco} ****${last4}\n`;
           }
+          if (bancoEmisor) {
+            details += `BANCO EMISOR: ${bancoEmisor}\n`;
+          }
         }
         if (paymentBreakdown.credit > 0) details += `CREDITO: $${paymentBreakdown.credit.toFixed(2)}\n`;
         return details;
@@ -901,7 +905,11 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
         return `EFECTIVO RECIBIDO: $${cashReceived.toFixed(2)}\nCAMBIO: $${change.toFixed(2)}\n`;
       } else if (paymentMethod === 'transfer' && selectedBankAccount) {
         const last4 = selectedBankAccount.numero_cuenta.slice(-4);
-        return `DEPOSITAR A:\nBANCO: ${selectedBankAccount.banco}\nCUENTA: ****${last4}\nTIPO: ${selectedBankAccount.tipo}\n`;
+        let transferDetails = `DEPOSITAR A:\nBANCO: ${selectedBankAccount.banco}\nCUENTA: ****${last4}\nTIPO: ${selectedBankAccount.tipo}\n`;
+        if (bancoEmisor) {
+          transferDetails += `BANCO EMISOR: ${bancoEmisor}\n`;
+        }
+        return transferDetails;
       } else if (paymentMethod === 'vales' && selectedVale) {
         let details = `VALE: ${selectedVale.folio_vale}\nIMPORTE VALE: $${selectedVale.disponible.toFixed(2)}\n`;
         if (selectedVale.disponible < amountToPay) {
