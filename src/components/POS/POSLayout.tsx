@@ -16,6 +16,7 @@ import { POSCashCutsModal } from './POSCashCutsModal';
 import { POSCashMovementsModal } from './POSCashMovementsModal';
 import { POSRemisionesModal } from './POSRemisionesModal';
 import { POSValesModal } from './POSValesModal';
+import { POSClientesCreditoModal } from './POSClientesCreditoModal';
 import { POSPrintPricesModal } from './POSPrintPricesModal';
 import { POSCollectOrderModal } from './POSCollectOrderModal';
 import { POSWarehouseModal } from './POSWarehouseModal';
@@ -132,6 +133,7 @@ export function POSLayout() {
   const [showCashMovementsModal, setShowCashMovementsModal] = useState(false);
   const [showRemisionesModal, setShowRemisionesModal] = useState(false);
   const [showValesModal, setShowValesModal] = useState(false);
+  const [showClientesCreditoModal, setShowClientesCreditoModal] = useState(false);
   const [showPrintPricesModal, setShowPrintPricesModal] = useState(false);
   const [showCollectOrderModal, setShowCollectOrderModal] = useState(false);
   const [showOfflineWarningModal, setShowOfflineWarningModal] = useState(false);
@@ -1085,6 +1087,7 @@ export function POSLayout() {
         onOpenCashMovements={() => setShowCashMovementsModal(true)}
         onOpenRemisiones={() => setShowRemisionesModal(true)}
         onOpenVales={() => setShowValesModal(true)}
+        onOpenClientesCredito={() => setShowClientesCreditoModal(true)}
         onOpenPrintPrices={() => setShowPrintPricesModal(true)}
         onOpenCollectOrder={() => setShowCollectOrderModal(true)}
         cashRegister={cashRegister}
@@ -1357,6 +1360,12 @@ export function POSLayout() {
       {showValesModal && (
         <POSValesModal
           onClose={() => setShowValesModal(false)}
+        />
+      )}
+
+      {showClientesCreditoModal && (
+        <POSClientesCreditoModal
+          onClose={() => setShowClientesCreditoModal(false)}
         />
       )}
 

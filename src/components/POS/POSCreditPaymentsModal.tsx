@@ -391,6 +391,22 @@ export function POSCreditPaymentsModal({ onClose, onPaymentProcessed }: POSCredi
     setShowPaymentModal(true);
   };
 
+  // Filter anticipos for selected client (must be before totalAnticiposSeleccionados)
+  const clientAnticipos = useMemo(() => {
+    if (!selectedClient) return [];
+    return anticipos.filter(a => 
+      a.client_name.toLowerCase().includes(selectedClient.client_name.toLowerCase().split(' ')[0])
+    );
+  }, [anticipos, selectedClient]);
+
+  // Filter vales for selected client (must be before totalValesSeleccionados)
+  const clientVales = useMemo(() => {
+    if (!selectedClient) return [];
+    return vales.filter(v => 
+      v.client_name?.toLowerCase().includes(selectedClient.client_name.toLowerCase().split(' ')[0])
+    );
+  }, [vales, selectedClient]);
+
   // Calculate payment totals
   const totalValesSeleccionados = useMemo(() => {
     return selectedVales.reduce((sum, valeId) => {
@@ -720,22 +736,6 @@ Atendio: ${user?.name || 'Usuario POS'}
       }, 250);
     }
   };
-
-  // Filter anticipos for selected client
-  const clientAnticipos = useMemo(() => {
-    if (!selectedClient) return [];
-    return anticipos.filter(a => 
-      a.client_name.toLowerCase().includes(selectedClient.client_name.toLowerCase().split(' ')[0])
-    );
-  }, [anticipos, selectedClient]);
-
-  // Filter vales for selected client
-  const clientVales = useMemo(() => {
-    if (!selectedClient) return [];
-    return vales.filter(v => 
-      v.client_name?.toLowerCase().includes(selectedClient.client_name.toLowerCase().split(' ')[0])
-    );
-  }, [vales, selectedClient]);
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-40 flex items-center justify-center z-50 p-2 sm:p-4">

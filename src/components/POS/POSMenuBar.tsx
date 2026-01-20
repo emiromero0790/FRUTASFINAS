@@ -33,6 +33,7 @@ interface POSMenuBarProps {
   onOpenCashMovements: () => void;
   onOpenRemisiones: () => void;
   onOpenVales: () => void;
+  onOpenClientesCredito: () => void;
   onOpenPrintPrices: () => void;
   onOpenCollectOrder: () => void;
   lastOrder?: {
@@ -64,6 +65,7 @@ export function POSMenuBar({
   onOpenCashMovements,
   onOpenRemisiones,
   onOpenVales,
+  onOpenClientesCredito,
   onOpenPrintPrices,
   onOpenCollectOrder,
   lastOrder,
@@ -249,7 +251,7 @@ export function POSMenuBar({
                   <span>Anticipos</span>
                 </button>
                 <button 
-                  onClick={() => window.open('/ventas/clientes-credito', '_blank')}
+                  onClick={onOpenClientesCredito}
                   className="w-full text-left px-2 py-1 text-gray-700 hover:text-blue-600 hover:bg-blue-50 flex items-center space-x-2 rounded"
                 >
                   <User size={14} />
@@ -407,7 +409,7 @@ export function POSMenuBar({
                   </button>
                   <button 
                     onClick={() => {
-                      window.open('/ventas/clientes-credito', '_blank');
+                      onOpenClientesCredito();
                       setShowMobileMenu(false);
                     }}
                     className="w-full text-left px-3 py-2 text-gray-700 hover:bg-blue-50 rounded flex items-center space-x-2 text-sm"
