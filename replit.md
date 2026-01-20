@@ -30,6 +30,7 @@ The frontend is built with React 18 and TypeScript, using Vite 5 as the build to
 - **POS Edit Sale Modal**: Allows editing paid/pending sales with admin authorization (Admin role or permiso_cancelar permission). Supports quantity modifications, item deletion, and observation edits with automatic stock adjustment and inventory movement tracking.
 - **Cash Movements**: Dual-selector system with "Tipo de Movimiento" (Depósito Bancario, Gasto, Otros, Pago Proveedor, Préstamo, Traspaso Caja) and "Categoría de Gasto" (30+ expense categories). All tipos except 'traspaso_caja' generate ERP expenses.
 - **Remisiones Enhancement**: Single-click expands row to show product details; double-click auto-creates remisión with folio and original sale observations.
+- **POS Credit Clients Report**: Accessible from POS Historial menu, displays credit clients with limits, balances, and movement history in a modal without leaving POS interface. Supports multiple vales/anticipos selection in credit payment modal.
 
 ### System Design Choices
 The project is structured with clear separation of concerns: `components`, `context`, `data`, `hooks`, `lib`, `pages`, and `types`. Environment variables are used for Supabase configuration, with graceful fallbacks. The Vite server is configured for Replit compatibility, binding to `0.0.0.0:5000` and using WSS for HMR. Database migrations are managed through Supabase CLI.
