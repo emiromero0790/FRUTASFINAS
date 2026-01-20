@@ -39,6 +39,7 @@ import { ListadoRemisiones } from './pages/Ventas/ListadoRemisiones';
 import { ReporteInventarioVentas } from './pages/Ventas/ReporteInventarioVentas';
 import { ReporteVentasCaja } from './pages/Ventas/ReporteVentasCaja';
 import { EstadoCuentaClientes } from './pages/Ventas/EstadoCuentaClientes';
+import { ClientesCredito } from './pages/Ventas/ClientesCredito';
 import { ReporteCajas } from './pages/Ejecutivo/ReporteCajas';
 import { MovimientosEfectivo } from './pages/Contabilidad/MovimientosEfectivo';
 
@@ -252,6 +253,11 @@ function AppRoutes() {
       <Route path="/ventas/estado-cuenta-clientes" element={
         <ProtectedERPRoute>
           <EstadoCuentaClientes />
+        </ProtectedERPRoute>
+      } />
+      <Route path="/ventas/clientes-credito" element={
+        <ProtectedERPRoute>
+          <ClientesCredito />
         </ProtectedERPRoute>
       } />
       

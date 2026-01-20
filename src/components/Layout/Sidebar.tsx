@@ -63,9 +63,9 @@ const menuItems = [
   {
     title: 'Ventas - Reportes',
     items: [
-     
-       { name: 'Reporte de Cajas', path: '/ejecutivo/reporte-cajas', icon: Calculator },
+      { name: 'Reporte de Cajas', path: '/ejecutivo/reporte-cajas', icon: Calculator },
       { name: 'Estado de Cuenta Clientes', path: '/ventas/estado-cuenta-clientes', icon: Users },
+      { name: 'Clientes Credito', path: '/ventas/clientes-credito', icon: CreditCard },
     ]
   },
   {
