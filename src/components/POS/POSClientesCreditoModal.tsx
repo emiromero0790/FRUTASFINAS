@@ -1,5 +1,5 @@
-import { useState, useEffect } from 'react';
-import { X, Users, DollarSign, Eye, Download, FileSpreadsheet, Calendar } from 'lucide-react';
+import { useState, useMemo } from 'react';
+import { X, Users, DollarSign, Eye, Download, FileSpreadsheet, Calendar, FileText } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useClients } from '../../hooks/useClients';
 import { getMexicoCityDate, getMexicoCityDateString } from '../../utils/timezone';
@@ -38,23 +38,29 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
     const mexicoDate = getMexicoCityDate();
     mexicoDate.setDate(1);
     mexicoDate.setHours(0, 0, 0, 0);
-    return mexicoDate.toISOString().split('T')[0];
+    const year = mexicoDate.getFullYear();
+    const month = String(mexicoDate.getMonth() + 1).padStart(2, '0');
+    return `${year}-${month}-01`;
   };
 
-  const clientesCreditoData: ClienteCreditoData[] = clients
-    .filter(c => c.credit_limit > 0)
-    .map(client => ({
-      id: client.id,
-      nombre: client.name,
-      credito_limite: client.credit_limit || 0,
-      credito_usado: client.balance || 0,
-      credito_disponible: Math.max(0, (client.credit_limit || 0) - (client.balance || 0)),
-      saldo_adeudo: client.balance || 0
-    }));
+  const clientesCreditoData: ClienteCreditoData[] = useMemo(() => {
+    return clients
+      .filter(c => c.credit_limit > 0)
+      .map(client => ({
+        id: client.id,
+        nombre: client.name,
+        credito_limite: client.credit_limit || 0,
+        credito_usado: client.balance || 0,
+        credito_disponible: Math.max(0, (client.credit_limit || 0) - (client.balance || 0)),
+        saldo_adeudo: client.balance || 0
+      }));
+  }, [clients]);
 
-  const clientesFiltrados = clientesCreditoData.filter(c =>
-    c.nombre.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const clientesFiltrados = useMemo(() => {
+    return clientesCreditoData.filter(c =>
+      c.nombre.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+  }, [clientesCreditoData, searchTerm]);
 
   const handleViewDetail = async (cliente: ClienteCreditoData) => {
     setSelectedCliente(cliente);
@@ -67,11 +73,11 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
 
       const { data: ventasCredito, error: ventasError } = await supabase
         .from('sales')
-        .select('id, date, ticket_number, total')
+        .select('id, date, total, remaining_balance')
         .eq('client_id', cliente.id)
-        .eq('payment_method', 'credit')
+        .gt('remaining_balance', 0)
         .gte('date', firstDayOfMonth)
-        .lte('date', today)
+        .lte('date', today + 'T23:59:59')
         .order('date', { ascending: true });
 
       if (ventasError) throw ventasError;
@@ -81,7 +87,7 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
         .select('id, payment_date, amount')
         .eq('client_id', cliente.id)
         .gte('payment_date', firstDayOfMonth)
-        .lte('payment_date', today)
+        .lte('payment_date', today + 'T23:59:59')
         .order('payment_date', { ascending: true });
 
       if (abonosError) throw abonosError;
@@ -89,13 +95,13 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
       const movimientosList: MovimientoCredito[] = [];
       let saldoAcumulado = 0;
 
-      (ventasCredito || []).forEach((venta: { id: string; date: string; ticket_number: string; total: number }) => {
-        saldoAcumulado += venta.total;
+      (ventasCredito || []).forEach((venta: { id: string; date: string; total: number; remaining_balance: number }) => {
+        saldoAcumulado += venta.remaining_balance;
         movimientosList.push({
-          fecha: venta.date,
+          fecha: venta.date.split('T')[0],
           tipo: 'COMPRA',
-          referencia: venta.ticket_number || venta.id.slice(-8),
-          monto: venta.total,
+          referencia: `VENTA-${venta.id.slice(-8)}`,
+          monto: venta.remaining_balance,
           saldo_despues: saldoAcumulado
         });
       });
@@ -103,7 +109,7 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
       (abonos || []).forEach((abono: { id: string; payment_date: string; amount: number }) => {
         saldoAcumulado -= abono.amount;
         movimientosList.push({
-          fecha: abono.payment_date,
+          fecha: abono.payment_date.split('T')[0],
           tipo: 'ABONO',
           referencia: `ABONO-${abono.id.slice(-6)}`,
           monto: abono.amount,
@@ -120,6 +126,257 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
     } finally {
       setLoadingMovimientos(false);
     }
+  };
+
+  const generateClientePDF = (cliente: ClienteCreditoData) => {
+    const firstDayOfMonth = getMexicoFirstDayOfMonth();
+    const today = getMexicoCityDateString();
+    
+    const totalCompras = movimientos.filter(m => m.tipo === 'COMPRA').reduce((sum, m) => sum + m.monto, 0);
+    const totalAbonos = movimientos.filter(m => m.tipo === 'ABONO').reduce((sum, m) => sum + m.monto, 0);
+
+    const htmlContent = `
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="UTF-8">
+        <title>Estado de Cuenta - ${cliente.nombre}</title>
+        <style>
+          body { font-family: Arial, sans-serif; margin: 20px; font-size: 12px; }
+          .header { text-align: center; margin-bottom: 20px; border-bottom: 2px solid #3B82F6; padding-bottom: 10px; }
+          .title { font-size: 20px; font-weight: bold; color: #1F2937; }
+          .subtitle { font-size: 14px; color: #6B7280; margin-top: 5px; }
+          .client-info { background-color: #F3F4F6; padding: 15px; border-radius: 8px; margin-bottom: 15px; }
+          .info-row { display: flex; justify-content: space-between; margin-bottom: 5px; }
+          table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+          th { background-color: #3B82F6; color: white; padding: 10px 8px; text-align: left; font-size: 11px; }
+          td { padding: 8px; border-bottom: 1px solid #E5E7EB; font-size: 11px; }
+          tr:nth-child(even) { background-color: #F9FAFB; }
+          .compra { color: #DC2626; }
+          .abono { color: #059669; }
+          .summary { background-color: #EFF6FF; padding: 15px; border-radius: 8px; margin-top: 20px; }
+          .footer { margin-top: 20px; text-align: center; font-size: 10px; color: #6B7280; }
+        </style>
+      </head>
+      <body>
+        <div class="header">
+          <div class="title">ESTADO DE CUENTA DE CREDITO</div>
+          <div class="subtitle">Sistema ERP DURAN</div>
+        </div>
+        
+        <div class="client-info">
+          <div class="info-row"><strong>Cliente:</strong> ${cliente.nombre}</div>
+          <div class="info-row"><strong>Periodo:</strong> ${firstDayOfMonth} al ${today}</div>
+          <div class="info-row"><strong>Limite de Credito:</strong> $${cliente.credito_limite.toFixed(2)}</div>
+          <div class="info-row"><strong>Saldo Actual:</strong> $${cliente.saldo_adeudo.toFixed(2)}</div>
+        </div>
+        
+        <table>
+          <thead>
+            <tr>
+              <th>Fecha</th>
+              <th>Tipo</th>
+              <th>Referencia</th>
+              <th>Monto</th>
+              <th>Saldo</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${movimientos.map(m => `
+              <tr>
+                <td>${m.fecha}</td>
+                <td class="${m.tipo === 'COMPRA' ? 'compra' : 'abono'}">${m.tipo}</td>
+                <td>${m.referencia}</td>
+                <td class="${m.tipo === 'COMPRA' ? 'compra' : 'abono'}">
+                  ${m.tipo === 'COMPRA' ? '+' : '-'}$${m.monto.toFixed(2)}
+                </td>
+                <td>$${m.saldo_despues.toFixed(2)}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+        
+        <div class="summary">
+          <div class="info-row"><strong>Total Compras:</strong> <span class="compra">$${totalCompras.toFixed(2)}</span></div>
+          <div class="info-row"><strong>Total Abonos:</strong> <span class="abono">$${totalAbonos.toFixed(2)}</span></div>
+          <div class="info-row"><strong>Saldo Final:</strong> $${cliente.saldo_adeudo.toFixed(2)}</div>
+        </div>
+        
+        <div class="footer">
+          Generado el ${new Date().toLocaleString('es-MX', { timeZone: 'America/Mexico_City' })}
+        </div>
+      </body>
+      </html>
+    `;
+
+    const printWindow = window.open('', '_blank');
+    if (printWindow) {
+      printWindow.document.write(htmlContent);
+      printWindow.document.close();
+      printWindow.print();
+    }
+  };
+
+  const generateClienteExcel = (cliente: ClienteCreditoData) => {
+    const firstDayOfMonth = getMexicoFirstDayOfMonth();
+    const today = getMexicoCityDateString();
+    
+    let csvContent = 'data:text/csv;charset=utf-8,';
+    csvContent += `ESTADO DE CUENTA DE CREDITO\n`;
+    csvContent += `Cliente:,${cliente.nombre}\n`;
+    csvContent += `Periodo:,${firstDayOfMonth} al ${today}\n`;
+    csvContent += `Limite Credito:,$${cliente.credito_limite.toFixed(2)}\n`;
+    csvContent += `Saldo Actual:,$${cliente.saldo_adeudo.toFixed(2)}\n\n`;
+    csvContent += `Fecha,Tipo,Referencia,Monto,Saldo\n`;
+    
+    movimientos.forEach(m => {
+      csvContent += `${m.fecha},${m.tipo},${m.referencia},${m.tipo === 'COMPRA' ? '' : '-'}${m.monto.toFixed(2)},${m.saldo_despues.toFixed(2)}\n`;
+    });
+
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement('a');
+    link.setAttribute('href', encodedUri);
+    link.setAttribute('download', `estado_cuenta_${cliente.nombre.replace(/\s+/g, '_')}_${today}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  const generateResumenPDF = () => {
+    const today = getMexicoCityDateString();
+    const firstDayOfMonth = getMexicoFirstDayOfMonth();
+    
+    const totalCredito = clientesFiltrados.reduce((sum, c) => sum + c.credito_limite, 0);
+    const totalUsado = clientesFiltrados.reduce((sum, c) => sum + c.credito_usado, 0);
+    const totalDisponible = clientesFiltrados.reduce((sum, c) => sum + c.credito_disponible, 0);
+
+    const htmlContent = `
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="UTF-8">
+        <title>Resumen Clientes Credito</title>
+        <style>
+          body { font-family: Arial, sans-serif; margin: 20px; font-size: 11px; }
+          .header { text-align: center; margin-bottom: 20px; border-bottom: 2px solid #3B82F6; padding-bottom: 10px; }
+          .title { font-size: 20px; font-weight: bold; color: #1F2937; }
+          .summary { background-color: #EFF6FF; padding: 15px; border-radius: 8px; margin-bottom: 20px; display: flex; justify-content: space-around; }
+          .summary-item { text-align: center; }
+          .summary-value { font-size: 18px; font-weight: bold; color: #3B82F6; }
+          table { width: 100%; border-collapse: collapse; }
+          th { background-color: #3B82F6; color: white; padding: 8px 6px; text-align: left; font-size: 10px; }
+          td { padding: 6px; border-bottom: 1px solid #E5E7EB; font-size: 10px; }
+          tr:nth-child(even) { background-color: #F9FAFB; }
+          .footer { margin-top: 20px; text-align: center; font-size: 10px; color: #6B7280; }
+          .debt { color: #DC2626; font-weight: bold; }
+          .available { color: #059669; }
+        </style>
+      </head>
+      <body>
+        <div class="header">
+          <div class="title">RESUMEN CLIENTES CON CREDITO</div>
+          <div>Sistema ERP DURAN - Periodo: ${firstDayOfMonth} al ${today}</div>
+        </div>
+        
+        <div class="summary">
+          <div class="summary-item">
+            <div>Total Clientes</div>
+            <div class="summary-value">${clientesFiltrados.length}</div>
+          </div>
+          <div class="summary-item">
+            <div>Credito Total</div>
+            <div class="summary-value">$${totalCredito.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</div>
+          </div>
+          <div class="summary-item">
+            <div>Credito Usado</div>
+            <div class="summary-value debt">$${totalUsado.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</div>
+          </div>
+          <div class="summary-item">
+            <div>Credito Disponible</div>
+            <div class="summary-value available">$${totalDisponible.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</div>
+          </div>
+        </div>
+        
+        <table>
+          <thead>
+            <tr>
+              <th>Cliente</th>
+              <th>Limite Credito</th>
+              <th>Credito Usado</th>
+              <th>Credito Disponible</th>
+              <th>Saldo Adeudo</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${clientesFiltrados.map(c => `
+              <tr>
+                <td>${c.nombre}</td>
+                <td>$${c.credito_limite.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</td>
+                <td class="debt">$${c.credito_usado.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</td>
+                <td class="available">$${c.credito_disponible.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</td>
+                <td class="debt">$${c.saldo_adeudo.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+        
+        <div class="footer">
+          Generado el ${new Date().toLocaleString('es-MX', { timeZone: 'America/Mexico_City' })}
+        </div>
+      </body>
+      </html>
+    `;
+
+    const printWindow = window.open('', '_blank');
+    if (printWindow) {
+      printWindow.document.write(htmlContent);
+      printWindow.document.close();
+      printWindow.print();
+    }
+  };
+
+  const generateResumenExcel = () => {
+    const today = getMexicoCityDateString();
+    const firstDayOfMonth = getMexicoFirstDayOfMonth();
+    
+    let csvContent = 'data:text/csv;charset=utf-8,';
+    csvContent += `RESUMEN CLIENTES CON CREDITO\n`;
+    csvContent += `Periodo:,${firstDayOfMonth} al ${today}\n\n`;
+    csvContent += `Cliente,Limite Credito,Credito Usado,Credito Disponible,Saldo Adeudo\n`;
+    
+    clientesFiltrados.forEach(c => {
+      csvContent += `"${c.nombre}",${c.credito_limite.toFixed(2)},${c.credito_usado.toFixed(2)},${c.credito_disponible.toFixed(2)},${c.saldo_adeudo.toFixed(2)}\n`;
+    });
+
+    const totalCredito = clientesFiltrados.reduce((sum, c) => sum + c.credito_limite, 0);
+    const totalUsado = clientesFiltrados.reduce((sum, c) => sum + c.credito_usado, 0);
+    const totalDisponible = clientesFiltrados.reduce((sum, c) => sum + c.credito_disponible, 0);
+
+    csvContent += `\nTOTALES,${totalCredito.toFixed(2)},${totalUsado.toFixed(2)},${totalDisponible.toFixed(2)},${totalUsado.toFixed(2)}\n`;
+
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement('a');
+    link.setAttribute('href', encodedUri);
+    link.setAttribute('download', `resumen_clientes_credito_${today}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  const handleGenerateClientePDF = async (cliente: ClienteCreditoData, e: React.MouseEvent) => {
+    e.stopPropagation();
+    await handleViewDetail(cliente);
+    setTimeout(() => {
+      generateClientePDF(cliente);
+    }, 500);
+  };
+
+  const handleGenerateClienteExcel = async (cliente: ClienteCreditoData, e: React.MouseEvent) => {
+    e.stopPropagation();
+    await handleViewDetail(cliente);
+    setTimeout(() => {
+      generateClienteExcel(cliente);
+    }, 500);
   };
 
   const totalCredito = clientesCreditoData.reduce((sum, c) => sum + c.credito_limite, 0);
@@ -182,7 +439,7 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
             </div>
           </div>
 
-          <div className="mb-4">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
             <input
               type="text"
               placeholder="Buscar cliente..."
@@ -190,6 +447,22 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
               onChange={(e) => setSearchTerm(e.target.value)}
               className="w-full sm:w-64 border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400"
             />
+            <div className="flex gap-2">
+              <button
+                onClick={generateResumenPDF}
+                className="flex items-center gap-2 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition text-sm"
+              >
+                <Download size={16} />
+                <span>PDF</span>
+              </button>
+              <button
+                onClick={generateResumenExcel}
+                className="flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition text-sm"
+              >
+                <FileSpreadsheet size={16} />
+                <span>Excel</span>
+              </button>
+            </div>
           </div>
 
           {clientsLoading ? (
@@ -227,13 +500,29 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
                           ${cliente.saldo_adeudo.toLocaleString('es-MX')}
                         </td>
                         <td className="p-3 text-center">
-                          <button
-                            onClick={() => handleViewDetail(cliente)}
-                            className="p-2 text-blue-600 hover:bg-blue-100 rounded-lg transition"
-                            title="Ver detalle"
-                          >
-                            <Eye size={18} />
-                          </button>
+                          <div className="flex items-center justify-center gap-1">
+                            <button
+                              onClick={() => handleViewDetail(cliente)}
+                              className="p-2 text-blue-600 hover:bg-blue-100 rounded-lg transition"
+                              title="Ver detalle"
+                            >
+                              <Eye size={16} />
+                            </button>
+                            <button
+                              onClick={(e) => handleGenerateClientePDF(cliente, e)}
+                              className="p-2 text-red-600 hover:bg-red-100 rounded-lg transition"
+                              title="Generar PDF"
+                            >
+                              <FileText size={16} />
+                            </button>
+                            <button
+                              onClick={(e) => handleGenerateClienteExcel(cliente, e)}
+                              className="p-2 text-green-600 hover:bg-green-100 rounded-lg transition"
+                              title="Generar Excel"
+                            >
+                              <FileSpreadsheet size={16} />
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     ))
@@ -253,12 +542,28 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
                 <h3 className="text-lg font-bold">{selectedCliente.nombre}</h3>
                 <p className="text-blue-100 text-sm">Movimientos del 1o del mes hasta hoy</p>
               </div>
-              <button
-                onClick={() => setShowDetailModal(false)}
-                className="p-2 hover:bg-blue-800 rounded-lg transition"
-              >
-                <X size={20} />
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => generateClientePDF(selectedCliente)}
+                  className="p-2 bg-red-500 hover:bg-red-600 rounded-lg transition"
+                  title="Generar PDF"
+                >
+                  <Download size={18} />
+                </button>
+                <button
+                  onClick={() => generateClienteExcel(selectedCliente)}
+                  className="p-2 bg-green-500 hover:bg-green-600 rounded-lg transition"
+                  title="Generar Excel"
+                >
+                  <FileSpreadsheet size={18} />
+                </button>
+                <button
+                  onClick={() => setShowDetailModal(false)}
+                  className="p-2 hover:bg-blue-800 rounded-lg transition"
+                >
+                  <X size={20} />
+                </button>
+              </div>
             </div>
             
             <div className="p-4 overflow-y-auto max-h-[calc(90vh-100px)]">
