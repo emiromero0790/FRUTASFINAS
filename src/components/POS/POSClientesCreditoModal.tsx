@@ -104,10 +104,10 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
       const allSalesMap = new Map();
       (pendingSales || []).forEach(s => allSalesMap.set(s.id, s));
       
-      // For paid sales, only include those that have associated credit_payments
+      // For paid sales, only include those that have associated payments (they were credit sales with abonos)
       for (const sale of (paidCreditSales || [])) {
         const { data: salePayments } = await supabase
-          .from('credit_payments')
+          .from('payments')
           .select('id')
           .eq('sale_id', sale.id)
           .limit(1);
@@ -119,15 +119,20 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
       
       const ventasCredito = Array.from(allSalesMap.values());
 
-      const { data: abonos, error: abonosError } = await supabase
-        .from('credit_payments')
-        .select('id, payment_date, amount')
-        .eq('client_id', cliente.id)
-        .gte('payment_date', firstDayOfMonth)
-        .lte('payment_date', endOfMonth + 'T23:59:59')
-        .order('payment_date', { ascending: true });
-
-      if (abonosError) throw abonosError;
+      // Get all payments for this client's sales in the month (abonos)
+      const saleIds = ventasCredito.map((s: { id: string }) => s.id);
+      let abonos: { id: string; date: string; amount: number; sale_id: string }[] = [];
+      
+      if (saleIds.length > 0) {
+        const { data: paymentsData, error: abonosError } = await supabase
+          .from('payments')
+          .select('id, date, amount, sale_id')
+          .in('sale_id', saleIds)
+          .order('date', { ascending: true });
+        
+        if (abonosError) throw abonosError;
+        abonos = paymentsData || [];
+      }
 
       const movimientosList: MovimientoCredito[] = [];
       let saldoAcumulado = 0;
@@ -144,10 +149,10 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
         });
       });
 
-      (abonos || []).forEach((abono: { id: string; payment_date: string; amount: number }) => {
+      (abonos || []).forEach((abono: { id: string; date: string; amount: number; sale_id: string }) => {
         saldoAcumulado -= abono.amount;
         movimientosList.push({
-          fecha: abono.payment_date.split('T')[0],
+          fecha: abono.date.split('T')[0],
           tipo: 'ABONO',
           referencia: `ABONO-${abono.id.slice(-6)}`,
           monto: abono.amount,
