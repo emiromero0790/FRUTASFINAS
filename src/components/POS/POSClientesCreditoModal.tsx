@@ -74,17 +74,50 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
       const lastDayOfMonth = new Date(mexicoDate.getFullYear(), mexicoDate.getMonth() + 1, 0);
       const endOfMonth = `${lastDayOfMonth.getFullYear()}-${String(lastDayOfMonth.getMonth() + 1).padStart(2, '0')}-${String(lastDayOfMonth.getDate()).padStart(2, '0')}`;
 
-      // Fetch ALL credit sales for the month (payment_method = 'credit'), not just those with remaining balance
-      const { data: ventasCredito, error: ventasError } = await supabase
+      // Fetch ALL credit sales for the month - credit sales have status 'pending' or have remaining_balance set
+      // First get sales with status pending (current credit sales)
+      const { data: pendingSales, error: pendingError } = await supabase
         .from('sales')
-        .select('id, date, total, remaining_balance, payment_method')
+        .select('id, date, total, remaining_balance, amount_paid, status')
         .eq('client_id', cliente.id)
-        .eq('payment_method', 'credit')
+        .eq('status', 'pending')
         .gte('date', firstDayOfMonth)
         .lte('date', endOfMonth + 'T23:59:59')
         .order('date', { ascending: true });
 
-      if (ventasError) throw ventasError;
+      if (pendingError) throw pendingError;
+
+      // Also get paid sales that have credit_payments (they were originally credit)
+      const { data: paidCreditSales, error: paidError } = await supabase
+        .from('sales')
+        .select('id, date, total, remaining_balance, amount_paid, status')
+        .eq('client_id', cliente.id)
+        .eq('status', 'paid')
+        .gt('amount_paid', 0)
+        .gte('date', firstDayOfMonth)
+        .lte('date', endOfMonth + 'T23:59:59')
+        .order('date', { ascending: true });
+
+      if (paidError) throw paidError;
+
+      // Combine and dedupe - we want credit sales (pending ones + paid ones that had payments)
+      const allSalesMap = new Map();
+      (pendingSales || []).forEach(s => allSalesMap.set(s.id, s));
+      
+      // For paid sales, only include those that have associated credit_payments
+      for (const sale of (paidCreditSales || [])) {
+        const { data: salePayments } = await supabase
+          .from('credit_payments')
+          .select('id')
+          .eq('sale_id', sale.id)
+          .limit(1);
+        
+        if (salePayments && salePayments.length > 0) {
+          allSalesMap.set(sale.id, sale);
+        }
+      }
+      
+      const ventasCredito = Array.from(allSalesMap.values());
 
       const { data: abonos, error: abonosError } = await supabase
         .from('credit_payments')
@@ -100,7 +133,7 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
       let saldoAcumulado = 0;
 
       // Use the full sale total for COMPRA entries, not remaining_balance
-      (ventasCredito || []).forEach((venta: { id: string; date: string; total: number; remaining_balance: number; payment_method: string }) => {
+      (ventasCredito || []).forEach((venta: { id: string; date: string; total: number; remaining_balance: number; amount_paid: number; status: string }) => {
         saldoAcumulado += venta.total;
         movimientosList.push({
           fecha: venta.date.split('T')[0],
