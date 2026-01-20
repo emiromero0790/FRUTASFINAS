@@ -128,6 +128,7 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
   // Bank accounts for transfers
   const [bankAccounts, setBankAccounts] = useState<CuentaBancaria[]>(DEFAULT_BANK_ACCOUNTS);
   const [selectedBankAccount, setSelectedBankAccount] = useState<CuentaBancaria | null>(null);
+  const [bancoEmisor, setBancoEmisor] = useState('');
   const [loadingBankAccounts, setLoadingBankAccounts] = useState(false);
 
   // Offline credit sales
@@ -1579,6 +1580,28 @@ SISTEMA ERP DURAN
                     </div>
                   </div>
                 )}
+
+                <div className="mt-4">
+                  <label className="block text-gray-700 font-medium mb-2">
+                    Banco Emisor (del cliente):
+                  </label>
+                  <select
+                    value={bancoEmisor}
+                    onChange={(e) => setBancoEmisor(e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-400"
+                  >
+                    <option value="">Seleccione banco</option>
+                    <option value="Banamex">Banamex</option>
+                    <option value="Banregio">Banregio</option>
+                    <option value="Banco Azteca">Banco Azteca</option>
+                    <option value="BBVA">BBVA</option>
+                    <option value="Banbajío">Banbajío</option>
+                    <option value="HSBC">HSBC</option>
+                    <option value="Santander">Santander</option>
+                    <option value="Scotiabank">Scotiabank</option>
+                    <option value="Otros">Otros</option>
+                  </select>
+                </div>
 
                 {!selectedBankAccount && bankAccounts.length > 0 && (
                   <div className="mt-3 bg-yellow-50 border border-yellow-200 rounded-lg p-2 text-yellow-800 text-sm">
