@@ -248,6 +248,13 @@ export function POSMenuBar({
                   <DollarSign size={14} />
                   <span>Anticipos</span>
                 </button>
+                <button 
+                  onClick={() => window.open('/ventas/clientes-credito', '_blank')}
+                  className="w-full text-left px-2 py-1 text-gray-700 hover:text-blue-600 hover:bg-blue-50 flex items-center space-x-2 rounded"
+                >
+                  <User size={14} />
+                  <span>Clientes Crédito</span>
+                </button>
               </div>
             </div>
            
@@ -397,6 +404,16 @@ export function POSMenuBar({
                   >
                     <FileText size={16} />
                     <span>Vales por Devolución</span>
+                  </button>
+                  <button 
+                    onClick={() => {
+                      window.open('/ventas/clientes-credito', '_blank');
+                      setShowMobileMenu(false);
+                    }}
+                    className="w-full text-left px-3 py-2 text-gray-700 hover:bg-blue-50 rounded flex items-center space-x-2 text-sm"
+                  >
+                    <User size={16} />
+                    <span>Clientes Crédito</span>
                   </button>
                 </div>
                 

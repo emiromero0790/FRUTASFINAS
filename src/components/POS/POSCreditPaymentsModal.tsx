@@ -96,6 +96,8 @@ export function POSCreditPaymentsModal({ onClose, onPaymentProcessed }: POSCredi
   
   // Payment modal state
   const [showPaymentModal, setShowPaymentModal] = useState(false);
+  const [selectedVales, setSelectedVales] = useState<string[]>([]);
+  const [selectedAnticipos, setSelectedAnticipos] = useState<string[]>([]);
   const [paymentData, setPaymentData] = useState({
     efectivo: 0,
     tarjetas: [] as { importe: number; tipo: string; terminal: string }[],
@@ -390,14 +392,28 @@ export function POSCreditPaymentsModal({ onClose, onPaymentProcessed }: POSCredi
   };
 
   // Calculate payment totals
+  const totalValesSeleccionados = useMemo(() => {
+    return selectedVales.reduce((sum, valeId) => {
+      const vale = clientVales.find(v => v.id === valeId);
+      return sum + (vale?.disponible || 0);
+    }, 0);
+  }, [selectedVales, clientVales]);
+
+  const totalAnticiposSeleccionados = useMemo(() => {
+    return selectedAnticipos.reduce((sum, antId) => {
+      const ant = clientAnticipos.find(a => a.id === antId);
+      return sum + (ant?.remaining_amount || 0);
+    }, 0);
+  }, [selectedAnticipos, clientAnticipos]);
+
   const calculatePaymentTotal = () => {
     const tarjetasTotal = paymentData.tarjetas.reduce((sum, t) => sum + t.importe, 0);
     return paymentData.efectivo + 
            tarjetasTotal + 
            paymentData.cheque.monto + 
            paymentData.transferencia.monto + 
-           paymentData.vale.monto + 
-           paymentData.anticipo.monto -
+           totalValesSeleccionados + 
+           totalAnticiposSeleccionados -
            paymentData.descuento.monto;
   };
 
@@ -544,28 +560,25 @@ export function POSCreditPaymentsModal({ onClose, onPaymentProcessed }: POSCredi
         }
       }
 
-      // Handle anticipo deduction
-      if (paymentData.anticipo.monto > 0 && paymentData.anticipo.anticipo_id) {
-        const anticipo = anticipos.find(a => a.id === paymentData.anticipo.anticipo_id);
+      // Handle multiple anticipo deductions
+      for (const antId of selectedAnticipos) {
+        const anticipo = clientAnticipos.find(a => a.id === antId);
         if (anticipo) {
-          const newBalance = Math.max(0, anticipo.remaining_amount - paymentData.anticipo.monto);
           await supabase
             .from('cash_movements')
-            .update({ monto: newBalance })
-            .eq('id', paymentData.anticipo.anticipo_id);
+            .update({ monto: 0 })
+            .eq('id', antId);
         }
       }
 
-      // Handle vale deduction
-      if (paymentData.vale.monto > 0 && paymentData.vale.vale_id) {
-        const vale = vales.find(v => v.id === paymentData.vale.vale_id);
+      // Handle multiple vale deductions
+      for (const valeId of selectedVales) {
+        const vale = clientVales.find(v => v.id === valeId);
         if (vale) {
-          const newBalance = Math.max(0, vale.disponible - paymentData.vale.monto);
-          const newStatus = newBalance <= 0.01 ? 'aplicado' : 'parcial';
           await supabase
             .from('vales_devolucion')
-            .update({ disponible: newBalance, estatus: newStatus })
-            .eq('id', paymentData.vale.vale_id);
+            .update({ disponible: 0, estatus: 'aplicado' })
+            .eq('id', valeId);
         }
       }
 
@@ -601,6 +614,8 @@ export function POSCreditPaymentsModal({ onClose, onPaymentProcessed }: POSCredi
 
       alert('Pago procesado exitosamente');
       setShowPaymentModal(false);
+      setSelectedVales([]);
+      setSelectedAnticipos([]);
       setViewMode('list');
       setSelectedClient(null);
       await fetchCreditSales();
@@ -653,8 +668,8 @@ ${paymentData.efectivo > 0 ? `  Efectivo: $${paymentData.efectivo.toFixed(2)}` :
 ${tarjetasTotal > 0 ? `  Tarjeta: $${tarjetasTotal.toFixed(2)}` : ''}
 ${paymentData.cheque.monto > 0 ? `  Cheque: $${paymentData.cheque.monto.toFixed(2)}` : ''}
 ${paymentData.transferencia.monto > 0 ? `  Transferencia: $${paymentData.transferencia.monto.toFixed(2)}` : ''}
-${paymentData.vale.monto > 0 ? `  Vale: $${paymentData.vale.monto.toFixed(2)}` : ''}
-${paymentData.anticipo.monto > 0 ? `  Anticipo: $${paymentData.anticipo.monto.toFixed(2)}` : ''}
+${totalValesSeleccionados > 0 ? `  Vales (${selectedVales.length}): $${totalValesSeleccionados.toFixed(2)}` : ''}
+${totalAnticiposSeleccionados > 0 ? `  Anticipos (${selectedAnticipos.length}): $${totalAnticiposSeleccionados.toFixed(2)}` : ''}
 ${cambio > 0 ? `  Cambio: $${cambio.toFixed(2)}` : ''}
 ${unpaidSales.length > 0 ? `
 DEUDAS PENDIENTES:
@@ -1329,119 +1344,75 @@ Atendio: ${user?.name || 'Usuario POS'}
                   <span className="text-xs text-blue-600">No afecta efectivo en caja</span>
                 </div>
 
-                {/* VALE */}
+                {/* VALE DE DEVOLUCIÓN - Multiple Selection */}
                 <div className="bg-gray-50 p-3 rounded-lg">
-                  <label className="font-medium text-gray-700 block mb-2">VALE DE DEVOLUCIÓN</label>
-                  <div className="grid grid-cols-2 gap-2">
-                    <div>
-                      <span className="text-xs text-gray-500">Monto</span>
-                      <input
-                        type="number"
-                        value={paymentData.vale.monto || ''}
-                        onChange={(e) => setPaymentData(prev => ({
-                          ...prev,
-                          vale: { ...prev.vale, monto: parseFloat(e.target.value) || 0 }
-                        }))}
-                        className="w-full px-2 py-1 border border-gray-300 rounded text-right"
-                        placeholder="0.00"
-                      />
+                  <label className="font-medium text-gray-700 block mb-2">
+                    VALE DE DEVOLUCIÓN
+                    {totalValesSeleccionados > 0 && (
+                      <span className="ml-2 text-green-600 font-bold">${totalValesSeleccionados.toFixed(2)}</span>
+                    )}
+                  </label>
+                  {clientVales.length > 0 ? (
+                    <div className="max-h-32 overflow-y-auto border border-gray-200 rounded bg-white p-2">
+                      {clientVales.map(vale => (
+                        <label key={vale.id} className="flex items-center gap-2 p-1 hover:bg-gray-50 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={selectedVales.includes(vale.id)}
+                            onChange={(e) => {
+                              if (e.target.checked) {
+                                setSelectedVales(prev => [...prev, vale.id]);
+                              } else {
+                                setSelectedVales(prev => prev.filter(id => id !== vale.id));
+                              }
+                            }}
+                            className="w-4 h-4 text-green-600 rounded"
+                          />
+                          <span className="text-sm">
+                            {vale.folio} - <span className="font-mono font-bold text-green-600">${vale.disponible.toFixed(2)}</span>
+                          </span>
+                        </label>
+                      ))}
                     </div>
-                    <div>
-                      <span className="text-xs text-gray-500">Seleccionar Vale</span>
-                      <select
-                        value={paymentData.vale.vale_id}
-                        onChange={(e) => {
-                          const vale = vales.find(v => v.id === e.target.value);
-                          setPaymentData(prev => ({
-                            ...prev,
-                            vale: { 
-                              ...prev.vale, 
-                              vale_id: e.target.value,
-                              numero_vale: vale?.folio || '',
-                              monto: vale?.disponible || 0
-                            }
-                          }));
-                        }}
-                        className="w-full px-2 py-1 border border-gray-300 rounded"
-                      >
-                        <option value="">Seleccionar vale</option>
-                        {clientVales.length > 0 ? (
-                          clientVales.map(vale => (
-                            <option key={vale.id} value={vale.id}>
-                              {vale.folio} - ${vale.disponible.toFixed(2)} ({vale.client_name || 'Sin cliente'})
-                            </option>
-                          ))
-                        ) : (
-                          <option disabled>Este cliente no tiene vales</option>
-                        )}
-                      </select>
-                    </div>
-                  </div>
+                  ) : (
+                    <div className="text-sm text-gray-500 italic p-2">Este cliente no tiene vales disponibles</div>
+                  )}
                   <span className="text-xs text-blue-600">No afecta efectivo en caja</span>
                 </div>
 
-                {/* ANTICIPO */}
+                {/* ANTICIPO - Multiple Selection */}
                 <div className="bg-gray-50 p-3 rounded-lg">
-                  <label className="font-medium text-gray-700 block mb-2">ANTICIPO</label>
-                  <div className="grid grid-cols-2 gap-2">
-                    <div>
-                      <span className="text-xs text-gray-500">Monto</span>
-                      <input
-                        type="number"
-                        value={paymentData.anticipo.monto || ''}
-                        onChange={(e) => {
-                          const value = parseFloat(e.target.value) || 0;
-                          const selectedAnticipo = anticipos.find(a => a.id === paymentData.anticipo.anticipo_id);
-                          const maxAmount = selectedAnticipo?.remaining_amount || 0;
-                          const validAmount = Math.min(value, maxAmount);
-                          setPaymentData(prev => ({
-                            ...prev,
-                            anticipo: { ...prev.anticipo, monto: validAmount }
-                          }));
-                        }}
-                        max={anticipos.find(a => a.id === paymentData.anticipo.anticipo_id)?.remaining_amount || 0}
-                        className={`w-full px-2 py-1 border rounded text-right ${
-                          paymentData.anticipo.anticipo_id && paymentData.anticipo.monto > (anticipos.find(a => a.id === paymentData.anticipo.anticipo_id)?.remaining_amount || 0) 
-                            ? 'border-red-500 bg-red-50' 
-                            : 'border-gray-300'
-                        }`}
-                        placeholder="0.00"
-                      />
-                      {paymentData.anticipo.anticipo_id && (
-                        <span className="text-xs text-gray-500">
-                          Máx: ${(anticipos.find(a => a.id === paymentData.anticipo.anticipo_id)?.remaining_amount || 0).toFixed(2)}
-                        </span>
-                      )}
+                  <label className="font-medium text-gray-700 block mb-2">
+                    ANTICIPO
+                    {totalAnticiposSeleccionados > 0 && (
+                      <span className="ml-2 text-green-600 font-bold">${totalAnticiposSeleccionados.toFixed(2)}</span>
+                    )}
+                  </label>
+                  {clientAnticipos.length > 0 ? (
+                    <div className="max-h-32 overflow-y-auto border border-gray-200 rounded bg-white p-2">
+                      {clientAnticipos.map(ant => (
+                        <label key={ant.id} className="flex items-center gap-2 p-1 hover:bg-gray-50 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={selectedAnticipos.includes(ant.id)}
+                            onChange={(e) => {
+                              if (e.target.checked) {
+                                setSelectedAnticipos(prev => [...prev, ant.id]);
+                              } else {
+                                setSelectedAnticipos(prev => prev.filter(id => id !== ant.id));
+                              }
+                            }}
+                            className="w-4 h-4 text-green-600 rounded"
+                          />
+                          <span className="text-sm">
+                            {ant.ticket_number} - <span className="font-mono font-bold text-green-600">${ant.remaining_amount.toFixed(2)}</span>
+                          </span>
+                        </label>
+                      ))}
                     </div>
-                    <div>
-                      <span className="text-xs text-gray-500">Seleccionar Anticipo</span>
-                      <select
-                        value={paymentData.anticipo.anticipo_id}
-                        onChange={(e) => {
-                          const anticipo = anticipos.find(a => a.id === e.target.value);
-                          setPaymentData(prev => ({
-                            ...prev,
-                            anticipo: { 
-                              anticipo_id: e.target.value,
-                              monto: anticipo?.remaining_amount || 0
-                            }
-                          }));
-                        }}
-                        className="w-full px-2 py-1 border border-gray-300 rounded"
-                      >
-                        <option value="">Seleccionar anticipo</option>
-                        {clientAnticipos.length > 0 ? (
-                          clientAnticipos.map(ant => (
-                            <option key={ant.id} value={ant.id}>
-                              {ant.ticket_number} - ${ant.remaining_amount.toFixed(2)} ({ant.client_name})
-                            </option>
-                          ))
-                        ) : (
-                          <option disabled>Este cliente no tiene anticipos</option>
-                        )}
-                      </select>
-                    </div>
-                  </div>
+                  ) : (
+                    <div className="text-sm text-gray-500 italic p-2">Este cliente no tiene anticipos disponibles</div>
+                  )}
                   <span className="text-xs text-blue-600">No afecta efectivo en caja</span>
                 </div>
 

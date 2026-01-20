@@ -134,7 +134,7 @@ export function POSRemisionesModal({ onClose }: POSRemisionesModalProps) {
               <div class="info-title">Documento</div>
               <div class="info-item"><span class="info-label">Folio:</span><span class="info-value">${remision.folio}</span></div>
               <div class="info-item"><span class="info-label">Folio Remisión:</span><span class="info-value">${remision.folio_remision}</span></div>
-              <div class="info-item"><span class="info-label">Fecha:</span><span class="info-value">${new Date(remision.fecha).toLocaleDateString('es-MX')}</span></div>
+              <div class="info-item"><span class="info-label">Fecha:</span><span class="info-value">${remision.fecha}</span></div>
             </div>
             <div class="info-section">
               <div class="info-title">Cliente</div>
@@ -928,7 +928,7 @@ export function POSRemisionesModal({ onClose }: POSRemisionesModalProps) {
                           {remision.cliente}
                         </td>
                         <td className="p-3 text-gray-700">
-                          {new Date(remision.fecha).toLocaleDateString('es-MX')}
+                          {remision.fecha}
                         </td>
                         <td className="p-3 text-right font-mono font-bold text-green-600">
                           ${remision.importe.toLocaleString('es-MX', { minimumFractionDigits: 2 })}

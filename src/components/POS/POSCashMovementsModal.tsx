@@ -735,7 +735,7 @@ ${new Date().toLocaleString('es-MX')}
                       } hover:bg-orange-50 transition`}
                     >
                       <td className="p-3 text-gray-900">
-                        {new Date(movement.fecha).toLocaleDateString('es-MX')}
+                        {movement.fecha}
                       </td>
                       <td className="p-3">
                         <span className={`px-2 py-1 rounded-full text-xs font-medium ${getTipoColor(movement.tipo)}`}>
