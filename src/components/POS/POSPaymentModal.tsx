@@ -97,16 +97,20 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
   const [adminPassword, setAdminPassword] = useState('');
 
   const [clientVales, setClientVales] = useState<Vale[]>([]);
-
-  const [selectedVale, setSelectedVale] = useState<Vale | null>(null);
-
+  const [selectedVales, setSelectedVales] = useState<Vale[]>([]);
   const [loadingVales, setLoadingVales] = useState(false);
   
   const [clientAnticipos, setClientAnticipos] = useState<Anticipo[]>([]);
-  const [selectedAnticipo, setSelectedAnticipo] = useState<Anticipo | null>(null);
+  const [selectedAnticipos, setSelectedAnticipos] = useState<Anticipo[]>([]);
   const [loadingAnticipos, setLoadingAnticipos] = useState(false);
   const [valeCashReceived, setValeCashReceived] = useState<number>(0);
   const [anticipoCashReceived, setAnticipoCashReceived] = useState<number>(0);
+
+  const totalValesAmount = selectedVales.reduce((sum, v) => sum + v.disponible, 0);
+  const totalAnticiposAmount = selectedAnticipos.reduce((sum, a) => sum + a.remaining_amount, 0);
+  
+  const selectedVale = selectedVales.length > 0 ? { ...selectedVales[0], disponible: totalValesAmount } : null;
+  const selectedAnticipo = selectedAnticipos.length > 0 ? { ...selectedAnticipos[0], remaining_amount: totalAnticiposAmount } : null;
   const [showStockValidation, setShowStockValidation] = useState(false);
   const [stockIssues, setStockIssues] = useState<Array<{product_name: string, required: number, available: number}>>([]);
   const [pendingPaymentData, setPendingPaymentData] = useState<any>(null);
@@ -729,81 +733,93 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
         generateAndDownloadTicket();
       }
       
-      // Handle vale payment - update vale balance BEFORE processing payment
-      if (paymentMethod === 'vales' && selectedVale) {
-        const valeAmountToDeduct = Math.min(selectedVale.disponible, amountToPay);
-        const newValeBalance = selectedVale.disponible - valeAmountToDeduct;
-        const newValeStatus = newValeBalance <= 0 ? 'USADO' : 'HABILITADO';
+      // Handle vale payment - update ALL selected vales balances
+      if (paymentMethod === 'vales' && selectedVales.length > 0) {
+        let remainingToDeduct = amountToPay;
         
-        console.log('🎫 Updating vale balance:', {
-          valeId: selectedVale.id,
-          folio: selectedVale.folio_vale,
-          originalBalance: selectedVale.disponible,
-          amountToDeduct: valeAmountToDeduct,
-          newBalance: newValeBalance,
-          newStatus: newValeStatus
-        });
-        
-        // Update vale in database
-        const { error: valeError } = await supabase
-          .from('vales_devolucion')
-          .update({
-            disponible: Math.max(0, newValeBalance),
-            estatus: newValeStatus
-          })
-          .eq('id', selectedVale.id);
+        for (const vale of selectedVales) {
+          if (remainingToDeduct <= 0) break;
+          
+          const valeAmountToDeduct = Math.min(vale.disponible, remainingToDeduct);
+          const newValeBalance = vale.disponible - valeAmountToDeduct;
+          const newValeStatus = newValeBalance <= 0 ? 'USADO' : 'HABILITADO';
+          
+          console.log('🎫 Updating vale balance:', {
+            valeId: vale.id,
+            folio: vale.folio_vale,
+            originalBalance: vale.disponible,
+            amountToDeduct: valeAmountToDeduct,
+            newBalance: newValeBalance,
+            newStatus: newValeStatus
+          });
+          
+          const { error: valeError } = await supabase
+            .from('vales_devolucion')
+            .update({
+              disponible: Math.max(0, newValeBalance),
+              estatus: newValeStatus
+            })
+            .eq('id', vale.id);
 
-        if (valeError) {
-          console.error('❌ Error updating vale:', valeError);
-          throw new Error('Error al actualizar el vale de devolución');
+          if (valeError) {
+            console.error('❌ Error updating vale:', valeError);
+            throw new Error('Error al actualizar el vale de devolución');
+          }
+          
+          remainingToDeduct -= valeAmountToDeduct;
         }
         
-        console.log('✅ Vale balance updated successfully');
+        console.log('✅ All vales balances updated successfully');
       }
       
-      // Handle anticipo payment - update anticipo and register usage
-      if (paymentMethod === 'anticipo' && selectedAnticipo) {
-        const anticipoAmountToDeduct = Math.min(selectedAnticipo.remaining_amount, amountToPay);
-        const newAnticipoBalance = selectedAnticipo.remaining_amount - anticipoAmountToDeduct;
+      // Handle anticipo payment - update ALL selected anticipos
+      if (paymentMethod === 'anticipo' && selectedAnticipos.length > 0) {
+        let remainingToDeduct = amountToPay;
         
-        console.log('💰 Updating anticipo balance:', {
-          anticipoId: selectedAnticipo.id,
-          ticket: selectedAnticipo.ticket_number,
-          originalBalance: selectedAnticipo.remaining_amount,
-          amountToDeduct: anticipoAmountToDeduct,
-          newBalance: newAnticipoBalance
-        });
-        
-        // Get current description to append usage info
-        const { data: currentAnticipo } = await supabase
-          .from('cash_movements')
-          .select('descripcion, monto')
-          .eq('id', selectedAnticipo.id)
-          .single();
-        
-        // Calculate new monto (remaining balance) - keep it negative as per cash_movements convention for income
-        const currentMonto = currentAnticipo?.monto || 0;
-        const wasNegative = currentMonto < 0;
-        const newMonto = wasNegative ? -newAnticipoBalance : newAnticipoBalance;
-        const usageDate = new Date().toISOString().split('T')[0];
-        const usageInfo = `|USO:${order.id.slice(-6)}:${usageDate}:${anticipoAmountToDeduct.toFixed(2)}`;
-        const newDescription = (currentAnticipo?.descripcion || '') + usageInfo;
-        
-        // Update anticipo in database with new balance and usage history
-        const { error: anticipoError } = await supabase
-          .from('cash_movements')
-          .update({
-            monto: newMonto,
-            descripcion: newDescription
-          })
-          .eq('id', selectedAnticipo.id);
+        for (const anticipo of selectedAnticipos) {
+          if (remainingToDeduct <= 0) break;
+          
+          const anticipoAmountToDeduct = Math.min(anticipo.remaining_amount, remainingToDeduct);
+          const newAnticipoBalance = anticipo.remaining_amount - anticipoAmountToDeduct;
+          
+          console.log('💰 Updating anticipo balance:', {
+            anticipoId: anticipo.id,
+            ticket: anticipo.ticket_number,
+            originalBalance: anticipo.remaining_amount,
+            amountToDeduct: anticipoAmountToDeduct,
+            newBalance: newAnticipoBalance
+          });
+          
+          const { data: currentAnticipo } = await supabase
+            .from('cash_movements')
+            .select('descripcion, monto')
+            .eq('id', anticipo.id)
+            .single();
+          
+          const currentMonto = currentAnticipo?.monto || 0;
+          const wasNegative = currentMonto < 0;
+          const newMonto = wasNegative ? -newAnticipoBalance : newAnticipoBalance;
+          const usageDate = new Date().toISOString().split('T')[0];
+          const usageInfo = `|USO:${order.id.slice(-6)}:${usageDate}:${anticipoAmountToDeduct.toFixed(2)}`;
+          const newDescription = (currentAnticipo?.descripcion || '') + usageInfo;
+          
+          const { error: anticipoError } = await supabase
+            .from('cash_movements')
+            .update({
+              monto: newMonto,
+              descripcion: newDescription
+            })
+            .eq('id', anticipo.id);
 
-        if (anticipoError) {
-          console.error('❌ Error updating anticipo:', anticipoError);
-          throw new Error('Error al actualizar el anticipo');
+          if (anticipoError) {
+            console.error('❌ Error updating anticipo:', anticipoError);
+            throw new Error('Error al actualizar el anticipo');
+          }
+          
+          remainingToDeduct -= anticipoAmountToDeduct;
         }
         
-        console.log('✅ Anticipo balance updated successfully');
+        console.log('✅ All anticipos balances updated successfully');
       }
       
       let paymentData = {
@@ -1710,69 +1726,47 @@ SISTEMA ERP DURAN
                 <div className="space-y-3">
 
                   <div>
-
-                    <label className="block text-gray-600 text-xs sm:text-sm mb-1">Seleccionar Vale</label>
-
-                    <select
-
-                      value={selectedVale?.id || ''}
-
-                      onChange={(e) => {
-
-                        const vale = clientVales.find(v => v.id === e.target.value);
-
-                        setSelectedVale(vale || null);
-
-                        if (vale) {
-
-                          setPaymentAmount(Math.min(vale.disponible, amountToPay));
-
-                        }
-
-                      }}
-
-                      className="w-full border border-gray-300 rounded-lg px-2 sm:px-3 py-1 sm:py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
-
-                    >
-
-                      <option value="">Seleccionar vale</option>
-
+                    <label className="block text-gray-600 text-xs sm:text-sm mb-1">Seleccionar Vales (puede elegir varios)</label>
+                    <div className="max-h-40 overflow-y-auto border border-gray-300 rounded-lg p-2 space-y-2">
                       {clientVales.map(vale => (
-
-                        <option key={vale.id} value={vale.id}>
-
-                          {vale.folio_vale} - ${vale.disponible.toFixed(2)} disponible
-
-                        </option>
-
+                        <label key={vale.id} className={`flex items-center justify-between p-2 rounded cursor-pointer ${selectedVales.some(v => v.id === vale.id) ? 'bg-pink-100 border border-pink-300' : 'bg-gray-50 hover:bg-gray-100'}`}>
+                          <div className="flex items-center">
+                            <input
+                              type="checkbox"
+                              checked={selectedVales.some(v => v.id === vale.id)}
+                              onChange={(e) => {
+                                if (e.target.checked) {
+                                  setSelectedVales([...selectedVales, vale]);
+                                } else {
+                                  setSelectedVales(selectedVales.filter(v => v.id !== vale.id));
+                                }
+                              }}
+                              className="mr-2 h-4 w-4 text-pink-600"
+                            />
+                            <span className="text-sm font-medium">{vale.folio_vale}</span>
+                          </div>
+                          <span className="text-sm font-mono text-green-600">${vale.disponible.toFixed(2)}</span>
+                        </label>
                       ))}
-
-                    </select>
-
+                    </div>
                   </div>
 
-                  
-
-                  {selectedVale && (
-
+                  {selectedVales.length > 0 && (
                     <div className="bg-pink-50 border border-pink-200 rounded-lg p-3">
-
                       <div className="space-y-2 text-sm">
-
                         <div className="flex justify-between">
-
-                          <span className="text-gray-600">Folio Vale:</span>
-
-                          <span className="font-mono text-pink-600">{selectedVale.folio_vale}</span>
-
+                          <span className="text-gray-600">Vales Seleccionados:</span>
+                          <span className="font-mono text-pink-600">{selectedVales.length}</span>
                         </div>
-
-                        <div className="flex justify-between">
-
-                          <span className="text-gray-600">Disponible:</span>
-
-                          <span className="font-mono text-green-600">${selectedVale.disponible.toFixed(2)}</span>
-
+                        {selectedVales.map(v => (
+                          <div key={v.id} className="flex justify-between text-xs text-gray-500">
+                            <span>{v.folio_vale}</span>
+                            <span>${v.disponible.toFixed(2)}</span>
+                          </div>
+                        ))}
+                        <div className="flex justify-between border-t pt-1">
+                          <span className="text-gray-600 font-semibold">Total Vales:</span>
+                          <span className="font-mono text-green-600 font-bold">${totalValesAmount.toFixed(2)}</span>
                         </div>
 
                         <div className="flex justify-between">
@@ -1928,37 +1922,50 @@ SISTEMA ERP DURAN
               ) : (
                 <div className="space-y-3">
                   <div>
-                    <label className="block text-gray-600 text-xs sm:text-sm mb-1">Seleccionar Anticipo</label>
-                    <select
-                      value={selectedAnticipo?.id || ''}
-                      onChange={(e) => {
-                        const anticipo = clientAnticipos.find(a => a.id === e.target.value);
-                        setSelectedAnticipo(anticipo || null);
-                        if (anticipo) {
-                          setPaymentAmount(Math.min(anticipo.remaining_amount, amountToPay));
-                        }
-                      }}
-                      className="w-full border border-gray-300 rounded-lg px-2 sm:px-3 py-1 sm:py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400"
-                    >
-                      <option value="">Seleccionar anticipo</option>
+                    <label className="block text-gray-600 text-xs sm:text-sm mb-1">Seleccionar Anticipos (puede elegir varios)</label>
+                    <div className="max-h-40 overflow-y-auto border border-gray-300 rounded-lg p-2 space-y-2">
                       {clientAnticipos.map(anticipo => (
-                        <option key={anticipo.id} value={anticipo.id}>
-                          {anticipo.ticket_number} - ${anticipo.remaining_amount.toFixed(2)} disponible - {new Date(anticipo.date).toLocaleDateString('es-MX')}
-                        </option>
+                        <label key={anticipo.id} className={`flex items-center justify-between p-2 rounded cursor-pointer ${selectedAnticipos.some(a => a.id === anticipo.id) ? 'bg-teal-100 border border-teal-300' : 'bg-gray-50 hover:bg-gray-100'}`}>
+                          <div className="flex items-center">
+                            <input
+                              type="checkbox"
+                              checked={selectedAnticipos.some(a => a.id === anticipo.id)}
+                              onChange={(e) => {
+                                if (e.target.checked) {
+                                  setSelectedAnticipos([...selectedAnticipos, anticipo]);
+                                } else {
+                                  setSelectedAnticipos(selectedAnticipos.filter(a => a.id !== anticipo.id));
+                                }
+                              }}
+                              className="mr-2 h-4 w-4 text-teal-600"
+                            />
+                            <div>
+                              <span className="text-sm font-medium">{anticipo.ticket_number}</span>
+                              <span className="text-xs text-gray-500 ml-2">{new Date(anticipo.date).toLocaleDateString('es-MX')}</span>
+                            </div>
+                          </div>
+                          <span className="text-sm font-mono text-green-600">${anticipo.remaining_amount.toFixed(2)}</span>
+                        </label>
                       ))}
-                    </select>
+                    </div>
                   </div>
                   
-                  {selectedAnticipo && (
+                  {selectedAnticipos.length > 0 && (
                     <div className="bg-teal-50 border border-teal-200 rounded-lg p-3">
                       <div className="space-y-2 text-sm">
                         <div className="flex justify-between">
-                          <span className="text-gray-600">Ticket Anticipo:</span>
-                          <span className="font-mono text-teal-600">{selectedAnticipo.ticket_number}</span>
+                          <span className="text-gray-600">Anticipos Seleccionados:</span>
+                          <span className="font-mono text-teal-600">{selectedAnticipos.length}</span>
                         </div>
-                        <div className="flex justify-between">
-                          <span className="text-gray-600">Monto Anticipo:</span>
-                          <span className="font-mono text-green-600">${selectedAnticipo.remaining_amount.toFixed(2)}</span>
+                        {selectedAnticipos.map(a => (
+                          <div key={a.id} className="flex justify-between text-xs text-gray-500">
+                            <span>{a.ticket_number}</span>
+                            <span>${a.remaining_amount.toFixed(2)}</span>
+                          </div>
+                        ))}
+                        <div className="flex justify-between border-t pt-1">
+                          <span className="text-gray-600 font-semibold">Total Anticipos:</span>
+                          <span className="font-mono text-green-600 font-bold">${totalAnticiposAmount.toFixed(2)}</span>
                         </div>
                         <div className="flex justify-between">
                           <span className="text-gray-600">Total Pedido:</span>
@@ -1966,24 +1973,24 @@ SISTEMA ERP DURAN
                         </div>
                         <div className="flex justify-between border-t pt-2">
                           <span className="font-semibold">Resultado:</span>
-                          <span className={`font-bold ${selectedAnticipo.remaining_amount >= amountToPay ? 'text-green-600' : 'text-orange-600'}`}>
-                            {selectedAnticipo.remaining_amount >= amountToPay 
-                              ? 'Anticipo cubre el total' 
-                              : `Faltante: $${(amountToPay - selectedAnticipo.remaining_amount).toFixed(2)}`}
+                          <span className={`font-bold ${totalAnticiposAmount >= amountToPay ? 'text-green-600' : 'text-orange-600'}`}>
+                            {totalAnticiposAmount >= amountToPay 
+                              ? 'Anticipos cubren el total' 
+                              : `Faltante: $${(amountToPay - totalAnticiposAmount).toFixed(2)}`}
                           </span>
                         </div>
                         
-                        {selectedAnticipo.remaining_amount < amountToPay && (
+                        {totalAnticiposAmount < amountToPay && (
                           <div className="bg-orange-50 border border-orange-200 rounded-lg p-3 mt-2">
                             <h5 className="font-semibold text-orange-900 mb-2">Completar con Efectivo</h5>
                             <div className="space-y-2">
                               <div className="flex justify-between">
-                                <span className="text-gray-600">Pago con Anticipo:</span>
-                                <span className="font-mono text-green-600">${selectedAnticipo.remaining_amount.toFixed(2)}</span>
+                                <span className="text-gray-600">Pago con Anticipos:</span>
+                                <span className="font-mono text-green-600">${totalAnticiposAmount.toFixed(2)}</span>
                               </div>
                               <div className="flex justify-between">
                                 <span className="text-gray-600">Pago en Efectivo requerido:</span>
-                                <span className="font-mono text-orange-600">${(amountToPay - selectedAnticipo.remaining_amount).toFixed(2)}</span>
+                                <span className="font-mono text-orange-600">${(amountToPay - totalAnticiposAmount).toFixed(2)}</span>
                               </div>
                               
                               <div className="border-t pt-3 mt-2">
@@ -1994,18 +2001,18 @@ SISTEMA ERP DURAN
                                   step="0.01"
                                   value={anticipoCashReceived || ''}
                                   onChange={(e) => setAnticipoCashReceived(parseFloat(e.target.value) || 0)}
-                                  placeholder={`Mínimo $${(amountToPay - selectedAnticipo.remaining_amount).toFixed(2)}`}
+                                  placeholder={`Mínimo $${(amountToPay - totalAnticiposAmount).toFixed(2)}`}
                                   className="w-full border border-gray-300 rounded-lg px-3 py-2 text-lg font-mono focus:outline-none focus:ring-2 focus:ring-orange-400"
                                 />
                                 {anticipoCashReceived > 0 && (
-                                  <div className={`mt-2 p-2 rounded-lg ${anticipoCashReceived >= (amountToPay - selectedAnticipo.remaining_amount) ? 'bg-green-100 border border-green-300' : 'bg-red-100 border border-red-300'}`}>
+                                  <div className={`mt-2 p-2 rounded-lg ${anticipoCashReceived >= (amountToPay - totalAnticiposAmount) ? 'bg-green-100 border border-green-300' : 'bg-red-100 border border-red-300'}`}>
                                     <div className="flex justify-between items-center">
                                       <span className="font-semibold text-gray-700">Cambio:</span>
-                                      <span className={`text-xl font-bold font-mono ${anticipoCashReceived >= (amountToPay - selectedAnticipo.remaining_amount) ? 'text-green-700' : 'text-red-600'}`}>
-                                        ${(anticipoCashReceived - (amountToPay - selectedAnticipo.remaining_amount)).toFixed(2)}
+                                      <span className={`text-xl font-bold font-mono ${anticipoCashReceived >= (amountToPay - totalAnticiposAmount) ? 'text-green-700' : 'text-red-600'}`}>
+                                        ${(anticipoCashReceived - (amountToPay - totalAnticiposAmount)).toFixed(2)}
                                       </span>
                                     </div>
-                                    {anticipoCashReceived < (amountToPay - selectedAnticipo.remaining_amount) && (
+                                    {anticipoCashReceived < (amountToPay - totalAnticiposAmount) && (
                                       <p className="text-red-600 text-xs mt-1">Falta efectivo</p>
                                     )}
                                   </div>
@@ -2099,9 +2106,8 @@ SISTEMA ERP DURAN
                 (paymentMethod === 'mixed' && !paymentComplete) ||
 
                 (paymentMethod === 'credit' && (!client || !hasPermission('permiso_ventas_credito'))) ||
-
-                (paymentMethod === 'vales' && !selectedVale) ||
-                (paymentMethod === 'anticipo' && !selectedAnticipo)
+                (paymentMethod === 'vales' && selectedVales.length === 0) ||
+                (paymentMethod === 'anticipo' && selectedAnticipos.length === 0)
 
               }
 
