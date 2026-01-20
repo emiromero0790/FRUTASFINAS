@@ -69,15 +69,19 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
 
     try {
       const firstDayOfMonth = getMexicoFirstDayOfMonth();
-      const today = getMexicoCityDateString();
+      // Get end of current month instead of just today
+      const mexicoDate = getMexicoCityDate();
+      const lastDayOfMonth = new Date(mexicoDate.getFullYear(), mexicoDate.getMonth() + 1, 0);
+      const endOfMonth = `${lastDayOfMonth.getFullYear()}-${String(lastDayOfMonth.getMonth() + 1).padStart(2, '0')}-${String(lastDayOfMonth.getDate()).padStart(2, '0')}`;
 
+      // Fetch ALL credit sales for the month (payment_method = 'credit'), not just those with remaining balance
       const { data: ventasCredito, error: ventasError } = await supabase
         .from('sales')
-        .select('id, date, total, remaining_balance')
+        .select('id, date, total, remaining_balance, payment_method')
         .eq('client_id', cliente.id)
-        .gt('remaining_balance', 0)
+        .eq('payment_method', 'credit')
         .gte('date', firstDayOfMonth)
-        .lte('date', today + 'T23:59:59')
+        .lte('date', endOfMonth + 'T23:59:59')
         .order('date', { ascending: true });
 
       if (ventasError) throw ventasError;
@@ -87,7 +91,7 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
         .select('id, payment_date, amount')
         .eq('client_id', cliente.id)
         .gte('payment_date', firstDayOfMonth)
-        .lte('payment_date', today + 'T23:59:59')
+        .lte('payment_date', endOfMonth + 'T23:59:59')
         .order('payment_date', { ascending: true });
 
       if (abonosError) throw abonosError;
@@ -95,13 +99,14 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
       const movimientosList: MovimientoCredito[] = [];
       let saldoAcumulado = 0;
 
-      (ventasCredito || []).forEach((venta: { id: string; date: string; total: number; remaining_balance: number }) => {
-        saldoAcumulado += venta.remaining_balance;
+      // Use the full sale total for COMPRA entries, not remaining_balance
+      (ventasCredito || []).forEach((venta: { id: string; date: string; total: number; remaining_balance: number; payment_method: string }) => {
+        saldoAcumulado += venta.total;
         movimientosList.push({
           fecha: venta.date.split('T')[0],
           tipo: 'COMPRA',
           referencia: `VENTA-${venta.id.slice(-8)}`,
-          monto: venta.remaining_balance,
+          monto: venta.total,
           saldo_despues: saldoAcumulado
         });
       });
@@ -540,7 +545,7 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
             <div className="p-4 border-b bg-gradient-to-r from-blue-600 to-blue-700 text-white flex justify-between items-center">
               <div>
                 <h3 className="text-lg font-bold">{selectedCliente.nombre}</h3>
-                <p className="text-blue-100 text-sm">Movimientos del 1o del mes hasta hoy</p>
+                <p className="text-blue-100 text-sm">Movimientos del mes actual</p>
               </div>
               <div className="flex items-center gap-2">
                 <button

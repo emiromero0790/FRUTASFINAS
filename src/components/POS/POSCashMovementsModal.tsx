@@ -390,13 +390,16 @@ ${new Date().toLocaleString('es-MX')}
     }
   };
 
-  // Apply date filter first
+  // Apply date filter first - compare dates as strings (YYYY-MM-DD format) to avoid timezone issues
   const dateRange = getDateRange(dateFilter);
   const dateFilteredMovements = dateRange 
     ? movements.filter(m => {
-        const movementDate = new Date(m.fecha);
-        movementDate.setHours(12, 0, 0, 0); // Normalize to noon to avoid timezone issues
-        return movementDate >= dateRange.start && movementDate <= dateRange.end;
+        // fecha is already in YYYY-MM-DD format from Mexico timezone
+        const movementDateStr = m.fecha;
+        // Convert dateRange dates to YYYY-MM-DD strings for comparison
+        const startStr = dateRange.start.toISOString().split('T')[0];
+        const endStr = dateRange.end.toISOString().split('T')[0];
+        return movementDateStr >= startStr && movementDateStr <= endStr;
       })
     : movements;
   
