@@ -45,20 +45,10 @@ export function POSAdvancesModal({ onClose, cashRegisterId, isCashRegisterOpen =
   const [customStartDate, setCustomStartDate] = useState(new Date().toISOString().split('T')[0]);
   const [customEndDate, setCustomEndDate] = useState(new Date().toISOString().split('T')[0]);
 
-  const [newAdvance, setNewAdvance] = useState<{
-    client_id: string;
-    amount: number;
-    description: string;
-    payment_method: 'efectivo' | 'transferencia' | 'mixto';
-    cash_amount: number;
-    transfer_amount: number;
-  }>({
+  const [newAdvance, setNewAdvance] = useState({
     client_id: '',
     amount: 0,
-    description: '',
-    payment_method: 'efectivo',
-    cash_amount: 0,
-    transfer_amount: 0
+    description: ''
   });
 
   const [showTicket, setShowTicket] = useState(false);
@@ -215,66 +205,33 @@ export function POSAdvancesModal({ onClose, cashRegisterId, isCashRegisterOpen =
 
       if (error) throw error;
 
-      // Update cash register based on payment method
-      // Only cash portion counts toward expected cash
-      console.log('💰 Anticipo creado, actualizando cash register:', { 
-        cashRegisterId, 
-        amount: newAdvance.amount,
-        payment_method: newAdvance.payment_method,
-        cash_amount: newAdvance.cash_amount,
-        transfer_amount: newAdvance.transfer_amount
-      });
-      
+      // Update cash register total_cash to include this anticipo as cash received
+      // This ensures the anticipo is counted in expected cash even if used later
+      console.log('💰 Anticipo creado, actualizando cash register:', { cashRegisterId, amount: newAdvance.amount });
       if (cashRegisterId) {
         const { data: currentRegister, error: fetchError } = await supabase
           .from('cash_registers')
-          .select('total_cash, total_transfer')
+          .select('total_cash')
           .eq('id', cashRegisterId)
           .single();
 
         console.log('📋 Cash register actual:', currentRegister, 'Error:', fetchError);
 
         if (currentRegister) {
-          let cashToAdd = 0;
-          let transferToAdd = 0;
+          const newTotalCash = (currentRegister.total_cash || 0) + newAdvance.amount;
+          console.log('📊 Actualizando total_cash:', { anterior: currentRegister.total_cash, nuevo: newTotalCash });
           
-          if (newAdvance.payment_method === 'efectivo') {
-            cashToAdd = newAdvance.amount;
-          } else if (newAdvance.payment_method === 'transferencia') {
-            transferToAdd = newAdvance.amount;
-          } else if (newAdvance.payment_method === 'mixto') {
-            cashToAdd = newAdvance.cash_amount;
-            transferToAdd = newAdvance.transfer_amount;
-          }
+          const { error: updateError } = await supabase
+            .from('cash_registers')
+            .update({
+              total_cash: newTotalCash
+            })
+            .eq('id', cashRegisterId);
           
-          const updateData: { total_cash?: number; total_transfer?: number } = {};
-          
-          if (cashToAdd > 0) {
-            updateData.total_cash = (currentRegister.total_cash || 0) + cashToAdd;
-          }
-          if (transferToAdd > 0) {
-            updateData.total_transfer = (currentRegister.total_transfer || 0) + transferToAdd;
-          }
-          
-          console.log('📊 Actualizando cash register:', { 
-            anterior_cash: currentRegister.total_cash, 
-            anterior_transfer: currentRegister.total_transfer,
-            sumando_cash: cashToAdd,
-            sumando_transfer: transferToAdd,
-            updateData 
-          });
-          
-          if (Object.keys(updateData).length > 0) {
-            const { error: updateError } = await supabase
-              .from('cash_registers')
-              .update(updateData)
-              .eq('id', cashRegisterId);
-            
-            if (updateError) {
-              console.error('❌ Error actualizando cash register:', updateError);
-            } else {
-              console.log('✅ Cash register actualizado exitosamente con anticipo');
-            }
+          if (updateError) {
+            console.error('❌ Error actualizando cash register:', updateError);
+          } else {
+            console.log('✅ Cash register actualizado exitosamente con anticipo');
           }
         }
       } else {
@@ -301,10 +258,7 @@ export function POSAdvancesModal({ onClose, cashRegisterId, isCashRegisterOpen =
       setNewAdvance({
         client_id: '',
         amount: 0,
-        description: '',
-        payment_method: 'efectivo',
-        cash_amount: 0,
-        transfer_amount: 0
+        description: ''
       });
       setSelectedClientName('');
       setClientSearchTerm('');
@@ -887,23 +841,14 @@ ${separator}
 
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">
-                      Monto Total <span className="text-red-500">*</span>
+                      Monto <span className="text-red-500">*</span>
                     </label>
                     <div className="relative">
                       <span className="absolute left-3 top-2.5 text-gray-500">$</span>
                       <input
                         type="number"
                         value={newAdvance.amount || ''}
-                        onChange={(e) => {
-                          const amount = parseFloat(e.target.value) || 0;
-                          setNewAdvance(prev => ({ 
-                            ...prev, 
-                            amount,
-                            // Auto-update cash/transfer when not mixto
-                            cash_amount: prev.payment_method === 'efectivo' ? amount : prev.cash_amount,
-                            transfer_amount: prev.payment_method === 'transferencia' ? amount : prev.transfer_amount
-                          }));
-                        }}
+                        onChange={(e) => setNewAdvance(prev => ({ ...prev, amount: parseFloat(e.target.value) || 0 }))}
                         className="w-full pl-8 pr-3 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
                         placeholder="0.00"
                         min="0"
@@ -912,126 +857,6 @@ ${separator}
                       />
                     </div>
                   </div>
-
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
-                      Método de Pago <span className="text-red-500">*</span>
-                    </label>
-                    <div className="grid grid-cols-3 gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setNewAdvance(prev => ({ 
-                          ...prev, 
-                          payment_method: 'efectivo',
-                          cash_amount: prev.amount,
-                          transfer_amount: 0
-                        }))}
-                        disabled={!isCashRegisterOpen}
-                        className={`px-3 py-2 rounded-lg border text-sm font-medium transition ${
-                          newAdvance.payment_method === 'efectivo'
-                            ? 'bg-green-500 text-white border-green-500'
-                            : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'
-                        } disabled:opacity-50`}
-                      >
-                        Efectivo
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setNewAdvance(prev => ({ 
-                          ...prev, 
-                          payment_method: 'transferencia',
-                          cash_amount: 0,
-                          transfer_amount: prev.amount
-                        }))}
-                        disabled={!isCashRegisterOpen}
-                        className={`px-3 py-2 rounded-lg border text-sm font-medium transition ${
-                          newAdvance.payment_method === 'transferencia'
-                            ? 'bg-blue-500 text-white border-blue-500'
-                            : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'
-                        } disabled:opacity-50`}
-                      >
-                        Transferencia
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setNewAdvance(prev => ({ 
-                          ...prev, 
-                          payment_method: 'mixto',
-                          cash_amount: 0,
-                          transfer_amount: 0
-                        }))}
-                        disabled={!isCashRegisterOpen}
-                        className={`px-3 py-2 rounded-lg border text-sm font-medium transition ${
-                          newAdvance.payment_method === 'mixto'
-                            ? 'bg-purple-500 text-white border-purple-500'
-                            : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'
-                        } disabled:opacity-50`}
-                      >
-                        Mixto
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Campos de monto mixto */}
-                  {newAdvance.payment_method === 'mixto' && (
-                    <div className="grid grid-cols-2 gap-3 p-3 bg-purple-50 rounded-lg border border-purple-200">
-                      <div>
-                        <label className="block text-xs font-medium text-gray-600 mb-1">
-                          Efectivo
-                        </label>
-                        <div className="relative">
-                          <span className="absolute left-2 top-2 text-gray-500 text-sm">$</span>
-                          <input
-                            type="number"
-                            value={newAdvance.cash_amount || ''}
-                            onChange={(e) => {
-                              const cashAmt = parseFloat(e.target.value) || 0;
-                              setNewAdvance(prev => ({ 
-                                ...prev, 
-                                cash_amount: cashAmt,
-                                transfer_amount: Math.max(0, prev.amount - cashAmt)
-                              }));
-                            }}
-                            className="w-full pl-6 pr-2 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-green-500"
-                            placeholder="0.00"
-                            min="0"
-                            step="0.01"
-                            max={newAdvance.amount}
-                          />
-                        </div>
-                      </div>
-                      <div>
-                        <label className="block text-xs font-medium text-gray-600 mb-1">
-                          Transferencia
-                        </label>
-                        <div className="relative">
-                          <span className="absolute left-2 top-2 text-gray-500 text-sm">$</span>
-                          <input
-                            type="number"
-                            value={newAdvance.transfer_amount || ''}
-                            onChange={(e) => {
-                              const transferAmt = parseFloat(e.target.value) || 0;
-                              setNewAdvance(prev => ({ 
-                                ...prev, 
-                                transfer_amount: transferAmt,
-                                cash_amount: Math.max(0, prev.amount - transferAmt)
-                              }));
-                            }}
-                            className="w-full pl-6 pr-2 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                            placeholder="0.00"
-                            min="0"
-                            step="0.01"
-                            max={newAdvance.amount}
-                          />
-                        </div>
-                      </div>
-                      {(newAdvance.cash_amount + newAdvance.transfer_amount) !== newAdvance.amount && newAdvance.amount > 0 && (
-                        <div className="col-span-2 text-xs text-red-500 text-center">
-                          La suma debe ser igual al monto total (${newAdvance.amount.toFixed(2)})
-                        </div>
-                      )}
-                    </div>
-                  )}
 
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -1049,7 +874,7 @@ ${separator}
 
                   <button
                     onClick={handleCreateAdvance}
-                    disabled={saving || !isCashRegisterOpen || !newAdvance.client_id || newAdvance.amount <= 0 || (newAdvance.payment_method === 'mixto' && (newAdvance.cash_amount + newAdvance.transfer_amount) !== newAdvance.amount)}
+                    disabled={saving || !isCashRegisterOpen || !newAdvance.client_id || newAdvance.amount <= 0}
                     className="w-full px-4 py-3 bg-gradient-to-r from-green-500 to-emerald-500 text-white rounded-lg hover:from-green-600 hover:to-emerald-600 disabled:from-gray-300 disabled:to-gray-400 disabled:cursor-not-allowed transition font-semibold text-lg flex items-center justify-center"
                   >
                     {saving ? (
