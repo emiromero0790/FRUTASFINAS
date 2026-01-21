@@ -147,100 +147,41 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
     
     setLoadingSales(true);
     try {
-      // Fetch fresh cash register data to get updated total_cash (includes anticipos in cash)
+      // Fetch fresh cash register data to get updated total_cash (includes anticipos)
       const { data: freshRegister } = await supabase
         .from('cash_registers')
-        .select('total_cash, total_transfer')
+        .select('total_cash')
         .eq('id', cashRegister.id)
         .single();
       
-      // total_cash from DB includes anticipos that were paid in cash (added when anticipo created)
-      const anticiposCash = freshRegister?.total_cash || 0;
-      console.log('💰 Anticipos en efectivo (total_cash from DB):', anticiposCash);
+      if (freshRegister) {
+        setCurrentTotalCash(freshRegister.total_cash || 0);
+        console.log('💰 Fresh total_cash from DB:', freshRegister.total_cash);
+      }
 
-      // Get total sales for display
-      let salesQuery = supabase
+      let query = supabase
         .from('sales')
-        .select('id, total')
+        .select('total')
         .eq('created_by', user.id)
         .gte('created_at', cashRegister.opened_at);
 
+      // If cash register is closed, filter by closed_at time
       if (cashRegister.closed_at) {
-        salesQuery = salesQuery.lte('created_at', cashRegister.closed_at);
+        query = query.lte('created_at', cashRegister.closed_at);
       }
 
-      const { data: salesData, error: salesError } = await salesQuery;
-      if (salesError) throw salesError;
+      const { data, error } = await query;
       
-      const totalAllSales = salesData?.reduce((sum, sale) => sum + sale.total, 0) || 0;
-      setTotalSales(totalAllSales);
-
-      // Get cash payments from payment_details for these sales
-      // Only count actual cash received, NOT transfers, card, or anticipo amounts
-      let totalCashFromSales = 0;
+      if (error) throw error;
       
-      if (salesData && salesData.length > 0) {
-        const saleIds = salesData.map(s => s.id);
-        
-        // Query payment_details to get cash amounts
-        const { data: paymentDetails } = await supabase
-          .from('payment_details')
-          .select('sale_id, monto_efectivo, payment_type, complemento_efectivo, complemento_method')
-          .in('sale_id', saleIds);
-        
-        if (paymentDetails) {
-          // Sum only actual cash amounts based on payment type
-          totalCashFromSales = paymentDetails.reduce((sum, pd) => {
-            if (pd.payment_type === 'anticipo') {
-              // For anticipo payments, only count complemento_efectivo (cash complement)
-              // The anticipo itself was already counted when created
-              // Transfer complements should NOT be counted
-              return sum + (pd.complemento_efectivo || 0);
-            } else if (pd.payment_type === 'vales') {
-              // For vales, similar - only count cash complement
-              return sum + (pd.complemento_efectivo || 0);
-            } else if (pd.payment_type === 'cash' || pd.payment_type === 'mixed') {
-              // For cash or mixed payments, count monto_efectivo
-              return sum + (pd.monto_efectivo || 0);
-            }
-            // credit, transfer - don't add to cash
-            return sum;
-          }, 0);
-        }
-        
-        // For sales without payment_details, check payments table
-        const salesWithDetails = new Set(paymentDetails?.map(pd => pd.sale_id) || []);
-        const salesWithoutDetails = saleIds.filter(id => !salesWithDetails.has(id));
-        
-        if (salesWithoutDetails.length > 0) {
-          const { data: payments } = await supabase
-            .from('payments')
-            .select('sale_id, amount, payment_method')
-            .in('sale_id', salesWithoutDetails);
-          
-          if (payments) {
-            // Only count cash payments, NOT anticipo or transfer
-            const cashPayments = payments.filter(p => p.payment_method === 'cash');
-            totalCashFromSales += cashPayments.reduce((sum, p) => sum + p.amount, 0);
-          }
-        }
-      }
-      
-      console.log('💵 Total cash from sales (payment_details + payments):', totalCashFromSales);
-      
-      // Total cash = anticipos in cash + sales paid in cash
-      // Note: anticipos used in sales are NOT double-counted because:
-      // - Anticipos add to total_cash when CREATED
-      // - When USED, the sale is marked as paid by anticipo (not cash)
-      const totalCashCalculated = anticiposCash + totalCashFromSales;
-      setCurrentTotalCash(totalCashCalculated);
-      console.log('💰 Total efectivo calculado:', { anticiposCash, totalCashFromSales, totalCashCalculated });
+      const total = data?.reduce((sum, sale) => sum + sale.total, 0) || 0;
+      setTotalSales(total);
 
       // Update the cash register with the calculated total_sales
-      if (totalAllSales !== cashRegister.total_sales) {
+      if (total !== cashRegister.total_sales) {
         await supabase
           .from('cash_registers')
-          .update({ total_sales: totalAllSales })
+          .update({ total_sales: total })
           .eq('id', cashRegister.id);
       }
     } catch (err) {
