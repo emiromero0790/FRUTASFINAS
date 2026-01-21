@@ -147,20 +147,9 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
     
     setLoadingSales(true);
     try {
-      // Fetch fresh cash register data to get updated total_cash
-      const { data: freshRegister } = await supabase
-        .from('cash_registers')
-        .select('total_cash')
-        .eq('id', cashRegister.id)
-        .single();
-      
-      if (freshRegister) {
-        setFreshTotalCash(freshRegister.total_cash || 0);
-      }
-
       let query = supabase
         .from('sales')
-        .select('total')
+        .select('total, payment_method, monto_efectivo')
         .eq('created_by', user.id)
         .gte('created_at', cashRegister.opened_at);
 
@@ -173,8 +162,24 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
       
       if (error) throw error;
       
+      // Calculate total sales (all methods)
       const total = data?.reduce((sum, sale) => sum + sale.total, 0) || 0;
       setTotalSales(total);
+
+      // Calculate cash-only amount for expected cash calculation
+      let cashOnlyTotal = 0;
+      data?.forEach(sale => {
+        if (sale.payment_method === 'cash') {
+          // Full payment in cash
+          cashOnlyTotal += sale.total;
+        } else if (sale.payment_method === 'mixed' && sale.monto_efectivo) {
+          // Only the cash portion of mixed payment
+          cashOnlyTotal += sale.monto_efectivo;
+        }
+        // For transfer, card, credit, vales, anticipo - don't add to cash
+      });
+      setFreshTotalCash(cashOnlyTotal);
+      console.log('💵 Cash-only total:', cashOnlyTotal, 'Total sales:', total);
 
       // Update the cash register with the calculated total_sales
       if (total !== cashRegister.total_sales) {
@@ -186,6 +191,7 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
     } catch (err) {
       console.error('Error fetching sales for cash register:', err);
       setTotalSales(0);
+      setFreshTotalCash(0);
     } finally {
       setLoadingSales(false);
     }
@@ -232,8 +238,10 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
     }
   };
 
-  // Efectivo esperado = Apertura + Ventas en efectivo (incluye anticipos) + Abonos crédito - Salidas
-  const expectedCash = cashRegister ? cashRegister.opening_amount + freshTotalCash + totalCreditPayments - totalCashMovements : 0;
+  // Efectivo esperado = Apertura + Ventas en efectivo + Anticipos + Abonos crédito - Salidas
+  // freshTotalCash = solo ventas pagadas en efectivo o porción efectivo de mixtos
+  // totalAnticipos = anticipos creados en este turno (ya son efectivo recibido)
+  const expectedCash = cashRegister ? cashRegister.opening_amount + freshTotalCash + totalAnticipos + totalCreditPayments - totalCashMovements : 0;
   const difference = closingAmount - expectedCash;
 
   return (
