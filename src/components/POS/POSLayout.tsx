@@ -537,14 +537,14 @@ export function POSLayout() {
         // Handle anticipo payments - pass anticipo data to processPayment
         if (paymentData.method === 'anticipo' && paymentData.selectedAnticipo) {
           const anticipoAmount = Math.min(paymentData.selectedAnticipo.remaining_amount, currentOrder.total);
+          const cashAmount = Math.max(0, currentOrder.total - anticipoAmount);
           
           processPaymentData = {
             ...processPaymentData,
             selectedAnticipo: paymentData.selectedAnticipo,
             anticipoAmount: anticipoAmount,
-            // Solo pasar el efectivo complementario real
-            anticipoCashAmount: paymentData.anticipoCashAmount || 0,
-            anticipoTransferAmount: paymentData.anticipoTransferAmount || 0,
+            anticipoCashAmount: cashAmount,
+            anticipoTransferAmount: paymentData.anticipoTransferAmount,
             anticipoComplementMethod: paymentData.anticipoComplementMethod
           };
         }
@@ -634,6 +634,7 @@ export function POSLayout() {
           updateActiveOrder(savedOrder);
           
           const anticipoAmount = Math.min(paymentData.selectedAnticipo.remaining_amount, currentOrder.total);
+          const cashAmount = Math.max(0, currentOrder.total - anticipoAmount);
           
           const result = await processPayment(savedOrder.id, {
             amount: currentOrder.total,
@@ -642,9 +643,8 @@ export function POSLayout() {
             stockOverride: paymentData.stockOverride,
             selectedAnticipo: paymentData.selectedAnticipo,
             anticipoAmount: anticipoAmount,
-            // Solo el efectivo complementario real del modal
-            anticipoCashAmount: paymentData.anticipoCashAmount || 0,
-            anticipoTransferAmount: paymentData.anticipoTransferAmount || 0,
+            anticipoCashAmount: cashAmount,
+            anticipoTransferAmount: paymentData.anticipoTransferAmount,
             anticipoComplementMethod: paymentData.anticipoComplementMethod,
             bankAccount: paymentData.bankAccount,
             cashReceived: paymentData.cashReceived,
@@ -671,11 +671,10 @@ export function POSLayout() {
             uploadTicketToStorage(savedOrder.id, paymentData.ticketContent, 'regular');
           }
           
-          const effectiveCash = paymentData.anticipoCashAmount || 0;
-          if (effectiveCash > 0) {
-            alert(`✅ Pago con anticipo procesado - Efectivo complementario en caja: $${effectiveCash.toFixed(2)}, Anticipo usado: $${anticipoAmount.toFixed(2)}`);
+          if (cashAmount > 0) {
+            alert(`✅ Pago con anticipo procesado - Efectivo en caja: $${cashAmount.toFixed(2)}, Anticipo usado: $${anticipoAmount.toFixed(2)}`);
           } else {
-            alert(`✅ Pago con anticipo procesado - Anticipo cubrió el total: $${anticipoAmount.toFixed(2)} (NO suma a caja)`);
+            alert(`✅ Pago con anticipo procesado - Anticipo cubrió el total: $${anticipoAmount.toFixed(2)}`);
           }
         } else {
           // For non-vale/non-anticipo payments, save order first then process payment

@@ -1063,8 +1063,7 @@ export function usePOS() {
       } else if (paymentData.method === 'anticipo' && paymentData.selectedAnticipo) {
         // Handle anticipo payment - only cash difference counts toward expected cash
         const anticipoAmount = paymentData.anticipoAmount || Math.min(paymentData.selectedAnticipo.remaining_amount, orderData.total);
-        // IMPORTANTE: Solo usar el efectivo complementario real del modal, NO calcular
-        const cashAmount = paymentData.anticipoCashAmount || 0;
+        const cashAmount = paymentData.anticipoCashAmount || Math.max(0, orderData.total - anticipoAmount);
         
         console.log('💰 Processing anticipo payment:', {
           orderId,
@@ -1075,7 +1074,7 @@ export function usePOS() {
           anticipoBalance: paymentData.selectedAnticipo.remaining_amount
         });
 
-        // If there's cash complementario, record it and update sale
+        // If there's cash difference, record it as cash payment
         if (cashAmount > 0) {
           // Create payment record for the CASH portion only
           const { error: paymentError } = await supabase
@@ -1089,101 +1088,42 @@ export function usePOS() {
             });
 
           if (paymentError) throw paymentError;
-
-          // Create a separate record for the anticipo portion (for tracking purposes)
-          const { error: anticipoPaymentError } = await supabase
-            .from('payments')
-            .insert({
-              sale_id: orderId,
-              amount: anticipoAmount,
-              payment_method: 'anticipo',
-              reference: `ANT-${paymentData.selectedAnticipo.ticket_number || 'VALE'}-${Date.now().toString().slice(-6)}`,
-              created_by: user?.id
-            });
-
-          if (anticipoPaymentError) {
-            console.error('❌ Error creating anticipo payment record:', anticipoPaymentError);
-          }
-
-          // Update sale with ONLY the cash amount as revenue
-          const { error: updateError } = await supabase
-            .from('sales')
-            .update({
-              total: cashAmount, // Only cash counts as new revenue
-              amount_paid: orderData.total, // Full amount for reference
-              remaining_balance: 0,
-              status: 'paid'
-            })
-            .eq('id', orderId);
-
-          if (updateError) {
-            console.error('❌ Error updating sale:', updateError);
-            throw updateError;
-          }
-          
-          console.log(`💵 Anticipo + cash sale: original_total=${orderData.total}, sale_total=${cashAmount} (only cash counts)`);
-        } else {
-          // Anticipo covers EVERYTHING - DELETE the sale to prevent affecting expected cash
-          console.log('🚫 Anticipo covers full amount - DELETING sale to prevent affecting expected cash...');
-          
-          // First delete sale items
-          const { error: deleteSaleItemsError } = await supabase
-            .from('sale_items')
-            .delete()
-            .eq('sale_id', orderId);
-          
-          if (deleteSaleItemsError) {
-            console.error('Error deleting sale items:', deleteSaleItemsError);
-          }
-          
-          // Delete payments
-          const { error: deletePaymentsError } = await supabase
-            .from('payments')
-            .delete()
-            .eq('sale_id', orderId);
-          
-          if (deletePaymentsError) {
-            console.error('Error deleting payments:', deletePaymentsError);
-          }
-          
-          // Delete the sale record
-          const { error: deleteSaleError } = await supabase
-            .from('sales')
-            .delete()
-            .eq('id', orderId);
-          
-          if (deleteSaleError) {
-            console.error('Error deleting sale:', deleteSaleError);
-          }
-          
-          console.log('✅ Sale deleted - anticipo already counted when created, no new revenue to register');
         }
 
-        // Update anticipo balance (reduce remaining amount)
-        const currentAnticipoId = paymentData.selectedAnticipo.id;
-        const { data: currentAnticipo } = await supabase
-          .from('cash_movements')
-          .select('descripcion, monto')
-          .eq('id', currentAnticipoId)
-          .single();
+        // Create a separate record for the anticipo portion (for tracking purposes, but NOT counting as cash)
+        const { error: anticipoPaymentError } = await supabase
+          .from('payments')
+          .insert({
+            sale_id: orderId,
+            amount: anticipoAmount,
+            payment_method: 'anticipo',
+            reference: `ANT-${paymentData.selectedAnticipo.ticket_number || 'VALE'}-${Date.now().toString().slice(-6)}`,
+            created_by: user?.id
+          });
+
+        if (anticipoPaymentError) {
+          console.error('❌ Error creating anticipo payment record:', anticipoPaymentError);
+          // Don't throw, continue with the sale
+        }
+
+        // Update sale - mark as paid
+        // For anticipo payments, only the cash amount counts as new revenue
+        const { error: updateError } = await supabase
+          .from('sales')
+          .update({
+            total: cashAmount, // Only cash counts as new revenue (anticipo already counted when created)
+            amount_paid: orderData.total, // Full amount paid (anticipo + cash) for record
+            remaining_balance: 0,
+            status: 'paid'
+          })
+          .eq('id', orderId);
+
+        if (updateError) {
+          console.error('❌ Error updating sale:', updateError);
+          throw updateError;
+        }
         
-        if (currentAnticipo) {
-          const currentMonto = Math.abs(currentAnticipo.monto || 0);
-          const newAnticipoBalance = Math.max(0, currentMonto - anticipoAmount);
-          const usageDate = new Date().toISOString().split('T')[0];
-          const usageInfo = `|USO:${orderId.slice(-6)}:${usageDate}:${anticipoAmount.toFixed(2)}`;
-          const newDescription = (currentAnticipo.descripcion || '') + usageInfo;
-          
-          await supabase
-            .from('cash_movements')
-            .update({
-              monto: newAnticipoBalance,
-              descripcion: newDescription
-            })
-            .eq('id', currentAnticipoId);
-          
-          console.log(`💳 Anticipo balance updated: ${currentMonto} → ${newAnticipoBalance}`);
-        }
+        console.log(`💵 Anticipo sale recorded: original_total=${orderData.total}, sale_total=${cashAmount} (only cash counts)`);
 
         // Process inventory movements
         for (const item of orderData.sale_items) {
@@ -1276,27 +1216,25 @@ export function usePOS() {
           }
         }
 
-        // Save payment details for ticket reprint (anticipo) - only if sale exists (cashAmount > 0)
-        if (cashAmount > 0) {
-          await supabase
-            .from('payment_details')
-            .insert({
-              sale_id: orderId,
-              payment_type: 'anticipo',
-              anticipo_folio: paymentData.selectedAnticipo?.ticket_number || null,
-              anticipo_monto_original: paymentData.selectedAnticipo?.remaining_amount || null,
-              anticipo_monto_aplicado: anticipoAmount || null,
-              anticipo_saldo_despues: Math.max(0, (paymentData.selectedAnticipo?.remaining_amount || 0) - anticipoAmount),
-              complemento_method: paymentData.anticipoComplementMethod || 'cash',
-              complemento_efectivo: cashAmount,
-              complemento_transfer: paymentData.anticipoTransferAmount || null,
-              efectivo_recibido: paymentData.cashReceived || cashAmount,
-              cambio: paymentData.change || 0,
-              banco_emisor: paymentData.bankAccount?.bancoEmisor || null,
-              ticket_payment_text: paymentData.ticketPaymentText || null,
-              created_by: user?.id
-            });
-        }
+        // Save payment details for ticket reprint (anticipo)
+        await supabase
+          .from('payment_details')
+          .insert({
+            sale_id: orderId,
+            payment_type: 'anticipo',
+            anticipo_folio: paymentData.selectedAnticipo?.ticket_number || null,
+            anticipo_monto_original: paymentData.selectedAnticipo?.remaining_amount || null,
+            anticipo_monto_aplicado: anticipoAmount || null,
+            anticipo_saldo_despues: Math.max(0, (paymentData.selectedAnticipo?.remaining_amount || 0) - anticipoAmount),
+            complemento_method: paymentData.anticipoComplementMethod || (cashAmount > 0 ? 'cash' : null),
+            complemento_efectivo: cashAmount > 0 ? cashAmount : null,
+            complemento_transfer: paymentData.anticipoTransferAmount || null,
+            efectivo_recibido: paymentData.cashReceived || cashAmount,
+            cambio: paymentData.change || 0,
+            banco_emisor: paymentData.bankAccount?.bancoEmisor || null,
+            ticket_payment_text: paymentData.ticketPaymentText || null,
+            created_by: user?.id
+          });
 
         console.log(`✅ Anticipo payment processed. Cash to register: $${cashAmount}, Anticipo used: $${anticipoAmount}`);
         return { newAmountPaid: orderData.total, newRemainingBalance: 0, newStatus: 'paid' };
