@@ -36,7 +36,7 @@ export function POSOrdersModal({ orders, onClose, onSelectOrder, onEditOrder, on
       // STEP 0: Get sale data to check if it's a credit sale and get client info
       const { data: saleData, error: saleDataError } = await supabase
         .from('sales')
-        .select('client_id, status, remaining_balance, total, payment_method')
+        .select('client_id, status, remaining_balance, total')
         .eq('id', orderId)
         .single();
 
