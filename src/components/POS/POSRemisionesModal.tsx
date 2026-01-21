@@ -128,7 +128,7 @@ export function POSRemisionesModal({ onClose }: POSRemisionesModalProps) {
         <body>
           <div class="header">
             <div class="logo-section">
-              <img src="${window.location.origin}/logoduran2.png" alt="DURAN" />
+              <img src="https://raw.githubusercontent.com/Aquilini-0-0/Abarrotes/main/public/logoduran2.png" alt="DURAN" />
               <div class="company-name">FRUTAS FINAS DURAN</div>
             </div>
             <div class="document-title">REMISIÓN DE ENTREGA</div>
