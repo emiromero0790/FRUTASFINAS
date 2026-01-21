@@ -16,6 +16,7 @@ export interface User {
   permiso_antipos?: boolean;
   permiso_ver_imprimir_cortes?: boolean;
   permiso_agregar_clientes?: boolean;
+  editar_ventas_pagadas?: boolean;
 }
 
 export interface Product {

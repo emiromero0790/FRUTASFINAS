@@ -29,6 +29,7 @@ interface UserPermissions {
   permiso_antipos: boolean;
   permiso_ver_imprimir_cortes: boolean;
   permiso_agregar_clientes: boolean;
+  editar_ventas_pagadas: boolean;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -69,7 +70,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             permiso_ventas_especiales,
             permiso_antipos,
             permiso_ver_imprimir_cortes,
-            permiso_agregar_clientes
+            permiso_agregar_clientes,
+            editar_ventas_pagadas
           `)
           .eq('auth_id', authUser.id)
           .single();
@@ -107,7 +109,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             permiso_ventas_especiales: userProfile.permiso_ventas_especiales || false,
             permiso_antipos: userProfile.permiso_antipos || false,
             permiso_ver_imprimir_cortes: userProfile.permiso_ver_imprimir_cortes || false,
-            permiso_agregar_clientes: userProfile.permiso_agregar_clientes || false
+            permiso_agregar_clientes: userProfile.permiso_agregar_clientes || false,
+            editar_ventas_pagadas: userProfile.editar_ventas_pagadas || false
           };
           
           setUser(userData);
@@ -145,7 +148,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             permiso_ventas_especiales,
             permiso_antipos,
             permiso_ver_imprimir_cortes,
-            permiso_agregar_clientes
+            permiso_agregar_clientes,
+            editar_ventas_pagadas
           `)
           .eq('auth_id', authUser.id)
           .single();
@@ -161,7 +165,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             name: userProfile.name,
             email: userProfile.email,
             role: userProfile.role,
-            avatar: userProfile.avatar
+            avatar: userProfile.avatar,
+            // Include permissions directly in user object for POS access
+            permiso_corte_normal: userProfile.permiso_corte_normal || false,
+            permiso_des_reimpresion_remisiones: userProfile.permiso_des_reimpresion_remisiones || false,
+            permiso_cancelaciones: userProfile.permiso_cancelaciones || false,
+            permiso_cobro_directo: userProfile.permiso_cobro_directo || false,
+            permiso_precio_libre: userProfile.permiso_precio_libre || false,
+            permiso_venta_sin_existencia: userProfile.permiso_venta_sin_existencia || false,
+            permiso_ventas_credito: userProfile.permiso_ventas_credito || false,
+            permiso_ventas_especiales: userProfile.permiso_ventas_especiales || false,
+            permiso_antipos: userProfile.permiso_antipos || false,
+            permiso_ver_imprimir_cortes: userProfile.permiso_ver_imprimir_cortes || false,
+            permiso_agregar_clientes: userProfile.permiso_agregar_clientes || false,
+            editar_ventas_pagadas: userProfile.editar_ventas_pagadas || false
           };
           
           const permissions: UserPermissions = {
@@ -175,7 +192,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             permiso_ventas_especiales: userProfile.permiso_ventas_especiales || false,
             permiso_antipos: userProfile.permiso_antipos || false,
             permiso_ver_imprimir_cortes: userProfile.permiso_ver_imprimir_cortes || false,
-            permiso_agregar_clientes: userProfile.permiso_agregar_clientes || false
+            permiso_agregar_clientes: userProfile.permiso_agregar_clientes || false,
+            editar_ventas_pagadas: userProfile.editar_ventas_pagadas || false
           };
           
           setUser(userData);
