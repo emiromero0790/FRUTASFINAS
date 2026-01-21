@@ -34,7 +34,8 @@ export function Usuarios() {
     permiso_ventas_especiales: false,
     permiso_antipos: false,
     permiso_ver_imprimir_cortes: false,
-    permiso_agregar_clientes: false
+    permiso_agregar_clientes: false,
+    editar_ventas_pagadas: false
   });
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -75,7 +76,8 @@ export function Usuarios() {
           permiso_ventas_especiales: newUsuario.permiso_ventas_especiales,
           permiso_antipos: newUsuario.permiso_antipos,
           permiso_ver_imprimir_cortes: newUsuario.permiso_ver_imprimir_cortes,
-          permiso_agregar_clientes: newUsuario.permiso_agregar_clientes
+          permiso_agregar_clientes: newUsuario.permiso_agregar_clientes,
+          editar_ventas_pagadas: newUsuario.editar_ventas_pagadas
         };
         await updateUsuario(editingUsuario.id, updateData);
         alert('Usuario actualizado exitosamente');
@@ -103,7 +105,8 @@ export function Usuarios() {
         permiso_ventas_especiales: false,
         permiso_antipos: false,
         permiso_ver_imprimir_cortes: false,
-        permiso_agregar_clientes: false
+        permiso_agregar_clientes: false,
+        editar_ventas_pagadas: false
       });
       setShowForm(false);
     } catch (err) {
@@ -135,7 +138,8 @@ export function Usuarios() {
       permiso_ventas_especiales: usuario.permiso_ventas_especiales,
       permiso_antipos: usuario.permiso_antipos,
       permiso_ver_imprimir_cortes: usuario.permiso_ver_imprimir_cortes,
-      permiso_agregar_clientes: usuario.permiso_agregar_clientes
+      permiso_agregar_clientes: usuario.permiso_agregar_clientes,
+      editar_ventas_pagadas: usuario.editar_ventas_pagadas
     });
     setShowForm(true);
   };
@@ -170,7 +174,8 @@ export function Usuarios() {
       permiso_ventas_especiales: usuario.permiso_ventas_especiales,
       permiso_antipos: usuario.permiso_antipos,
       permiso_ver_imprimir_cortes: usuario.permiso_ver_imprimir_cortes,
-      permiso_agregar_clientes: usuario.permiso_agregar_clientes
+      permiso_agregar_clientes: usuario.permiso_agregar_clientes,
+      editar_ventas_pagadas: usuario.editar_ventas_pagadas
     });
     setShowPermissionsModal(true);
   };
@@ -531,7 +536,8 @@ export function Usuarios() {
                   permiso_ventas_especiales: 'Habilitar Ventas Especiales',
                   permiso_antipos: 'Mostrar Registro/Cancelación Anticipos',
                   permiso_ver_imprimir_cortes: 'Ver Imprimir/Cortes',
-                  permiso_agregar_clientes: 'Agregar Clientes'
+                  permiso_agregar_clientes: 'Agregar Clientes',
+                  editar_ventas_pagadas: 'Editar Ventas Ya Pagadas'
                 }).map(([key, label]) => (
                   <div key={key} className="flex items-center">
                     <input
@@ -573,7 +579,8 @@ export function Usuarios() {
                         permiso_ventas_especiales: newUsuario.permiso_ventas_especiales,
                         permiso_antipos: newUsuario.permiso_antipos,
                         permiso_ver_imprimir_cortes: newUsuario.permiso_ver_imprimir_cortes,
-                        permiso_agregar_clientes: newUsuario.permiso_agregar_clientes
+                        permiso_agregar_clientes: newUsuario.permiso_agregar_clientes,
+                        editar_ventas_pagadas: newUsuario.editar_ventas_pagadas
                       };
                       await updateUsuario(editingUsuario.id, permissionUpdates);
                       setShowPermissionsModal(false);
@@ -682,7 +689,8 @@ export function Usuarios() {
                     permiso_ventas_especiales: 'Habilitar Ventas Especiales',
                     permiso_antipos: 'Mostrar Registro Anticipos',
                     permiso_ver_imprimir_cortes: 'Ver Imprimir/Cortes',
-                    permiso_agregar_clientes: 'Agregar Clientes'
+                    permiso_agregar_clientes: 'Agregar Clientes',
+                    editar_ventas_pagadas: 'Editar Ventas Ya Pagadas'
                   }).map(([key, label]) => (
                     <div key={key} className="flex items-center">
                       <div className={`w-3 h-3 rounded-full mr-2 ${

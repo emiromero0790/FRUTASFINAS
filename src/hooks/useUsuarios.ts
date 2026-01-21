@@ -22,6 +22,7 @@ export interface UsuarioSistema {
   permiso_antipos: boolean;
   permiso_ver_imprimir_cortes: boolean;
   permiso_agregar_clientes: boolean;
+  editar_ventas_pagadas: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -56,6 +57,7 @@ export function useUsuarios() {
           permiso_antipos,
           permiso_ver_imprimir_cortes,
           permiso_agregar_clientes,
+          editar_ventas_pagadas,
           created_at,
           updated_at
         `)
@@ -83,6 +85,7 @@ export function useUsuarios() {
         permiso_antipos: item.permiso_antipos || false,
         permiso_ver_imprimir_cortes: item.permiso_ver_imprimir_cortes || false,
         permiso_agregar_clientes: item.permiso_agregar_clientes || false,
+        editar_ventas_pagadas: item.editar_ventas_pagadas || false,
         created_at: item.created_at,
         updated_at: item.updated_at
       }));
@@ -138,7 +141,8 @@ export function useUsuarios() {
           permiso_ventas_especiales: usuarioData.permiso_ventas_especiales,
           permiso_antipos: usuarioData.permiso_antipos,
           permiso_ver_imprimir_cortes: usuarioData.permiso_ver_imprimir_cortes,
-          permiso_agregar_clientes: usuarioData.permiso_agregar_clientes
+          permiso_agregar_clientes: usuarioData.permiso_agregar_clientes,
+          editar_ventas_pagadas: usuarioData.editar_ventas_pagadas
         }])
         .select()
         .single();
@@ -165,6 +169,7 @@ export function useUsuarios() {
         permiso_antipos: data.permiso_antipos,
         permiso_ver_imprimir_cortes: data.permiso_ver_imprimir_cortes,
         permiso_agregar_clientes: data.permiso_agregar_clientes,
+        editar_ventas_pagadas: data.editar_ventas_pagadas,
         created_at: data.created_at,
         updated_at: data.updated_at
       };
@@ -222,6 +227,7 @@ export function useUsuarios() {
         permiso_antipos: data.permiso_antipos,
         permiso_ver_imprimir_cortes: data.permiso_ver_imprimir_cortes,
         permiso_agregar_clientes: data.permiso_agregar_clientes,
+        editar_ventas_pagadas: data.editar_ventas_pagadas,
         created_at: data.created_at,
         updated_at: data.updated_at
       };

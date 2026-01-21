@@ -477,10 +477,9 @@ return (
                       onClick={(e) => {
                         e.stopPropagation();
                         if ((order.status === 'paid' || order.status === 'pending') && onFullEditSale) {
-                          // Only admins can edit paid/pending sales
-                          const isAdmin = user?.role === 'admin' || user?.role === 'Admin' || user?.role === 'Administrador';
-                          if (!isAdmin) {
-                            alert('Solo los administradores pueden editar ventas pagadas o pendientes.');
+                          // Only users with editar_ventas_pagadas permission can edit paid/pending sales
+                          if (!user?.editar_ventas_pagadas) {
+                            alert('No tienes permiso para editar ventas pagadas o pendientes.');
                             return;
                           }
                           if (confirm('¿Desea editar esta venta? Se eliminará la venta original, se revertirá el inventario y crédito, y podrá modificar productos libremente.')) {
