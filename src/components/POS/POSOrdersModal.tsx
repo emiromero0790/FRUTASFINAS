@@ -243,7 +243,7 @@ export function POSOrdersModal({ orders, onClose, onSelectOrder, onEditOrder, on
 
   const handleReprintTicket = async (order: POSOrder) => {
     try {
-      // Get sale data from database to get payment info
+      // Get sale data from database
       const { data: saleData, error: saleError } = await supabase
         .from('sales')
         .select('*')
@@ -255,6 +255,15 @@ export function POSOrdersModal({ orders, onClose, onSelectOrder, onEditOrder, on
         .from('sale_items')
         .select('*')
         .eq('sale_id', order.id);
+
+      // Get payment details from new table
+      const { data: paymentDetails, error: paymentError } = await supabase
+        .from('payment_details')
+        .select('*')
+        .eq('sale_id', order.id)
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
 
       if (saleError || itemsError) {
         console.error('Error fetching sale data:', saleError || itemsError);
@@ -273,67 +282,108 @@ export function POSOrdersModal({ orders, onClose, onSelectOrder, onEditOrder, on
         }
       };
 
-      const getPaymentDetails = () => {
-        const paymentInfo = saleData?.payment_info;
+      const getPaymentDetailsText = () => {
+        // If we have the saved ticket text, use it directly
+        if (paymentDetails?.ticket_payment_text) {
+          return paymentDetails.ticket_payment_text;
+        }
+
+        // Otherwise, build from stored fields
         let details = '';
+        const pd = paymentDetails;
         
-        if (!paymentInfo) return details;
-        
-        // Vale payment details
-        if (paymentInfo.vale_folio) {
-          details += `VALE: ${paymentInfo.vale_folio}\n`;
-          if (paymentInfo.vale_amount) {
-            details += `MONTO VALE: $${parseFloat(paymentInfo.vale_amount).toFixed(2)}\n`;
-          }
+        if (!pd) {
+          // Fallback to basic method if no payment_details record
+          return '';
         }
-        
-        // Anticipo payment details
-        if (paymentInfo.anticipo_ticket) {
-          details += `ANTICIPO: ${paymentInfo.anticipo_ticket}\n`;
-          if (paymentInfo.anticipo_amount) {
-            details += `MONTO ANTICIPO: $${parseFloat(paymentInfo.anticipo_amount).toFixed(2)}\n`;
-          }
+
+        // Credit payment
+        if (pd.is_credit) {
+          return 'METODO DE PAGO: CREDITO\n';
         }
-        
-        // Complement method details
-        if (paymentInfo.complement_method) {
-          details += `--------------------------\n`;
-          details += `COMPLEMENTO: ${paymentInfo.complement_method.toUpperCase()}\n`;
-        }
-        
-        // Cash details
-        if (paymentInfo.cash_amount && parseFloat(paymentInfo.cash_amount) > 0) {
-          details += `EFECTIVO: $${parseFloat(paymentInfo.cash_amount).toFixed(2)}\n`;
-          if (paymentInfo.cash_received && parseFloat(paymentInfo.cash_received) > parseFloat(paymentInfo.cash_amount)) {
-            details += `EFECTIVO RECIBIDO: $${parseFloat(paymentInfo.cash_received).toFixed(2)}\n`;
-            const change = parseFloat(paymentInfo.cash_received) - parseFloat(paymentInfo.cash_amount);
-            if (change > 0) {
-              details += `CAMBIO: $${change.toFixed(2)}\n`;
+
+        // Anticipo payment
+        if (pd.anticipo_folio) {
+          details = `METODO DE PAGO: ANTICIPO (VALE)\nANTICIPO (VALE): ${pd.anticipo_folio}\nMONTO ANTICIPO: $${parseFloat(pd.anticipo_monto_original || 0).toFixed(2)}\nAPLICADO: $${parseFloat(pd.anticipo_monto_aplicado || 0).toFixed(2)}\n`;
+          
+          const remainder = (order.total || 0) - parseFloat(pd.anticipo_monto_aplicado || 0);
+          if (remainder > 0.01) {
+            details += `--------------------------\nDIFERENCIA A PAGAR: $${remainder.toFixed(2)}\n`;
+            if (pd.complemento_method === 'cash') {
+              details += `METODO COMPLEMENTO: EFECTIVO\n`;
+              if (pd.efectivo_recibido) details += `EFECTIVO RECIBIDO: $${parseFloat(pd.efectivo_recibido).toFixed(2)}\n`;
+              if (pd.cambio && parseFloat(pd.cambio) > 0) details += `CAMBIO: $${parseFloat(pd.cambio).toFixed(2)}\n`;
+            } else if (pd.complemento_method === 'transfer') {
+              details += `METODO COMPLEMENTO: TRANSFERENCIA\nTRANSFERENCIA: $${remainder.toFixed(2)}\n`;
+              if (pd.banco_emisor) details += `BANCO EMISOR: ${pd.banco_emisor}\n`;
+            } else if (pd.complemento_method === 'mixed') {
+              details += `METODO COMPLEMENTO: MIXTO\n`;
+              if (pd.complemento_efectivo) details += `EFECTIVO: $${parseFloat(pd.complemento_efectivo).toFixed(2)}\n`;
+              if (pd.complemento_transfer) {
+                details += `TRANSFERENCIA: $${parseFloat(pd.complemento_transfer).toFixed(2)}\n`;
+                if (pd.banco_emisor) details += `BANCO EMISOR: ${pd.banco_emisor}\n`;
+              }
             }
           }
+          details += `\n*** PAGO CON ANTICIPO (VALE) ***\nFOLIO ANTICIPO: ${pd.anticipo_folio}\nSALDO ANTES: $${parseFloat(pd.anticipo_monto_original || 0).toFixed(2)}\nAPLICADO: $${parseFloat(pd.anticipo_monto_aplicado || 0).toFixed(2)}\nSALDO DESPUES: $${parseFloat(pd.anticipo_saldo_despues || 0).toFixed(2)}\n*** ANTICIPO YA REGISTRADO COMO INGRESO ***\n`;
+          return details;
         }
-        
-        // Transfer details
-        if (paymentInfo.transfer_amount && parseFloat(paymentInfo.transfer_amount) > 0) {
-          details += `TRANSFERENCIA: $${parseFloat(paymentInfo.transfer_amount).toFixed(2)}\n`;
+
+        // Vale payment
+        if (pd.vale_folio) {
+          details = `METODO DE PAGO: VALES\nVALE: ${pd.vale_folio}\nIMPORTE VALE: $${parseFloat(pd.vale_monto_original || 0).toFixed(2)}\nVALE USADO: $${parseFloat(pd.vale_monto_aplicado || 0).toFixed(2)}\n`;
+          
+          const remainder = (order.total || 0) - parseFloat(pd.vale_monto_aplicado || 0);
+          if (remainder > 0.01) {
+            details += `--------------------------\nDIFERENCIA A PAGAR: $${remainder.toFixed(2)}\n`;
+            if (pd.complemento_method === 'cash') {
+              details += `METODO COMPLEMENTO: EFECTIVO\n`;
+              if (pd.efectivo_recibido) details += `EFECTIVO RECIBIDO: $${parseFloat(pd.efectivo_recibido).toFixed(2)}\n`;
+              if (pd.cambio && parseFloat(pd.cambio) > 0) details += `CAMBIO: $${parseFloat(pd.cambio).toFixed(2)}\n`;
+            } else if (pd.complemento_method === 'transfer') {
+              details += `METODO COMPLEMENTO: TRANSFERENCIA\nTRANSFERENCIA: $${remainder.toFixed(2)}\n`;
+              if (pd.banco_emisor) details += `BANCO EMISOR: ${pd.banco_emisor}\n`;
+            } else if (pd.complemento_method === 'mixed') {
+              details += `METODO COMPLEMENTO: MIXTO\n`;
+              if (pd.complemento_efectivo) details += `EFECTIVO: $${parseFloat(pd.complemento_efectivo).toFixed(2)}\n`;
+              if (pd.complemento_transfer) {
+                details += `TRANSFERENCIA: $${parseFloat(pd.complemento_transfer).toFixed(2)}\n`;
+                if (pd.banco_emisor) details += `BANCO EMISOR: ${pd.banco_emisor}\n`;
+              }
+            }
+          }
+          details += `\n*** PAGO CON VALE DE DEVOLUCION ***\nVALE: ${pd.vale_folio}\nVALE ANTES: $${parseFloat(pd.vale_monto_original || 0).toFixed(2)}\nVALE DESPUES: $${parseFloat(pd.vale_saldo_despues || 0).toFixed(2)}\n*** NO SUMA A VENTAS TOTALES ***\n`;
+          return details;
         }
-        
-        // Bank details
-        if (paymentInfo.banco_emisor) {
-          details += `BANCO EMISOR: ${paymentInfo.banco_emisor}\n`;
+
+        // Transfer payment
+        if (pd.is_transfer && pd.banco_destino) {
+          details = `METODO DE PAGO: TRANSFERENCIA\nDEPOSITAR A:\nBANCO: ${pd.banco_destino}\nCUENTA: ${pd.cuenta_destino || '****'}\n`;
+          if (pd.tipo_cuenta) details += `TIPO: ${pd.tipo_cuenta}\n`;
+          if (pd.banco_emisor) details += `BANCO EMISOR: ${pd.banco_emisor}\n`;
+          return details;
         }
-        if (paymentInfo.banco_receptor) {
-          details += `BANCO RECEPTOR: ${paymentInfo.banco_receptor}\n`;
+
+        // Cash payment
+        if (pd.monto_efectivo && !pd.is_transfer && !pd.vale_folio && !pd.anticipo_folio) {
+          details = `METODO DE PAGO: EFECTIVO\n`;
+          if (pd.efectivo_recibido) details += `EFECTIVO RECIBIDO: $${parseFloat(pd.efectivo_recibido).toFixed(2)}\n`;
+          if (pd.cambio && parseFloat(pd.cambio) > 0) details += `CAMBIO: $${parseFloat(pd.cambio).toFixed(2)}\n`;
+          return details;
         }
-        
-        // Mixed payment breakdown
-        if (paymentInfo.breakdown) {
-          if (paymentInfo.breakdown.cash > 0) details += `EFECTIVO: $${paymentInfo.breakdown.cash.toFixed(2)}\n`;
-          if (paymentInfo.breakdown.card > 0) details += `TARJETA: $${paymentInfo.breakdown.card.toFixed(2)}\n`;
-          if (paymentInfo.breakdown.transfer > 0) details += `TRANSFERENCIA: $${paymentInfo.breakdown.transfer.toFixed(2)}\n`;
-          if (paymentInfo.breakdown.credit > 0) details += `CREDITO: $${paymentInfo.breakdown.credit.toFixed(2)}\n`;
+
+        // Mixed payment
+        if (pd.monto_efectivo || pd.monto_transferencia) {
+          details = 'METODO DE PAGO: MIXTO\n';
+          if (pd.monto_efectivo) details += `EFECTIVO: $${parseFloat(pd.monto_efectivo).toFixed(2)}\n`;
+          if (pd.monto_transferencia) {
+            details += `TRANSFERENCIA: $${parseFloat(pd.monto_transferencia).toFixed(2)}\n`;
+            if (pd.banco_destino) details += `CUENTA: ${pd.banco_destino} ${pd.cuenta_destino || ''}\n`;
+            if (pd.banco_emisor) details += `BANCO EMISOR: ${pd.banco_emisor}\n`;
+          }
+          return details;
         }
-        
+
         return details;
       };
 
@@ -341,7 +391,7 @@ export function POSOrdersModal({ orders, onClose, onSelectOrder, onEditOrder, on
       const driver = order.driver && order.driver.trim() ? order.driver : 'Sin chofer';
       const seller = order.seller && order.seller.trim() ? order.seller : 'Sin vendedor';
       const route = order.route && order.route.trim() ? order.route : 'Sin ruta';
-      const paymentMethod = saleData?.payment_method || 'cash';
+      const paymentMethod = paymentDetails?.payment_type || saleData?.payment_method || 'cash';
 
       const ticketContent = `
 DURAN ERP - PUNTO DE VENTA
@@ -368,8 +418,7 @@ TOTAL: $${order.total.toFixed(2)}
 ${saleData?.amount_paid ? `PAGADO: $${parseFloat(saleData.amount_paid).toFixed(2)}` : ''}
 ${saleData?.remaining_balance > 0 ? `SALDO PENDIENTE: $${parseFloat(saleData.remaining_balance).toFixed(2)}` : ''}
 
-METODO DE PAGO: ${getPaymentMethodText(paymentMethod)}
-${getPaymentDetails()}
+${getPaymentDetailsText()}
 OBSERVACIONES: ${observations}
 CHOFER: ${driver}
 VENDEDOR: ${seller}

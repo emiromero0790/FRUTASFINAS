@@ -472,9 +472,13 @@ export function usePOS() {
     selectedAnticipo?: any;
     anticipoAmount?: number;
     anticipoCashAmount?: number;
+    anticipoTransferAmount?: number;
+    anticipoComplementMethod?: 'cash' | 'transfer' | 'mixed';
     stockOverride?: boolean;
     valeAmount?: number;
     cashAmount?: number;
+    transferAmount?: number;
+    valeComplementMethod?: 'cash' | 'transfer' | 'mixed';
     warehouseDistribution?: Record<string, Array<{warehouse_id: string; warehouse_name: string; quantity: number}>>;
     breakdown?: {
       cash: number;
@@ -482,6 +486,16 @@ export function usePOS() {
       transfer: number;
       credit: number;
     };
+    bankAccount?: {
+      id: string;
+      banco: string;
+      last4: string;
+      tipo?: string;
+      bancoEmisor?: string;
+    };
+    cashReceived?: number;
+    change?: number;
+    ticketPaymentText?: string;
   }) => {
     try {
       // Get warehouse distribution from paymentData or localStorage
@@ -1422,6 +1436,37 @@ export function usePOS() {
           .eq('id', orderId);
 
         if (updateError) throw updateError;
+
+        // Save payment details for ticket reprint
+        await supabase
+          .from('payment_details')
+          .insert({
+            sale_id: orderId,
+            payment_type: paymentData.method,
+            anticipo_folio: paymentData.selectedAnticipo?.ticket_number || null,
+            anticipo_monto_original: paymentData.selectedAnticipo?.remaining_amount || null,
+            anticipo_monto_aplicado: paymentData.anticipoAmount || null,
+            anticipo_saldo_despues: paymentData.selectedAnticipo ? Math.max(0, (paymentData.selectedAnticipo.remaining_amount || 0) - (paymentData.anticipoAmount || 0)) : null,
+            vale_folio: paymentData.selectedVale?.folio_vale || null,
+            vale_monto_original: paymentData.selectedVale?.disponible || null,
+            vale_monto_aplicado: paymentData.valeAmount || null,
+            vale_saldo_despues: paymentData.selectedVale ? Math.max(0, (paymentData.selectedVale.disponible || 0) - (paymentData.valeAmount || 0)) : null,
+            is_credit: paymentData.method === 'credit',
+            is_transfer: paymentData.method === 'transfer' || (paymentData.breakdown?.transfer || 0) > 0,
+            banco_destino: paymentData.bankAccount?.banco || null,
+            cuenta_destino: paymentData.bankAccount?.last4 ? `****${paymentData.bankAccount.last4}` : null,
+            tipo_cuenta: paymentData.bankAccount?.tipo || null,
+            banco_emisor: paymentData.bankAccount?.bancoEmisor || null,
+            complemento_method: paymentData.valeComplementMethod || paymentData.anticipoComplementMethod || null,
+            complemento_efectivo: paymentData.cashAmount || paymentData.anticipoCashAmount || null,
+            complemento_transfer: paymentData.transferAmount || paymentData.anticipoTransferAmount || null,
+            efectivo_recibido: paymentData.cashReceived || null,
+            cambio: paymentData.change || null,
+            monto_efectivo: paymentData.breakdown?.cash || (paymentData.method === 'cash' ? paymentData.amount : null),
+            monto_transferencia: paymentData.breakdown?.transfer || null,
+            ticket_payment_text: paymentData.ticketPaymentText || null,
+            created_by: user?.id
+          });
 
         // If fully paid, create inventory movements and update stock
         if (newStatus === 'paid') {

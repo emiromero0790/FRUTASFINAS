@@ -869,11 +869,85 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
         }
       }
       
+      // Build ticket payment text for storage
+      const buildTicketPaymentText = () => {
+        let text = '';
+        
+        if (paymentMethod === 'credit') {
+          text = 'METODO DE PAGO: CREDITO\n';
+        } else if (paymentMethod === 'anticipo' && selectedAnticipo) {
+          const anticipoUsed = Math.min(selectedAnticipo.remaining_amount, amountToPay);
+          const remainder = Math.max(0, amountToPay - selectedAnticipo.remaining_amount);
+          text = `METODO DE PAGO: ANTICIPO (VALE)\nANTICIPO (VALE): ${selectedAnticipo.ticket_number}\nMONTO ANTICIPO: $${selectedAnticipo.remaining_amount.toFixed(2)}\nAPLICADO: $${anticipoUsed.toFixed(2)}\n`;
+          if (remainder > 0) {
+            text += `--------------------------\nDIFERENCIA A PAGAR: $${remainder.toFixed(2)}\n`;
+            if (anticipoComplementMethod === 'cash') {
+              text += `METODO COMPLEMENTO: EFECTIVO\nEFECTIVO RECIBIDO: $${anticipoCashReceived.toFixed(2)}\n`;
+              const anticipoChange = anticipoCashReceived - remainder;
+              if (anticipoChange > 0) text += `CAMBIO: $${anticipoChange.toFixed(2)}\n`;
+            } else if (anticipoComplementMethod === 'transfer') {
+              text += `METODO COMPLEMENTO: TRANSFERENCIA\nTRANSFERENCIA: $${remainder.toFixed(2)}\n`;
+              if (bancoEmisor) text += `BANCO EMISOR: ${bancoEmisor}\n`;
+            } else if (anticipoComplementMethod === 'mixed') {
+              text += `METODO COMPLEMENTO: MIXTO\n`;
+              if (anticipoCashReceived > 0) text += `EFECTIVO: $${anticipoCashReceived.toFixed(2)}\n`;
+              if (anticipoTransferAmount > 0) {
+                text += `TRANSFERENCIA: $${anticipoTransferAmount.toFixed(2)}\n`;
+                if (bancoEmisor) text += `BANCO EMISOR: ${bancoEmisor}\n`;
+              }
+            }
+          }
+          text += `\n*** PAGO CON ANTICIPO (VALE) ***\nFOLIO ANTICIPO: ${selectedAnticipo.ticket_number}\nSALDO ANTES: $${selectedAnticipo.remaining_amount.toFixed(2)}\nAPLICADO: $${anticipoUsed.toFixed(2)}\nSALDO DESPUES: $${Math.max(0, selectedAnticipo.remaining_amount - amountToPay).toFixed(2)}\n*** ANTICIPO YA REGISTRADO COMO INGRESO ***\n`;
+        } else if (paymentMethod === 'vales' && selectedVale) {
+          const valeRemainder = Math.max(0, amountToPay - selectedVale.disponible);
+          text = `METODO DE PAGO: VALES\nVALE: ${selectedVale.folio_vale}\nIMPORTE VALE: $${selectedVale.disponible.toFixed(2)}\nVALE USADO: $${Math.min(selectedVale.disponible, amountToPay).toFixed(2)}\n`;
+          if (valeRemainder > 0) {
+            text += `--------------------------\nDIFERENCIA A PAGAR: $${valeRemainder.toFixed(2)}\n`;
+            if (valeComplementMethod === 'cash') {
+              text += `METODO COMPLEMENTO: EFECTIVO\nEFECTIVO RECIBIDO: $${valeCashReceived.toFixed(2)}\n`;
+              const valeChange = valeCashReceived - valeRemainder;
+              if (valeChange > 0) text += `CAMBIO: $${valeChange.toFixed(2)}\n`;
+            } else if (valeComplementMethod === 'transfer') {
+              text += `METODO COMPLEMENTO: TRANSFERENCIA\nTRANSFERENCIA: $${valeRemainder.toFixed(2)}\n`;
+              if (bancoEmisor) text += `BANCO EMISOR: ${bancoEmisor}\n`;
+            } else if (valeComplementMethod === 'mixed') {
+              text += `METODO COMPLEMENTO: MIXTO\n`;
+              if (valeCashReceived > 0) text += `EFECTIVO: $${valeCashReceived.toFixed(2)}\n`;
+              if (valeTransferAmount > 0) {
+                text += `TRANSFERENCIA: $${valeTransferAmount.toFixed(2)}\n`;
+                if (bancoEmisor) text += `BANCO EMISOR: ${bancoEmisor}\n`;
+              }
+            }
+          }
+          text += `\n*** PAGO CON VALE DE DEVOLUCION ***\nVALE: ${selectedVale.folio_vale}\nVALE ANTES: $${selectedVale.disponible.toFixed(2)}\nVALE DESPUES: $${Math.max(0, selectedVale.disponible - Math.min(selectedVale.disponible, amountToPay)).toFixed(2)}\n*** NO SUMA A VENTAS TOTALES ***\n`;
+        } else if (paymentMethod === 'transfer' && selectedBankAccount) {
+          const last4 = selectedBankAccount.numero_cuenta.slice(-4);
+          text = `METODO DE PAGO: TRANSFERENCIA\nDEPOSITAR A:\nBANCO: ${selectedBankAccount.banco}\nCUENTA: ****${last4}\nTIPO: ${selectedBankAccount.tipo}\n`;
+          if (bancoEmisor) text += `BANCO EMISOR: ${bancoEmisor}\n`;
+        } else if (paymentMethod === 'cash') {
+          text = `METODO DE PAGO: EFECTIVO\nEFECTIVO RECIBIDO: $${cashReceived.toFixed(2)}\nCAMBIO: $${change.toFixed(2)}\n`;
+        } else if (paymentMethod === 'mixed') {
+          text = 'METODO DE PAGO: MIXTO\n';
+          if (paymentBreakdown.cash > 0) text += `EFECTIVO: $${paymentBreakdown.cash.toFixed(2)}\n`;
+          if (paymentBreakdown.card > 0) text += `TARJETA: $${paymentBreakdown.card.toFixed(2)}\n`;
+          if (paymentBreakdown.transfer > 0) {
+            text += `TRANSFERENCIA: $${paymentBreakdown.transfer.toFixed(2)}\n`;
+            if (selectedBankAccount) {
+              const last4 = selectedBankAccount.numero_cuenta.slice(-4);
+              text += `CUENTA: ${selectedBankAccount.banco} ****${last4}\n`;
+            }
+            if (bancoEmisor) text += `BANCO EMISOR: ${bancoEmisor}\n`;
+          }
+          if (paymentBreakdown.credit > 0) text += `CREDITO: $${paymentBreakdown.credit.toFixed(2)}\n`;
+        }
+        return text;
+      };
+
       let paymentData = {
         method: paymentMethod,
         breakdown: paymentMethod === 'mixed' ? paymentBreakdown : undefined,
-        cashReceived: paymentMethod === 'cash' ? cashReceived : undefined,
-        change: paymentMethod === 'cash' ? change : 0,
+        cashReceived: paymentMethod === 'cash' ? cashReceived : (paymentMethod === 'vales' ? valeCashReceived : (paymentMethod === 'anticipo' ? anticipoCashReceived : undefined)),
+        change: paymentMethod === 'cash' ? change : (paymentMethod === 'vales' ? Math.max(0, valeCashReceived - Math.max(0, amountToPay - (selectedVale?.disponible || 0))) : (paymentMethod === 'anticipo' ? Math.max(0, anticipoCashReceived - Math.max(0, amountToPay - (selectedAnticipo?.remaining_amount || 0))) : 0)),
         selectedVale: paymentMethod === 'vales' ? selectedVale : undefined,
         valeAmount: paymentMethod === 'vales' && selectedVale ? Math.min(selectedVale.disponible, amountToPay) : undefined,
         cashAmount: valeCashAmount > 0 ? valeCashAmount : undefined,
@@ -891,6 +965,7 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
           id: selectedBankAccount.id,
           banco: selectedBankAccount.banco,
           last4: selectedBankAccount.numero_cuenta.slice(-4),
+          tipo: selectedBankAccount.tipo,
           bancoEmisor: bancoEmisor || undefined
         } : (valeTransferAmountFinal > 0 || anticipoTransferAmountFinal > 0) && bancoEmisor ? {
           id: '',
@@ -898,7 +973,8 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
           last4: '',
           bancoEmisor: bancoEmisor
         } : undefined,
-        warehouseDistribution: autoDistributeComplete ? autoDistribution : undefined
+        warehouseDistribution: autoDistributeComplete ? autoDistribution : undefined,
+        ticketPaymentText: buildTicketPaymentText()
       };
 
       // Process payment immediately
