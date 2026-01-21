@@ -829,6 +829,46 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
         console.log('✅ All anticipos balances updated successfully');
       }
       
+      // Calculate vale/anticipo complement amounts based on selected method
+      const valeRemainder = paymentMethod === 'vales' && selectedVale && selectedVale.disponible < amountToPay 
+        ? amountToPay - selectedVale.disponible 
+        : 0;
+      const anticipoRemainder = paymentMethod === 'anticipo' && selectedAnticipo && selectedAnticipo.remaining_amount < amountToPay 
+        ? amountToPay - selectedAnticipo.remaining_amount 
+        : 0;
+      
+      // Determine cash and transfer amounts for vales based on complement method
+      let valeCashAmount = 0;
+      let valeTransferAmountFinal = 0;
+      if (paymentMethod === 'vales' && valeRemainder > 0) {
+        if (valeComplementMethod === 'cash') {
+          valeCashAmount = valeRemainder;
+          valeTransferAmountFinal = 0;
+        } else if (valeComplementMethod === 'transfer') {
+          valeCashAmount = 0;
+          valeTransferAmountFinal = valeRemainder;
+        } else if (valeComplementMethod === 'mixed') {
+          valeCashAmount = Math.min(valeCashReceived, valeRemainder);
+          valeTransferAmountFinal = Math.min(valeTransferAmount, valeRemainder - valeCashAmount);
+        }
+      }
+      
+      // Determine cash and transfer amounts for anticipos based on complement method
+      let anticipoCashAmount = 0;
+      let anticipoTransferAmountFinal = 0;
+      if (paymentMethod === 'anticipo' && anticipoRemainder > 0) {
+        if (anticipoComplementMethod === 'cash') {
+          anticipoCashAmount = anticipoRemainder;
+          anticipoTransferAmountFinal = 0;
+        } else if (anticipoComplementMethod === 'transfer') {
+          anticipoCashAmount = 0;
+          anticipoTransferAmountFinal = anticipoRemainder;
+        } else if (anticipoComplementMethod === 'mixed') {
+          anticipoCashAmount = Math.min(anticipoCashReceived, anticipoRemainder);
+          anticipoTransferAmountFinal = Math.min(anticipoTransferAmount, anticipoRemainder - anticipoCashAmount);
+        }
+      }
+      
       let paymentData = {
         method: paymentMethod,
         breakdown: paymentMethod === 'mixed' ? paymentBreakdown : undefined,
@@ -836,10 +876,14 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
         change: paymentMethod === 'cash' ? change : 0,
         selectedVale: paymentMethod === 'vales' ? selectedVale : undefined,
         valeAmount: paymentMethod === 'vales' && selectedVale ? Math.min(selectedVale.disponible, amountToPay) : undefined,
-        cashAmount: paymentMethod === 'vales' && selectedVale ? Math.max(0, amountToPay - selectedVale.disponible) : undefined,
+        cashAmount: valeCashAmount > 0 ? valeCashAmount : undefined,
+        transferAmount: valeTransferAmountFinal > 0 ? valeTransferAmountFinal : undefined,
+        valeComplementMethod: paymentMethod === 'vales' && valeRemainder > 0 ? valeComplementMethod : undefined,
         selectedAnticipo: paymentMethod === 'anticipo' ? selectedAnticipo : undefined,
         anticipoAmount: paymentMethod === 'anticipo' && selectedAnticipo ? Math.min(selectedAnticipo.remaining_amount, amountToPay) : undefined,
-        anticipoCashAmount: paymentMethod === 'anticipo' && selectedAnticipo ? Math.max(0, amountToPay - selectedAnticipo.remaining_amount) : undefined,
+        anticipoCashAmount: anticipoCashAmount > 0 ? anticipoCashAmount : undefined,
+        anticipoTransferAmount: anticipoTransferAmountFinal > 0 ? anticipoTransferAmountFinal : undefined,
+        anticipoComplementMethod: paymentMethod === 'anticipo' && anticipoRemainder > 0 ? anticipoComplementMethod : undefined,
         stockOverride: overrideStock || stockOverride,
         printTicket,
         printA4,
@@ -848,6 +892,11 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
           banco: selectedBankAccount.banco,
           last4: selectedBankAccount.numero_cuenta.slice(-4),
           bancoEmisor: bancoEmisor || undefined
+        } : (valeTransferAmountFinal > 0 || anticipoTransferAmountFinal > 0) && bancoEmisor ? {
+          id: '',
+          banco: bancoEmisor,
+          last4: '',
+          bancoEmisor: bancoEmisor
         } : undefined,
         warehouseDistribution: autoDistributeComplete ? autoDistribution : undefined
       };
