@@ -475,11 +475,16 @@ export function POSLayout() {
           : currentOrder.total;
           
         // For vale payments, calculate the amounts
-        let processPaymentData = {
+        let processPaymentData: any = {
           amount: paymentAmount,
           method: paymentData.method,
           reference: paymentData.reference,
-          stockOverride: paymentData.stockOverride
+          stockOverride: paymentData.stockOverride,
+          breakdown: paymentData.breakdown,
+          bankAccount: paymentData.bankAccount,
+          cashReceived: paymentData.cashReceived,
+          change: paymentData.change,
+          ticketPaymentText: paymentData.ticketPaymentText
         };
 
         if (paymentData.method === 'vales' && paymentData.selectedVale) {
@@ -490,7 +495,9 @@ export function POSLayout() {
             ...processPaymentData,
             selectedVale: paymentData.selectedVale,
             valeAmount: valeAmount,
-            cashAmount: cashAmount
+            cashAmount: cashAmount,
+            transferAmount: paymentData.transferAmount,
+            valeComplementMethod: paymentData.valeComplementMethod
           };
         }
 
@@ -503,7 +510,9 @@ export function POSLayout() {
             ...processPaymentData,
             selectedAnticipo: paymentData.selectedAnticipo,
             anticipoAmount: anticipoAmount,
-            anticipoCashAmount: cashAmount
+            anticipoCashAmount: cashAmount,
+            anticipoTransferAmount: paymentData.anticipoTransferAmount,
+            anticipoComplementMethod: paymentData.anticipoComplementMethod
           };
         }
         
@@ -551,6 +560,12 @@ export function POSLayout() {
             selectedVale: paymentData.selectedVale,
             valeAmount: paymentData.valeAmount,
             cashAmount: paymentData.cashAmount,
+            transferAmount: paymentData.transferAmount,
+            valeComplementMethod: paymentData.valeComplementMethod,
+            bankAccount: paymentData.bankAccount,
+            cashReceived: paymentData.cashReceived,
+            change: paymentData.change,
+            ticketPaymentText: paymentData.ticketPaymentText,
             warehouseDistribution: JSON.parse(localStorage.getItem('warehouseDistribution') || '{}')
           });
           
@@ -591,6 +606,12 @@ export function POSLayout() {
             selectedAnticipo: paymentData.selectedAnticipo,
             anticipoAmount: anticipoAmount,
             anticipoCashAmount: cashAmount,
+            anticipoTransferAmount: paymentData.anticipoTransferAmount,
+            anticipoComplementMethod: paymentData.anticipoComplementMethod,
+            bankAccount: paymentData.bankAccount,
+            cashReceived: paymentData.cashReceived,
+            change: paymentData.change,
+            ticketPaymentText: paymentData.ticketPaymentText,
             warehouseDistribution: JSON.parse(localStorage.getItem('warehouseDistribution') || '{}')
           });
           
@@ -629,6 +650,11 @@ export function POSLayout() {
             method: paymentData.method,
             reference: paymentData.reference,
             stockOverride: paymentData.stockOverride,
+            breakdown: paymentData.breakdown,
+            bankAccount: paymentData.bankAccount,
+            cashReceived: paymentData.cashReceived,
+            change: paymentData.change,
+            ticketPaymentText: paymentData.ticketPaymentText,
             warehouseDistribution: JSON.parse(localStorage.getItem('warehouseDistribution') || '{}')
           });
           
