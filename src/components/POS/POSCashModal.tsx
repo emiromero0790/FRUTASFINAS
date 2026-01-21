@@ -176,7 +176,7 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
       setTotalSales(totalAllSales);
 
       // Get cash payments from payment_details for these sales
-      // Only count monto_efectivo (actual cash received), not transfers or card
+      // Only count actual cash received, NOT transfers, card, or anticipo amounts
       let totalCashFromSales = 0;
       
       if (salesData && salesData.length > 0) {
@@ -185,14 +185,26 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
         // Query payment_details to get cash amounts
         const { data: paymentDetails } = await supabase
           .from('payment_details')
-          .select('sale_id, monto_efectivo, payment_type')
+          .select('sale_id, monto_efectivo, payment_type, complemento_efectivo, complemento_method')
           .in('sale_id', saleIds);
         
         if (paymentDetails) {
-          // Sum only cash amounts (monto_efectivo)
+          // Sum only actual cash amounts based on payment type
           totalCashFromSales = paymentDetails.reduce((sum, pd) => {
-            // Only count if it's a cash payment or the cash portion of mixed
-            return sum + (pd.monto_efectivo || 0);
+            if (pd.payment_type === 'anticipo') {
+              // For anticipo payments, only count complemento_efectivo (cash complement)
+              // The anticipo itself was already counted when created
+              // Transfer complements should NOT be counted
+              return sum + (pd.complemento_efectivo || 0);
+            } else if (pd.payment_type === 'vales') {
+              // For vales, similar - only count cash complement
+              return sum + (pd.complemento_efectivo || 0);
+            } else if (pd.payment_type === 'cash' || pd.payment_type === 'mixed') {
+              // For cash or mixed payments, count monto_efectivo
+              return sum + (pd.monto_efectivo || 0);
+            }
+            // credit, transfer - don't add to cash
+            return sum;
           }, 0);
         }
         
@@ -207,7 +219,7 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
             .in('sale_id', salesWithoutDetails);
           
           if (payments) {
-            // Only count cash payments
+            // Only count cash payments, NOT anticipo or transfer
             const cashPayments = payments.filter(p => p.payment_method === 'cash');
             totalCashFromSales += cashPayments.reduce((sum, p) => sum + p.amount, 0);
           }
