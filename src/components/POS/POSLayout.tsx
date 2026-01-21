@@ -661,6 +661,14 @@ export function POSLayout() {
   };
 
   const handleEditOrder = async (order: POSOrder) => {
+    // Check if order is already open in tabs
+    const isAlreadyOpen = tabs.some(tab => tab.order.id === order.id);
+    if (isAlreadyOpen) {
+      alert('Este pedido ya está abierto en una pestaña. Cierra la pestaña actual o selecciónala para continuar editando.');
+      setShowOrdersModal(false);
+      return;
+    }
+
     // Check if order is already paid
     if (order.status === 'paid') {
       const confirmed = confirm('Este pedido ya ha sido pagado. ¿Seguro que quieres editarlo?');

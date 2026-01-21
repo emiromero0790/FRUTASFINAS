@@ -407,14 +407,16 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
 
       if (error) throw error;
 
-      const formattedAnticipos: Anticipo[] = (data || []).map(item => ({
-        id: item.id,
-        ticket_number: `ANT-${item.id?.toString().slice(-6)?.toUpperCase() || '000000'}`,
-        client_name: client.name,
-        amount: Math.abs(item.monto),
-        remaining_amount: Math.abs(item.monto),
-        date: item.created_at
-      }));
+      const formattedAnticipos: Anticipo[] = (data || [])
+        .map(item => ({
+          id: item.id,
+          ticket_number: `ANT-${item.id?.toString().slice(-6)?.toUpperCase() || '000000'}`,
+          client_name: client.name,
+          amount: Math.abs(item.monto),
+          remaining_amount: Math.abs(item.monto),
+          date: item.created_at
+        }))
+        .filter(anticipo => anticipo.remaining_amount > 0);
 
       setClientAnticipos(formattedAnticipos);
     } catch (err) {
