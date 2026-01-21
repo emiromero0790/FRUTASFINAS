@@ -107,8 +107,8 @@ export function POSRemisionesModal({ onClose }: POSRemisionesModalProps) {
           <style>
             body { font-family: Arial, sans-serif; font-size: 14px; margin: 40px; line-height: 1.6; color: #333; }
             .header { text-align: left; margin-bottom: 40px; border-bottom: 3px solid #3B82F6; padding-bottom: 20px; }
-            .logo-section { display: flex; align-items: center; gap: 15px; margin-bottom: 15px; }
-            .logo-section img { max-height: 60px; }
+            .logo-section { display: block; margin-bottom: 25px; }
+            .logo-section img { max-height: 120px; margin-bottom: 20px; }
             .company-name { font-size: 32px; font-weight: bold; color: #1F2937; }
             .document-title { font-size: 24px; font-weight: bold; color: #3B82F6; margin-bottom: 15px; }
             .document-info { display: flex; justify-content: space-between; margin-bottom: 30px; background-color: #F3F4F6; padding: 20px; border-radius: 8px; }
@@ -129,8 +129,8 @@ export function POSRemisionesModal({ onClose }: POSRemisionesModalProps) {
           <div class="header">
             <div class="logo-section">
               <img src="https://raw.githubusercontent.com/Aquilini-0-0/Abarrotes/main/public/logoduran2.png" alt="DURAN" />
-              <div class="company-name">FRUTAS FINAS DURAN</div>
             </div>
+            <div class="company-name">DURAN ERP</div>
             <div class="document-title">REMISIÓN DE ENTREGA</div>
             <div>Fecha de impresión: ${new Date().toLocaleString('es-MX')}</div>
           </div>
