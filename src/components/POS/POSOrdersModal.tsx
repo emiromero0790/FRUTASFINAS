@@ -243,208 +243,48 @@ export function POSOrdersModal({ orders, onClose, onSelectOrder, onEditOrder, on
 
   const handleReprintTicket = async (order: POSOrder) => {
     try {
-      // Get sale data from database
-      const { data: saleData, error: saleError } = await supabase
-        .from('sales')
-        .select('*')
-        .eq('id', order.id)
-        .single();
+      // Try to find ticket in Supabase Storage bucket "Tickets"
+      // Check for regular ticket first, then credit tickets
+      const possibleFileNames = [
+        `Ticket_${order.id}.txt`,
+        `Ticket_Credito_Cliente_${order.id}.txt`,
+        `Ticket_Credito_Caja_${order.id}.txt`
+      ];
 
-      // Get sale items
-      const { data: saleItems, error: itemsError } = await supabase
-        .from('sale_items')
-        .select('*')
-        .eq('sale_id', order.id);
+      let ticketFound = false;
 
-      // Get payment details from new table
-      const { data: paymentDetails, error: paymentError } = await supabase
-        .from('payment_details')
-        .select('*')
-        .eq('sale_id', order.id)
-        .order('created_at', { ascending: false })
-        .limit(1)
-        .maybeSingle();
+      for (const fileName of possibleFileNames) {
+        // Try to download the ticket from storage
+        const { data: fileData, error: downloadError } = await supabase.storage
+          .from('Tickets')
+          .download(fileName);
 
-      if (saleError || itemsError) {
-        console.error('Error fetching sale data:', saleError || itemsError);
+        if (!downloadError && fileData) {
+          // Ticket found in storage - download it
+          const ticketContent = await fileData.text();
+          
+          // Create download link
+          const blob = new Blob([ticketContent], { type: 'text/plain;charset=utf-8' });
+          const url = window.URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `Reimpresion_${fileName}`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          window.URL.revokeObjectURL(url);
+
+          console.log('✅ Ticket reimpreso desde Storage:', fileName);
+          ticketFound = true;
+          break; // Stop after first ticket found
+        }
       }
 
-      const getPaymentMethodText = (method: string) => {
-        switch (method) {
-          case 'cash': return 'EFECTIVO';
-          case 'card': return 'TARJETA';
-          case 'transfer': return 'TRANSFERENCIA';
-          case 'credit': return 'CREDITO';
-          case 'mixed': return 'MIXTO';
-          case 'vales': return 'VALES';
-          case 'anticipo': return 'ANTICIPO (VALE)';
-          default: return 'EFECTIVO';
-        }
-      };
-
-      const getPaymentDetailsText = () => {
-        // If we have the saved ticket text, use it directly
-        if (paymentDetails?.ticket_payment_text) {
-          return paymentDetails.ticket_payment_text;
-        }
-
-        // Otherwise, build from stored fields
-        let details = '';
-        const pd = paymentDetails;
-        
-        if (!pd) {
-          // Fallback to basic method if no payment_details record
-          return '';
-        }
-
-        // Credit payment
-        if (pd.is_credit) {
-          return 'METODO DE PAGO: CREDITO\n';
-        }
-
-        // Anticipo payment
-        if (pd.anticipo_folio) {
-          details = `METODO DE PAGO: ANTICIPO (VALE)\nANTICIPO (VALE): ${pd.anticipo_folio}\nMONTO ANTICIPO: $${parseFloat(pd.anticipo_monto_original || 0).toFixed(2)}\nAPLICADO: $${parseFloat(pd.anticipo_monto_aplicado || 0).toFixed(2)}\n`;
-          
-          const remainder = (order.total || 0) - parseFloat(pd.anticipo_monto_aplicado || 0);
-          if (remainder > 0.01) {
-            details += `--------------------------\nDIFERENCIA A PAGAR: $${remainder.toFixed(2)}\n`;
-            if (pd.complemento_method === 'cash') {
-              details += `METODO COMPLEMENTO: EFECTIVO\n`;
-              if (pd.efectivo_recibido) details += `EFECTIVO RECIBIDO: $${parseFloat(pd.efectivo_recibido).toFixed(2)}\n`;
-              if (pd.cambio && parseFloat(pd.cambio) > 0) details += `CAMBIO: $${parseFloat(pd.cambio).toFixed(2)}\n`;
-            } else if (pd.complemento_method === 'transfer') {
-              details += `METODO COMPLEMENTO: TRANSFERENCIA\nTRANSFERENCIA: $${remainder.toFixed(2)}\n`;
-              if (pd.banco_emisor) details += `BANCO EMISOR: ${pd.banco_emisor}\n`;
-            } else if (pd.complemento_method === 'mixed') {
-              details += `METODO COMPLEMENTO: MIXTO\n`;
-              if (pd.complemento_efectivo) details += `EFECTIVO: $${parseFloat(pd.complemento_efectivo).toFixed(2)}\n`;
-              if (pd.complemento_transfer) {
-                details += `TRANSFERENCIA: $${parseFloat(pd.complemento_transfer).toFixed(2)}\n`;
-                if (pd.banco_emisor) details += `BANCO EMISOR: ${pd.banco_emisor}\n`;
-              }
-            }
-          }
-          details += `\n*** PAGO CON ANTICIPO (VALE) ***\nFOLIO ANTICIPO: ${pd.anticipo_folio}\nSALDO ANTES: $${parseFloat(pd.anticipo_monto_original || 0).toFixed(2)}\nAPLICADO: $${parseFloat(pd.anticipo_monto_aplicado || 0).toFixed(2)}\nSALDO DESPUES: $${parseFloat(pd.anticipo_saldo_despues || 0).toFixed(2)}\n*** ANTICIPO YA REGISTRADO COMO INGRESO ***\n`;
-          return details;
-        }
-
-        // Vale payment
-        if (pd.vale_folio) {
-          details = `METODO DE PAGO: VALES\nVALE: ${pd.vale_folio}\nIMPORTE VALE: $${parseFloat(pd.vale_monto_original || 0).toFixed(2)}\nVALE USADO: $${parseFloat(pd.vale_monto_aplicado || 0).toFixed(2)}\n`;
-          
-          const remainder = (order.total || 0) - parseFloat(pd.vale_monto_aplicado || 0);
-          if (remainder > 0.01) {
-            details += `--------------------------\nDIFERENCIA A PAGAR: $${remainder.toFixed(2)}\n`;
-            if (pd.complemento_method === 'cash') {
-              details += `METODO COMPLEMENTO: EFECTIVO\n`;
-              if (pd.efectivo_recibido) details += `EFECTIVO RECIBIDO: $${parseFloat(pd.efectivo_recibido).toFixed(2)}\n`;
-              if (pd.cambio && parseFloat(pd.cambio) > 0) details += `CAMBIO: $${parseFloat(pd.cambio).toFixed(2)}\n`;
-            } else if (pd.complemento_method === 'transfer') {
-              details += `METODO COMPLEMENTO: TRANSFERENCIA\nTRANSFERENCIA: $${remainder.toFixed(2)}\n`;
-              if (pd.banco_emisor) details += `BANCO EMISOR: ${pd.banco_emisor}\n`;
-            } else if (pd.complemento_method === 'mixed') {
-              details += `METODO COMPLEMENTO: MIXTO\n`;
-              if (pd.complemento_efectivo) details += `EFECTIVO: $${parseFloat(pd.complemento_efectivo).toFixed(2)}\n`;
-              if (pd.complemento_transfer) {
-                details += `TRANSFERENCIA: $${parseFloat(pd.complemento_transfer).toFixed(2)}\n`;
-                if (pd.banco_emisor) details += `BANCO EMISOR: ${pd.banco_emisor}\n`;
-              }
-            }
-          }
-          details += `\n*** PAGO CON VALE DE DEVOLUCION ***\nVALE: ${pd.vale_folio}\nVALE ANTES: $${parseFloat(pd.vale_monto_original || 0).toFixed(2)}\nVALE DESPUES: $${parseFloat(pd.vale_saldo_despues || 0).toFixed(2)}\n*** NO SUMA A VENTAS TOTALES ***\n`;
-          return details;
-        }
-
-        // Transfer payment
-        if (pd.is_transfer && pd.banco_destino) {
-          details = `METODO DE PAGO: TRANSFERENCIA\nDEPOSITAR A:\nBANCO: ${pd.banco_destino}\nCUENTA: ${pd.cuenta_destino || '****'}\n`;
-          if (pd.tipo_cuenta) details += `TIPO: ${pd.tipo_cuenta}\n`;
-          if (pd.banco_emisor) details += `BANCO EMISOR: ${pd.banco_emisor}\n`;
-          return details;
-        }
-
-        // Cash payment
-        if (pd.monto_efectivo && !pd.is_transfer && !pd.vale_folio && !pd.anticipo_folio) {
-          details = `METODO DE PAGO: EFECTIVO\n`;
-          if (pd.efectivo_recibido) details += `EFECTIVO RECIBIDO: $${parseFloat(pd.efectivo_recibido).toFixed(2)}\n`;
-          if (pd.cambio && parseFloat(pd.cambio) > 0) details += `CAMBIO: $${parseFloat(pd.cambio).toFixed(2)}\n`;
-          return details;
-        }
-
-        // Mixed payment
-        if (pd.monto_efectivo || pd.monto_transferencia) {
-          details = 'METODO DE PAGO: MIXTO\n';
-          if (pd.monto_efectivo) details += `EFECTIVO: $${parseFloat(pd.monto_efectivo).toFixed(2)}\n`;
-          if (pd.monto_transferencia) {
-            details += `TRANSFERENCIA: $${parseFloat(pd.monto_transferencia).toFixed(2)}\n`;
-            if (pd.banco_destino) details += `CUENTA: ${pd.banco_destino} ${pd.cuenta_destino || ''}\n`;
-            if (pd.banco_emisor) details += `BANCO EMISOR: ${pd.banco_emisor}\n`;
-          }
-          return details;
-        }
-
-        return details;
-      };
-
-      const observations = order.observations && order.observations.trim() ? order.observations : 'ninguna';
-      const driver = order.driver && order.driver.trim() ? order.driver : 'Sin chofer';
-      const seller = order.seller && order.seller.trim() ? order.seller : 'Sin vendedor';
-      const route = order.route && order.route.trim() ? order.route : 'Sin ruta';
-      const paymentMethod = paymentDetails?.payment_type || saleData?.payment_method || 'cash';
-
-      const ticketContent = `
-DURAN ERP - PUNTO DE VENTA
-==========================
-
-TICKET DE PAGO (REIMPRESION)
-
-FOLIO: ${order.id.slice(-6).toUpperCase()}
-FECHA ORIGINAL: ${new Date(saleData?.date || order.date).toLocaleDateString('es-MX')}
-FECHA REIMPRESION: ${new Date().toLocaleDateString('es-MX')}
-HORA: ${new Date().toLocaleTimeString('es-MX')}
-
-CLIENTE: ${order.client_name}
-
-PRODUCTOS:
---------------------------
-CANT. PRODUCTO            P. UNITARIO     TOTAL
-${(saleItems || order.items).map((item: any) =>
-  `${(item.quantity || 1).toString().padEnd(4)} ${(item.product_name || '').length > 20 ? (item.product_name || '').substring(0, 20) : (item.product_name || '').padEnd(20)} $${((item.price || item.unit_price || 0)).toFixed(2).padStart(8)} $${(item.total || 0).toFixed(2).padStart(8)}`
-).join('\n')}
---------------------------
-
-TOTAL: $${order.total.toFixed(2)}
-${saleData?.amount_paid ? `PAGADO: $${parseFloat(saleData.amount_paid).toFixed(2)}` : ''}
-${saleData?.remaining_balance > 0 ? `SALDO PENDIENTE: $${parseFloat(saleData.remaining_balance).toFixed(2)}` : ''}
-
-${getPaymentDetailsText()}
-OBSERVACIONES: ${observations}
-CHOFER: ${driver}
-VENDEDOR: ${seller}
-RUTA: ${route}
-
-VENDEDOR ORIGINAL: ${saleData?.created_by_name || user?.name || 'Usuario'}
-
-GRACIAS POR SU COMPRA
-==========================
-${new Date().toLocaleString('es-MX')}
-SISTEMA ERP DURAN
-
-      `;
-
-      // Create and download .txt file
-      const blob = new Blob([ticketContent], { type: 'text/plain;charset=utf-8' });
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `Ticket_Reimpresion_${order.id.slice(-6).toUpperCase()}_ffd.txt`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      window.URL.revokeObjectURL(url);
-
-      console.log('✅ Ticket reimpreso para orden:', order.id);
+      if (!ticketFound) {
+        // No ticket found in storage - inform user
+        alert('No se encontró el ticket original en el sistema. Este ticket fue generado antes de la implementación del almacenamiento de tickets.');
+        console.log('⚠️ No se encontró ticket en Storage para orden:', order.id);
+      }
     } catch (error) {
       console.error('Error al reimprimir ticket:', error);
       alert('Error al reimprimir el ticket. Por favor intente de nuevo.');

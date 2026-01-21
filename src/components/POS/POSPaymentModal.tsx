@@ -1131,6 +1131,7 @@ DURAN ERP - PUNTO DE VENTA
 
 TICKET DE PAGO
 
+ID VENTA: ${order.id}
 FOLIO: ${order.id.slice(-6).toUpperCase()}
 FECHA: ${new Date().toLocaleDateString('es-MX')}
 HORA: ${new Date().toLocaleTimeString('es-MX')}
@@ -1172,11 +1173,33 @@ SISTEMA ERP DURAN
     const url = window.URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `Ticket_Pago_${order.id.slice(-6).toUpperCase()}_ffd.txt`;
+    const fileName = `Ticket_${order.id}.txt`;
+    a.download = fileName;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
     window.URL.revokeObjectURL(url);
+
+    // Upload ticket to Supabase Storage bucket "Tickets"
+    const uploadTicketToStorage = async () => {
+      try {
+        const ticketBlob = new Blob([ticketContent], { type: 'text/plain;charset=utf-8' });
+        const { error } = await supabase.storage
+          .from('Tickets')
+          .upload(fileName, ticketBlob, {
+            contentType: 'text/plain;charset=utf-8',
+            upsert: true
+          });
+        if (error) {
+          console.error('Error uploading ticket to storage:', error);
+        } else {
+          console.log('Ticket uploaded successfully:', fileName);
+        }
+      } catch (err) {
+        console.error('Error uploading ticket:', err);
+      }
+    };
+    uploadTicketToStorage();
   };
 
   const generateCreditTickets = () => {
@@ -1253,6 +1276,7 @@ DURAN ERP - PUNTO DE VENTA
 COMPROBANTE DE VENTA A CREDITO
 *** COPIA CLIENTE ***
 
+ID VENTA: ${order.id}
 FOLIO: ${order.id.slice(-6).toUpperCase()}
 FECHA: ${new Date().toLocaleDateString('es-MX')}
 HORA: ${new Date().toLocaleTimeString('es-MX')}
@@ -1316,6 +1340,7 @@ DURAN ERP - PUNTO DE VENTA
 COMPROBANTE DE VENTA A CREDITO
 *** COPIA CAJA ***
 
+ID VENTA: ${order.id}
 FOLIO: ${order.id.slice(-6).toUpperCase()}
 FECHA: ${new Date().toLocaleDateString('es-MX')}
 HORA: ${new Date().toLocaleTimeString('es-MX')}
@@ -1351,27 +1376,63 @@ SISTEMA ERP DURAN
     `;
 
     // Download client ticket
+    const clientFileName = `Ticket_Credito_Cliente_${order.id}.txt`;
     const clientBlob = new Blob([clientTicketContent], { type: 'text/plain;charset=utf-8' });
     const clientUrl = window.URL.createObjectURL(clientBlob);
     const clientA = document.createElement('a');
     clientA.href = clientUrl;
-    clientA.download = `Ticket_Credito_Cliente_${order.id.slice(-6).toUpperCase()}_ffd.txt`;
+    clientA.download = clientFileName;
     document.body.appendChild(clientA);
     clientA.click();
     document.body.removeChild(clientA);
     window.URL.revokeObjectURL(clientUrl);
 
+    // Upload client ticket to Supabase Storage
+    const uploadClientTicket = async () => {
+      try {
+        const ticketBlob = new Blob([clientTicketContent], { type: 'text/plain;charset=utf-8' });
+        await supabase.storage
+          .from('Tickets')
+          .upload(clientFileName, ticketBlob, {
+            contentType: 'text/plain;charset=utf-8',
+            upsert: true
+          });
+        console.log('Client credit ticket uploaded:', clientFileName);
+      } catch (err) {
+        console.error('Error uploading client credit ticket:', err);
+      }
+    };
+    uploadClientTicket();
+
     // Download caja ticket after 2 seconds
     setTimeout(() => {
+      const cajaFileName = `Ticket_Credito_Caja_${order.id}.txt`;
       const cajaBlob = new Blob([cajaTicketContent], { type: 'text/plain;charset=utf-8' });
       const cajaUrl = window.URL.createObjectURL(cajaBlob);
       const cajaA = document.createElement('a');
       cajaA.href = cajaUrl;
-      cajaA.download = `Ticket_Credito_Caja_${order.id.slice(-6).toUpperCase()}_ffd.txt`;
+      cajaA.download = cajaFileName;
       document.body.appendChild(cajaA);
       cajaA.click();
       document.body.removeChild(cajaA);
       window.URL.revokeObjectURL(cajaUrl);
+
+      // Upload caja ticket to Supabase Storage
+      const uploadCajaTicket = async () => {
+        try {
+          const ticketBlob = new Blob([cajaTicketContent], { type: 'text/plain;charset=utf-8' });
+          await supabase.storage
+            .from('Tickets')
+            .upload(cajaFileName, ticketBlob, {
+              contentType: 'text/plain;charset=utf-8',
+              upsert: true
+            });
+          console.log('Caja credit ticket uploaded:', cajaFileName);
+        } catch (err) {
+          console.error('Error uploading caja credit ticket:', err);
+        }
+      };
+      uploadCajaTicket();
     }, 2000);
   };
 

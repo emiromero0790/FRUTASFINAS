@@ -71,27 +71,32 @@ The application has been converted to a Progressive Web App (PWA) with offline-f
 
 - **Important**: The RPC `sync_offline_sale` must be created in Supabase. See `sql/sync_offline_sale_rpc.sql`.
 
-### Payment Details Storage (NEW - January 2026)
-The system now stores detailed payment information for accurate ticket reprints:
+### Ticket Storage System (UPDATED - January 2026)
+The system uses Supabase Storage for ticket storage and reprint functionality:
 
-- **Table `payment_details`**: Stores complete payment information for each sale
-  - `sale_id` - Foreign key to sales table
-  - `payment_type` - Type of payment (cash, transfer, credit, anticipo, vale, mixed)
-  - Anticipo fields: `anticipo_folio`, `anticipo_monto_original`, `anticipo_monto_aplicado`, `anticipo_saldo_despues`
-  - Vale fields: `vale_folio`, `vale_monto_original`, `vale_monto_aplicado`, `vale_saldo_despues`
-  - Transfer fields: `is_transfer`, `banco_destino`, `cuenta_destino`, `tipo_cuenta`, `banco_emisor`
-  - Complement fields: `complemento_method`, `complemento_efectivo`, `complemento_transfer`
-  - Cash fields: `efectivo_recibido`, `cambio`, `monto_efectivo`, `monto_transferencia`
-  - `ticket_payment_text` - Full text of payment section for exact reprint
-  - `created_at`, `created_by`
+- **Supabase Storage Bucket**: `Tickets` (public bucket)
+  - Stores original ticket files as .txt when first generated
+  - File naming convention: `Ticket_{sale_id}.txt` for regular sales
+  - Credit tickets: `Ticket_Credito_Cliente_{sale_id}.txt` and `Ticket_Credito_Caja_{sale_id}.txt`
+  - Each ticket includes full sale ID for easy retrieval
+
+- **Ticket Generation Flow**:
+  1. When a sale is completed and ticket is printed, the ticket content is generated
+  2. Ticket is downloaded locally to user's computer
+  3. Same ticket content is uploaded to Supabase Storage bucket "Tickets"
+  4. File is stored with `upsert: true` to allow overwrites
 
 - **Ticket Reprint Feature**:
   - Printer icon in "Mis Pedidos" for paid/pending orders
-  - Reads from `payment_details` table to show original payment info
-  - Supports all payment methods: cash, transfer, credit, anticipo, vale, mixed
-  - Shows detailed breakdown including complement methods when applicable
+  - Downloads original ticket directly from Storage bucket (NOT regenerated)
+  - Searches for ticket by sale_id in file name
+  - Shows message if ticket was created before storage implementation
 
-- **Key SQL File**: `sql/payment_details_table.sql` - Must be executed in Supabase
+- **Key Implementation Files**:
+  - `src/components/POS/POSPaymentModal.tsx` - Upload tickets on payment
+  - `src/components/POS/POSOrdersModal.tsx` - Download tickets for reprint
+
+- **Note**: The `payment_details` table is deprecated and no longer used. All ticket data is stored as files in the Storage bucket.
 
 ## External Dependencies
 - **Database**: Supabase (PostgreSQL)
