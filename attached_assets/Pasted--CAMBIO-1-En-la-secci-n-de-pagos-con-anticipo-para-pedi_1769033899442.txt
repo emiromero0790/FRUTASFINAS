@@ -1,0 +1,111 @@
+// 🔧 CAMBIO 1: En la sección de pagos con anticipo para pedidos existentes
+// Busca esta línea (aproximadamente línea 445):
+// For existing orders, use processPayment
+
+// REEMPLAZA ESTE BLOQUE:
+if (paymentData.method === 'anticipo' && paymentData.selectedAnticipo) {
+  const anticipoAmount = Math.min(paymentData.selectedAnticipo.remaining_amount, currentOrder.total);
+  const cashAmount = Math.max(0, currentOrder.total - anticipoAmount);
+  
+  processPaymentData = {
+    ...processPaymentData,
+    selectedAnticipo: paymentData.selectedAnticipo,
+    anticipoAmount: anticipoAmount,
+    anticipoCashAmount: cashAmount, // ❌ INCORRECTO - esto suma todo
+    anticipoTransferAmount: paymentData.anticipoTransferAmount,
+    anticipoComplementMethod: paymentData.anticipoComplementMethod
+  };
+}
+
+// POR ESTE BLOQUE CORREGIDO:
+if (paymentData.method === 'anticipo' && paymentData.selectedAnticipo) {
+  const anticipoAmount = Math.min(paymentData.selectedAnticipo.remaining_amount, currentOrder.total);
+  
+  processPaymentData = {
+    ...processPaymentData,
+    selectedAnticipo: paymentData.selectedAnticipo,
+    anticipoAmount: anticipoAmount,
+    // ✅ CORRECTO - solo pasar el efectivo complementario real
+    anticipoCashAmount: paymentData.anticipoCashAmount || 0,
+    anticipoTransferAmount: paymentData.anticipoTransferAmount || 0,
+    anticipoComplementMethod: paymentData.anticipoComplementMethod
+  };
+}
+
+// =============================================================================
+
+// 🔧 CAMBIO 2: En la sección de pagos con anticipo para pedidos nuevos
+// Busca esta línea (aproximadamente línea 543):
+// } else if (paymentData.method === 'anticipo' && paymentData.selectedAnticipo) {
+
+// REEMPLAZA ESTE BLOQUE:
+} else if (paymentData.method === 'anticipo' && paymentData.selectedAnticipo) {
+  // For anticipo payments, save order first then process with anticipo data
+  const savedOrder = await saveOrder(currentOrder, paymentData.stockOverride);
+  updateActiveOrder(savedOrder);
+  
+  const anticipoAmount = Math.min(paymentData.selectedAnticipo.remaining_amount, currentOrder.total);
+  const cashAmount = Math.max(0, currentOrder.total - anticipoAmount); // ❌ INCORRECTO
+  
+  const result = await processPayment(savedOrder.id, {
+    amount: currentOrder.total,
+    method: 'anticipo',
+    reference: paymentData.reference,
+    stockOverride: paymentData.stockOverride,
+    selectedAnticipo: paymentData.selectedAnticipo,
+    anticipoAmount: anticipoAmount,
+    anticipoCashAmount: cashAmount, // ❌ INCORRECTO - suma todo a caja
+    anticipoTransferAmount: paymentData.anticipoTransferAmount,
+    anticipoComplementMethod: paymentData.anticipoComplementMethod,
+    bankAccount: paymentData.bankAccount,
+    cashReceived: paymentData.cashReceived,
+    change: paymentData.change,
+    ticketPaymentText: paymentData.ticketPaymentText,
+    warehouseDistribution: JSON.parse(localStorage.getItem('warehouseDistribution') || '{}')
+  });
+
+// POR ESTE BLOQUE CORREGIDO:
+} else if (paymentData.method === 'anticipo' && paymentData.selectedAnticipo) {
+  // For anticipo payments, save order first then process with anticipo data
+  const savedOrder = await saveOrder(currentOrder, paymentData.stockOverride);
+  updateActiveOrder(savedOrder);
+  
+  const anticipoAmount = Math.min(paymentData.selectedAnticipo.remaining_amount, currentOrder.total);
+  
+  const result = await processPayment(savedOrder.id, {
+    amount: currentOrder.total,
+    method: 'anticipo',
+    reference: paymentData.reference,
+    stockOverride: paymentData.stockOverride,
+    selectedAnticipo: paymentData.selectedAnticipo,
+    anticipoAmount: anticipoAmount,
+    // ✅ CORRECTO - solo el efectivo complementario real del modal
+    anticipoCashAmount: paymentData.anticipoCashAmount || 0,
+    anticipoTransferAmount: paymentData.anticipoTransferAmount || 0,
+    anticipoComplementMethod: paymentData.anticipoComplementMethod,
+    bankAccount: paymentData.bankAccount,
+    cashReceived: paymentData.cashReceived,
+    change: paymentData.change,
+    ticketPaymentText: paymentData.ticketPaymentText,
+    warehouseDistribution: JSON.parse(localStorage.getItem('warehouseDistribution') || '{}')
+  });
+
+// =============================================================================
+
+// 🔧 CAMBIO 3: En el mensaje de confirmación
+// Busca esta línea (aproximadamente línea 587):
+
+// REEMPLAZA ESTE BLOQUE:
+if (cashAmount > 0) {
+  alert(`✅ Pago con anticipo procesado - Efectivo en caja: $${cashAmount.toFixed(2)}, Anticipo usado: $${anticipoAmount.toFixed(2)}`);
+} else {
+  alert(`✅ Pago con anticipo procesado - Anticipo cubrió el total: $${anticipoAmount.toFixed(2)}`);
+}
+
+// POR ESTE BLOQUE CORREGIDO:
+const effectiveCash = paymentData.anticipoCashAmount || 0;
+if (effectiveCash > 0) {
+  alert(`✅ Pago con anticipo procesado - Efectivo complementario en caja: $${effectiveCash.toFixed(2)}, Anticipo usado: $${anticipoAmount.toFixed(2)}`);
+} else {
+  alert(`✅ Pago con anticipo procesado - Anticipo cubrió el total: $${anticipoAmount.toFixed(2)} (NO suma a caja)`);
+}
