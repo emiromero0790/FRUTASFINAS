@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, Search, Eye, Trash2, CreditCard, Edit, FileText, Save, List } from 'lucide-react';
+import { X, Search, Eye, Trash2, CreditCard, Edit, FileText, Save, List, Printer } from 'lucide-react';
 import { POSOrder } from '../../types/pos';
 import { useAuth } from '../../context/AuthContext';
 import { supabase } from '../../lib/supabase';
@@ -241,6 +241,167 @@ export function POSOrdersModal({ orders, onClose, onSelectOrder, onEditOrder, on
     setShowDetailModal(true);
   };
 
+  const handleReprintTicket = async (order: POSOrder) => {
+    try {
+      // Get sale data from database to get payment info
+      const { data: saleData, error: saleError } = await supabase
+        .from('sales')
+        .select('*')
+        .eq('id', order.id)
+        .single();
+
+      // Get sale items
+      const { data: saleItems, error: itemsError } = await supabase
+        .from('sale_items')
+        .select('*')
+        .eq('sale_id', order.id);
+
+      if (saleError || itemsError) {
+        console.error('Error fetching sale data:', saleError || itemsError);
+      }
+
+      const getPaymentMethodText = (method: string) => {
+        switch (method) {
+          case 'cash': return 'EFECTIVO';
+          case 'card': return 'TARJETA';
+          case 'transfer': return 'TRANSFERENCIA';
+          case 'credit': return 'CREDITO';
+          case 'mixed': return 'MIXTO';
+          case 'vales': return 'VALES';
+          case 'anticipo': return 'ANTICIPO (VALE)';
+          default: return 'EFECTIVO';
+        }
+      };
+
+      const getPaymentDetails = () => {
+        const paymentInfo = saleData?.payment_info;
+        let details = '';
+        
+        if (!paymentInfo) return details;
+        
+        // Vale payment details
+        if (paymentInfo.vale_folio) {
+          details += `VALE: ${paymentInfo.vale_folio}\n`;
+          if (paymentInfo.vale_amount) {
+            details += `MONTO VALE: $${parseFloat(paymentInfo.vale_amount).toFixed(2)}\n`;
+          }
+        }
+        
+        // Anticipo payment details
+        if (paymentInfo.anticipo_ticket) {
+          details += `ANTICIPO: ${paymentInfo.anticipo_ticket}\n`;
+          if (paymentInfo.anticipo_amount) {
+            details += `MONTO ANTICIPO: $${parseFloat(paymentInfo.anticipo_amount).toFixed(2)}\n`;
+          }
+        }
+        
+        // Complement method details
+        if (paymentInfo.complement_method) {
+          details += `--------------------------\n`;
+          details += `COMPLEMENTO: ${paymentInfo.complement_method.toUpperCase()}\n`;
+        }
+        
+        // Cash details
+        if (paymentInfo.cash_amount && parseFloat(paymentInfo.cash_amount) > 0) {
+          details += `EFECTIVO: $${parseFloat(paymentInfo.cash_amount).toFixed(2)}\n`;
+          if (paymentInfo.cash_received && parseFloat(paymentInfo.cash_received) > parseFloat(paymentInfo.cash_amount)) {
+            details += `EFECTIVO RECIBIDO: $${parseFloat(paymentInfo.cash_received).toFixed(2)}\n`;
+            const change = parseFloat(paymentInfo.cash_received) - parseFloat(paymentInfo.cash_amount);
+            if (change > 0) {
+              details += `CAMBIO: $${change.toFixed(2)}\n`;
+            }
+          }
+        }
+        
+        // Transfer details
+        if (paymentInfo.transfer_amount && parseFloat(paymentInfo.transfer_amount) > 0) {
+          details += `TRANSFERENCIA: $${parseFloat(paymentInfo.transfer_amount).toFixed(2)}\n`;
+        }
+        
+        // Bank details
+        if (paymentInfo.banco_emisor) {
+          details += `BANCO EMISOR: ${paymentInfo.banco_emisor}\n`;
+        }
+        if (paymentInfo.banco_receptor) {
+          details += `BANCO RECEPTOR: ${paymentInfo.banco_receptor}\n`;
+        }
+        
+        // Mixed payment breakdown
+        if (paymentInfo.breakdown) {
+          if (paymentInfo.breakdown.cash > 0) details += `EFECTIVO: $${paymentInfo.breakdown.cash.toFixed(2)}\n`;
+          if (paymentInfo.breakdown.card > 0) details += `TARJETA: $${paymentInfo.breakdown.card.toFixed(2)}\n`;
+          if (paymentInfo.breakdown.transfer > 0) details += `TRANSFERENCIA: $${paymentInfo.breakdown.transfer.toFixed(2)}\n`;
+          if (paymentInfo.breakdown.credit > 0) details += `CREDITO: $${paymentInfo.breakdown.credit.toFixed(2)}\n`;
+        }
+        
+        return details;
+      };
+
+      const observations = order.observations && order.observations.trim() ? order.observations : 'ninguna';
+      const driver = order.driver && order.driver.trim() ? order.driver : 'Sin chofer';
+      const seller = order.seller && order.seller.trim() ? order.seller : 'Sin vendedor';
+      const route = order.route && order.route.trim() ? order.route : 'Sin ruta';
+      const paymentMethod = saleData?.payment_method || 'cash';
+
+      const ticketContent = `
+DURAN ERP - PUNTO DE VENTA
+==========================
+
+TICKET DE PAGO (REIMPRESION)
+
+FOLIO: ${order.id.slice(-6).toUpperCase()}
+FECHA ORIGINAL: ${new Date(saleData?.date || order.date).toLocaleDateString('es-MX')}
+FECHA REIMPRESION: ${new Date().toLocaleDateString('es-MX')}
+HORA: ${new Date().toLocaleTimeString('es-MX')}
+
+CLIENTE: ${order.client_name}
+
+PRODUCTOS:
+--------------------------
+CANT. PRODUCTO            P. UNITARIO     TOTAL
+${(saleItems || order.items).map((item: any) =>
+  `${(item.quantity || 1).toString().padEnd(4)} ${(item.product_name || '').length > 20 ? (item.product_name || '').substring(0, 20) : (item.product_name || '').padEnd(20)} $${((item.price || item.unit_price || 0)).toFixed(2).padStart(8)} $${(item.total || 0).toFixed(2).padStart(8)}`
+).join('\n')}
+--------------------------
+
+TOTAL: $${order.total.toFixed(2)}
+${saleData?.amount_paid ? `PAGADO: $${parseFloat(saleData.amount_paid).toFixed(2)}` : ''}
+${saleData?.remaining_balance > 0 ? `SALDO PENDIENTE: $${parseFloat(saleData.remaining_balance).toFixed(2)}` : ''}
+
+METODO DE PAGO: ${getPaymentMethodText(paymentMethod)}
+${getPaymentDetails()}
+OBSERVACIONES: ${observations}
+CHOFER: ${driver}
+VENDEDOR: ${seller}
+RUTA: ${route}
+
+VENDEDOR ORIGINAL: ${saleData?.created_by_name || user?.name || 'Usuario'}
+
+GRACIAS POR SU COMPRA
+==========================
+${new Date().toLocaleString('es-MX')}
+SISTEMA ERP DURAN
+
+      `;
+
+      // Create and download .txt file
+      const blob = new Blob([ticketContent], { type: 'text/plain;charset=utf-8' });
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Ticket_Reimpresion_${order.id.slice(-6).toUpperCase()}_ffd.txt`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      window.URL.revokeObjectURL(url);
+
+      console.log('✅ Ticket reimpreso para orden:', order.id);
+    } catch (error) {
+      console.error('Error al reimprimir ticket:', error);
+      alert('Error al reimprimir el ticket. Por favor intente de nuevo.');
+    }
+  };
+
   const getStatusColor = (status: string) => {
     switch (status) {
       case 'paid': return 'text-green-400';
@@ -467,6 +628,19 @@ return (
                     >
                       <Eye size={12} className="sm:w-4 sm:h-4" />
                     </button>
+
+                    {(order.status === 'paid' || order.status === 'pending') && (
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleReprintTicket(order);
+                        }}
+                        className="p-0.5 sm:p-1 text-blue-600 hover:text-blue-800"
+                        title="Reimprimir ticket"
+                      >
+                        <Printer size={12} className="sm:w-4 sm:h-4" />
+                      </button>
+                    )}
 
                         <button
                           onClick={(e) => {

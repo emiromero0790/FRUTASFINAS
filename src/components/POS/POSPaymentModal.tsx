@@ -966,18 +966,83 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
         }
         return transferDetails;
       } else if (paymentMethod === 'vales' && selectedVale) {
+        const valeRemainder = Math.max(0, amountToPay - selectedVale.disponible);
         let details = `VALE: ${selectedVale.folio_vale}\nIMPORTE VALE: $${selectedVale.disponible.toFixed(2)}\n`;
-        if (selectedVale.disponible < amountToPay) {
-          details += `EFECTIVO: $${(amountToPay - selectedVale.disponible).toFixed(2)}\n`;
+        details += `VALE USADO: $${Math.min(selectedVale.disponible, amountToPay).toFixed(2)}\n`;
+        
+        if (valeRemainder > 0) {
+          details += `--------------------------\n`;
+          details += `DIFERENCIA A PAGAR: $${valeRemainder.toFixed(2)}\n`;
+          if (valeComplementMethod === 'cash') {
+            details += `METODO COMPLEMENTO: EFECTIVO\n`;
+            details += `EFECTIVO RECIBIDO: $${valeCashReceived.toFixed(2)}\n`;
+            const valeChange = valeCashReceived - valeRemainder;
+            if (valeChange > 0) {
+              details += `CAMBIO: $${valeChange.toFixed(2)}\n`;
+            }
+          } else if (valeComplementMethod === 'transfer') {
+            details += `METODO COMPLEMENTO: TRANSFERENCIA\n`;
+            details += `TRANSFERENCIA: $${valeRemainder.toFixed(2)}\n`;
+            if (bancoEmisor) {
+              details += `BANCO EMISOR: ${bancoEmisor}\n`;
+            }
+          } else if (valeComplementMethod === 'mixed') {
+            details += `METODO COMPLEMENTO: MIXTO\n`;
+            if (valeCashReceived > 0) {
+              details += `EFECTIVO: $${valeCashReceived.toFixed(2)}\n`;
+            }
+            if (valeTransferAmount > 0) {
+              details += `TRANSFERENCIA: $${valeTransferAmount.toFixed(2)}\n`;
+              if (bancoEmisor) {
+                details += `BANCO EMISOR: ${bancoEmisor}\n`;
+              }
+            }
+            const totalPaid = valeCashReceived + valeTransferAmount;
+            const mixedChange = totalPaid - valeRemainder;
+            if (mixedChange > 0) {
+              details += `CAMBIO: $${mixedChange.toFixed(2)}\n`;
+            }
+          }
         }
-        details += `VALE REDUCIDO EN: $${Math.min(selectedVale.disponible, amountToPay).toFixed(2)}\n`;
         return details;
       } else if (paymentMethod === 'anticipo' && selectedAnticipo) {
         const anticipoUsed = Math.min(selectedAnticipo.remaining_amount, amountToPay);
-        const cashNeeded = Math.max(0, amountToPay - selectedAnticipo.remaining_amount);
+        const anticipoRemainder = Math.max(0, amountToPay - selectedAnticipo.remaining_amount);
         let details = `ANTICIPO (VALE): ${selectedAnticipo.ticket_number}\nMONTO ANTICIPO: $${selectedAnticipo.remaining_amount.toFixed(2)}\nAPLICADO: $${anticipoUsed.toFixed(2)}\n`;
-        if (cashNeeded > 0) {
-          details += `DIFERENCIA EN EFECTIVO: $${cashNeeded.toFixed(2)}\n`;
+        
+        if (anticipoRemainder > 0) {
+          details += `--------------------------\n`;
+          details += `DIFERENCIA A PAGAR: $${anticipoRemainder.toFixed(2)}\n`;
+          if (anticipoComplementMethod === 'cash') {
+            details += `METODO COMPLEMENTO: EFECTIVO\n`;
+            details += `EFECTIVO RECIBIDO: $${anticipoCashReceived.toFixed(2)}\n`;
+            const anticipoChange = anticipoCashReceived - anticipoRemainder;
+            if (anticipoChange > 0) {
+              details += `CAMBIO: $${anticipoChange.toFixed(2)}\n`;
+            }
+          } else if (anticipoComplementMethod === 'transfer') {
+            details += `METODO COMPLEMENTO: TRANSFERENCIA\n`;
+            details += `TRANSFERENCIA: $${anticipoRemainder.toFixed(2)}\n`;
+            if (bancoEmisor) {
+              details += `BANCO EMISOR: ${bancoEmisor}\n`;
+            }
+          } else if (anticipoComplementMethod === 'mixed') {
+            details += `METODO COMPLEMENTO: MIXTO\n`;
+            if (anticipoCashReceived > 0) {
+              details += `EFECTIVO: $${anticipoCashReceived.toFixed(2)}\n`;
+            }
+            if (anticipoTransferAmount > 0) {
+              details += `TRANSFERENCIA: $${anticipoTransferAmount.toFixed(2)}\n`;
+              if (bancoEmisor) {
+                details += `BANCO EMISOR: ${bancoEmisor}\n`;
+              }
+            }
+            const totalPaid = anticipoCashReceived + anticipoTransferAmount;
+            const mixedChange = totalPaid - anticipoRemainder;
+            if (mixedChange > 0) {
+              details += `CAMBIO: $${mixedChange.toFixed(2)}\n`;
+            }
+          }
         }
         return details;
       }
