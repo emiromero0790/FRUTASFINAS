@@ -396,7 +396,7 @@ Generado el ${new Date().toLocaleString('es-MX')}
 
       if (salesError) throw salesError;
 
-      // Fetch anticipos created during THIS session only
+      // Fetch anticipos and vale+cash payments received during this session (current remaining amounts)
       const { data: anticiposData } = await supabase
         .from('cash_movements')
         .select('*')
@@ -405,29 +405,42 @@ Generado el ${new Date().toLocaleString('es-MX')}
         .lte('created_at', new Date().toISOString());
 
       const anticiposRecibidos = anticiposData || [];
+      // Sum the current amount of anticipos received in this session
+      const totalAnticiposRecibidos = anticiposRecibidos.reduce((sum: number, ant: any) => sum + Math.abs(ant.monto || 0), 0);
+
+      // Also fetch ALL anticipos to find those that were USED during this session
+      // This handles the case where an anticipo was created and used in the same session
+      const { data: allAnticiposData } = await supabase
+        .from('cash_movements')
+        .select('*')
+        .in('cargo', ['Anticipo de Cliente', 'Pago Vale + Efectivo']);
+
+      const allAnticipos = allAnticiposData || [];
       
-      // For anticipos created in THIS session, always count the ORIGINAL amount
-      // (current amount + any used amount from the description)
-      // This treats the anticipo as if it were a cash sale - the money entered the register
-      const totalAnticipos = anticiposRecibidos.reduce((sum: number, ant: any) => {
-        const currentAmount = Math.abs(ant.monto || 0);
-        
-        // Parse usage info from description to get used amounts
-        // Format: |USO:saleId:date:amount
+      // Parse usage info to find anticipos used during THIS session
+      // Format: |USO:saleId:date:amount
+      const sessionStartDate = new Date(openRegister.opened_at).toISOString().split('T')[0];
+      const todayDate = new Date().toISOString().split('T')[0];
+      
+      let totalAnticiposUsados = 0;
+      allAnticipos.forEach((ant: any) => {
         const descripcion = ant.descripcion || '';
-        const usagePattern = /\|USO:[^:]+:[^:]+:(\d+\.?\d*)/g;
-        let usedAmount = 0;
+        const usagePattern = /\|USO:([^:]+):([^:]+):(\d+\.?\d*)/g;
         let match;
         while ((match = usagePattern.exec(descripcion)) !== null) {
-          usedAmount += parseFloat(match[1]) || 0;
+          const usageDate = match[2];
+          const usageAmount = parseFloat(match[3]) || 0;
+          // If the usage date is today (within this session), add it
+          if (usageDate === todayDate || usageDate >= sessionStartDate) {
+            totalAnticiposUsados += usageAmount;
+          }
         }
-        
-        // Original amount = current remaining + what was used
-        const originalAmount = currentAmount + usedAmount;
-        return sum + originalAmount;
-      }, 0);
+      });
       
-      console.log('Anticipos creados en sesión (monto original):', totalAnticipos);
+      // Total anticipos = received + used (the used amount represents cash that was already in register)
+      const totalAnticipos = totalAnticiposRecibidos + totalAnticiposUsados;
+      
+      console.log('Anticipos recibidos:', totalAnticiposRecibidos, 'Anticipos usados en sesión:', totalAnticiposUsados, 'Total:', totalAnticipos);
 
       // Fetch credit payments (abonos) in cash during this session from cash_movements
       const { data: creditPaymentsData } = await supabase
