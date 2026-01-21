@@ -709,6 +709,26 @@ export function usePOS() {
           } else {
             console.log(`💵 Cash movement created for vale+cash (new order): $${cashAmount}`);
           }
+          
+          // Save payment details for ticket reprint (vale with cash)
+          await supabase
+            .from('payment_details')
+            .insert({
+              sale_id: newSale.id,
+              payment_type: 'vales',
+              vale_folio: paymentData.selectedVale?.folio_vale || null,
+              vale_monto_original: paymentData.selectedVale?.disponible || null,
+              vale_monto_aplicado: valeAmount || null,
+              vale_saldo_despues: Math.max(0, newValeBalance),
+              complemento_method: paymentData.valeComplementMethod || 'cash',
+              complemento_efectivo: cashAmount > 0 ? cashAmount : null,
+              complemento_transfer: paymentData.transferAmount || null,
+              efectivo_recibido: paymentData.cashReceived || cashAmount,
+              cambio: paymentData.change || 0,
+              banco_emisor: paymentData.bankAccount?.bancoEmisor || null,
+              ticket_payment_text: paymentData.ticketPaymentText || null,
+              created_by: user?.id
+            });
            
           console.log(`✅ Sale created with cash amount only: ${cashAmount}`);
           return { newAmountPaid: cashAmount, newRemainingBalance: 0, newStatus: 'paid', saleId: newSale.id };
@@ -814,6 +834,23 @@ export function usePOS() {
           }
         }
 
+        // Save payment details for ticket reprint (mixed with credit)
+        await supabase
+          .from('payment_details')
+          .insert({
+            sale_id: orderId,
+            payment_type: 'mixed',
+            is_credit: true,
+            monto_efectivo: paymentData.breakdown?.cash || null,
+            monto_transferencia: paymentData.breakdown?.transfer || null,
+            banco_destino: paymentData.bankAccount?.banco || null,
+            cuenta_destino: paymentData.bankAccount?.last4 ? `****${paymentData.bankAccount.last4}` : null,
+            tipo_cuenta: paymentData.bankAccount?.tipo || null,
+            banco_emisor: paymentData.bankAccount?.bancoEmisor || null,
+            ticket_payment_text: paymentData.ticketPaymentText || null,
+            created_by: user?.id
+          });
+
         return { newAmountPaid: cashCardTransferTotal, newRemainingBalance: creditAmount, newStatus: 'pending' };
       } else if (paymentData.method === 'mixed' && paymentData.breakdown && paymentData.breakdown.credit === 0) {
         // Mixed payment WITHOUT credit - mark as paid
@@ -875,6 +912,22 @@ export function usePOS() {
               .eq('id', item.product_id);
           }
         }
+
+        // Save payment details for ticket reprint (mixed without credit)
+        await supabase
+          .from('payment_details')
+          .insert({
+            sale_id: orderId,
+            payment_type: 'mixed',
+            monto_efectivo: paymentData.breakdown?.cash || null,
+            monto_transferencia: paymentData.breakdown?.transfer || null,
+            banco_destino: paymentData.bankAccount?.banco || null,
+            cuenta_destino: paymentData.bankAccount?.last4 ? `****${paymentData.bankAccount.last4}` : null,
+            tipo_cuenta: paymentData.bankAccount?.tipo || null,
+            banco_emisor: paymentData.bankAccount?.bancoEmisor || null,
+            ticket_payment_text: paymentData.ticketPaymentText || null,
+            created_by: user?.id
+          });
 
         return { newAmountPaid: totalPaid, newRemainingBalance: 0, newStatus: 'paid' };
       }
@@ -1012,6 +1065,17 @@ export function usePOS() {
             }
           }
         }
+
+        // Save payment details for ticket reprint (credit)
+        await supabase
+          .from('payment_details')
+          .insert({
+            sale_id: orderId,
+            payment_type: 'credit',
+            is_credit: true,
+            ticket_payment_text: paymentData.ticketPaymentText || 'METODO DE PAGO: CREDITO\n',
+            created_by: user?.id
+          });
 
         return { newAmountPaid: 0, newRemainingBalance: orderData.total, newStatus: 'pending' };
       } else if (paymentData.method === 'anticipo' && paymentData.selectedAnticipo) {
@@ -1169,6 +1233,26 @@ export function usePOS() {
             }
           }
         }
+
+        // Save payment details for ticket reprint (anticipo)
+        await supabase
+          .from('payment_details')
+          .insert({
+            sale_id: orderId,
+            payment_type: 'anticipo',
+            anticipo_folio: paymentData.selectedAnticipo?.ticket_number || null,
+            anticipo_monto_original: paymentData.selectedAnticipo?.remaining_amount || null,
+            anticipo_monto_aplicado: anticipoAmount || null,
+            anticipo_saldo_despues: Math.max(0, (paymentData.selectedAnticipo?.remaining_amount || 0) - anticipoAmount),
+            complemento_method: paymentData.anticipoComplementMethod || (cashAmount > 0 ? 'cash' : null),
+            complemento_efectivo: cashAmount > 0 ? cashAmount : null,
+            complemento_transfer: paymentData.anticipoTransferAmount || null,
+            efectivo_recibido: paymentData.cashReceived || cashAmount,
+            cambio: paymentData.change || 0,
+            banco_emisor: paymentData.bankAccount?.bancoEmisor || null,
+            ticket_payment_text: paymentData.ticketPaymentText || null,
+            created_by: user?.id
+          });
 
         console.log(`✅ Anticipo payment processed. Cash to register: $${cashAmount}, Anticipo used: $${anticipoAmount}`);
         return { newAmountPaid: orderData.total, newRemainingBalance: 0, newStatus: 'paid' };
@@ -1367,6 +1451,28 @@ export function usePOS() {
             console.error('Error creating cash movement for vale+cash:', cashMovementError);
           } else {
             console.log(`💵 Cash movement created for vale+cash: $${cashAmount}`);
+          }
+          
+          // Save payment details for ticket reprint (vale with cash - existing order)
+          if (createdSaleId) {
+            await supabase
+              .from('payment_details')
+              .insert({
+                sale_id: createdSaleId,
+                payment_type: 'vales',
+                vale_folio: paymentData.selectedVale?.folio_vale || null,
+                vale_monto_original: paymentData.selectedVale?.disponible || null,
+                vale_monto_aplicado: valeAmount || null,
+                vale_saldo_despues: Math.max(0, newValeBalance),
+                complemento_method: paymentData.valeComplementMethod || 'cash',
+                complemento_efectivo: cashAmount > 0 ? cashAmount : null,
+                complemento_transfer: paymentData.transferAmount || null,
+                efectivo_recibido: paymentData.cashReceived || cashAmount,
+                cambio: paymentData.change || 0,
+                banco_emisor: paymentData.bankAccount?.bancoEmisor || null,
+                ticket_payment_text: paymentData.ticketPaymentText || null,
+                created_by: user?.id
+              });
           }
           
           console.log(`✅ Sale updated with cash amount: ${cashAmount}. Vale amount (${valeAmount}) not counted as revenue.`);
