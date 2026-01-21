@@ -405,7 +405,27 @@ Generado el ${new Date().toLocaleString('es-MX')}
         .lte('created_at', new Date().toISOString());
 
       const anticiposRecibidos = anticiposData || [];
-      const totalAnticipos = anticiposRecibidos.reduce((sum: number, ant: any) => sum + Math.abs(ant.monto || 0), 0);
+      
+      // Helper function to parse usage info from description
+      const parseUsages = (descripcion: string): number => {
+        const usagePattern = /\|USO:[^:]+:[^:]+:(\d+\.?\d*)/g;
+        let totalUsed = 0;
+        let match;
+        while ((match = usagePattern.exec(descripcion)) !== null) {
+          totalUsed += parseFloat(match[1]) || 0;
+        }
+        return totalUsed;
+      };
+      
+      // Calculate ORIGINAL amount of anticipos (current amount + used amount)
+      // This ensures that if an anticipo was created and used in the same session,
+      // the cash that entered the register is still counted
+      const totalAnticipos = anticiposRecibidos.reduce((sum: number, ant: any) => {
+        const currentAmount = Math.abs(ant.monto || 0);
+        const usedAmount = parseUsages(ant.descripcion || '');
+        const originalAmount = currentAmount + usedAmount;
+        return sum + originalAmount;
+      }, 0);
 
       // Fetch credit payments (abonos) in cash during this session from cash_movements
       const { data: creditPaymentsData } = await supabase
