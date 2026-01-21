@@ -105,6 +105,10 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
   const [loadingAnticipos, setLoadingAnticipos] = useState(false);
   const [valeCashReceived, setValeCashReceived] = useState<number>(0);
   const [anticipoCashReceived, setAnticipoCashReceived] = useState<number>(0);
+  const [valeComplementMethod, setValeComplementMethod] = useState<'cash' | 'transfer' | 'mixed'>('cash');
+  const [anticipoComplementMethod, setAnticipoComplementMethod] = useState<'cash' | 'transfer' | 'mixed'>('cash');
+  const [valeTransferAmount, setValeTransferAmount] = useState<number>(0);
+  const [anticipoTransferAmount, setAnticipoTransferAmount] = useState<number>(0);
 
   const totalValesAmount = selectedVales.reduce((sum, v) => sum + v.disponible, 0);
   const totalAnticiposAmount = selectedAnticipos.reduce((sum, a) => sum + a.remaining_amount, 0);
@@ -1841,55 +1845,160 @@ SISTEMA ERP DURAN
 
                         )}
                         
-                        {/* Pago mixto con efectivo si el vale no cubre el total */}
+                        {/* Pago complementario si el vale no cubre el total */}
                         {selectedVale.disponible < amountToPay && (
                           <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mt-3">
-                            <h5 className="font-semibold text-blue-900 mb-2">Completar con Efectivo</h5>
+                            <h5 className="font-semibold text-blue-900 mb-2">Completar Pago</h5>
                             <div className="space-y-2">
                               <div className="flex justify-between">
                                 <span className="text-gray-600">Pago con Vale:</span>
                                 <span className="font-mono text-green-600">${selectedVale.disponible.toFixed(2)}</span>
                               </div>
                               <div className="flex justify-between">
-                                <span className="text-gray-600">Pago en Efectivo requerido:</span>
+                                <span className="text-gray-600">Restante a pagar:</span>
                                 <span className="font-mono text-blue-600">${(amountToPay - selectedVale.disponible).toFixed(2)}</span>
                               </div>
-                              <div className="border-t pt-2 flex justify-between">
-                                <span className="font-semibold">Total a Pagar:</span>
-                                <span className="font-bold text-orange-600">${amountToPay.toFixed(2)}</span>
+                              
+                              {/* Selector de método complementario */}
+                              <div className="border-t pt-2">
+                                <label className="block text-gray-700 font-medium text-sm mb-2">Método para el restante:</label>
+                                <div className="flex gap-2">
+                                  <button
+                                    type="button"
+                                    onClick={() => setValeComplementMethod('cash')}
+                                    className={`flex-1 py-2 px-3 rounded-lg text-sm font-medium transition-colors ${valeComplementMethod === 'cash' ? 'bg-green-500 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}
+                                  >
+                                    Efectivo
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setValeComplementMethod('transfer')}
+                                    className={`flex-1 py-2 px-3 rounded-lg text-sm font-medium transition-colors ${valeComplementMethod === 'transfer' ? 'bg-blue-500 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}
+                                  >
+                                    Transferencia
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setValeComplementMethod('mixed')}
+                                    className={`flex-1 py-2 px-3 rounded-lg text-sm font-medium transition-colors ${valeComplementMethod === 'mixed' ? 'bg-purple-500 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}
+                                  >
+                                    Mixto
+                                  </button>
+                                </div>
                               </div>
                               
-                              <div className="border-t pt-3 mt-2">
-                                <label className="block text-gray-700 font-medium text-sm mb-1">Efectivo Recibido:</label>
-                                <input
-                                  type="number"
-                                  min="0"
-                                  step="0.01"
-                                  value={valeCashReceived || ''}
-                                  onChange={(e) => setValeCashReceived(parseFloat(e.target.value) || 0)}
-                                  placeholder={`Mínimo $${(amountToPay - selectedVale.disponible).toFixed(2)}`}
-                                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-lg font-mono focus:outline-none focus:ring-2 focus:ring-blue-400"
-                                />
-                                {valeCashReceived > 0 && (
-                                  <div className={`mt-2 p-2 rounded-lg ${valeCashReceived >= (amountToPay - selectedVale.disponible) ? 'bg-green-100 border border-green-300' : 'bg-red-100 border border-red-300'}`}>
-                                    <div className="flex justify-between items-center">
-                                      <span className="font-semibold text-gray-700">Cambio:</span>
-                                      <span className={`text-xl font-bold font-mono ${valeCashReceived >= (amountToPay - selectedVale.disponible) ? 'text-green-700' : 'text-red-600'}`}>
-                                        ${(valeCashReceived - (amountToPay - selectedVale.disponible)).toFixed(2)}
-                                      </span>
+                              {/* Campos según método seleccionado */}
+                              {valeComplementMethod === 'cash' && (
+                                <div className="border-t pt-3 mt-2">
+                                  <label className="block text-gray-700 font-medium text-sm mb-1">Efectivo Recibido:</label>
+                                  <input
+                                    type="number"
+                                    min="0"
+                                    step="0.01"
+                                    value={valeCashReceived || ''}
+                                    onChange={(e) => setValeCashReceived(parseFloat(e.target.value) || 0)}
+                                    placeholder={`Mínimo $${(amountToPay - selectedVale.disponible).toFixed(2)}`}
+                                    className="w-full border border-gray-300 rounded-lg px-3 py-2 text-lg font-mono focus:outline-none focus:ring-2 focus:ring-blue-400"
+                                  />
+                                  {valeCashReceived > 0 && (
+                                    <div className={`mt-2 p-2 rounded-lg ${valeCashReceived >= (amountToPay - selectedVale.disponible) ? 'bg-green-100 border border-green-300' : 'bg-red-100 border border-red-300'}`}>
+                                      <div className="flex justify-between items-center">
+                                        <span className="font-semibold text-gray-700">Cambio:</span>
+                                        <span className={`text-xl font-bold font-mono ${valeCashReceived >= (amountToPay - selectedVale.disponible) ? 'text-green-700' : 'text-red-600'}`}>
+                                          ${(valeCashReceived - (amountToPay - selectedVale.disponible)).toFixed(2)}
+                                        </span>
+                                      </div>
+                                      {valeCashReceived < (amountToPay - selectedVale.disponible) && (
+                                        <p className="text-red-600 text-xs mt-1">Falta efectivo</p>
+                                      )}
                                     </div>
-                                    {valeCashReceived < (amountToPay - selectedVale.disponible) && (
-                                      <p className="text-red-600 text-xs mt-1">Falta efectivo</p>
-                                    )}
+                                  )}
+                                </div>
+                              )}
+                              
+                              {valeComplementMethod === 'transfer' && (
+                                <div className="border-t pt-3 mt-2">
+                                  <label className="block text-gray-700 font-medium text-sm mb-1">Banco Receptor:</label>
+                                  <select
+                                    value={bancoEmisor}
+                                    onChange={(e) => setBancoEmisor(e.target.value)}
+                                    className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400"
+                                  >
+                                    <option value="">Seleccionar banco...</option>
+                                    {bankAccounts.filter(b => b.activa).map(bank => (
+                                      <option key={bank.id} value={bank.banco}>{bank.banco} - {bank.numero_cuenta}</option>
+                                    ))}
+                                  </select>
+                                  <div className="mt-2 p-2 bg-blue-100 border border-blue-300 rounded-lg">
+                                    <div className="flex justify-between items-center">
+                                      <span className="font-semibold text-gray-700">Monto Transferencia:</span>
+                                      <span className="text-lg font-bold font-mono text-blue-700">${(amountToPay - selectedVale.disponible).toFixed(2)}</span>
+                                    </div>
                                   </div>
-                                )}
-                              </div>
+                                </div>
+                              )}
+                              
+                              {valeComplementMethod === 'mixed' && (
+                                <div className="border-t pt-3 mt-2 space-y-3">
+                                  <div>
+                                    <label className="block text-gray-700 font-medium text-sm mb-1">Monto en Efectivo:</label>
+                                    <input
+                                      type="number"
+                                      min="0"
+                                      step="0.01"
+                                      value={valeCashReceived || ''}
+                                      onChange={(e) => {
+                                        const cash = parseFloat(e.target.value) || 0;
+                                        setValeCashReceived(cash);
+                                        setValeTransferAmount(Math.max(0, (amountToPay - selectedVale.disponible) - cash));
+                                      }}
+                                      placeholder="Efectivo recibido"
+                                      className="w-full border border-gray-300 rounded-lg px-3 py-2 font-mono focus:outline-none focus:ring-2 focus:ring-green-400"
+                                    />
+                                  </div>
+                                  <div>
+                                    <label className="block text-gray-700 font-medium text-sm mb-1">Monto en Transferencia:</label>
+                                    <input
+                                      type="number"
+                                      min="0"
+                                      step="0.01"
+                                      value={valeTransferAmount || ''}
+                                      onChange={(e) => setValeTransferAmount(parseFloat(e.target.value) || 0)}
+                                      placeholder="Transferencia"
+                                      className="w-full border border-gray-300 rounded-lg px-3 py-2 font-mono focus:outline-none focus:ring-2 focus:ring-blue-400"
+                                    />
+                                  </div>
+                                  <div>
+                                    <label className="block text-gray-700 font-medium text-sm mb-1">Banco Receptor:</label>
+                                    <select
+                                      value={bancoEmisor}
+                                      onChange={(e) => setBancoEmisor(e.target.value)}
+                                      className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400"
+                                    >
+                                      <option value="">Seleccionar banco...</option>
+                                      {bankAccounts.filter(b => b.activa).map(bank => (
+                                        <option key={bank.id} value={bank.banco}>{bank.banco} - {bank.numero_cuenta}</option>
+                                      ))}
+                                    </select>
+                                  </div>
+                                  {valeCashReceived + valeTransferAmount >= (amountToPay - selectedVale.disponible) && valeCashReceived > 0 && (
+                                    <div className="p-2 bg-green-100 border border-green-300 rounded-lg">
+                                      <div className="flex justify-between items-center">
+                                        <span className="font-semibold text-gray-700">Cambio:</span>
+                                        <span className="text-xl font-bold font-mono text-green-700">
+                                          ${(valeCashReceived + valeTransferAmount - (amountToPay - selectedVale.disponible)).toFixed(2)}
+                                        </span>
+                                      </div>
+                                    </div>
+                                  )}
+                                </div>
+                              )}
                               
                               <div className="bg-green-50 border border-green-200 rounded-lg p-2 mt-2">
-                                <div className="text-xs text-yellow-800">
-                                  <p className="font-medium">Nota:</p>
-                                  <p className="text-green-800">✅ Solo se registrará como venta el monto pagado en efectivo: ${(amountToPay - selectedVale.disponible).toFixed(2)}</p>
-                                  <p className="text-green-700">El vale (${selectedVale.disponible.toFixed(2)}) NO se contará como nueva venta para evitar doble contabilización.</p>
+                                <div className="text-xs text-gray-700">
+                                  <p className="font-medium">Nota importante:</p>
+                                  <p className="text-green-800">Solo el efectivo se sumará al dinero esperado en caja.</p>
+                                  <p className="text-green-700">El vale (${selectedVale.disponible.toFixed(2)}) NO se contará como nueva venta.</p>
                                 </div>
                               </div>
                             </div>
@@ -2015,41 +2124,157 @@ SISTEMA ERP DURAN
                         
                         {totalAnticiposAmount < amountToPay && (
                           <div className="bg-orange-50 border border-orange-200 rounded-lg p-3 mt-2">
-                            <h5 className="font-semibold text-orange-900 mb-2">Completar con Efectivo</h5>
+                            <h5 className="font-semibold text-orange-900 mb-2">Completar Pago</h5>
                             <div className="space-y-2">
                               <div className="flex justify-between">
                                 <span className="text-gray-600">Pago con Anticipos:</span>
                                 <span className="font-mono text-green-600">${totalAnticiposAmount.toFixed(2)}</span>
                               </div>
                               <div className="flex justify-between">
-                                <span className="text-gray-600">Pago en Efectivo requerido:</span>
+                                <span className="text-gray-600">Restante a pagar:</span>
                                 <span className="font-mono text-orange-600">${(amountToPay - totalAnticiposAmount).toFixed(2)}</span>
                               </div>
                               
-                              <div className="border-t pt-3 mt-2">
-                                <label className="block text-gray-700 font-medium text-sm mb-1">Efectivo Recibido:</label>
-                                <input
-                                  type="number"
-                                  min="0"
-                                  step="0.01"
-                                  value={anticipoCashReceived || ''}
-                                  onChange={(e) => setAnticipoCashReceived(parseFloat(e.target.value) || 0)}
-                                  placeholder={`Mínimo $${(amountToPay - totalAnticiposAmount).toFixed(2)}`}
-                                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-lg font-mono focus:outline-none focus:ring-2 focus:ring-orange-400"
-                                />
-                                {anticipoCashReceived > 0 && (
-                                  <div className={`mt-2 p-2 rounded-lg ${anticipoCashReceived >= (amountToPay - totalAnticiposAmount) ? 'bg-green-100 border border-green-300' : 'bg-red-100 border border-red-300'}`}>
-                                    <div className="flex justify-between items-center">
-                                      <span className="font-semibold text-gray-700">Cambio:</span>
-                                      <span className={`text-xl font-bold font-mono ${anticipoCashReceived >= (amountToPay - totalAnticiposAmount) ? 'text-green-700' : 'text-red-600'}`}>
-                                        ${(anticipoCashReceived - (amountToPay - totalAnticiposAmount)).toFixed(2)}
-                                      </span>
+                              {/* Selector de método complementario */}
+                              <div className="border-t pt-2">
+                                <label className="block text-gray-700 font-medium text-sm mb-2">Método para el restante:</label>
+                                <div className="flex gap-2">
+                                  <button
+                                    type="button"
+                                    onClick={() => setAnticipoComplementMethod('cash')}
+                                    className={`flex-1 py-2 px-3 rounded-lg text-sm font-medium transition-colors ${anticipoComplementMethod === 'cash' ? 'bg-green-500 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}
+                                  >
+                                    Efectivo
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setAnticipoComplementMethod('transfer')}
+                                    className={`flex-1 py-2 px-3 rounded-lg text-sm font-medium transition-colors ${anticipoComplementMethod === 'transfer' ? 'bg-blue-500 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}
+                                  >
+                                    Transferencia
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setAnticipoComplementMethod('mixed')}
+                                    className={`flex-1 py-2 px-3 rounded-lg text-sm font-medium transition-colors ${anticipoComplementMethod === 'mixed' ? 'bg-purple-500 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}
+                                  >
+                                    Mixto
+                                  </button>
+                                </div>
+                              </div>
+                              
+                              {/* Campos según método seleccionado */}
+                              {anticipoComplementMethod === 'cash' && (
+                                <div className="border-t pt-3 mt-2">
+                                  <label className="block text-gray-700 font-medium text-sm mb-1">Efectivo Recibido:</label>
+                                  <input
+                                    type="number"
+                                    min="0"
+                                    step="0.01"
+                                    value={anticipoCashReceived || ''}
+                                    onChange={(e) => setAnticipoCashReceived(parseFloat(e.target.value) || 0)}
+                                    placeholder={`Mínimo $${(amountToPay - totalAnticiposAmount).toFixed(2)}`}
+                                    className="w-full border border-gray-300 rounded-lg px-3 py-2 text-lg font-mono focus:outline-none focus:ring-2 focus:ring-orange-400"
+                                  />
+                                  {anticipoCashReceived > 0 && (
+                                    <div className={`mt-2 p-2 rounded-lg ${anticipoCashReceived >= (amountToPay - totalAnticiposAmount) ? 'bg-green-100 border border-green-300' : 'bg-red-100 border border-red-300'}`}>
+                                      <div className="flex justify-between items-center">
+                                        <span className="font-semibold text-gray-700">Cambio:</span>
+                                        <span className={`text-xl font-bold font-mono ${anticipoCashReceived >= (amountToPay - totalAnticiposAmount) ? 'text-green-700' : 'text-red-600'}`}>
+                                          ${(anticipoCashReceived - (amountToPay - totalAnticiposAmount)).toFixed(2)}
+                                        </span>
+                                      </div>
+                                      {anticipoCashReceived < (amountToPay - totalAnticiposAmount) && (
+                                        <p className="text-red-600 text-xs mt-1">Falta efectivo</p>
+                                      )}
                                     </div>
-                                    {anticipoCashReceived < (amountToPay - totalAnticiposAmount) && (
-                                      <p className="text-red-600 text-xs mt-1">Falta efectivo</p>
-                                    )}
+                                  )}
+                                </div>
+                              )}
+                              
+                              {anticipoComplementMethod === 'transfer' && (
+                                <div className="border-t pt-3 mt-2">
+                                  <label className="block text-gray-700 font-medium text-sm mb-1">Banco Receptor:</label>
+                                  <select
+                                    value={bancoEmisor}
+                                    onChange={(e) => setBancoEmisor(e.target.value)}
+                                    className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400"
+                                  >
+                                    <option value="">Seleccionar banco...</option>
+                                    {bankAccounts.filter(b => b.activa).map(bank => (
+                                      <option key={bank.id} value={bank.banco}>{bank.banco} - {bank.numero_cuenta}</option>
+                                    ))}
+                                  </select>
+                                  <div className="mt-2 p-2 bg-blue-100 border border-blue-300 rounded-lg">
+                                    <div className="flex justify-between items-center">
+                                      <span className="font-semibold text-gray-700">Monto Transferencia:</span>
+                                      <span className="text-lg font-bold font-mono text-blue-700">${(amountToPay - totalAnticiposAmount).toFixed(2)}</span>
+                                    </div>
                                   </div>
-                                )}
+                                </div>
+                              )}
+                              
+                              {anticipoComplementMethod === 'mixed' && (
+                                <div className="border-t pt-3 mt-2 space-y-3">
+                                  <div>
+                                    <label className="block text-gray-700 font-medium text-sm mb-1">Monto en Efectivo:</label>
+                                    <input
+                                      type="number"
+                                      min="0"
+                                      step="0.01"
+                                      value={anticipoCashReceived || ''}
+                                      onChange={(e) => {
+                                        const cash = parseFloat(e.target.value) || 0;
+                                        setAnticipoCashReceived(cash);
+                                        setAnticipoTransferAmount(Math.max(0, (amountToPay - totalAnticiposAmount) - cash));
+                                      }}
+                                      placeholder="Efectivo recibido"
+                                      className="w-full border border-gray-300 rounded-lg px-3 py-2 font-mono focus:outline-none focus:ring-2 focus:ring-green-400"
+                                    />
+                                  </div>
+                                  <div>
+                                    <label className="block text-gray-700 font-medium text-sm mb-1">Monto en Transferencia:</label>
+                                    <input
+                                      type="number"
+                                      min="0"
+                                      step="0.01"
+                                      value={anticipoTransferAmount || ''}
+                                      onChange={(e) => setAnticipoTransferAmount(parseFloat(e.target.value) || 0)}
+                                      placeholder="Transferencia"
+                                      className="w-full border border-gray-300 rounded-lg px-3 py-2 font-mono focus:outline-none focus:ring-2 focus:ring-blue-400"
+                                    />
+                                  </div>
+                                  <div>
+                                    <label className="block text-gray-700 font-medium text-sm mb-1">Banco Receptor:</label>
+                                    <select
+                                      value={bancoEmisor}
+                                      onChange={(e) => setBancoEmisor(e.target.value)}
+                                      className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400"
+                                    >
+                                      <option value="">Seleccionar banco...</option>
+                                      {bankAccounts.filter(b => b.activa).map(bank => (
+                                        <option key={bank.id} value={bank.banco}>{bank.banco} - {bank.numero_cuenta}</option>
+                                      ))}
+                                    </select>
+                                  </div>
+                                  {anticipoCashReceived + anticipoTransferAmount >= (amountToPay - totalAnticiposAmount) && anticipoCashReceived > 0 && (
+                                    <div className="p-2 bg-green-100 border border-green-300 rounded-lg">
+                                      <div className="flex justify-between items-center">
+                                        <span className="font-semibold text-gray-700">Cambio:</span>
+                                        <span className="text-xl font-bold font-mono text-green-700">
+                                          ${(anticipoCashReceived + anticipoTransferAmount - (amountToPay - totalAnticiposAmount)).toFixed(2)}
+                                        </span>
+                                      </div>
+                                    </div>
+                                  )}
+                                </div>
+                              )}
+                              
+                              <div className="bg-green-50 border border-green-200 rounded-lg p-2 mt-2">
+                                <div className="text-xs text-gray-700">
+                                  <p className="font-medium">Nota importante:</p>
+                                  <p className="text-green-800">Solo el efectivo se sumará al dinero esperado en caja.</p>
+                                </div>
                               </div>
                             </div>
                           </div>
