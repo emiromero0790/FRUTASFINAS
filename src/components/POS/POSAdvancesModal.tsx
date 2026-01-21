@@ -31,7 +31,7 @@ interface POSAdvancesModalProps {
 type TabType = 'historial' | 'nuevo';
 type DateFilterType = 'today' | 'week' | 'month' | 'all' | 'custom';
 
-export function POSAdvancesModal({ onClose, isCashRegisterOpen = false }: POSAdvancesModalProps) {
+export function POSAdvancesModal({ onClose, cashRegisterId, isCashRegisterOpen = false }: POSAdvancesModalProps) {
   const [advances, setAdvances] = useState<Advance[]>([]);
   const [clients, setClients] = useState<any[]>([]);
   const [activeTab, setActiveTab] = useState<TabType>('historial');
@@ -204,6 +204,25 @@ export function POSAdvancesModal({ onClose, isCashRegisterOpen = false }: POSAdv
         .single();
 
       if (error) throw error;
+
+      // Update cash register total_cash to include this anticipo as cash received
+      // This ensures the anticipo is counted in expected cash even if used later
+      if (cashRegisterId) {
+        const { data: currentRegister } = await supabase
+          .from('cash_registers')
+          .select('total_cash')
+          .eq('id', cashRegisterId)
+          .single();
+
+        if (currentRegister) {
+          await supabase
+            .from('cash_registers')
+            .update({
+              total_cash: (currentRegister.total_cash || 0) + newAdvance.amount
+            })
+            .eq('id', cashRegisterId);
+        }
+      }
 
       const createdAdvance: Advance = {
         id: movement.id,
