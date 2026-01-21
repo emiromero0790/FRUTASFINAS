@@ -220,7 +220,8 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
     }
   };
 
-  const expectedCash = cashRegister ? cashRegister.opening_amount + totalSales + totalAnticipos + totalCreditPayments - totalCashMovements : 0;
+  // Anticipos are now included in totalSales (added to cash_register.total_cash when created)
+  const expectedCash = cashRegister ? cashRegister.opening_amount + totalSales + totalCreditPayments - totalCashMovements : 0;
   const difference = closingAmount - expectedCash;
 
   return (
@@ -335,36 +336,6 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
                 </div>
               </div>
 
-              {/* Anticipos del Turno */}
-              {totalAnticipos > 0 && (
-                <div className="bg-purple-50 rounded-xl p-4 border border-purple-200">
-                  <h4 className="font-bold text-purple-900 mb-3 text-center flex items-center justify-center gap-2">
-                    <Gift size={18} />
-                    Anticipos Recibidos
-                  </h4>
-                  <div className="text-center mb-3">
-                    <div className="text-purple-600 text-sm font-medium">Total Anticipos</div>
-                    <div className="text-purple-800 font-mono text-2xl font-bold">
-                      +${totalAnticipos.toFixed(2)}
-                    </div>
-                    <div className="text-purple-500 text-xs mt-1">{anticipos.length} anticipo(s) en este turno</div>
-                  </div>
-                  {anticipos.length > 0 && (
-                    <div className="border-t border-purple-200 pt-2 mt-2">
-                      <div className="text-xs text-purple-600 font-medium mb-1">Detalle:</div>
-                      <div className="space-y-1 max-h-24 overflow-y-auto">
-                        {anticipos.map(a => (
-                          <div key={a.id} className="flex justify-between text-xs text-purple-700">
-                            <span className="truncate max-w-[60%]">{a.client_name}</span>
-                            <span className="font-mono">${a.amount.toFixed(2)}</span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )}
-
               {/* Movimientos de Efectivo */}
               {totalCashMovements > 0 && (
                 <div className="bg-red-50 rounded-xl p-4 border border-red-200">
@@ -388,7 +359,7 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
                     ${expectedCash.toFixed(2)}
                   </div>
                   <div className="text-yellow-500 text-xs mt-1">
-                    (Apertura + Ventas + Anticipos - Salidas)
+                    (Apertura + Ventas - Salidas)
                   </div>
                 </div>
               </div>
@@ -448,7 +419,6 @@ SALIDAS DE EFECTIVO:
 EFECTIVO ESPERADO:
 - Apertura: $${cashRegister.opening_amount.toFixed(2)}
 - + Ventas: $${totalSales.toFixed(2)}
-- + Anticipos/Vales: $${totalAnticipos.toFixed(2)}
 - + Abonos Crédito: $${totalCreditPayments.toFixed(2)}
 - - Salidas: $${totalCashMovements.toFixed(2)}
 - = Efectivo Esperado: $${expectedCash.toFixed(2)}
@@ -518,7 +488,6 @@ ${new Date().toLocaleString('es-MX')}
                         <div>EFECTIVO ESPERADO:</div>
                         <div>- Apertura: $${cashRegister.opening_amount.toFixed(2)}</div>
                         <div>- + Ventas: $${totalSales.toFixed(2)}</div>
-                        <div>- + Anticipos/Vales: $${totalAnticipos.toFixed(2)}</div>
                         <div>- + Abonos Crédito: $${totalCreditPayments.toFixed(2)}</div>
                         <div>- - Salidas: $${totalCashMovements.toFixed(2)}</div>
                         <div class="total">- = Efectivo Esperado: $${expectedCash.toFixed(2)}</div>

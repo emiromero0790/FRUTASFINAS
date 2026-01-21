@@ -396,9 +396,8 @@ Generado el ${new Date().toLocaleString('es-MX')}
 
       if (salesError) throw salesError;
 
-      // Note: Anticipos are now added directly to total_cash when created,
-      // so they are already included in openRegister.total_cash and don't need separate calculation
-      const totalAnticipos = 0; // Kept for backwards compatibility with print format
+      // Anticipos are now added directly to total_cash when created,
+      // so they are already included in openRegister.total_cash
 
       // Fetch credit payments (abonos) in cash during this session from cash_movements
       const { data: creditPaymentsData } = await supabase
@@ -438,8 +437,9 @@ Generado el ${new Date().toLocaleString('es-MX')}
 
       const averageTicket = ticketCount > 0 ? totalSales / ticketCount : 0;
 
-      // Expected cash = opening + cash sales + anticipos + abonos - gastos (all outflows)
-      const expectedCash = openRegister.opening_amount + openRegister.total_cash + totalAnticipos + totalAbonosCredito - totalGastos;
+      // Expected cash = opening + cash sales + abonos - gastos (all outflows)
+      // Note: Anticipos are already included in total_cash
+      const expectedCash = openRegister.opening_amount + openRegister.total_cash + totalAbonosCredito - totalGastos;
 
 
 
@@ -466,12 +466,7 @@ VENTAS REALIZADAS:
 - Ventas en Efectivo: $${openRegister.total_cash.toFixed(2)}
 - Ventas con Tarjeta: $${openRegister.total_card.toFixed(2)}
 - Ventas Transferencia: $${openRegister.total_transfer.toFixed(2)}
-${anticiposRecibidos.length > 0 ? `
-
-ANTICIPOS RECIBIDOS (${anticiposRecibidos.length}):
-${anticiposRecibidos.map((ant: any, i: number) => `  ${i + 1}. ${ant.descripcion?.split(' - ')[0] || 'Cliente'}: $${Math.abs(ant.monto).toFixed(2)}`).join('\n')}
-- Total Anticipos: $${totalAnticipos.toFixed(2)}
-` : ''}${abonosCredito.length > 0 ? `
+${abonosCredito.length > 0 ? `
 
 ABONOS A CREDITO (${abonosCredito.length}):
 ${abonosCredito.map((abono: any, i: number) => `  ${i + 1}. ${abono.descripcion || 'Abono'}: $${Math.abs(abono.monto).toFixed(2)}`).join('\n')}
@@ -479,10 +474,9 @@ ${abonosCredito.map((abono: any, i: number) => `  ${i + 1}. ${abono.descripcion 
 ` : ''}
 EFECTIVO ESPERADO:
 - Apertura: $${openRegister.opening_amount.toFixed(2)}
-- + Ventas Efectivo: $${openRegister.total_cash.toFixed(2)}${totalAnticipos > 0 ? `
-- + Anticipos: $${totalAnticipos.toFixed(2)}` : ''}${totalAbonosCredito > 0 ? `
+- + Ventas Efectivo: $${openRegister.total_cash.toFixed(2)}${totalAbonosCredito > 0 ? `
 - + Abonos Credito: $${totalAbonosCredito.toFixed(2)}` : ''}${totalGastos > 0 ? `
-- - Gastos/Salidas: $${totalGastos.toFixed(2)}` : ''}
+- - Salidas: $${totalGastos.toFixed(2)}` : ''}
 - = Efectivo Esperado: $${expectedCash.toFixed(2)}
 
 DETALLE DE VENTAS:
