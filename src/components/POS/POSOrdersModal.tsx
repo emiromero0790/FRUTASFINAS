@@ -33,6 +33,41 @@ export function POSOrdersModal({ orders, onClose, onSelectOrder, onEditOrder, on
     }
 
     try {
+      // STEP 0: Get sale data to check if it's a credit sale and get client info
+      const { data: saleData, error: saleDataError } = await supabase
+        .from('sales')
+        .select('client_id, status, remaining_balance, total, payment_method')
+        .eq('id', orderId)
+        .single();
+
+      if (saleDataError) throw saleDataError;
+
+      // If it's a credit sale with pending balance, revert the client's balance
+      if (saleData && saleData.client_id && saleData.status === 'pending' && saleData.remaining_balance > 0) {
+        // Get current client balance
+        const { data: clientData, error: clientError } = await supabase
+          .from('clients')
+          .select('balance, name')
+          .eq('id', saleData.client_id)
+          .single();
+
+        if (!clientError && clientData) {
+          // Reduce client balance by the remaining amount of the sale
+          const newBalance = Math.max(0, (clientData.balance || 0) - saleData.remaining_balance);
+          
+          const { error: updateBalanceError } = await supabase
+            .from('clients')
+            .update({ balance: newBalance })
+            .eq('id', saleData.client_id);
+
+          if (updateBalanceError) {
+            console.error('❌ Error updating client balance:', updateBalanceError);
+          } else {
+            console.log(`✅ Client balance restored for ${clientData.name}: $${clientData.balance} → $${newBalance} (-$${saleData.remaining_balance})`);
+          }
+        }
+      }
+
       // STEP 1: Get sale items BEFORE deleting to revert inventory
       const { data: saleItems, error: fetchItemsError } = await supabase
         .from('sale_items')
