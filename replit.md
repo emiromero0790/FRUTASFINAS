@@ -71,6 +71,28 @@ The application has been converted to a Progressive Web App (PWA) with offline-f
 
 - **Important**: The RPC `sync_offline_sale` must be created in Supabase. See `sql/sync_offline_sale_rpc.sql`.
 
+### Payment Details Storage (NEW - January 2026)
+The system now stores detailed payment information for accurate ticket reprints:
+
+- **Table `payment_details`**: Stores complete payment information for each sale
+  - `sale_id` - Foreign key to sales table
+  - `payment_type` - Type of payment (cash, transfer, credit, anticipo, vale, mixed)
+  - Anticipo fields: `anticipo_folio`, `anticipo_monto_original`, `anticipo_monto_aplicado`, `anticipo_saldo_despues`
+  - Vale fields: `vale_folio`, `vale_monto_original`, `vale_monto_aplicado`, `vale_saldo_despues`
+  - Transfer fields: `is_transfer`, `banco_destino`, `cuenta_destino`, `tipo_cuenta`, `banco_emisor`
+  - Complement fields: `complemento_method`, `complemento_efectivo`, `complemento_transfer`
+  - Cash fields: `efectivo_recibido`, `cambio`, `monto_efectivo`, `monto_transferencia`
+  - `ticket_payment_text` - Full text of payment section for exact reprint
+  - `created_at`, `created_by`
+
+- **Ticket Reprint Feature**:
+  - Printer icon in "Mis Pedidos" for paid/pending orders
+  - Reads from `payment_details` table to show original payment info
+  - Supports all payment methods: cash, transfer, credit, anticipo, vale, mixed
+  - Shows detailed breakdown including complement methods when applicable
+
+- **Key SQL File**: `sql/payment_details_table.sql` - Must be executed in Supabase
+
 ## External Dependencies
 - **Database**: Supabase (PostgreSQL)
 - **Frontend Framework**: React 18
