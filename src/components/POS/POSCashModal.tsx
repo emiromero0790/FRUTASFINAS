@@ -233,8 +233,8 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
     }
   };
 
-  // Expected cash = Opening + Sales + Anticipos + Credit Payments - Outflows
-  const expectedCash = cashRegister ? cashRegister.opening_amount + totalSales + totalAnticipos + totalCreditPayments - totalCashMovements : 0;
+  // Use currentTotalCash from DB which includes anticipos (added when created)
+  const expectedCash = cashRegister ? cashRegister.opening_amount + currentTotalCash + totalCreditPayments - totalCashMovements : 0;
   const difference = closingAmount - expectedCash;
 
   return (
@@ -342,26 +342,12 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
                     {loadingSales ? (
                       <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-green-600 mx-auto"></div>
                     ) : (
-                      `$${totalSales.toFixed(2)}`
+                      `$${currentTotalCash.toFixed(2)}`
                     )}
                   </div>
-                  <div className="text-green-500 text-xs mt-1">ventas realizadas en este turno</div>
+                  <div className="text-green-500 text-xs mt-1">ventas + anticipos en este turno</div>
                 </div>
               </div>
-
-              {/* Anticipos del Turno */}
-              {totalAnticipos > 0 && (
-                <div className="bg-purple-50 rounded-xl p-4 border border-purple-200">
-                  <h4 className="font-bold text-purple-900 mb-3 text-center">Anticipos Recibidos</h4>
-                  <div className="text-center">
-                    <div className="text-purple-600 text-sm font-medium">Total Anticipos</div>
-                    <div className="text-purple-800 font-mono text-2xl font-bold">
-                      ${totalAnticipos.toFixed(2)}
-                    </div>
-                    <div className="text-purple-500 text-xs mt-1">anticipos en efectivo recibidos</div>
-                  </div>
-                </div>
-              )}
 
               {/* Movimientos de Efectivo */}
               {totalCashMovements > 0 && (
@@ -433,8 +419,7 @@ APERTURA DE CAJA:
 - Tiempo Activo: ${Math.floor((Date.now() - new Date(cashRegister.opened_at).getTime()) / (1000 * 60 * 60))}h ${Math.floor(((Date.now() - new Date(cashRegister.opened_at).getTime()) % (1000 * 60 * 60)) / (1000 * 60))}m
 
 VENTAS REALIZADAS:
-- Total de Ventas: $${totalSales.toFixed(2)}
-- Anticipos Recibidos: $${totalAnticipos.toFixed(2)}
+- Total Efectivo (Ventas + Anticipos): $${currentTotalCash.toFixed(2)}
 - Número de Tickets: ${loadingSales ? 'Calculando...' : 'N/A'}
 - Ticket Promedio: $${loadingSales ? 'Calculando...' : 'N/A'}
 - Ventas en Efectivo: $${cashRegister.total_cash.toFixed(2)}
@@ -446,8 +431,7 @@ SALIDAS DE EFECTIVO:
 
 EFECTIVO ESPERADO:
 - Apertura: $${cashRegister.opening_amount.toFixed(2)}
-- + Ventas: $${totalSales.toFixed(2)}
-- + Anticipos: $${totalAnticipos.toFixed(2)}
+- + Ventas: $${currentTotalCash.toFixed(2)}
 - + Abonos Crédito: $${totalCreditPayments.toFixed(2)}
 - - Salidas: $${totalCashMovements.toFixed(2)}
 - = Efectivo Esperado: $${expectedCash.toFixed(2)}
@@ -506,8 +490,7 @@ ${new Date().toLocaleString('es-MX')}
                         <div>- Tiempo Activo: ${Math.floor((Date.now() - new Date(cashRegister.opened_at).getTime()) / (1000 * 60 * 60))}h ${Math.floor(((Date.now() - new Date(cashRegister.opened_at).getTime()) % (1000 * 60 * 60)) / (1000 * 60))}m</div>
                         <br>
                         <div>VENTAS REALIZADAS:</div>
-                        <div>- Total de Ventas: $${totalSales.toFixed(2)}</div>
-                        <div>- Anticipos Recibidos: $${totalAnticipos.toFixed(2)}</div>
+                        <div>- Total Efectivo (Ventas + Anticipos): $${currentTotalCash.toFixed(2)}</div>
                         <div>- Ventas en Efectivo: $${cashRegister.total_cash.toFixed(2)}</div>
                         <div>- Ventas con Tarjeta: $${cashRegister.total_card.toFixed(2)}</div>
                         <div>- Ventas Transferencia: $${cashRegister.total_transfer.toFixed(2)}</div>
@@ -517,8 +500,7 @@ ${new Date().toLocaleString('es-MX')}
                         <br>
                         <div>EFECTIVO ESPERADO:</div>
                         <div>- Apertura: $${cashRegister.opening_amount.toFixed(2)}</div>
-                        <div>- + Ventas: $${totalSales.toFixed(2)}</div>
-                        <div>- + Anticipos: $${totalAnticipos.toFixed(2)}</div>
+                        <div>- + Ventas: $${currentTotalCash.toFixed(2)}</div>
                         <div>- + Abonos Crédito: $${totalCreditPayments.toFixed(2)}</div>
                         <div>- - Salidas: $${totalCashMovements.toFixed(2)}</div>
                         <div class="total">- = Efectivo Esperado: $${expectedCash.toFixed(2)}</div>
