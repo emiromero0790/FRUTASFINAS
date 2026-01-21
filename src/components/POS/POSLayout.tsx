@@ -29,6 +29,39 @@ import { queueOfflineSale, clearPendingSales } from '../../db/indexeddb';
 import { v4 as uuidv4 } from 'uuid';
 import { useAuth } from '../../context/AuthContext';
 
+// Helper function to upload ticket to Supabase Storage
+const uploadTicketToStorage = async (saleId: string, ticketContent: string, ticketType: 'regular' | 'credit_client' | 'credit_caja' = 'regular') => {
+  try {
+    let fileName: string;
+    switch (ticketType) {
+      case 'credit_client':
+        fileName = `Ticket_Credito_Cliente_${saleId}.txt`;
+        break;
+      case 'credit_caja':
+        fileName = `Ticket_Credito_Caja_${saleId}.txt`;
+        break;
+      default:
+        fileName = `Ticket_${saleId}.txt`;
+    }
+    
+    const ticketBlob = new Blob([ticketContent], { type: 'text/plain;charset=utf-8' });
+    const { error } = await supabase.storage
+      .from('Tickets')
+      .upload(fileName, ticketBlob, {
+        contentType: 'text/plain;charset=utf-8',
+        upsert: true
+      });
+    
+    if (error) {
+      console.error('Error uploading ticket to storage:', error);
+    } else {
+      console.log('✅ Ticket uploaded successfully:', fileName);
+    }
+  } catch (err) {
+    console.error('Error uploading ticket:', err);
+  }
+};
+
 export function POSLayout() {
   const {
     products,
@@ -585,6 +618,11 @@ export function POSLayout() {
           closeTab(activeTabId);
           setShowPaymentModal(false);
           
+          // Upload ticket to Supabase Storage with real sale ID (only if sale was created)
+          if (result.saleId && paymentData.ticketContent) {
+            uploadTicketToStorage(result.saleId, paymentData.ticketContent, 'regular');
+          }
+          
           if (paymentData.cashAmount > 0) {
             alert(`✅ Pago con vale procesado - Solo se registró como venta: $${paymentData.cashAmount.toFixed(2)}`);
           } else {
@@ -628,6 +666,11 @@ export function POSLayout() {
           closeTab(activeTabId);
           setShowPaymentModal(false);
           
+          // Upload tickets to Supabase Storage with real sale ID
+          if (paymentData.ticketContent) {
+            uploadTicketToStorage(savedOrder.id, paymentData.ticketContent, 'regular');
+          }
+          
           if (cashAmount > 0) {
             alert(`✅ Pago con anticipo procesado - Efectivo en caja: $${cashAmount.toFixed(2)}, Anticipo usado: $${anticipoAmount.toFixed(2)}`);
           } else {
@@ -670,6 +713,15 @@ export function POSLayout() {
           markTabAsSaved(activeTabId);
           closeTab(activeTabId); // Close the tab after payment
           setShowPaymentModal(false);
+          
+          // Upload tickets to Supabase Storage with real sale ID
+          if (paymentData.ticketContent) {
+            uploadTicketToStorage(savedOrder.id, paymentData.ticketContent, 'regular');
+          }
+          if (paymentData.creditTickets) {
+            uploadTicketToStorage(savedOrder.id, paymentData.creditTickets.clientTicket, 'credit_client');
+            uploadTicketToStorage(savedOrder.id, paymentData.creditTickets.cajaTicket, 'credit_caja');
+          }
           
           if (paymentData.method === 'credit') {
             alert('✅ Pedido guardado como CRÉDITO - Estado: PENDIENTE');

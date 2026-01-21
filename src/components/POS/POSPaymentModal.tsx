@@ -731,13 +731,16 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
 
   const processPayment = async (overrideStock = false) => {
     try {
-      // Generate tickets based on payment method
+      // Generate tickets based on payment method and capture content for later upload
+      let ticketContent = '';
+      let creditTickets: { clientTicket: string; cajaTicket: string } = { clientTicket: '', cajaTicket: '' };
+      
       if (paymentMethod === 'credit') {
         // For credit payments, generate two tickets (client and caja)
-        generateCreditTickets();
+        creditTickets = generateCreditTickets();
       } else {
         // For other payment methods, generate single ticket
-        generateAndDownloadTicket();
+        ticketContent = generateAndDownloadTicket();
       }
       
       // Handle vale payment - update ALL selected vales balances
@@ -974,7 +977,9 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
           bancoEmisor: bancoEmisor
         } : undefined,
         warehouseDistribution: autoDistributeComplete ? autoDistribution : undefined,
-        ticketPaymentText: buildTicketPaymentText()
+        ticketPaymentText: buildTicketPaymentText(),
+        ticketContent: ticketContent || undefined,
+        creditTickets: creditTickets.clientTicket ? creditTickets : undefined
       };
 
       // Process payment immediately
@@ -992,8 +997,8 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
     }
   };
 
-  const generateAndDownloadTicket = () => {
-    if (!order) return;
+  const generateAndDownloadTicket = (): string => {
+    if (!order) return '';
 
     // Get order details with proper validation
     const observations = order.observations && order.observations.trim() ? order.observations : 'ninguna';
@@ -1173,37 +1178,19 @@ SISTEMA ERP DURAN
     const url = window.URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    const fileName = `Ticket_${order.id}.txt`;
-    a.download = fileName;
+    // Use a temporary filename for download - will be uploaded with real ID in POSLayout
+    a.download = `Ticket_${order.id.slice(-6).toUpperCase()}.txt`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
     window.URL.revokeObjectURL(url);
 
-    // Upload ticket to Supabase Storage bucket "Tickets"
-    const uploadTicketToStorage = async () => {
-      try {
-        const ticketBlob = new Blob([ticketContent], { type: 'text/plain;charset=utf-8' });
-        const { error } = await supabase.storage
-          .from('Tickets')
-          .upload(fileName, ticketBlob, {
-            contentType: 'text/plain;charset=utf-8',
-            upsert: true
-          });
-        if (error) {
-          console.error('Error uploading ticket to storage:', error);
-        } else {
-          console.log('Ticket uploaded successfully:', fileName);
-        }
-      } catch (err) {
-        console.error('Error uploading ticket:', err);
-      }
-    };
-    uploadTicketToStorage();
+    // Return ticket content for upload with real sale ID in POSLayout
+    return ticketContent;
   };
 
-  const generateCreditTickets = () => {
-    if (!order) return;
+  const generateCreditTickets = (): { clientTicket: string; cajaTicket: string } => {
+    if (!order) return { clientTicket: '', cajaTicket: '' };
 
     const observations = order.observations && order.observations.trim() ? order.observations : 'ninguna';
     const driver = order.driver && order.driver.trim() ? order.driver : 'Sin chofer';
@@ -1376,64 +1363,31 @@ SISTEMA ERP DURAN
     `;
 
     // Download client ticket
-    const clientFileName = `Ticket_Credito_Cliente_${order.id}.txt`;
     const clientBlob = new Blob([clientTicketContent], { type: 'text/plain;charset=utf-8' });
     const clientUrl = window.URL.createObjectURL(clientBlob);
     const clientA = document.createElement('a');
     clientA.href = clientUrl;
-    clientA.download = clientFileName;
+    clientA.download = `Ticket_Credito_Cliente_${order.id.slice(-6).toUpperCase()}.txt`;
     document.body.appendChild(clientA);
     clientA.click();
     document.body.removeChild(clientA);
     window.URL.revokeObjectURL(clientUrl);
 
-    // Upload client ticket to Supabase Storage
-    const uploadClientTicket = async () => {
-      try {
-        const ticketBlob = new Blob([clientTicketContent], { type: 'text/plain;charset=utf-8' });
-        await supabase.storage
-          .from('Tickets')
-          .upload(clientFileName, ticketBlob, {
-            contentType: 'text/plain;charset=utf-8',
-            upsert: true
-          });
-        console.log('Client credit ticket uploaded:', clientFileName);
-      } catch (err) {
-        console.error('Error uploading client credit ticket:', err);
-      }
-    };
-    uploadClientTicket();
-
     // Download caja ticket after 2 seconds
     setTimeout(() => {
-      const cajaFileName = `Ticket_Credito_Caja_${order.id}.txt`;
       const cajaBlob = new Blob([cajaTicketContent], { type: 'text/plain;charset=utf-8' });
       const cajaUrl = window.URL.createObjectURL(cajaBlob);
       const cajaA = document.createElement('a');
       cajaA.href = cajaUrl;
-      cajaA.download = cajaFileName;
+      cajaA.download = `Ticket_Credito_Caja_${order.id.slice(-6).toUpperCase()}.txt`;
       document.body.appendChild(cajaA);
       cajaA.click();
       document.body.removeChild(cajaA);
       window.URL.revokeObjectURL(cajaUrl);
-
-      // Upload caja ticket to Supabase Storage
-      const uploadCajaTicket = async () => {
-        try {
-          const ticketBlob = new Blob([cajaTicketContent], { type: 'text/plain;charset=utf-8' });
-          await supabase.storage
-            .from('Tickets')
-            .upload(cajaFileName, ticketBlob, {
-              contentType: 'text/plain;charset=utf-8',
-              upsert: true
-            });
-          console.log('Caja credit ticket uploaded:', cajaFileName);
-        } catch (err) {
-          console.error('Error uploading caja credit ticket:', err);
-        }
-      };
-      uploadCajaTicket();
     }, 2000);
+
+    // Return ticket contents for upload with real sale ID in POSLayout
+    return { clientTicket: clientTicketContent, cajaTicket: cajaTicketContent };
   };
 
   const handleCreditAuth = () => {
