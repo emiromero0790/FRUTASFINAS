@@ -207,21 +207,35 @@ export function POSAdvancesModal({ onClose, cashRegisterId, isCashRegisterOpen =
 
       // Update cash register total_cash to include this anticipo as cash received
       // This ensures the anticipo is counted in expected cash even if used later
+      console.log('💰 Anticipo creado, actualizando cash register:', { cashRegisterId, amount: newAdvance.amount });
       if (cashRegisterId) {
-        const { data: currentRegister } = await supabase
+        const { data: currentRegister, error: fetchError } = await supabase
           .from('cash_registers')
           .select('total_cash')
           .eq('id', cashRegisterId)
           .single();
 
+        console.log('📋 Cash register actual:', currentRegister, 'Error:', fetchError);
+
         if (currentRegister) {
-          await supabase
+          const newTotalCash = (currentRegister.total_cash || 0) + newAdvance.amount;
+          console.log('📊 Actualizando total_cash:', { anterior: currentRegister.total_cash, nuevo: newTotalCash });
+          
+          const { error: updateError } = await supabase
             .from('cash_registers')
             .update({
-              total_cash: (currentRegister.total_cash || 0) + newAdvance.amount
+              total_cash: newTotalCash
             })
             .eq('id', cashRegisterId);
+          
+          if (updateError) {
+            console.error('❌ Error actualizando cash register:', updateError);
+          } else {
+            console.log('✅ Cash register actualizado exitosamente con anticipo');
+          }
         }
+      } else {
+        console.warn('⚠️ No hay cashRegisterId, no se puede actualizar el cash register');
       }
 
       const createdAdvance: Advance = {
