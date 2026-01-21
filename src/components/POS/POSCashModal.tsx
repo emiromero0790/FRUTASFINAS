@@ -160,19 +160,25 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
 
       const { data, error } = await query;
       
-      if (error) throw error;
+      if (error) {
+        console.error('Error en query de ventas:', error);
+        throw error;
+      }
+      
+      console.log('📊 Ventas encontradas:', data?.length || 0, data);
       
       // Calculate total sales (all methods)
-      const total = data?.reduce((sum, sale) => sum + sale.total, 0) || 0;
+      const total = data?.reduce((sum, sale) => sum + (sale.total || 0), 0) || 0;
       setTotalSales(total);
 
       // Calculate cash-only amount for expected cash calculation
       let cashOnlyTotal = 0;
       data?.forEach(sale => {
-        if (sale.payment_method === 'cash') {
+        const method = sale.payment_method || '';
+        if (method === 'cash') {
           // Full payment in cash
-          cashOnlyTotal += sale.total;
-        } else if (sale.payment_method === 'mixed' && sale.monto_efectivo) {
+          cashOnlyTotal += sale.total || 0;
+        } else if (method === 'mixed' && sale.monto_efectivo) {
           // Only the cash portion of mixed payment
           cashOnlyTotal += sale.monto_efectivo;
         }
