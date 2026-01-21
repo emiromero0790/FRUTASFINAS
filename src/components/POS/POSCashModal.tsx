@@ -31,6 +31,7 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
   const [anticipos, setAnticipos] = useState<Anticipo[]>([]);
   const [totalAnticipos, setTotalAnticipos] = useState(0);
   const [totalCreditPayments, setTotalCreditPayments] = useState(0);
+  const [freshTotalCash, setFreshTotalCash] = useState(0); // Fresh total_cash from DB
 
   // Fetch sales and cash movements data when cash register is available
   useEffect(() => {
@@ -146,6 +147,17 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
     
     setLoadingSales(true);
     try {
+      // Fetch fresh cash register data to get updated total_cash
+      const { data: freshRegister } = await supabase
+        .from('cash_registers')
+        .select('total_cash')
+        .eq('id', cashRegister.id)
+        .single();
+      
+      if (freshRegister) {
+        setFreshTotalCash(freshRegister.total_cash || 0);
+      }
+
       let query = supabase
         .from('sales')
         .select('total')
@@ -220,8 +232,8 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
     }
   };
 
-  // Original formula: opening + sales + credit payments - outflows + anticipos
-  const expectedCash = cashRegister ? cashRegister.opening_amount + totalSales + totalAnticipos + totalCreditPayments - totalCashMovements : 0;
+  // Efectivo esperado = Apertura + Ventas en efectivo (incluye anticipos) + Abonos crédito - Salidas
+  const expectedCash = cashRegister ? cashRegister.opening_amount + freshTotalCash + totalCreditPayments - totalCashMovements : 0;
   const difference = closingAmount - expectedCash;
 
   return (
