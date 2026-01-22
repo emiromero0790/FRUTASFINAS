@@ -668,8 +668,14 @@ export function POSLayout() {
             uploadTicketToStorage(savedOrder.id, paymentData.ticketContent, 'regular');
           }
           
-          if (cashAmount > 0) {
-            alert(`✅ Pago con anticipo procesado - Efectivo en caja: $${cashAmount.toFixed(2)}, Anticipo usado: $${anticipoAmount.toFixed(2)}`);
+          const complementCash = paymentData.anticipoCashAmount || 0;
+          const complementTransfer = paymentData.anticipoTransferAmount || 0;
+          
+          if (complementCash > 0 || complementTransfer > 0) {
+            const parts = [];
+            if (complementCash > 0) parts.push(`Efectivo: $${complementCash.toFixed(2)}`);
+            if (complementTransfer > 0) parts.push(`Transferencia: $${complementTransfer.toFixed(2)}`);
+            alert(`✅ Pago con anticipo procesado - ${parts.join(', ')}, Anticipo usado: $${anticipoAmount.toFixed(2)}`);
           } else {
             alert(`✅ Pago con anticipo procesado - Anticipo cubrió el total: $${anticipoAmount.toFixed(2)}`);
           }
