@@ -1,0 +1,11 @@
+ All anticipos balances updated successfully
+POSPaymentModal.tsx:949 🔍 DEBUG anticipo values before sending: {anticipoComplementMethod: 'mixed', anticipoCashReceived: 25, anticipoTransferAmount: 25, anticipoCashAmount: 25, anticipoTransferAmountFinal: 25, …}anticipoCashAmount: 25anticipoCashReceived: 25anticipoComplementMethod: "mixed"anticipoRemainder: 50anticipoTransferAmount: 25anticipoTransferAmountFinal: 25[[Prototype]]: Object
+usePOS.ts:568 Processing payment with warehouse distribution: {acf1e7ef-bde4-4d2f-847a-653a1a05d16c: Array(1)}acf1e7ef-bde4-4d2f-847a-653a1a05d16c: [{…}][[Prototype]]: Object
+POSLayout.tsx:147 Active client data: {id: 'a9c244b3-1578-4bae-9180-58b16c731337', name: 'ABARROTES EMILIA', rfc: 'RFC010101000', credit_limit: 2500, balance: 700, …}balance: 700credit_limit: 2500default_price_level: 1id: "a9c244b3-1578-4bae-9180-58b16c731337"name: "ABARROTES EMILIA"rfc: "RFC010101000"zone: null[[Prototype]]: Object
+POSLayout.tsx:147 Active client data: {id: 'a9c244b3-1578-4bae-9180-58b16c731337', name: 'ABARROTES EMILIA', rfc: 'RFC010101000', credit_limit: 2500, balance: 700, …}
+POSOrderPanel.tsx:110 Client credit info: {client: 'ABARROTES EMILIA', credit_limit: 2500, balance: 700, creditUsed: 700, creditAvailable: 1800, …}
+POSOrderPanel.tsx:110 Client credit info: {client: 'ABARROTES EMILIA', credit_limit: 2500, balance: 700, creditUsed: 700, creditAvailable: 1800, …}
+POSLayout.tsx:147 Active client data: {id: 'a9c244b3-1578-4bae-9180-58b16c731337', name: 'ABARROTES EMILIA', rfc: 'RFC010101000', credit_limit: 2500, balance: 700, …}
+POSLayout.tsx:147 Active client data: {id: 'a9c244b3-1578-4bae-9180-58b16c731337', name: 'ABARROTES EMILIA', rfc: 'RFC010101000', credit_limit: 2500, balance: 700, …}
+POSOrderPanel.tsx:110 Client credit info: {client: 'ABARROTES EMILIA', credit_limit: 2500, balance: 700, creditUsed: 700, creditAvailable: 1800, …}
+POSOrderPanel.tsx:110 Client credit info: {client: 'ABARROTES EMILIA', credit_limit: 2500, balance: 700, creditUsed: 700, creditAvailable: 1800, …}

@@ -561,6 +561,15 @@ export function usePOS() {
     ticketPaymentText?: string;
   }) => {
     try {
+      console.log('🔵 processPayment called with:', {
+        orderId,
+        method: paymentData.method,
+        anticipoCashAmount: paymentData.anticipoCashAmount,
+        anticipoTransferAmount: paymentData.anticipoTransferAmount,
+        anticipoComplementMethod: paymentData.anticipoComplementMethod,
+        selectedAnticipo: paymentData.selectedAnticipo ? 'yes' : 'no'
+      });
+      
       // Get warehouse distribution from paymentData or localStorage
       const warehouseDistribution = paymentData.warehouseDistribution || 
         JSON.parse(localStorage.getItem('warehouseDistribution') || '{}');
