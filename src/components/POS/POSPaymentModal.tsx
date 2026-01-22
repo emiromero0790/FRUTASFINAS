@@ -1621,24 +1621,6 @@ SISTEMA ERP DURAN
               <span><strong>{isAlreadyPaid ? 'Pendiente:' : 'Subtotal:'}</strong> ${(isAlreadyPaid ? remainingBalance : order.subtotal).toFixed(2)}</span>
             </div>
             
-            {/* Descuento inline */}
-            <div className="flex items-center gap-2 mb-2 pb-2 border-b border-gray-200">
-              <label className="text-xs text-gray-600 font-medium">Descuento:</label>
-              <input
-                type="number"
-                step="0.01"
-                min="0"
-                max={order.subtotal}
-                value={modalDiscount || ''}
-                onChange={(e) => setModalDiscount(parseFloat(e.target.value) || 0)}
-                className="w-20 border border-gray-300 rounded px-2 py-1 text-xs text-right focus:ring-1 focus:ring-orange-400"
-                placeholder="0.00"
-              />
-              {modalDiscount > 0 && (
-                <span className="text-red-500 text-xs font-medium">-${modalDiscount.toFixed(2)}</span>
-              )}
-            </div>
-
             <div className="flex justify-between items-center">
               <span className="text-orange-600 font-bold text-sm">
                 {isAlreadyPaid ? 'POR PAGAR:' : 'TOTAL:'}
@@ -2043,6 +2025,31 @@ SISTEMA ERP DURAN
                         className="w-full border border-gray-200 rounded px-2 py-1.5 text-sm bg-gray-50 text-gray-400 cursor-not-allowed"
                       />
                     )}
+                  </div>
+                </div>
+
+                {/* DESCUENTO */}
+                <div className="flex items-center gap-2 bg-white rounded-lg p-2 border border-red-200">
+                  <div className="w-7 h-7 rounded-full bg-red-100 flex items-center justify-center flex-shrink-0">
+                    <span className="text-red-600 font-bold text-xs">%</span>
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center justify-between mb-1">
+                      <span className="font-semibold text-gray-700 text-xs">DESCUENTO</span>
+                      {modalDiscount > 0 && (
+                        <span className="text-[10px] font-mono text-red-600 font-bold">-${modalDiscount.toFixed(2)}</span>
+                      )}
+                    </div>
+                    <input
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      max={order.subtotal}
+                      value={modalDiscount || ''}
+                      onChange={(e) => setModalDiscount(parseFloat(e.target.value) || 0)}
+                      className="w-full border border-gray-300 rounded px-2 py-1.5 text-right font-mono text-sm focus:outline-none focus:ring-2 focus:ring-red-400"
+                      placeholder="0.00"
+                    />
                   </div>
                 </div>
 
