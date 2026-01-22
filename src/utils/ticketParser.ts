@@ -34,13 +34,16 @@ export async function fetchTicketContent(saleId: string): Promise<string | null>
   const fileName = `Ticket_${saleId}.txt`;
   
   try {
-    const { data: fileData, error } = await supabase.storage
+    const { data: urlData } = supabase.storage
       .from('Tickets')
-      .download(fileName);
+      .getPublicUrl(fileName);
 
-    if (!error && fileData) {
-      const text = await fileData.text();
-      return text;
+    if (urlData?.publicUrl) {
+      const response = await fetch(urlData.publicUrl);
+      if (response.ok) {
+        const text = await response.text();
+        return text;
+      }
     }
   } catch (e) {
   }

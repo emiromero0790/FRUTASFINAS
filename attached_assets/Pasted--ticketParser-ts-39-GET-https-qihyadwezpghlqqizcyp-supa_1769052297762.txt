@@ -1,0 +1,462 @@
+
+ticketParser.ts:39  GET https://qihyadwezpghlqqizcyp.supabase.co/storage/v1/object/Tickets/Ticket_6938336c-5c12-4e76-801e-155db524fe91.txt 400 (Bad Request)
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3922
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3943
+fulfilled @ @supabase_supabase-js.js?v=d5d2d538:3895
+Promise.then
+step @ @supabase_supabase-js.js?v=d5d2d538:3908
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3910
+__awaiter6 @ @supabase_supabase-js.js?v=d5d2d538:3892
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3933
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3009
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3009
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3086
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3085
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3056
+__awaiter3 @ @supabase_supabase-js.js?v=d5d2d538:3038
+_handleRequest @ @supabase_supabase-js.js?v=d5d2d538:3084
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3098
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3056
+__awaiter3 @ @supabase_supabase-js.js?v=d5d2d538:3038
+get @ @supabase_supabase-js.js?v=d5d2d538:3097
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3445
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3147
+__awaiter4 @ @supabase_supabase-js.js?v=d5d2d538:3129
+download @ @supabase_supabase-js.js?v=d5d2d538:3438
+fetchTicketContent @ ticketParser.ts:39
+getTicketDataForSale @ ticketParser.ts:160
+loadPaymentMethods @ Reportes.tsx:34Understand this error
+ticketParser.ts:39  GET https://qihyadwezpghlqqizcyp.supabase.co/storage/v1/object/Tickets/Ticket_ba13f792-f4a0-42d5-be76-2dd344e43694.txt 400 (Bad Request)
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3922
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3943
+fulfilled @ @supabase_supabase-js.js?v=d5d2d538:3895
+Promise.then
+step @ @supabase_supabase-js.js?v=d5d2d538:3908
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3910
+__awaiter6 @ @supabase_supabase-js.js?v=d5d2d538:3892
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3933
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3009
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3009
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3086
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3085
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3056
+__awaiter3 @ @supabase_supabase-js.js?v=d5d2d538:3038
+_handleRequest @ @supabase_supabase-js.js?v=d5d2d538:3084
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3098
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3056
+__awaiter3 @ @supabase_supabase-js.js?v=d5d2d538:3038
+get @ @supabase_supabase-js.js?v=d5d2d538:3097
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3445
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3147
+__awaiter4 @ @supabase_supabase-js.js?v=d5d2d538:3129
+download @ @supabase_supabase-js.js?v=d5d2d538:3438
+fetchTicketContent @ ticketParser.ts:39
+getTicketDataForSale @ ticketParser.ts:160
+loadPaymentMethods @ Reportes.tsx:34Understand this error
+ticketParser.ts:39  GET https://qihyadwezpghlqqizcyp.supabase.co/storage/v1/object/Tickets/Ticket_6938336c-5c12-4e76-801e-155db524fe91.txt 400 (Bad Request)
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3922
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3943
+fulfilled @ @supabase_supabase-js.js?v=d5d2d538:3895
+Promise.then
+step @ @supabase_supabase-js.js?v=d5d2d538:3908
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3910
+__awaiter6 @ @supabase_supabase-js.js?v=d5d2d538:3892
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3933
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3009
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3009
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3086
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3085
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3056
+__awaiter3 @ @supabase_supabase-js.js?v=d5d2d538:3038
+_handleRequest @ @supabase_supabase-js.js?v=d5d2d538:3084
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3098
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3056
+__awaiter3 @ @supabase_supabase-js.js?v=d5d2d538:3038
+get @ @supabase_supabase-js.js?v=d5d2d538:3097
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3445
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3147
+__awaiter4 @ @supabase_supabase-js.js?v=d5d2d538:3129
+download @ @supabase_supabase-js.js?v=d5d2d538:3438
+fetchTicketContent @ ticketParser.ts:39
+getTicketDataForSale @ ticketParser.ts:160
+loadPaymentMethods @ Reportes.tsx:34Understand this error
+ticketParser.ts:39  GET https://qihyadwezpghlqqizcyp.supabase.co/storage/v1/object/Tickets/Ticket_a08e9c87-571a-4127-aca2-9b94bb7446ed.txt 400 (Bad Request)
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3922
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3943
+fulfilled @ @supabase_supabase-js.js?v=d5d2d538:3895
+Promise.then
+step @ @supabase_supabase-js.js?v=d5d2d538:3908
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3910
+__awaiter6 @ @supabase_supabase-js.js?v=d5d2d538:3892
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3933
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3009
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3009
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3086
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3085
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3056
+__awaiter3 @ @supabase_supabase-js.js?v=d5d2d538:3038
+_handleRequest @ @supabase_supabase-js.js?v=d5d2d538:3084
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3098
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3056
+__awaiter3 @ @supabase_supabase-js.js?v=d5d2d538:3038
+get @ @supabase_supabase-js.js?v=d5d2d538:3097
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3445
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3147
+__awaiter4 @ @supabase_supabase-js.js?v=d5d2d538:3129
+download @ @supabase_supabase-js.js?v=d5d2d538:3438
+fetchTicketContent @ ticketParser.ts:39
+getTicketDataForSale @ ticketParser.ts:160
+loadPaymentMethods @ Reportes.tsx:34Understand this error
+ticketParser.ts:39  GET https://qihyadwezpghlqqizcyp.supabase.co/storage/v1/object/Tickets/Ticket_6938336c-5c12-4e76-801e-155db524fe91.txt 400 (Bad Request)
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3922
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3943
+fulfilled @ @supabase_supabase-js.js?v=d5d2d538:3895
+Promise.then
+step @ @supabase_supabase-js.js?v=d5d2d538:3908
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3910
+__awaiter6 @ @supabase_supabase-js.js?v=d5d2d538:3892
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3933
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3009
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3009
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3086
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3085
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3056
+__awaiter3 @ @supabase_supabase-js.js?v=d5d2d538:3038
+_handleRequest @ @supabase_supabase-js.js?v=d5d2d538:3084
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3098
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3056
+__awaiter3 @ @supabase_supabase-js.js?v=d5d2d538:3038
+get @ @supabase_supabase-js.js?v=d5d2d538:3097
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3445
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3147
+__awaiter4 @ @supabase_supabase-js.js?v=d5d2d538:3129
+download @ @supabase_supabase-js.js?v=d5d2d538:3438
+fetchTicketContent @ ticketParser.ts:39
+getTicketDataForSale @ ticketParser.ts:160
+loadPaymentMethods @ Reportes.tsx:34Understand this error
+ticketParser.ts:39  GET https://qihyadwezpghlqqizcyp.supabase.co/storage/v1/object/Tickets/Ticket_a08e9c87-571a-4127-aca2-9b94bb7446ed.txt 400 (Bad Request)
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3922
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3943
+fulfilled @ @supabase_supabase-js.js?v=d5d2d538:3895
+Promise.then
+step @ @supabase_supabase-js.js?v=d5d2d538:3908
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3910
+__awaiter6 @ @supabase_supabase-js.js?v=d5d2d538:3892
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3933
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3009
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3009
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3086
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3085
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3056
+__awaiter3 @ @supabase_supabase-js.js?v=d5d2d538:3038
+_handleRequest @ @supabase_supabase-js.js?v=d5d2d538:3084
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3098
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3056
+__awaiter3 @ @supabase_supabase-js.js?v=d5d2d538:3038
+get @ @supabase_supabase-js.js?v=d5d2d538:3097
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3445
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3147
+__awaiter4 @ @supabase_supabase-js.js?v=d5d2d538:3129
+download @ @supabase_supabase-js.js?v=d5d2d538:3438
+fetchTicketContent @ ticketParser.ts:39
+getTicketDataForSale @ ticketParser.ts:160
+loadPaymentMethods @ Reportes.tsx:34Understand this error
+ticketParser.ts:39  GET https://qihyadwezpghlqqizcyp.supabase.co/storage/v1/object/Tickets/Ticket_a9252b4e-0c16-40ad-85c5-67a3130ed3eb.txt 400 (Bad Request)
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3922
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3943
+fulfilled @ @supabase_supabase-js.js?v=d5d2d538:3895
+Promise.then
+step @ @supabase_supabase-js.js?v=d5d2d538:3908
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3910
+__awaiter6 @ @supabase_supabase-js.js?v=d5d2d538:3892
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3933
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3009
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3009
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3086
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3085
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3056
+__awaiter3 @ @supabase_supabase-js.js?v=d5d2d538:3038
+_handleRequest @ @supabase_supabase-js.js?v=d5d2d538:3084
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3098
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3056
+__awaiter3 @ @supabase_supabase-js.js?v=d5d2d538:3038
+get @ @supabase_supabase-js.js?v=d5d2d538:3097
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3445
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3147
+__awaiter4 @ @supabase_supabase-js.js?v=d5d2d538:3129
+download @ @supabase_supabase-js.js?v=d5d2d538:3438
+fetchTicketContent @ ticketParser.ts:39
+getTicketDataForSale @ ticketParser.ts:160
+loadPaymentMethods @ Reportes.tsx:34Understand this error
+ticketParser.ts:39  GET https://qihyadwezpghlqqizcyp.supabase.co/storage/v1/object/Tickets/Ticket_a08e9c87-571a-4127-aca2-9b94bb7446ed.txt 400 (Bad Request)
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3922
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3943
+fulfilled @ @supabase_supabase-js.js?v=d5d2d538:3895
+Promise.then
+step @ @supabase_supabase-js.js?v=d5d2d538:3908
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3910
+__awaiter6 @ @supabase_supabase-js.js?v=d5d2d538:3892
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3933
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3009
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3009
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3086
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3085
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3056
+__awaiter3 @ @supabase_supabase-js.js?v=d5d2d538:3038
+_handleRequest @ @supabase_supabase-js.js?v=d5d2d538:3084
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3098
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3056
+__awaiter3 @ @supabase_supabase-js.js?v=d5d2d538:3038
+get @ @supabase_supabase-js.js?v=d5d2d538:3097
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3445
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3147
+__awaiter4 @ @supabase_supabase-js.js?v=d5d2d538:3129
+download @ @supabase_supabase-js.js?v=d5d2d538:3438
+fetchTicketContent @ ticketParser.ts:39
+getTicketDataForSale @ ticketParser.ts:160
+loadPaymentMethods @ Reportes.tsx:34Understand this error
+ticketParser.ts:39  GET https://qihyadwezpghlqqizcyp.supabase.co/storage/v1/object/Tickets/Ticket_a9252b4e-0c16-40ad-85c5-67a3130ed3eb.txt 400 (Bad Request)
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3922
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3943
+fulfilled @ @supabase_supabase-js.js?v=d5d2d538:3895
+Promise.then
+step @ @supabase_supabase-js.js?v=d5d2d538:3908
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3910
+__awaiter6 @ @supabase_supabase-js.js?v=d5d2d538:3892
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3933
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3009
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3009
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3086
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3085
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3056
+__awaiter3 @ @supabase_supabase-js.js?v=d5d2d538:3038
+_handleRequest @ @supabase_supabase-js.js?v=d5d2d538:3084
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3098
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3056
+__awaiter3 @ @supabase_supabase-js.js?v=d5d2d538:3038
+get @ @supabase_supabase-js.js?v=d5d2d538:3097
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3445
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3147
+__awaiter4 @ @supabase_supabase-js.js?v=d5d2d538:3129
+download @ @supabase_supabase-js.js?v=d5d2d538:3438
+fetchTicketContent @ ticketParser.ts:39
+getTicketDataForSale @ ticketParser.ts:160
+loadPaymentMethods @ Reportes.tsx:34Understand this error
+ticketParser.ts:39  GET https://qihyadwezpghlqqizcyp.supabase.co/storage/v1/object/Tickets/Ticket_609c7221-e1e3-4b37-b2d3-3933a0f469b4.txt 400 (Bad Request)
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3922
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3943
+fulfilled @ @supabase_supabase-js.js?v=d5d2d538:3895
+Promise.then
+step @ @supabase_supabase-js.js?v=d5d2d538:3908
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3910
+__awaiter6 @ @supabase_supabase-js.js?v=d5d2d538:3892
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3933
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3009
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3009
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3086
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3085
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3056
+__awaiter3 @ @supabase_supabase-js.js?v=d5d2d538:3038
+_handleRequest @ @supabase_supabase-js.js?v=d5d2d538:3084
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3098
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3056
+__awaiter3 @ @supabase_supabase-js.js?v=d5d2d538:3038
+get @ @supabase_supabase-js.js?v=d5d2d538:3097
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3445
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3147
+__awaiter4 @ @supabase_supabase-js.js?v=d5d2d538:3129
+download @ @supabase_supabase-js.js?v=d5d2d538:3438
+fetchTicketContent @ ticketParser.ts:39
+getTicketDataForSale @ ticketParser.ts:160
+loadPaymentMethods @ Reportes.tsx:34Understand this error
+ticketParser.ts:39  GET https://qihyadwezpghlqqizcyp.supabase.co/storage/v1/object/Tickets/Ticket_a9252b4e-0c16-40ad-85c5-67a3130ed3eb.txt 400 (Bad Request)
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3922
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3943
+fulfilled @ @supabase_supabase-js.js?v=d5d2d538:3895
+Promise.then
+step @ @supabase_supabase-js.js?v=d5d2d538:3908
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3910
+__awaiter6 @ @supabase_supabase-js.js?v=d5d2d538:3892
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3933
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3009
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3009
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3086
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3085
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3056
+__awaiter3 @ @supabase_supabase-js.js?v=d5d2d538:3038
+_handleRequest @ @supabase_supabase-js.js?v=d5d2d538:3084
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3098
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3056
+__awaiter3 @ @supabase_supabase-js.js?v=d5d2d538:3038
+get @ @supabase_supabase-js.js?v=d5d2d538:3097
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3445
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3147
+__awaiter4 @ @supabase_supabase-js.js?v=d5d2d538:3129
+download @ @supabase_supabase-js.js?v=d5d2d538:3438
+fetchTicketContent @ ticketParser.ts:39
+getTicketDataForSale @ ticketParser.ts:160
+loadPaymentMethods @ Reportes.tsx:34Understand this error
+ticketParser.ts:39  GET https://qihyadwezpghlqqizcyp.supabase.co/storage/v1/object/Tickets/Ticket_609c7221-e1e3-4b37-b2d3-3933a0f469b4.txt 400 (Bad Request)
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3922
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3943
+fulfilled @ @supabase_supabase-js.js?v=d5d2d538:3895
+Promise.then
+step @ @supabase_supabase-js.js?v=d5d2d538:3908
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3910
+__awaiter6 @ @supabase_supabase-js.js?v=d5d2d538:3892
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3933
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3009
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3009
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3086
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3085
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3056
+__awaiter3 @ @supabase_supabase-js.js?v=d5d2d538:3038
+_handleRequest @ @supabase_supabase-js.js?v=d5d2d538:3084
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3098
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3056
+__awaiter3 @ @supabase_supabase-js.js?v=d5d2d538:3038
+get @ @supabase_supabase-js.js?v=d5d2d538:3097
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3445
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3147
+__awaiter4 @ @supabase_supabase-js.js?v=d5d2d538:3129
+download @ @supabase_supabase-js.js?v=d5d2d538:3438
+fetchTicketContent @ ticketParser.ts:39
+getTicketDataForSale @ ticketParser.ts:160
+loadPaymentMethods @ Reportes.tsx:34Understand this error
+ticketParser.ts:39  GET https://qihyadwezpghlqqizcyp.supabase.co/storage/v1/object/Tickets/Ticket_014803bc-8f4c-463f-b4a6-be06d6ca3751.txt 400 (Bad Request)
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3922
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3943
+fulfilled @ @supabase_supabase-js.js?v=d5d2d538:3895
+Promise.then
+step @ @supabase_supabase-js.js?v=d5d2d538:3908
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3910
+__awaiter6 @ @supabase_supabase-js.js?v=d5d2d538:3892
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3933
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3009
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3009
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3086
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3085
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3056
+__awaiter3 @ @supabase_supabase-js.js?v=d5d2d538:3038
+_handleRequest @ @supabase_supabase-js.js?v=d5d2d538:3084
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3098
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3056
+__awaiter3 @ @supabase_supabase-js.js?v=d5d2d538:3038
+get @ @supabase_supabase-js.js?v=d5d2d538:3097
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3445
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3147
+__awaiter4 @ @supabase_supabase-js.js?v=d5d2d538:3129
+download @ @supabase_supabase-js.js?v=d5d2d538:3438
+fetchTicketContent @ ticketParser.ts:39
+getTicketDataForSale @ ticketParser.ts:160
+loadPaymentMethods @ Reportes.tsx:34Understand this error
+ticketParser.ts:39  GET https://qihyadwezpghlqqizcyp.supabase.co/storage/v1/object/Tickets/Ticket_609c7221-e1e3-4b37-b2d3-3933a0f469b4.txt 400 (Bad Request)
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3922
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3943
+fulfilled @ @supabase_supabase-js.js?v=d5d2d538:3895
+Promise.then
+step @ @supabase_supabase-js.js?v=d5d2d538:3908
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3910
+__awaiter6 @ @supabase_supabase-js.js?v=d5d2d538:3892
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3933
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3009
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3009
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3086
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3085
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3056
+__awaiter3 @ @supabase_supabase-js.js?v=d5d2d538:3038
+_handleRequest @ @supabase_supabase-js.js?v=d5d2d538:3084
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3098
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3056
+__awaiter3 @ @supabase_supabase-js.js?v=d5d2d538:3038
+get @ @supabase_supabase-js.js?v=d5d2d538:3097
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3445
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3147
+__awaiter4 @ @supabase_supabase-js.js?v=d5d2d538:3129
+download @ @supabase_supabase-js.js?v=d5d2d538:3438
+fetchTicketContent @ ticketParser.ts:39
+getTicketDataForSale @ ticketParser.ts:160
+loadPaymentMethods @ Reportes.tsx:34Understand this error
+ticketParser.ts:39  GET https://qihyadwezpghlqqizcyp.supabase.co/storage/v1/object/Tickets/Ticket_014803bc-8f4c-463f-b4a6-be06d6ca3751.txt 400 (Bad Request)
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3922
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3943
+fulfilled @ @supabase_supabase-js.js?v=d5d2d538:3895
+Promise.then
+step @ @supabase_supabase-js.js?v=d5d2d538:3908
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3910
+__awaiter6 @ @supabase_supabase-js.js?v=d5d2d538:3892
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3933
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3009
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3009
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3086
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3085
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3056
+__awaiter3 @ @supabase_supabase-js.js?v=d5d2d538:3038
+_handleRequest @ @supabase_supabase-js.js?v=d5d2d538:3084
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3098
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3056
+__awaiter3 @ @supabase_supabase-js.js?v=d5d2d538:3038
+get @ @supabase_supabase-js.js?v=d5d2d538:3097
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3445
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3147
+__awaiter4 @ @supabase_supabase-js.js?v=d5d2d538:3129
+download @ @supabase_supabase-js.js?v=d5d2d538:3438
+fetchTicketContent @ ticketParser.ts:39
+getTicketDataForSale @ ticketParser.ts:160
+loadPaymentMethods @ Reportes.tsx:34Understand this error
+ticketParser.ts:39  GET https://qihyadwezpghlqqizcyp.supabase.co/storage/v1/object/Tickets/Ticket_30fb6c4b-6e6f-4e1b-ae55-537f5a0b08c5.txt 400 (Bad Request)
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3922
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3943
+fulfilled @ @supabase_supabase-js.js?v=d5d2d538:3895
+Promise.then
+step @ @supabase_supabase-js.js?v=d5d2d538:3908
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3910
+__awaiter6 @ @supabase_supabase-js.js?v=d5d2d538:3892
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3933
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3009
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3009
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3086
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3085
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3056
+__awaiter3 @ @supabase_supabase-js.js?v=d5d2d538:3038
+_handleRequest @ @supabase_supabase-js.js?v=d5d2d538:3084
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3098
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3056
+__awaiter3 @ @supabase_supabase-js.js?v=d5d2d538:3038
+get @ @supabase_supabase-js.js?v=d5d2d538:3097
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3445
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3147
+__awaiter4 @ @supabase_supabase-js.js?v=d5d2d538:3129
+download @ @supabase_supabase-js.js?v=d5d2d538:3438
+fetchTicketContent @ ticketParser.ts:39
+getTicketDataForSale @ ticketParser.ts:160
+loadPaymentMethods @ Reportes.tsx:34Understand this error
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1
+ticketParser.ts:39  GET https://qihyadwezpghlqqizcyp.supabase.co/storage/v1/object/Tickets/Ticket_014803bc-8f4c-463f-b4a6-be06d6ca3751.txt 400 (Bad Request)
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3922
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3943
+fulfilled @ @supabase_supabase-js.js?v=d5d2d538:3895
+Promise.then
+step @ @supabase_supabase-js.js?v=d5d2d538:3908
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3910
+__awaiter6 @ @supabase_supabase-js.js?v=d5d2d538:3892
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3933
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3009
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3009
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3086
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3085
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3056
+__awaiter3 @ @supabase_supabase-js.js?v=d5d2d538:3038
+_handleRequest @ @supabase_supabase-js.js?v=d5d2d538:3084
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3098
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3056
+__awaiter3 @ @supabase_supabase-js.js?v=d5d2d538:3038
+get @ @supabase_supabase-js.js?v=d5d2d538:3097
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3445
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3147
+__awaiter4 @ @supabase_supabase-js.js?v=d5d2d538:3129
+download @ @supabase_supabase-js.js?v=d5d2d538:3438
+fetchTicketContent @ ticketParser.ts:39
+getTicketDataForSale @ ticketParser.ts:160
+loadPaymentMethods @ Reportes.tsx:34Understand this error
+ticketParser.ts:39  GET https://qihyadwezpghlqqizcyp.supabase.co/storage/v1/object/Tickets/Ticket_30fb6c4b-6e6f-4e1b-ae55-537f5a0b08c5.txt 400 (Bad Request)
