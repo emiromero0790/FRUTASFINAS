@@ -1821,26 +1821,26 @@ SISTEMA ERP DURAN
                       placeholder="0.00"
                     />
                     {unifiedPayments.transferencia > 0 && (
-                      <div className="grid grid-cols-2 gap-1 mt-1">
+                      <div className="flex flex-col gap-2 mt-2">
                         <select
                           value={selectedBankAccount?.id || ''}
                           onChange={(e) => {
                             const account = bankAccounts.find(a => a.id === e.target.value);
                             setSelectedBankAccount(account || null);
                           }}
-                          className="border border-purple-200 rounded px-1 py-0.5 text-[10px] focus:ring-1 focus:ring-purple-400"
+                          className="w-full border border-purple-300 rounded px-2 py-2 text-sm focus:ring-2 focus:ring-purple-400 bg-white"
                         >
-                          <option value="">Cuenta...</option>
+                          <option value="">Seleccionar cuenta destino...</option>
                           {bankAccounts.map(acc => (
-                            <option key={acc.id} value={acc.id}>{acc.banco} ****{acc.numero_cuenta.slice(-4)}</option>
+                            <option key={acc.id} value={acc.id}>{acc.banco} - ****{acc.numero_cuenta.slice(-4)} ({acc.tipo})</option>
                           ))}
                         </select>
                         <select
                           value={bancoEmisor}
                           onChange={(e) => setBancoEmisor(e.target.value)}
-                          className="border border-purple-200 rounded px-1 py-0.5 text-[10px] focus:ring-1 focus:ring-purple-400"
+                          className="w-full border border-purple-300 rounded px-2 py-2 text-sm focus:ring-2 focus:ring-purple-400 bg-white"
                         >
-                          <option value="">Banco...</option>
+                          <option value="">Banco emisor del cliente...</option>
                           <option value="BBVA">BBVA</option>
                           <option value="Banorte">Banorte</option>
                           <option value="Santander">Santander</option>
