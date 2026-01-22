@@ -631,23 +631,24 @@ export function POSLayout() {
           } else {
             alert('✅ Pago con vale procesado - No se registró como venta (vale cubrió el total)');
           }
-        } else if (paymentData.method === 'anticipo' && paymentData.selectedAnticipo) {
-          // For anticipo payments, save order first then process with anticipo data
+        } else if (paymentData.method === 'anticipo' && paymentData.selectedAnticipo || (paymentData.totalAnticiposAmount && paymentData.totalAnticiposAmount > 0)) {
+          // For anticipo payments (legacy or unified design), save order first then process with anticipo data
           const savedOrder = await saveOrder(currentOrder, paymentData.stockOverride);
           updateActiveOrder(savedOrder);
           
-          const anticipoAmount = Math.min(paymentData.selectedAnticipo.remaining_amount, currentOrder.total);
+          const anticipoAmount = paymentData.anticipoAmount || (paymentData.selectedAnticipo ? Math.min(paymentData.selectedAnticipo.remaining_amount, currentOrder.total) : 0);
           
           const result = await processPayment(savedOrder.id, {
             amount: currentOrder.total,
-            method: 'anticipo',
+            method: 'anticipo', // Force anticipo method to use correct processing path
             reference: paymentData.reference,
             stockOverride: paymentData.stockOverride,
             selectedAnticipo: paymentData.selectedAnticipo,
             anticipoAmount: anticipoAmount,
-            anticipoCashAmount: paymentData.anticipoCashAmount,
-            anticipoTransferAmount: paymentData.anticipoTransferAmount,
-            anticipoComplementMethod: paymentData.anticipoComplementMethod,
+            anticipoCashAmount: paymentData.anticipoCashAmount || 0,
+            anticipoCardAmount: paymentData.anticipoCardAmount || 0,
+            anticipoTransferAmount: paymentData.anticipoTransferAmount || 0,
+            anticipoComplementMethod: paymentData.anticipoComplementMethod || 'mixed',
             bankAccount: paymentData.bankAccount,
             cashReceived: paymentData.cashReceived,
             change: paymentData.change,
