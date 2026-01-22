@@ -112,6 +112,7 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
   const [isProcessing, setIsProcessing] = useState(false);
 
   const [showCreditAuthModal, setShowCreditAuthModal] = useState(false);
+  const [creditAuthReason, setCreditAuthReason] = useState<'exceeded' | 'cliente_general'>('exceeded');
 
   const [adminPassword, setAdminPassword] = useState('');
 
@@ -692,6 +693,16 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
     const creditExceededCondition = client && creditAmount > 0 && (clientBalance + creditAmount) > clientCreditLimit;
 
     if (creditExceededCondition) {
+      setCreditAuthReason('exceeded');
+      setShowCreditAuthModal(true);
+      setIsProcessingPayment(false);
+      return;
+    }
+    
+    // Validate credit sale with Cliente General requires admin authorization
+    const isClienteGeneral = !client || client.name === 'Cliente General';
+    if (isClienteGeneral && creditAmount > 0) {
+      setCreditAuthReason('cliente_general');
       setShowCreditAuthModal(true);
       setIsProcessingPayment(false);
       return;
@@ -1902,15 +1913,17 @@ SISTEMA ERP DURAN
                   </div>
                 </div>
 
-                {/* CRÉDITO - Siempre visible */}
-                <div className={`flex items-center gap-2 bg-white rounded-lg p-2 border ${client && client.name !== 'Cliente General' ? 'border-yellow-200' : 'border-gray-200'}`}>
-                  <div className={`w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 ${client && client.name !== 'Cliente General' ? 'bg-yellow-100' : 'bg-gray-100'}`}>
-                    <CreditCard size={14} className={client && client.name !== 'Cliente General' ? 'text-yellow-600' : 'text-gray-400'} />
+                {/* CRÉDITO - Siempre visible y habilitado */}
+                <div className="flex items-center gap-2 bg-white rounded-lg p-2 border border-yellow-200">
+                  <div className="w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 bg-yellow-100">
+                    <CreditCard size={14} className="text-yellow-600" />
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between mb-1">
-                      <span className={`font-semibold text-xs ${client && client.name !== 'Cliente General' ? 'text-gray-700' : 'text-gray-400'}`}>CRÉDITO</span>
-                      <span className={`text-[10px] font-medium ${client && client.name !== 'Cliente General' ? 'text-yellow-600' : 'text-gray-400'}`}>Deuda</span>
+                      <span className="font-semibold text-xs text-gray-700">CRÉDITO</span>
+                      <span className="text-[10px] font-medium text-yellow-600">
+                        {client && client.name !== 'Cliente General' ? 'Deuda' : 'Req. admin'}
+                      </span>
                     </div>
                     <input
                       type="number"
@@ -1924,9 +1937,8 @@ SISTEMA ERP DURAN
                         if (hasMultiple) setPaymentMethod('mixed');
                         else if (val > 0) setPaymentMethod('credit');
                       }}
-                      disabled={!client || client.name === 'Cliente General' || !hasPermission('permiso_ventas_credito')}
-                      className="w-full border border-gray-300 rounded px-2 py-1.5 text-right font-mono text-sm focus:outline-none focus:ring-2 focus:ring-yellow-400 disabled:bg-gray-100 disabled:cursor-not-allowed"
-                      placeholder={client && client.name !== 'Cliente General' ? '0.00' : 'Solo cliente'}
+                      className="w-full border border-gray-300 rounded px-2 py-1.5 text-right font-mono text-sm focus:outline-none focus:ring-2 focus:ring-yellow-400"
+                      placeholder="0.00"
                     />
                   </div>
                 </div>
@@ -2322,34 +2334,36 @@ SISTEMA ERP DURAN
                   <AlertTriangle className="h-12 w-12 text-yellow-500 mx-auto mb-3" />
 
                   <h4 className="text-lg font-semibold text-gray-900 mb-2">
-
-                    Límite de Crédito Excedido
-
+                    {creditAuthReason === 'cliente_general' 
+                      ? 'Crédito con Cliente General'
+                      : 'Límite de Crédito Excedido'}
                   </h4>
 
                   <p className="text-gray-600 text-sm">
-
-                    El cliente {client?.name} excederá su límite de crédito con esta venta.
-
-                    Se requiere autorización de administrador para continuar.
-
+                    {creditAuthReason === 'cliente_general' 
+                      ? 'Las ventas a crédito con Cliente General requieren autorización de administrador.'
+                      : `El cliente ${client?.name} excederá su límite de crédito con esta venta. Se requiere autorización de administrador para continuar.`}
                   </p>
 
-                  <div className="mt-3 bg-yellow-50 border border-yellow-200 rounded-lg p-3">
-
-                    <div className="text-sm text-yellow-800">
-
-                      <p>Límite: ${client?.credit_limit.toLocaleString('es-MX')}</p>
-
-                      <p>Saldo actual: ${client?.balance.toLocaleString('es-MX')}</p>
-
-                      <p>Este pedido: ${order.total.toLocaleString('es-MX')}</p>
-
-                      <p className="font-bold">Nuevo saldo: ${((client?.balance || 0) + order.total).toLocaleString('es-MX')}</p>
-
+                  {creditAuthReason === 'exceeded' && (
+                    <div className="mt-3 bg-yellow-50 border border-yellow-200 rounded-lg p-3">
+                      <div className="text-sm text-yellow-800">
+                        <p>Límite: ${client?.credit_limit.toLocaleString('es-MX')}</p>
+                        <p>Saldo actual: ${client?.balance.toLocaleString('es-MX')}</p>
+                        <p>Este pedido: ${order.total.toLocaleString('es-MX')}</p>
+                        <p className="font-bold">Nuevo saldo: ${((client?.balance || 0) + order.total).toLocaleString('es-MX')}</p>
+                      </div>
                     </div>
+                  )}
 
-                  </div>
+                  {creditAuthReason === 'cliente_general' && (
+                    <div className="mt-3 bg-orange-50 border border-orange-200 rounded-lg p-3">
+                      <div className="text-sm text-orange-800">
+                        <p>Monto a crédito: ${unifiedPayments.credito.toLocaleString('es-MX')}</p>
+                        <p className="text-xs mt-1">Este monto quedará registrado como deuda de Cliente General.</p>
+                      </div>
+                    </div>
+                  )}
 
                 </div>
 
