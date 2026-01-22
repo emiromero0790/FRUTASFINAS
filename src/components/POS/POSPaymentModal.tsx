@@ -86,8 +86,19 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
     efectivo: 0,
     tarjeta: 0,
     transferencia: 0,
-    credito: 0
+    credito: 0,
+    cheque: 0
   });
+  
+  // Cheque details
+  const [chequeDetails, setChequeDetails] = useState({
+    banco_emisor: '',
+    numero_cheque: '',
+    cuenta_receptora_id: ''
+  });
+  
+  // Discount in modal
+  const [modalDiscount, setModalDiscount] = useState(order.discount_total || 0);
 
   const [cashReceived, setCashReceived] = useState(0);
   const [paymentAmount, setPaymentAmount] = useState(0);
@@ -644,7 +655,7 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
     setPaymentBreakdown(syncedBreakdown);
     
     // Calculate total unified payment (including vales and anticipos)
-    const totalUnifiedPayment = unifiedPayments.efectivo + unifiedPayments.tarjeta + unifiedPayments.transferencia + unifiedPayments.credito + totalValesAmount + totalAnticiposAmount;
+    const totalUnifiedPayment = unifiedPayments.efectivo + unifiedPayments.tarjeta + unifiedPayments.transferencia + unifiedPayments.credito + unifiedPayments.cheque + totalValesAmount + totalAnticiposAmount;
     const unifiedPaymentComplete = totalUnifiedPayment >= amountToPay - 0.01;
     
     // Use unified payment validation for all payment methods
@@ -690,6 +701,13 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
     const hasTransferPayment = unifiedPayments.transferencia > 0 || paymentMethod === 'transfer';
     if (hasTransferPayment && !selectedBankAccount) {
       alert('Debe seleccionar una cuenta bancaria para pagos por transferencia');
+      setIsProcessingPayment(false);
+      return;
+    }
+    
+    // Validate cheque has account selected
+    if (unifiedPayments.cheque > 0 && !chequeDetails.cuenta_receptora_id) {
+      alert('Debe seleccionar la cuenta receptora para el cheque');
       setIsProcessingPayment(false);
       return;
     }
@@ -987,13 +1005,15 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
           text += `\n*** PAGO CON VALE DE DEVOLUCION ***\nVALE: ${selectedVale.folio_vale}\nVALE ANTES: $${selectedVale.disponible.toFixed(2)}\nVALE DESPUES: $${Math.max(0, selectedVale.disponible - Math.min(selectedVale.disponible, amountToPay)).toFixed(2)}\n*** NO SUMA A VENTAS TOTALES ***\n`;
         } else {
           // Use unified payments for all other methods - builds complete breakdown
-          const totalUnified = unifiedPayments.efectivo + unifiedPayments.tarjeta + unifiedPayments.transferencia + unifiedPayments.credito;
+          const totalUnified = unifiedPayments.efectivo + unifiedPayments.tarjeta + unifiedPayments.transferencia + unifiedPayments.credito + unifiedPayments.cheque;
           const calculatedChange = Math.max(0, totalUnified - amountToPay);
-          const hasMultipleMethods = [unifiedPayments.efectivo, unifiedPayments.tarjeta, unifiedPayments.transferencia, unifiedPayments.credito].filter(v => v > 0).length > 1;
+          const hasMultipleMethods = [unifiedPayments.efectivo, unifiedPayments.tarjeta, unifiedPayments.transferencia, unifiedPayments.credito, unifiedPayments.cheque].filter(v => v > 0).length > 1;
           
           // Determine payment method label
           if (hasMultipleMethods) {
             text = 'METODO DE PAGO: MIXTO\n';
+          } else if (unifiedPayments.cheque > 0) {
+            text = 'METODO DE PAGO: CHEQUE\n';
           } else if (unifiedPayments.credito > 0) {
             text = 'METODO DE PAGO: CREDITO\n';
           } else if (unifiedPayments.transferencia > 0) {
@@ -1024,6 +1044,11 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
           if (unifiedPayments.credito > 0) {
             text += `CREDITO: $${unifiedPayments.credito.toFixed(2)} (deuda cliente)\n`;
           }
+          if (unifiedPayments.cheque > 0) {
+            text += `CHEQUE: $${unifiedPayments.cheque.toFixed(2)} (no afecta caja)\n`;
+            if (chequeDetails.banco_emisor) text += `  BANCO EMISOR: ${chequeDetails.banco_emisor}\n`;
+            if (chequeDetails.numero_cheque) text += `  NO. CHEQUE: ${chequeDetails.numero_cheque}\n`;
+          }
           
           text += '--------------------------\n';
           text += `TOTAL PAGADO: $${totalUnified.toFixed(2)}\n`;
@@ -1034,7 +1059,7 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
           // Add summary
           text += '\n*** RESUMEN ***\n';
           text += `EFECTIVO EN CAJA: $${unifiedPayments.efectivo.toFixed(2)}\n`;
-          text += `OTROS METODOS: $${(unifiedPayments.tarjeta + unifiedPayments.transferencia).toFixed(2)}\n`;
+          text += `OTROS METODOS: $${(unifiedPayments.tarjeta + unifiedPayments.transferencia + unifiedPayments.cheque).toFixed(2)}\n`;
           if (unifiedPayments.credito > 0) {
             text += `A CREDITO: $${unifiedPayments.credito.toFixed(2)}\n`;
           }
@@ -1052,7 +1077,7 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
       });
       
       // Determine actual payment method based on unified amounts
-      const hasMultipleMethods = [unifiedPayments.efectivo, unifiedPayments.tarjeta, unifiedPayments.transferencia, unifiedPayments.credito].filter(v => v > 0).length > 1;
+      const hasMultipleMethods = [unifiedPayments.efectivo, unifiedPayments.tarjeta, unifiedPayments.transferencia, unifiedPayments.credito, unifiedPayments.cheque].filter(v => v > 0).length > 1;
       const actualMethod = paymentMethod === 'vales' || paymentMethod === 'anticipo' 
         ? paymentMethod 
         : hasMultipleMethods 
@@ -1074,7 +1099,7 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
       };
       
       // Calculate change based on unified payments
-      const totalUnifiedPayment = unifiedPayments.efectivo + unifiedPayments.tarjeta + unifiedPayments.transferencia + unifiedPayments.credito;
+      const totalUnifiedPayment = unifiedPayments.efectivo + unifiedPayments.tarjeta + unifiedPayments.transferencia + unifiedPayments.credito + unifiedPayments.cheque;
       const unifiedChange = Math.max(0, totalUnifiedPayment - amountToPay);
       
       let paymentData = {
@@ -1565,83 +1590,52 @@ SISTEMA ERP DURAN
 
         <div className="p-3 sm:p-4 lg:p-6 space-y-3 sm:space-y-4 lg:space-y-6">
 
-          {/* Order Summary */}
-
-          <div className="bg-white border border-gray-200 rounded-lg sm:rounded-xl p-3 sm:p-4 shadow-sm">
+          {/* Order Summary - Compact */}
+          <div className="bg-white border border-gray-200 rounded-lg p-2 sm:p-3 shadow-sm">
             {isAlreadyPaid && (
-              <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-4">
-                <div className="flex items-center">
-                  <div className="w-3 h-3 bg-blue-500 rounded-full mr-2"></div>
-                  <span className="text-blue-800 font-medium text-sm">
-                    Pedido con pagos previos - Solo se cobrará el saldo pendiente
-                  </span>
-                </div>
+              <div className="bg-blue-50 border border-blue-200 rounded px-2 py-1 mb-2 text-xs text-blue-800">
+                Pedido con pagos previos - Solo saldo pendiente
               </div>
             )}
-
-            <div className="flex justify-between mb-1 sm:mb-2 text-gray-600 text-sm">
-
-              <span>Cliente:</span>
-
-              <span className="font-semibold">{order.client_name}</span>
-
+            
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-gray-600 mb-2">
+              <span><strong>Cliente:</strong> {order.client_name}</span>
+              <span><strong>Artículos:</strong> {order.items.length}</span>
+              {isAlreadyPaid && (
+                <>
+                  <span><strong>Original:</strong> ${orderTotal.toFixed(2)}</span>
+                  <span className="text-blue-600"><strong>Pagado:</strong> -${amountPaid.toFixed(2)}</span>
+                </>
+              )}
+              <span><strong>{isAlreadyPaid ? 'Pendiente:' : 'Subtotal:'}</strong> ${(isAlreadyPaid ? remainingBalance : order.subtotal).toFixed(2)}</span>
+            </div>
+            
+            {/* Descuento inline */}
+            <div className="flex items-center gap-2 mb-2 pb-2 border-b border-gray-200">
+              <label className="text-xs text-gray-600 font-medium">Descuento:</label>
+              <input
+                type="number"
+                step="0.01"
+                min="0"
+                max={order.subtotal}
+                value={modalDiscount || ''}
+                onChange={(e) => setModalDiscount(parseFloat(e.target.value) || 0)}
+                className="w-20 border border-gray-300 rounded px-2 py-1 text-xs text-right focus:ring-1 focus:ring-orange-400"
+                placeholder="0.00"
+              />
+              {modalDiscount > 0 && (
+                <span className="text-red-500 text-xs font-medium">-${modalDiscount.toFixed(2)}</span>
+              )}
             </div>
 
-            <div className="flex justify-between mb-1 sm:mb-2 text-gray-600 text-sm">
-
-              <span>Artículos:</span>
-
-              <span>{order.items.length} productos</span>
-
+            <div className="flex justify-between items-center">
+              <span className="text-orange-600 font-bold text-sm">
+                {isAlreadyPaid ? 'POR PAGAR:' : 'TOTAL:'}
+              </span>
+              <span className="text-red-600 font-bold text-xl font-mono">
+                ${Math.max(0, amountToPay - modalDiscount + (order.discount_total || 0)).toFixed(2)}
+              </span>
             </div>
-
-            {isAlreadyPaid && (
-              <>
-                <div className="flex justify-between mb-1 sm:mb-2 text-gray-600 text-sm">
-                  <span>Total Original:</span>
-                  <span className="font-mono font-semibold">${orderTotal.toFixed(2)}</span>
-                </div>
-                <div className="flex justify-between mb-1 sm:mb-2 text-blue-600 text-sm">
-                  <span>Ya Pagado:</span>
-                  <span className="font-mono font-semibold">-${amountPaid.toFixed(2)}</span>
-                </div>
-              </>
-            )}
-
-            <div className="flex justify-between mb-1 sm:mb-2 text-gray-600 text-sm">
-
-              <span>{isAlreadyPaid ? 'Saldo Pendiente:' : 'Subtotal:'}</span>
-              <span className="font-mono font-semibold">${(isAlreadyPaid ? remainingBalance : order.subtotal).toFixed(2)}</span>
-
-            </div>
-
-            {order.discount_total > 0 && (
-
-              <div className="flex justify-between text-red-500 font-medium text-sm">
-
-                <span>Descuento:</span>
-
-                <span>-${order.discount_total.toFixed(2)}</span>
-
-              </div>
-
-            )}
-
-            <div className="border-t border-gray-300 pt-2 sm:pt-3">
-
-              <div className="flex justify-between items-center">
-
-                <span className="text-orange-600 font-bold text-base sm:text-lg">
-                  {isAlreadyPaid ? 'POR PAGAR:' : 'TOTAL:'}
-                </span>
-                <span className="text-red-600 font-bold text-xl sm:text-2xl font-mono">
-                  ${amountToPay.toFixed(2)}
-                </span>
-
-              </div>
-
-            </div>
-
           </div>
 
 
@@ -1855,6 +1849,59 @@ SISTEMA ERP DURAN
                   </div>
                 </div>
 
+                {/* CHEQUE */}
+                <div className="flex items-center gap-2 bg-white rounded-lg p-2 border border-gray-200">
+                  <div className="w-7 h-7 rounded-full bg-gray-100 flex items-center justify-center flex-shrink-0">
+                    <FileText size={14} className="text-gray-600" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center justify-between mb-1">
+                      <span className="font-semibold text-gray-700 text-xs">CHEQUE</span>
+                      <span className="text-[10px] text-gray-500 font-medium">No caja</span>
+                    </div>
+                    <input
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      value={unifiedPayments.cheque || ''}
+                      onChange={(e) => {
+                        const val = parseFloat(e.target.value) || 0;
+                        setUnifiedPayments(prev => ({ ...prev, cheque: val }));
+                      }}
+                      className="w-full border border-gray-300 rounded px-2 py-1.5 text-right font-mono text-sm focus:outline-none focus:ring-2 focus:ring-gray-400"
+                      placeholder="0.00"
+                    />
+                    {unifiedPayments.cheque > 0 && (
+                      <div className="flex flex-col gap-2 mt-2">
+                        <input
+                          type="text"
+                          value={chequeDetails.banco_emisor}
+                          onChange={(e) => setChequeDetails(prev => ({ ...prev, banco_emisor: e.target.value }))}
+                          className="w-full border border-gray-300 rounded px-2 py-1.5 text-sm focus:ring-2 focus:ring-gray-400"
+                          placeholder="Banco emisor (ej: BBVA)"
+                        />
+                        <input
+                          type="text"
+                          value={chequeDetails.numero_cheque}
+                          onChange={(e) => setChequeDetails(prev => ({ ...prev, numero_cheque: e.target.value }))}
+                          className="w-full border border-gray-300 rounded px-2 py-1.5 text-sm focus:ring-2 focus:ring-gray-400"
+                          placeholder="Número del cheque"
+                        />
+                        <select
+                          value={chequeDetails.cuenta_receptora_id}
+                          onChange={(e) => setChequeDetails(prev => ({ ...prev, cuenta_receptora_id: e.target.value }))}
+                          className="w-full border border-gray-300 rounded px-2 py-2 text-sm focus:ring-2 focus:ring-gray-400 bg-white"
+                        >
+                          <option value="">Cuenta receptora...</option>
+                          {bankAccounts.map(acc => (
+                            <option key={acc.id} value={acc.id}>{acc.banco} - ****{acc.numero_cuenta.slice(-4)} ({acc.tipo})</option>
+                          ))}
+                        </select>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
                 {/* CRÉDITO - Siempre visible */}
                 <div className={`flex items-center gap-2 bg-white rounded-lg p-2 border ${client && client.name !== 'Cliente General' ? 'border-yellow-200' : 'border-gray-200'}`}>
                   <div className={`w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 ${client && client.name !== 'Cliente General' ? 'bg-yellow-100' : 'bg-gray-100'}`}>
@@ -1990,7 +2037,7 @@ SISTEMA ERP DURAN
                 {/* RESUMEN DE PAGO - Ocupa toda la fila */}
                 <div className="sm:col-span-2 lg:col-span-3 bg-gradient-to-r from-orange-50 to-red-50 rounded-lg p-3 border border-orange-200">
                   {(() => {
-                    const totalPagos = unifiedPayments.efectivo + unifiedPayments.tarjeta + unifiedPayments.transferencia + unifiedPayments.credito + totalValesAmount + totalAnticiposAmount;
+                    const totalPagos = unifiedPayments.efectivo + unifiedPayments.tarjeta + unifiedPayments.transferencia + unifiedPayments.credito + unifiedPayments.cheque + totalValesAmount + totalAnticiposAmount;
                     const isComplete = totalPagos >= amountToPay - 0.01;
                     const difference = totalPagos - amountToPay;
                     return (
