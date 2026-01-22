@@ -31,8 +31,7 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
   const [anticipos, setAnticipos] = useState<Anticipo[]>([]);
   const [totalAnticipos, setTotalAnticipos] = useState(0);
   const [totalCreditPayments, setTotalCreditPayments] = useState(0);
-  const [freshTotalCash, setFreshTotalCash] = useState(0); // Fresh total_cash from DB (includes anticipos)
-  const [totalCashSales, setTotalCashSales] = useState(0); // Sales paid in cash only
+  const [freshTotalCash, setFreshTotalCash] = useState(0); // Fresh total_cash from DB
 
   // Fetch sales and cash movements data when cash register is available
   useEffect(() => {
@@ -148,46 +147,43 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
     
     setLoadingSales(true);
     try {
-      // Fetch fresh cash register data to get updated total_cash (includes anticipos)
-      const { data: freshRegister } = await supabase
-        .from('cash_registers')
-        .select('total_cash')
-        .eq('id', cashRegister.id)
-        .single();
-      
-      if (freshRegister) {
-        setFreshTotalCash(freshRegister.total_cash || 0);
-      }
-
-      // Fetch ALL sales for display
-      let allSalesQuery = supabase
+      let query = supabase
         .from('sales')
         .select('total, payment_method')
         .eq('created_by', user.id)
         .gte('created_at', cashRegister.opened_at);
 
+      // If cash register is closed, filter by closed_at time
       if (cashRegister.closed_at) {
-        allSalesQuery = allSalesQuery.lte('created_at', cashRegister.closed_at);
+        query = query.lte('created_at', cashRegister.closed_at);
       }
 
-      const { data: allSalesData, error: allSalesError } = await allSalesQuery;
+      const { data, error } = await query;
       
-      if (allSalesError) throw allSalesError;
+      if (error) {
+        console.error('Error en query de ventas:', error);
+        throw error;
+      }
       
-      // Total of ALL sales (for display)
-      const total = allSalesData?.reduce((sum, sale) => sum + sale.total, 0) || 0;
+      console.log('📊 Ventas encontradas:', data?.length || 0, data);
+      
+      // Calculate total sales (all methods)
+      const total = data?.reduce((sum, sale) => sum + (sale.total || 0), 0) || 0;
       setTotalSales(total);
-      
-      // Total of CASH sales only (for expected cash calculation)
-      // Cash sales include: 'cash', 'vales' with cash complement, 'anticipo' with cash complement
-      const cashTotal = allSalesData?.reduce((sum, sale) => {
-        if (sale.payment_method === 'cash') {
-          return sum + sale.total;
+
+      // Calculate cash-only amount for expected cash calculation
+      // Only count sales paid in cash - other methods don't add physical cash
+      let cashOnlyTotal = 0;
+      data?.forEach(sale => {
+        const method = sale.payment_method || '';
+        if (method === 'cash') {
+          // Full payment in cash
+          cashOnlyTotal += sale.total || 0;
         }
-        return sum;
-      }, 0) || 0;
-      setTotalCashSales(cashTotal);
-      console.log('💵 Cash sales:', cashTotal, 'Total sales:', total);
+        // For mixed, transfer, card, credit, vales, anticipo - query payments table for details
+      });
+      setFreshTotalCash(cashOnlyTotal);
+      console.log('💵 Cash-only total:', cashOnlyTotal, 'Total sales:', total);
 
       // Update the cash register with the calculated total_sales
       if (total !== cashRegister.total_sales) {
@@ -199,7 +195,7 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
     } catch (err) {
       console.error('Error fetching sales for cash register:', err);
       setTotalSales(0);
-      setTotalCashSales(0);
+      setFreshTotalCash(0);
     } finally {
       setLoadingSales(false);
     }
@@ -247,9 +243,9 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
   };
 
   // Efectivo esperado = Apertura + Ventas en efectivo + Anticipos + Abonos crédito - Salidas
-  // freshTotalCash = anticipos (from cash_register.total_cash)
-  // totalCashSales = ventas pagadas en efectivo
-  const expectedCash = cashRegister ? cashRegister.opening_amount + totalCashSales + freshTotalCash + totalCreditPayments - totalCashMovements : 0;
+  // freshTotalCash = solo ventas pagadas en efectivo o porción efectivo de mixtos
+  // totalAnticipos = anticipos creados en este turno (ya son efectivo recibido)
+  const expectedCash = cashRegister ? cashRegister.opening_amount + freshTotalCash + totalAnticipos + totalCreditPayments - totalCashMovements : 0;
   const difference = closingAmount - expectedCash;
 
   return (

@@ -10,7 +10,6 @@ import { useAuth } from '../../context/AuthContext';
 import { PermissionModal } from '../Common/PermissionModal';
 import { useOnlineStatus } from '../../context/OnlineStatusContext';
 import { getOfflineClients, OfflineClient } from '../../db/indexeddb';
-import { POSTransferConfirmModal } from './POSTransferConfirmModal';
 
 
 
@@ -68,8 +67,7 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
   const { products } = useProducts();
   const { user, hasPermission } = useAuth();
 
-  const [paymentMethod, setPaymentMethod] = useState<'cash' | 'card' | 'transfer' | 'credit' | 'vales' | 'anticipo'>('cash');
-  const [showTransferConfirmModal, setShowTransferConfirmModal] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState<'cash' | 'card' | 'transfer' | 'credit' | 'mixed' | 'vales' | 'anticipo'>('cash');
 
   const [paymentBreakdown, setPaymentBreakdown] = useState<PaymentBreakdown>({
 
@@ -107,8 +105,8 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
   const [loadingAnticipos, setLoadingAnticipos] = useState(false);
   const [valeCashReceived, setValeCashReceived] = useState<number>(0);
   const [anticipoCashReceived, setAnticipoCashReceived] = useState<number>(0);
-  const [valeComplementMethod, setValeComplementMethod] = useState<'cash' | 'transfer'>('cash');
-  const [anticipoComplementMethod, setAnticipoComplementMethod] = useState<'cash' | 'transfer'>('cash');
+  const [valeComplementMethod, setValeComplementMethod] = useState<'cash' | 'transfer' | 'mixed'>('cash');
+  const [anticipoComplementMethod, setAnticipoComplementMethod] = useState<'cash' | 'transfer' | 'mixed'>('cash');
   const [valeTransferAmount, setValeTransferAmount] = useState<number>(0);
   const [anticipoTransferAmount, setAnticipoTransferAmount] = useState<number>(0);
 
@@ -700,24 +698,10 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
 
     
 
-    // Check if transfer confirmation is needed
-    const needsTransferConfirmation = 
-      paymentMethod === 'transfer' ||
-      (paymentMethod === 'anticipo' && anticipoComplementMethod === 'transfer' && totalAnticiposAmount < amountToPay) ||
-      (paymentMethod === 'vales' && valeComplementMethod === 'transfer' && selectedVale && selectedVale.disponible < amountToPay);
-
-    if (needsTransferConfirmation) {
-      setShowTransferConfirmModal(true);
-      return;
-    }
-
     // Si no requiere autorización, procesa el pago directamente
+
     processPayment();
 
-  };
-
-  const confirmPayment = () => {
-    processPayment();
   };
 
 
@@ -1635,6 +1619,8 @@ SISTEMA ERP DURAN
 
                 { method: 'credit', label: 'Crédito', color: 'from-yellow-400 to-yellow-600', icon: <CreditCard size={20} /> },
 
+                { method: 'mixed', label: 'Mixto', color: 'from-orange-400 to-red-500', icon: <Calculator size={20} /> },
+
                 { method: 'vales', label: 'Vales', color: 'from-pink-400 to-pink-600', icon: <FileText size={20} /> },
 
                 { method: 'anticipo', label: 'Anticipo', color: 'from-teal-400 to-teal-600', icon: <DollarSign size={20} /> }
@@ -1645,7 +1631,7 @@ SISTEMA ERP DURAN
 
                   key={btn.method}
 
-                  onClick={() => setPaymentMethod(btn.method as 'cash' | 'card' | 'transfer' | 'credit' | 'vales' | 'anticipo')}
+                  onClick={() => setPaymentMethod(btn.method as 'cash' | 'card' | 'transfer' | 'credit' | 'mixed' | 'vales' | 'anticipo')}
 
                   disabled={(btn.method === 'credit' || btn.method === 'vales' || btn.method === 'anticipo') && !client}
 
@@ -2096,6 +2082,13 @@ SISTEMA ERP DURAN
                                   >
                                     Transferencia
                                   </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setValeComplementMethod('mixed')}
+                                    className={`flex-1 py-2 px-3 rounded-lg text-sm font-medium transition-colors ${valeComplementMethod === 'mixed' ? 'bg-purple-500 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}
+                                  >
+                                    Mixto
+                                  </button>
                                 </div>
                               </div>
                               
@@ -2364,6 +2357,13 @@ SISTEMA ERP DURAN
                                     className={`flex-1 py-2 px-3 rounded-lg text-sm font-medium transition-colors ${anticipoComplementMethod === 'transfer' ? 'bg-blue-500 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}
                                   >
                                     Transferencia
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setAnticipoComplementMethod('mixed')}
+                                    className={`flex-1 py-2 px-3 rounded-lg text-sm font-medium transition-colors ${anticipoComplementMethod === 'mixed' ? 'bg-purple-500 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}
+                                  >
+                                    Mixto
                                   </button>
                                 </div>
                               </div>
@@ -2867,25 +2867,6 @@ SISTEMA ERP DURAN
           </div>
         </div>
       )}
-
-      {/* Transfer Confirmation Modal */}
-      <POSTransferConfirmModal
-        isOpen={showTransferConfirmModal}
-        onClose={() => setShowTransferConfirmModal(false)}
-        onConfirm={() => {
-          setShowTransferConfirmModal(false);
-          confirmPayment();
-        }}
-        amount={
-          paymentMethod === 'transfer' ? amountToPay :
-          paymentMethod === 'anticipo' && anticipoComplementMethod === 'transfer' ? Math.max(0, amountToPay - totalAnticiposAmount) :
-          paymentMethod === 'vales' && valeComplementMethod === 'transfer' && selectedVale ? Math.max(0, amountToPay - selectedVale.disponible) :
-          0
-        }
-        bankAccount={selectedBankAccount}
-        bancoEmisor={bancoEmisor}
-        isProcessing={isProcessingPayment}
-      />
 
     </div>
 
