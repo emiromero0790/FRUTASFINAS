@@ -304,42 +304,7 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
 
   // Fetch client anticipos when client changes (always visible in unified view)
   React.useEffect(() => {
-    const loadAnticipos = async () => {
-      if (!client || client.id === null || client.name === 'Cliente General') {
-        setClientAnticipos([]);
-        return;
-      }
-      setLoadingAnticipos(true);
-      try {
-        const { data, error } = await supabase
-          .from('cash_movements')
-          .select('*')
-          .eq('cargo', 'Anticipo de Cliente')
-          .ilike('descripcion', `${client.name}%`)
-          .gt('monto', 0)
-          .order('created_at', { ascending: false });
-
-        if (error) {
-          console.error('Error fetching client anticipos:', error);
-          setClientAnticipos([]);
-          return;
-        }
-        const formattedAnticipos = (data || []).map((item: any) => ({
-          id: item.id,
-          ticket_number: item.ticket_number || `ANT-${item.id?.toString().slice(0, 8) || ''}`,
-          original_amount: item.monto || 0,
-          remaining_amount: item.remaining_amount || item.monto || 0,
-          created_at: item.created_at
-        })).filter((anticipo: any) => anticipo.remaining_amount > 0);
-        setClientAnticipos(formattedAnticipos);
-      } catch (err) {
-        console.error('Error fetching client anticipos:', err);
-        setClientAnticipos([]);
-      } finally {
-        setLoadingAnticipos(false);
-      }
-    };
-    loadAnticipos();
+    fetchClientAnticipos();
   }, [client]);
 
   // Calculate payment amounts based on database data
