@@ -820,6 +820,15 @@ export function usePOS() {
       
       orderData = fetchedOrderData;
 
+      console.log('🔍 DEBUG usePOS processPayment - Checking payment routes:', {
+        method: paymentData.method,
+        hasBreakdown: !!paymentData.breakdown,
+        breakdownCredit: paymentData.breakdown?.credit,
+        isMixed: paymentData.method === 'mixed',
+        isMixedWithCredit: paymentData.method === 'mixed' && paymentData.breakdown && paymentData.breakdown.credit > 0,
+        isMixedWithoutCredit: paymentData.method === 'mixed' && paymentData.breakdown && paymentData.breakdown.credit === 0
+      });
+
       // Handle mixed payment with credit
       if (paymentData.method === 'mixed' && paymentData.breakdown && paymentData.breakdown.credit > 0) {
         const cashCardTransferTotal = paymentData.breakdown.cash + paymentData.breakdown.card + paymentData.breakdown.transfer;
@@ -913,6 +922,11 @@ export function usePOS() {
             created_by: user?.id
           });
 
+        // Update cash register with correct breakdown (cash to cash, card to card, transfer to transfer)
+        // Cheque is NOT included in cash register totals
+        console.log('🔍 DEBUG Mixed WITH credit - updating cash register with breakdown:', paymentData.breakdown);
+        await updateCashRegisterTotals('mixed', 0, paymentData.breakdown);
+
         return { newAmountPaid: cashCardTransferTotal, newRemainingBalance: creditAmount, newStatus: 'pending' };
       } else if (paymentData.method === 'mixed' && paymentData.breakdown && paymentData.breakdown.credit === 0) {
         // Mixed payment WITHOUT credit - mark as paid
@@ -993,6 +1007,11 @@ export function usePOS() {
             ticket_payment_text: paymentData.ticketPaymentText || null,
             created_by: user?.id
           });
+
+        // Update cash register with correct breakdown (cash to cash, card to card, transfer to transfer)
+        // Cheque is NOT included in cash register totals
+        console.log('🔍 DEBUG Mixed WITHOUT credit - updating cash register with breakdown:', paymentData.breakdown);
+        await updateCashRegisterTotals('mixed', 0, paymentData.breakdown);
 
         return { newAmountPaid: totalPaid, newRemainingBalance: 0, newStatus: 'paid' };
       }
@@ -1766,10 +1785,11 @@ export function usePOS() {
         }
 
         // Update cash register totals by payment method
-        console.log('🔍 DEBUG updateCashRegisterTotals called with:', {
+        console.log('🔍 DEBUG ELSE BRANCH - updateCashRegisterTotals called with:', {
           method: paymentData.method,
           amount: newAmountPaid,
-          breakdown: paymentData.breakdown
+          breakdown: paymentData.breakdown,
+          ALERT: 'THIS IS THE ELSE BRANCH - might be wrong route!'
         });
         await updateCashRegisterTotals(paymentData.method, newAmountPaid, paymentData.breakdown);
 
