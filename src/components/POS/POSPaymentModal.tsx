@@ -469,13 +469,15 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
 
     setLoadingAnticipos(true);
     try {
-      // Fetch anticipos
+      // Fetch anticipos - use exact client name match with separator
       const { data, error } = await supabase
         .from('cash_movements')
         .select('*')
         .eq('cargo', 'Anticipo de Cliente')
-        .ilike('descripcion', `${client.name}%`)
+        .or(`descripcion.ilike.${client.name} - %,descripcion.ilike.${client.name}|%,descripcion.eq.${client.name}`)
         .order('created_at', { ascending: false });
+      
+      console.log('📊 Fetching anticipos for client:', client.name, 'found:', data?.length);
 
       if (error) throw error;
 
