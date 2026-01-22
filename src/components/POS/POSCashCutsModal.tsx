@@ -61,6 +61,7 @@ export function POSCashCutsModal({ onClose, isOnline = true }: POSCashCutsModalP
   const [selectedCut, setSelectedCut] = useState<CashCut | null>(null);
 
   const [selectedCutSales, setSelectedCutSales] = useState<any[]>([]);
+  const [selectedCutMovements, setSelectedCutMovements] = useState<any[]>([]);
 
   const [loadingSales, setLoadingSales] = useState(false);
 
@@ -174,6 +175,25 @@ export function POSCashCutsModal({ onClose, isOnline = true }: POSCashCutsModalP
     }
 
   };
+
+  const fetchCutMovements = async (userId: string, openedAt: string, closedAt: string | null) => {
+    try {
+      const { data: movements, error } = await supabase
+        .from('cash_movements')
+        .select('*')
+        .eq('created_by', userId)
+        .gte('created_at', openedAt)
+        .lte('created_at', closedAt || new Date().toISOString())
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+      setSelectedCutMovements(movements || []);
+    } catch (err) {
+      console.error('Error fetching cash movements:', err);
+      setSelectedCutMovements([]);
+    }
+  };
+
   const fetchCutSales = async (cutId: string, userId: string, openedAt: string, closedAt: string | null) => {
 
     try {
@@ -955,7 +975,10 @@ ${new Date().toLocaleString('es-MX')}
 
                               setShowDetail(true);
 
-                              await fetchCutSales(cut.id, cut.user_id, cut.created_at, cut.closed_at || null);
+                              await Promise.all([
+                                fetchCutSales(cut.id, cut.user_id, cut.created_at, cut.closed_at || null),
+                                fetchCutMovements(cut.user_id, cut.created_at, cut.closed_at || null)
+                              ]);
 
                             }}
 
@@ -1270,6 +1293,99 @@ ${new Date().toLocaleString('es-MX')}
 
 
 
+
+
+                {/* Cash Movements Section */}
+                <div className="border-t pt-4 mt-4">
+                  <h3 className="font-semibold text-gray-900 mb-3 flex items-center">
+                    <DollarSign className="w-5 h-5 mr-2 text-green-600" />
+                    Movimientos de Efectivo y Bóveda
+                  </h3>
+                  
+                  {selectedCutMovements.length === 0 ? (
+                    <div className="text-center py-4 text-gray-500">
+                      <p className="text-sm">No hay movimientos de efectivo en este corte</p>
+                    </div>
+                  ) : (
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-xs sm:text-sm">
+                        <thead className="bg-green-50">
+                          <tr>
+                            <th className="text-left p-2 text-gray-700 font-semibold">Tipo</th>
+                            <th className="text-left p-2 text-gray-700 font-semibold">Descripción</th>
+                            <th className="text-left p-2 text-gray-700 font-semibold">Hora</th>
+                            <th className="text-right p-2 text-gray-700 font-semibold">Monto</th>
+                            <th className="text-right p-2 text-gray-700 font-semibold">Recibido</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {selectedCutMovements.map((movement, index) => {
+                            const isInflow = movement.tipo === 'anticipo' || 
+                                           movement.tipo === 'abono' || 
+                                           movement.tipo === 'entrada';
+                            return (
+                              <tr key={movement.id} className={index % 2 === 0 ? 'bg-white' : 'bg-gray-50'}>
+                                <td className="p-2">
+                                  <span className={`px-2 py-1 rounded text-xs font-medium ${
+                                    movement.tipo === 'anticipo' ? 'bg-green-100 text-green-700' :
+                                    movement.tipo === 'gasto' ? 'bg-red-100 text-red-700' :
+                                    movement.tipo === 'deposito_bancario' ? 'bg-blue-100 text-blue-700' :
+                                    movement.tipo === 'traspaso_caja' ? 'bg-purple-100 text-purple-700' :
+                                    movement.tipo === 'pago_proveedor' ? 'bg-orange-100 text-orange-700' :
+                                    'bg-gray-100 text-gray-700'
+                                  }`}>
+                                    {movement.tipo === 'anticipo' ? 'Anticipo' :
+                                     movement.tipo === 'gasto' ? 'Gasto' :
+                                     movement.tipo === 'deposito_bancario' ? 'Depósito Bancario' :
+                                     movement.tipo === 'traspaso_caja' ? 'Traspaso Caja' :
+                                     movement.tipo === 'pago_proveedor' ? 'Pago Proveedor' :
+                                     movement.tipo === 'prestamo' ? 'Préstamo' :
+                                     movement.tipo || 'Otro'}
+                                  </span>
+                                </td>
+                                <td className="p-2 text-xs max-w-[200px] truncate" title={movement.descripcion}>
+                                  {movement.descripcion || '-'}
+                                </td>
+                                <td className="p-2">
+                                  {new Date(movement.created_at).toLocaleTimeString('es-MX')}
+                                </td>
+                                <td className={`p-2 text-right font-mono font-semibold ${isInflow ? 'text-green-600' : 'text-red-600'}`}>
+                                  {isInflow ? '+' : '-'}${Math.abs(movement.monto || 0).toFixed(2)}
+                                </td>
+                                <td className="p-2 text-right font-mono">
+                                  {movement.recibido ? `$${movement.recibido.toFixed(2)}` : '-'}
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                      
+                      <div className="mt-3 p-3 bg-gray-50 rounded-lg">
+                        <div className="grid grid-cols-2 gap-4 text-sm">
+                          <div>
+                            <span className="text-gray-600">Total Entradas:</span>
+                            <span className="ml-2 font-semibold text-green-600">
+                              ${selectedCutMovements
+                                .filter(m => m.tipo === 'anticipo' || m.tipo === 'abono' || m.tipo === 'entrada')
+                                .reduce((sum, m) => sum + (m.monto || 0), 0)
+                                .toFixed(2)}
+                            </span>
+                          </div>
+                          <div>
+                            <span className="text-gray-600">Total Salidas:</span>
+                            <span className="ml-2 font-semibold text-red-600">
+                              ${selectedCutMovements
+                                .filter(m => m.tipo !== 'anticipo' && m.tipo !== 'abono' && m.tipo !== 'entrada')
+                                .reduce((sum, m) => sum + Math.abs(m.monto || 0), 0)
+                                .toFixed(2)}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
 
                 {/* Action Buttons */}
 
