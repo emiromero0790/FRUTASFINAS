@@ -282,7 +282,7 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
         const { data, error } = await supabase
           .from('vales_devolucion')
           .select('*')
-          .eq('cliente_id', client.id)
+          .eq('cliente', client.name)
           .gt('disponible', 0)
           .order('created_at', { ascending: false });
 
@@ -314,9 +314,9 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
         const { data, error } = await supabase
           .from('cash_movements')
           .select('*')
-          .eq('client_id', client.id)
-          .eq('tipo_movimiento', 'anticipo')
-          .gt('remaining_amount', 0)
+          .eq('cargo', 'Anticipo de Cliente')
+          .ilike('descripcion', `${client.name}%`)
+          .gt('monto', 0)
           .order('created_at', { ascending: false });
 
         if (error) {
@@ -326,9 +326,9 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
         }
         const formattedAnticipos = (data || []).map((item: any) => ({
           id: item.id,
-          ticket_number: item.ticket_number || `ANT-${item.id.slice(0, 8)}`,
+          ticket_number: item.ticket_number || `ANT-${item.id?.toString().slice(0, 8) || ''}`,
           original_amount: item.monto || 0,
-          remaining_amount: item.remaining_amount || 0,
+          remaining_amount: item.remaining_amount || item.monto || 0,
           created_at: item.created_at
         })).filter((anticipo: any) => anticipo.remaining_amount > 0);
         setClientAnticipos(formattedAnticipos);
