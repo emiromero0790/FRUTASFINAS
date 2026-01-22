@@ -1090,18 +1090,28 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
       });
       
       // Determine actual payment method based on unified amounts
+      // IMPORTANT: If there are selected anticipos, force method to 'anticipo' regardless of other payments
+      const hasAnticiposSelected = selectedAnticipos.length > 0 && totalAnticiposAmount > 0;
+      const hasValesSelected = selectedVales.length > 0 && totalValesAmount > 0;
       const hasMultipleMethods = [unifiedPayments.efectivo, unifiedPayments.tarjeta, unifiedPayments.transferencia, unifiedPayments.credito, unifiedPayments.cheque].filter(v => v > 0).length > 1;
-      const actualMethod = paymentMethod === 'vales' || paymentMethod === 'anticipo' 
-        ? paymentMethod 
-        : hasMultipleMethods 
-          ? 'mixed' 
-          : unifiedPayments.credito > 0 
-            ? 'credit' 
-            : unifiedPayments.transferencia > 0 
-              ? 'transfer' 
-              : unifiedPayments.tarjeta > 0 
-                ? 'card' 
-                : 'cash';
+      
+      const actualMethod = hasAnticiposSelected
+        ? 'anticipo'  // Force anticipo if anticipos are selected
+        : hasValesSelected
+          ? 'vales'   // Force vales if vales are selected
+          : paymentMethod === 'vales' || paymentMethod === 'anticipo' 
+            ? paymentMethod 
+            : hasMultipleMethods 
+              ? 'mixed' 
+              : unifiedPayments.cheque > 0
+                ? 'cheque'
+                : unifiedPayments.credito > 0 
+                  ? 'credit' 
+                  : unifiedPayments.transferencia > 0 
+                    ? 'transfer' 
+                    : unifiedPayments.tarjeta > 0 
+                      ? 'card' 
+                      : 'cash';
       
       // Build unified breakdown
       const unifiedBreakdown = {
