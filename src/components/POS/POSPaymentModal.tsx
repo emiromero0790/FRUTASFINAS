@@ -399,9 +399,12 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
     ? paymentBreakdown.cash + paymentBreakdown.card + paymentBreakdown.transfer + paymentBreakdown.credit
     : paymentAmount;
 
+  // Calculate actual total after modal discount (subtract new discount, add back original if any)
+  const actualAmountToPay = Math.max(0, amountToPay - modalDiscount + (order.discount_total || 0));
+  
   // Use unified payments for validation (includes all payment types including vales, anticipos, cheque)
   const totalUnifiedPaymentsForValidation = unifiedPayments.efectivo + unifiedPayments.tarjeta + unifiedPayments.transferencia + unifiedPayments.credito + unifiedPayments.cheque + totalValesAmount + totalAnticiposAmount;
-  const paymentComplete = totalUnifiedPaymentsForValidation >= amountToPay - 0.01;
+  const paymentComplete = totalUnifiedPaymentsForValidation >= actualAmountToPay - 0.01;
 
   
 
@@ -657,11 +660,11 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
     
     // Calculate total unified payment (including vales and anticipos)
     const totalUnifiedPayment = unifiedPayments.efectivo + unifiedPayments.tarjeta + unifiedPayments.transferencia + unifiedPayments.credito + unifiedPayments.cheque + totalValesAmount + totalAnticiposAmount;
-    const unifiedPaymentComplete = totalUnifiedPayment >= amountToPay - 0.01;
+    const unifiedPaymentComplete = totalUnifiedPayment >= actualAmountToPay - 0.01;
     
     // Use unified payment validation for all payment methods
     if (!unifiedPaymentComplete) {
-      alert(`El total de pagos ($${totalUnifiedPayment.toFixed(2)}) debe ser igual o mayor al importe del pedido ($${amountToPay.toFixed(2)})`);
+      alert(`El total de pagos ($${totalUnifiedPayment.toFixed(2)}) debe ser igual o mayor al importe del pedido ($${actualAmountToPay.toFixed(2)})`);
       setIsProcessingPayment(false);
       return;
     }
@@ -2216,15 +2219,17 @@ SISTEMA ERP DURAN
                 {/* RESUMEN DE PAGO - Ocupa toda la fila */}
                 <div className="sm:col-span-2 lg:col-span-3 bg-gradient-to-r from-orange-50 to-red-50 rounded-lg p-3 border border-orange-200">
                   {(() => {
+                    // Calculate actual total after modal discount (subtract new discount, add back original if any)
+                    const actualTotal = Math.max(0, amountToPay - modalDiscount + (order.discount_total || 0));
                     const totalPagos = unifiedPayments.efectivo + unifiedPayments.tarjeta + unifiedPayments.transferencia + unifiedPayments.credito + unifiedPayments.cheque + totalValesAmount + totalAnticiposAmount;
-                    const isComplete = totalPagos >= amountToPay - 0.01;
-                    const difference = totalPagos - amountToPay;
+                    const isComplete = totalPagos >= actualTotal - 0.01;
+                    const difference = totalPagos - actualTotal;
                     return (
                       <>
                         <div className="grid grid-cols-2 gap-2 text-sm">
                           <div className="flex justify-between">
                             <span className="text-gray-600">Total Venta:</span>
-                            <span className="font-bold text-gray-900">${amountToPay.toFixed(2)}</span>
+                            <span className="font-bold text-gray-900">${actualTotal.toFixed(2)}</span>
                           </div>
                           <div className="flex justify-between">
                             <span className="text-gray-600">Total Pagos:</span>
