@@ -302,6 +302,72 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
     loadVales();
   }, [client]);
 
+  // Fetch client anticipos when client changes - must be before any conditional return
+  React.useEffect(() => {
+    if (!client || client.id === null || client.name === 'Cliente General') {
+      setClientAnticipos([]);
+      return;
+    }
+
+    const loadAnticipos = async () => {
+      setLoadingAnticipos(true);
+      try {
+        // Fetch ALL anticipos (same as POSAdvancesModal)
+        const { data: cashMovements, error } = await supabase
+          .from('cash_movements')
+          .select('*')
+          .eq('cargo', 'Anticipo de Cliente')
+          .order('created_at', { ascending: false });
+
+        if (error) throw error;
+
+        // Parse usages - EXACTLY same as POSAdvancesModal
+        const parseUsages = (description: string): { amount: number }[] => {
+          const usages: { amount: number }[] = [];
+          const usagePattern = /\|USO:([^:]+):([^:]+):([^|]+)/g;
+          let match;
+          while ((match = usagePattern.exec(description)) !== null) {
+            usages.push({ amount: parseFloat(match[3]) || 0 });
+          }
+          return usages;
+        };
+
+        // Process - EXACTLY same as POSAdvancesModal
+        const allAnticipos = (cashMovements || []).map((mov: any) => {
+          const usages = parseUsages(mov.descripcion || '');
+          const totalUsed = usages.reduce((sum, u) => sum + u.amount, 0);
+          const originalAmount = Math.abs(mov.monto);
+          const remainingAmount = Math.max(0, originalAmount - totalUsed);
+          const clientName = mov.descripcion?.split(' - ')[0] || 'Cliente General';
+          
+          return {
+            id: mov.id,
+            ticket_number: `ANT-${mov.id?.toString().slice(-6)?.toUpperCase() || '000000'}`,
+            client_name: clientName,
+            amount: originalAmount,
+            remaining_amount: remainingAmount,
+            date: mov.created_at
+          };
+        });
+
+        // Filter by EXACT client name and remaining > 0
+        const clientAnticiposList = allAnticipos.filter(
+          (a: any) => a.client_name.toUpperCase().trim() === client.name.toUpperCase().trim() && a.remaining_amount > 0
+        );
+
+        console.log('📊 Final anticipos for', client.name, ':', clientAnticiposList.map((a: any) => ({ ticket: a.ticket_number, original: a.amount, remaining: a.remaining_amount })));
+        setClientAnticipos(clientAnticiposList);
+      } catch (err) {
+        console.error('Error fetching client anticipos:', err);
+        setClientAnticipos([]);
+      } finally {
+        setLoadingAnticipos(false);
+      }
+    };
+
+    loadAnticipos();
+  }, [client]);
+
   // Calculate payment amounts based on database data
   if (loadingOrderData) {
     return (
@@ -419,85 +485,6 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
     }
 
   };
-
-  // Fetch client anticipos - EXACTLY same logic as POSAdvancesModal
-  const fetchClientAnticipos = async () => {
-    if (!client || client.id === null || client.name === 'Cliente General') {
-      setClientAnticipos([]);
-      return;
-    }
-
-    setLoadingAnticipos(true);
-    try {
-      // Fetch ALL anticipos (same as POSAdvancesModal)
-      const { data: cashMovements, error } = await supabase
-        .from('cash_movements')
-        .select('*')
-        .eq('cargo', 'Anticipo de Cliente')
-        .order('created_at', { ascending: false });
-
-      if (error) throw error;
-
-      // Parse usages - EXACTLY same as POSAdvancesModal
-      const parseUsages = (description: string): { amount: number }[] => {
-        const usages: { amount: number }[] = [];
-        const usagePattern = /\|USO:([^:]+):([^:]+):([^|]+)/g;
-        let match;
-        while ((match = usagePattern.exec(description)) !== null) {
-          usages.push({ amount: parseFloat(match[3]) || 0 });
-        }
-        return usages;
-      };
-
-      // Process - EXACTLY same as POSAdvancesModal
-      const allAnticipos = (cashMovements || []).map((mov: any) => {
-        const usages = parseUsages(mov.descripcion || '');
-        const totalUsed = usages.reduce((sum, u) => sum + u.amount, 0);
-        const originalAmount = Math.abs(mov.monto);
-        const remainingAmount = Math.max(0, originalAmount - totalUsed);
-        const clientName = mov.descripcion?.split(' - ')[0] || 'Cliente General';
-        
-        return {
-          id: mov.id,
-          ticket_number: `ANT-${mov.id?.toString().slice(-6)?.toUpperCase() || '000000'}`,
-          client_name: clientName,
-          amount: originalAmount,
-          remaining_amount: remainingAmount,
-          date: mov.created_at
-        };
-      });
-
-      // Debug: show all anticipos that might match
-      const possibleMatches = allAnticipos.filter((a: any) => 
-        a.client_name.toUpperCase().includes(client.name.toUpperCase()) || 
-        client.name.toUpperCase().includes(a.client_name.toUpperCase())
-      );
-      console.log('📊 Possible matches for', client.name, ':', possibleMatches.map((a: any) => ({ 
-        ticket: a.ticket_number, 
-        clientInDesc: a.client_name, 
-        original: a.amount, 
-        remaining: a.remaining_amount 
-      })));
-
-      // Filter by EXACT client name and remaining > 0
-      const clientAnticiposList = allAnticipos.filter(
-        (a: any) => a.client_name.toUpperCase().trim() === client.name.toUpperCase().trim() && a.remaining_amount > 0
-      );
-
-      console.log('📊 Final anticipos for', client.name, ':', clientAnticiposList.map((a: any) => ({ ticket: a.ticket_number, original: a.amount, remaining: a.remaining_amount })));
-      setClientAnticipos(clientAnticiposList);
-    } catch (err) {
-      console.error('Error fetching client anticipos:', err);
-      setClientAnticipos([]);
-    } finally {
-      setLoadingAnticipos(false);
-    }
-  };
-
-  // Trigger fetchClientAnticipos when client changes
-  React.useEffect(() => {
-    fetchClientAnticipos();
-  }, [client]);
 
   const handlePaymentBreakdownChange = (method: keyof PaymentBreakdown, amount: number) => {
 
