@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
-import { X, Search, Eye, Trash2, CreditCard, Edit, FileText, Save, List, Printer } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { X, Search, Eye, Trash2, CreditCard, Edit, FileText, Save, List, Printer, Loader2 } from 'lucide-react';
 import { POSOrder } from '../../types/pos';
 import { useAuth } from '../../context/AuthContext';
 import { supabase } from '../../lib/supabase';
 import { POSEditSaleModal } from './POSEditSaleModal';
+import { getTicketDataForSale, ParsedTicketData } from '../../utils/ticketParser';
 
 interface POSOrdersModalProps {
   orders: POSOrder[];
@@ -23,9 +24,25 @@ export function POSOrdersModal({ orders, onClose, onSelectOrder, onEditOrder, on
   const [userFilter, setUserFilter] = useState<'all' | 'mine'>('all');
   const [showDetailModal, setShowDetailModal] = useState(false);
   const [selectedOrderDetail, setSelectedOrderDetail] = useState<POSOrder | null>(null);
+  const [ticketData, setTicketData] = useState<ParsedTicketData | null>(null);
+  const [loadingTicket, setLoadingTicket] = useState(false);
   const [viewMode, setViewMode] = useState<ViewMode>('guardados');
   const [showEditSaleModal, setShowEditSaleModal] = useState(false);
   const [orderToEdit, setOrderToEdit] = useState<POSOrder | null>(null);
+
+  useEffect(() => {
+    if (selectedOrderDetail && showDetailModal) {
+      setLoadingTicket(true);
+      getTicketDataForSale(selectedOrderDetail.id)
+        .then(data => {
+          setTicketData(data);
+        })
+        .catch(() => setTicketData(null))
+        .finally(() => setLoadingTicket(false));
+    } else {
+      setTicketData(null);
+    }
+  }, [selectedOrderDetail, showDetailModal]);
 
   const handleDeleteOrder = async (orderId: string) => {
     if (!confirm('¿Está seguro de eliminar este pedido? Se revertirá el inventario de todos los productos vendidos. Esta acción no se puede deshacer.')) {
@@ -758,6 +775,118 @@ return (
                     </tr>
                   </tfoot>
                 </table>
+              </div>
+            </div>
+
+            {/* Ticket Information */}
+            <div className="bg-white border border-gray-200 rounded-lg overflow-hidden mb-6">
+              <div className="bg-blue-50 px-4 py-3 border-b border-blue-200">
+                <h3 className="font-semibold text-blue-900">Información del Ticket</h3>
+              </div>
+              <div className="p-4">
+                {loadingTicket ? (
+                  <div className="flex items-center justify-center py-4">
+                    <Loader2 className="w-6 h-6 animate-spin text-blue-500" />
+                    <span className="ml-2 text-gray-600">Cargando datos del ticket...</span>
+                  </div>
+                ) : ticketData ? (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <div className="flex justify-between">
+                        <span className="text-gray-600">Método de Pago:</span>
+                        <span className="font-semibold text-blue-600">{ticketData.paymentMethod}</span>
+                      </div>
+                      {ticketData.bankInfo && (
+                        <>
+                          <div className="flex justify-between">
+                            <span className="text-gray-600">Banco:</span>
+                            <span className="font-medium">{ticketData.bankInfo.banco}</span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span className="text-gray-600">Cuenta:</span>
+                            <span className="font-mono">{ticketData.bankInfo.cuenta}</span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span className="text-gray-600">Tipo:</span>
+                            <span className="font-medium">{ticketData.bankInfo.tipo}</span>
+                          </div>
+                          {ticketData.bankInfo.bancoEmisor && (
+                            <div className="flex justify-between">
+                              <span className="text-gray-600">Banco Emisor:</span>
+                              <span className="font-medium">{ticketData.bankInfo.bancoEmisor}</span>
+                            </div>
+                          )}
+                        </>
+                      )}
+                      {ticketData.cashReceived && ticketData.cashReceived > 0 && (
+                        <div className="flex justify-between">
+                          <span className="text-gray-600">Efectivo Recibido:</span>
+                          <span className="font-mono">${ticketData.cashReceived.toFixed(2)}</span>
+                        </div>
+                      )}
+                      {ticketData.change && ticketData.change > 0 && (
+                        <div className="flex justify-between">
+                          <span className="text-gray-600">Cambio:</span>
+                          <span className="font-mono text-orange-600">${ticketData.change.toFixed(2)}</span>
+                        </div>
+                      )}
+                      {ticketData.cardAmount && ticketData.cardAmount > 0 && (
+                        <div className="flex justify-between">
+                          <span className="text-gray-600">Tarjeta:</span>
+                          <span className="font-mono">${ticketData.cardAmount.toFixed(2)}</span>
+                        </div>
+                      )}
+                      {ticketData.transferAmount && ticketData.transferAmount > 0 && (
+                        <div className="flex justify-between">
+                          <span className="text-gray-600">Transferencia:</span>
+                          <span className="font-mono">${ticketData.transferAmount.toFixed(2)}</span>
+                        </div>
+                      )}
+                      {ticketData.anticipoAmount && ticketData.anticipoAmount > 0 && (
+                        <div className="flex justify-between">
+                          <span className="text-gray-600">Anticipo:</span>
+                          <span className="font-mono text-green-600">${ticketData.anticipoAmount.toFixed(2)}</span>
+                        </div>
+                      )}
+                      {ticketData.valeAmount && ticketData.valeAmount > 0 && (
+                        <div className="flex justify-between">
+                          <span className="text-gray-600">Vale:</span>
+                          <span className="font-mono text-purple-600">${ticketData.valeAmount.toFixed(2)}</span>
+                        </div>
+                      )}
+                      {ticketData.creditAmount && ticketData.creditAmount > 0 && (
+                        <div className="flex justify-between">
+                          <span className="text-gray-600">A Crédito:</span>
+                          <span className="font-mono text-red-600">${ticketData.creditAmount.toFixed(2)}</span>
+                        </div>
+                      )}
+                    </div>
+                    <div className="space-y-2">
+                      <div className="flex justify-between">
+                        <span className="text-gray-600">Observaciones:</span>
+                        <span className="font-medium text-right max-w-[200px]">{ticketData.observations || 'Sin observaciones'}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-gray-600">Chofer:</span>
+                        <span className="font-medium">{ticketData.driver || 'Sin chofer'}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-gray-600">Vendedor:</span>
+                        <span className="font-medium">{ticketData.seller || 'Sin vendedor'}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-gray-600">Ruta:</span>
+                        <span className="font-medium">{ticketData.route || 'Sin ruta'}</span>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="text-center text-gray-500 py-4">
+                    <FileText className="w-8 h-8 mx-auto mb-2 text-gray-400" />
+                    <p>No se encontró ticket para esta venta</p>
+                    <p className="text-xs mt-1">El ticket puede no estar disponible si la venta fue creada antes de la implementación del almacenamiento</p>
+                  </div>
+                )}
               </div>
             </div>
 
