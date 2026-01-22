@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useCallback } from 'react';
 import { Card } from '../../components/Common/Card';
 import { DataTable } from '../../components/Common/DataTable';
@@ -6,6 +6,7 @@ import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../context/AuthContext';
 import { useAutoSync } from '../../hooks/useAutoSync';
 import { Calculator, DollarSign, TrendingUp, Eye, Download, Calendar, User } from 'lucide-react';
+import { getTicketDataForSale } from '../../utils/ticketParser';
 
 interface CashRegisterReport {
   id: string;
@@ -43,6 +44,43 @@ export function ReporteCajas() {
   const [loadingSalesDetail, setLoadingSalesDetail] = useState(false);
   const [cashMovementsDetail, setCashMovementsDetail] = useState<any[]>([]);
   const [loadingCashMovements, setLoadingCashMovements] = useState(false);
+  const [salePaymentMethods, setSalePaymentMethods] = useState<Record<string, string>>({});
+  const [loadingPaymentMethods, setLoadingPaymentMethods] = useState(false);
+
+  useEffect(() => {
+    const loadPaymentMethods = async () => {
+      if (salesDetail.length === 0) {
+        setSalePaymentMethods({});
+        return;
+      }
+      
+      setLoadingPaymentMethods(true);
+      const methods: Record<string, string> = {};
+      
+      const results = await Promise.all(
+        salesDetail.map(async (sale) => {
+          try {
+            const ticketData = await getTicketDataForSale(sale.id);
+            if (ticketData?.paymentMethod) {
+              return { saleId: sale.id, method: ticketData.paymentMethod };
+            }
+          } catch (e) {
+            // Silent fail
+          }
+          return null;
+        })
+      );
+      
+      results.forEach(r => {
+        if (r) methods[r.saleId] = r.method;
+      });
+      
+      setSalePaymentMethods(methods);
+      setLoadingPaymentMethods(false);
+    };
+    
+    loadPaymentMethods();
+  }, [salesDetail]);
 
 const fetchReportes = useCallback(async () => {
     try {
@@ -952,6 +990,7 @@ Generado el ${new Date().toLocaleString('es-MX')}
                             <th className="text-left p-2 text-gray-700 font-semibold">Cliente</th>
                             <th className="text-left p-2 text-gray-700 font-semibold">Hora</th>
                             <th className="text-right p-2 text-gray-700 font-semibold">Total</th>
+                            <th className="text-center p-2 text-gray-700 font-semibold">Método Pago</th>
                             <th className="text-center p-2 text-gray-700 font-semibold">Estado</th>
                             <th className="text-center p-2 text-gray-700 font-semibold">Productos</th>
                           </tr>
@@ -973,6 +1012,21 @@ Generado el ${new Date().toLocaleString('es-MX')}
                               </td>
                               <td className="p-2 text-right font-mono text-green-600 font-bold">
                                 ${sale.total.toLocaleString('es-MX')}
+                              </td>
+                              <td className="p-2 text-center">
+                                {loadingPaymentMethods ? (
+                                  <span className="text-gray-400 text-xs">...</span>
+                                ) : (
+                                  <span className={`px-2 py-1 rounded text-xs font-medium ${
+                                    salePaymentMethods[sale.id]?.includes('TRANSFERENCIA') ? 'bg-blue-100 text-blue-700' :
+                                    salePaymentMethods[sale.id]?.includes('TARJETA') ? 'bg-purple-100 text-purple-700' :
+                                    salePaymentMethods[sale.id]?.includes('CREDITO') ? 'bg-yellow-100 text-yellow-700' :
+                                    salePaymentMethods[sale.id]?.includes('ANTICIPO') || salePaymentMethods[sale.id]?.includes('VALE') ? 'bg-teal-100 text-teal-700' :
+                                    'bg-green-100 text-green-700'
+                                  }`}>
+                                    {sale.status === 'pending' ? 'CREDITO' : (salePaymentMethods[sale.id] || 'EFECTIVO')}
+                                  </span>
+                                )}
                               </td>
                               <td className="p-2 text-center">
                                 <span className={`px-2 py-1 rounded-full text-xs font-medium ${
@@ -1000,7 +1054,7 @@ Generado el ${new Date().toLocaleString('es-MX')}
                             <td className="p-2 text-right font-bold text-green-600">
                               ${salesDetail.reduce((sum, sale) => sum + sale.total, 0).toLocaleString('es-MX')}
                             </td>
-                            <td colSpan={2} className="p-2 text-center text-gray-600">
+                            <td colSpan={3} className="p-2 text-center text-gray-600">
                               {salesDetail.length} ventas
                             </td>
                           </tr>
