@@ -270,6 +270,78 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
     }
   }, [amountToPay, loadingOrderData]);
 
+  // Fetch client vales when client changes (always visible in unified view)
+  React.useEffect(() => {
+    const loadVales = async () => {
+      if (!client || client.id === null || client.name === 'Cliente General') {
+        setClientVales([]);
+        return;
+      }
+      setLoadingVales(true);
+      try {
+        const { data, error } = await supabase
+          .from('vales_devolucion')
+          .select('*')
+          .eq('cliente_id', client.id)
+          .gt('disponible', 0)
+          .order('created_at', { ascending: false });
+
+        if (error) {
+          console.error('Error fetching client vales:', error);
+          setClientVales([]);
+          return;
+        }
+        setClientVales(data || []);
+      } catch (err) {
+        console.error('Error fetching client vales:', err);
+        setClientVales([]);
+      } finally {
+        setLoadingVales(false);
+      }
+    };
+    loadVales();
+  }, [client]);
+
+  // Fetch client anticipos when client changes (always visible in unified view)
+  React.useEffect(() => {
+    const loadAnticipos = async () => {
+      if (!client || client.id === null || client.name === 'Cliente General') {
+        setClientAnticipos([]);
+        return;
+      }
+      setLoadingAnticipos(true);
+      try {
+        const { data, error } = await supabase
+          .from('cash_movements')
+          .select('*')
+          .eq('client_id', client.id)
+          .eq('tipo_movimiento', 'anticipo')
+          .gt('remaining_amount', 0)
+          .order('created_at', { ascending: false });
+
+        if (error) {
+          console.error('Error fetching client anticipos:', error);
+          setClientAnticipos([]);
+          return;
+        }
+        const formattedAnticipos = (data || []).map((item: any) => ({
+          id: item.id,
+          ticket_number: item.ticket_number || `ANT-${item.id.slice(0, 8)}`,
+          original_amount: item.monto || 0,
+          remaining_amount: item.remaining_amount || 0,
+          created_at: item.created_at
+        })).filter((anticipo: any) => anticipo.remaining_amount > 0);
+        setClientAnticipos(formattedAnticipos);
+      } catch (err) {
+        console.error('Error fetching client anticipos:', err);
+        setClientAnticipos([]);
+      } finally {
+        setLoadingAnticipos(false);
+      }
+    };
+    loadAnticipos();
+  }, [client]);
+
   // Calculate payment amounts based on database data
   if (loadingOrderData) {
     return (
@@ -438,24 +510,6 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
       setLoadingAnticipos(false);
     }
   };
-
-  // Fetch client vales when client changes (always visible in unified view)
-  React.useEffect(() => {
-    if (client && client.name !== 'Cliente General') {
-      fetchClientVales();
-    } else {
-      setClientVales([]);
-    }
-  }, [client]);
-
-  // Fetch client anticipos when client changes (always visible in unified view)
-  React.useEffect(() => {
-    if (client && client.name !== 'Cliente General') {
-      fetchClientAnticipos();
-    } else {
-      setClientAnticipos([]);
-    }
-  }, [client]);
 
   const handlePaymentBreakdownChange = (method: keyof PaymentBreakdown, amount: number) => {
 

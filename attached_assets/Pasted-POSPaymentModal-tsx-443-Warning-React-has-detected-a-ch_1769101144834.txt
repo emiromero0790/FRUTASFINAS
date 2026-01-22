@@ -1,0 +1,96 @@
+POSPaymentModal.tsx:443 Warning: React has detected a change in the order of Hooks called by POSPaymentModal. This will lead to bugs and errors if not fixed. For more information, read the Rules of Hooks: https://reactjs.org/link/rules-of-hooks
+
+   Previous render            Next render
+   ------------------------------------------------------
+1. useState                   useState
+2. useState                   useState
+3. useState                   useState
+4. useEffect                  useEffect
+5. useContext                 useContext
+6. useState                   useState
+7. useState                   useState
+8. useState                   useState
+9. useState                   useState
+10. useState                  useState
+11. useState                  useState
+12. useState                  useState
+13. useState                  useState
+14. useState                  useState
+15. useState                  useState
+16. useState                  useState
+17. useState                  useState
+18. useState                  useState
+19. useState                  useState
+20. useState                  useState
+21. useState                  useState
+22. useState                  useState
+23. useState                  useState
+24. useState                  useState
+25. useState                  useState
+26. useState                  useState
+27. useState                  useState
+28. useState                  useState
+29. useState                  useState
+30. useState                  useState
+31. useState                  useState
+32. useState                  useState
+33. useState                  useState
+34. useState                  useState
+35. useState                  useState
+36. useState                  useState
+37. useState                  useState
+38. useState                  useState
+39. useState                  useState
+40. useState                  useState
+41. useState                  useState
+42. useState                  useState
+43. useState                  useState
+44. useContext                useContext
+45. useState                  useState
+46. useEffect                 useEffect
+47. useEffect                 useEffect
+48. useState                  useState
+49. useState                  useState
+50. useEffect                 useEffect
+51. useEffect                 useEffect
+52. undefined                 useEffect
+   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+    at POSPaymentModal (https://559d78c8-6d8e-48b8-83ce-de64910fd97b-00-2kdkjcr4zj9gm.riker.replit.dev/src/components/POS/POSPaymentModal.tsx:31:35)
+    at div
+    at POSLayout (https://559d78c8-6d8e-48b8-83ce-de64910fd97b-00-2kdkjcr4zj9gm.riker.replit.dev/src/components/POS/POSLayout.tsx:94:7)
+    at div
+    at POSRoute (https://559d78c8-6d8e-48b8-83ce-de64910fd97b-00-2kdkjcr4zj9gm.riker.replit.dev/src/App.tsx:57:21)
+    at RenderedRoute (https://559d78c8-6d8e-48b8-83ce-de64910fd97b-00-2kdkjcr4zj9gm.riker.replit.dev/node_modules/.vite/deps/react-router-dom.js?v=202abdae:5524:26)
+    at Routes (https://559d78c8-6d8e-48b8-83ce-de64910fd97b-00-2kdkjcr4zj9gm.riker.replit.dev/node_modules/.vite/deps/react-router-dom.js?v=202abdae:6257:3)
+    at AppRoutes
+    at Router (https://559d78c8-6d8e-48b8-83ce-de64910fd97b-00-2kdkjcr4zj9gm.riker.replit.dev/node_modules/.vite/deps/react-router-dom.js?v=202abdae:6200:13)
+    at BrowserRouter (https://559d78c8-6d8e-48b8-83ce-de64910fd97b-00-2kdkjcr4zj9gm.riker.replit.dev/node_modules/.vite/deps/react-router-dom.js?v=202abdae:9270:3)
+    at OnlineStatusProvider (https://559d78c8-6d8e-48b8-83ce-de64910fd97b-00-2kdkjcr4zj9gm.riker.replit.dev/src/context/OnlineStatusContext.tsx:39:40)
+    at AuthProvider (https://559d78c8-6d8e-48b8-83ce-de64910fd97b-00-2kdkjcr4zj9gm.riker.replit.dev/src/context/AuthContext.tsx:24:32)
+    at App
+
+chunk-3IHV7RO6.js?v=202abdae:11678 Uncaught Error: Rendered more hooks than during the previous render.
+    at POSPaymentModal (POSPaymentModal.tsx:443:9)
+chunk-3IHV7RO6.js?v=202abdae:11678 Uncaught Error: Rendered more hooks than during the previous render.
+    at POSPaymentModal (POSPaymentModal.tsx:443:9)
+chunk-3IHV7RO6.js?v=202abdae:14032 The above error occurred in the <POSPaymentModal> component:
+
+    at POSPaymentModal (https://559d78c8-6d8e-48b8-83ce-de64910fd97b-00-2kdkjcr4zj9gm.riker.replit.dev/src/components/POS/POSPaymentModal.tsx:31:35)
+    at div
+    at POSLayout (https://559d78c8-6d8e-48b8-83ce-de64910fd97b-00-2kdkjcr4zj9gm.riker.replit.dev/src/components/POS/POSLayout.tsx:94:7)
+    at div
+    at POSRoute (https://559d78c8-6d8e-48b8-83ce-de64910fd97b-00-2kdkjcr4zj9gm.riker.replit.dev/src/App.tsx:57:21)
+    at RenderedRoute (https://559d78c8-6d8e-48b8-83ce-de64910fd97b-00-2kdkjcr4zj9gm.riker.replit.dev/node_modules/.vite/deps/react-router-dom.js?v=202abdae:5524:26)
+    at Routes (https://559d78c8-6d8e-48b8-83ce-de64910fd97b-00-2kdkjcr4zj9gm.riker.replit.dev/node_modules/.vite/deps/react-router-dom.js?v=202abdae:6257:3)
+    at AppRoutes
+    at Router (https://559d78c8-6d8e-48b8-83ce-de64910fd97b-00-2kdkjcr4zj9gm.riker.replit.dev/node_modules/.vite/deps/react-router-dom.js?v=202abdae:6200:13)
+    at BrowserRouter (https://559d78c8-6d8e-48b8-83ce-de64910fd97b-00-2kdkjcr4zj9gm.riker.replit.dev/node_modules/.vite/deps/react-router-dom.js?v=202abdae:9270:3)
+    at OnlineStatusProvider (https://559d78c8-6d8e-48b8-83ce-de64910fd97b-00-2kdkjcr4zj9gm.riker.replit.dev/src/context/OnlineStatusContext.tsx:39:40)
+    at AuthProvider (https://559d78c8-6d8e-48b8-83ce-de64910fd97b-00-2kdkjcr4zj9gm.riker.replit.dev/src/context/AuthContext.tsx:24:32)
+    at App
+
+Consider adding an error boundary to your tree to customize error handling behavior.
+Visit https://reactjs.org/link/error-boundaries to learn more about error boundaries.
+chunk-3IHV7RO6.js?v=202abdae:11678 Uncaught Error: Rendered more hooks than during the previous render.
+    at POSPaymentModal (POSPaymentModal.tsx:443:9)
