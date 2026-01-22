@@ -488,19 +488,28 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
         while ((match = usagePattern.exec(descripcion)) !== null) {
           totalUsed += parseFloat(match[1]) || 0;
         }
+        console.log('📊 Anticipo calc:', { originalAmount, totalUsed, remaining: originalAmount - totalUsed, descripcion });
         return Math.max(0, originalAmount - totalUsed);
       };
 
       const formattedAnticipos: Anticipo[] = (data || [])
-        .map(item => ({
-          id: item.id,
-          ticket_number: `ANT-${item.id?.toString().slice(-6)?.toUpperCase() || '000000'}`,
-          client_name: client.name,
-          amount: Math.abs(item.monto),
-          remaining_amount: calculateRemainingAmount(item.monto, item.descripcion || ''),
-          date: item.created_at
-        }))
-        .filter(anticipo => anticipo.remaining_amount > 0);
+        .map(item => {
+          const remaining = calculateRemainingAmount(item.monto, item.descripcion || '');
+          console.log('📊 Anticipo item:', { id: item.id, monto: item.monto, remaining, descripcion: item.descripcion });
+          return {
+            id: item.id,
+            ticket_number: `ANT-${item.id?.toString().slice(-6)?.toUpperCase() || '000000'}`,
+            client_name: client.name,
+            amount: Math.abs(item.monto),
+            remaining_amount: remaining,
+            date: item.created_at
+          };
+        })
+        .filter(anticipo => {
+          const keep = anticipo.remaining_amount > 0;
+          console.log('📊 Filter anticipo:', { ticket: anticipo.ticket_number, remaining: anticipo.remaining_amount, keep });
+          return keep;
+        });
 
       setClientAnticipos(formattedAnticipos);
     } catch (err) {
