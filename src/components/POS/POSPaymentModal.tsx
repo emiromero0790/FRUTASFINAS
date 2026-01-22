@@ -935,18 +935,24 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
         : 0;
       
       // Determine cash and transfer amounts for vales based on complement method
-      let valeCashAmount = 0;
+      // NOTE: With the unified design, we use unifiedPayments values directly instead of the legacy complement method
+      let valeCashAmountLegacy = 0;
       let valeTransferAmountFinal = 0;
-      if (paymentMethod === 'vales' && valeRemainder > 0) {
+      
+      // Only use legacy complement method if using the old vale-only payment method (not unified design)
+      const isUsingUnifiedDesignForVales = selectedVales.length > 0 && 
+        (unifiedPayments.efectivo > 0 || unifiedPayments.tarjeta > 0 || unifiedPayments.transferencia > 0 || unifiedPayments.cheque > 0);
+      
+      if (paymentMethod === 'vales' && valeRemainder > 0 && !isUsingUnifiedDesignForVales) {
         if (valeComplementMethod === 'cash') {
-          valeCashAmount = valeRemainder;
+          valeCashAmountLegacy = valeRemainder;
           valeTransferAmountFinal = 0;
         } else if (valeComplementMethod === 'transfer') {
-          valeCashAmount = 0;
+          valeCashAmountLegacy = 0;
           valeTransferAmountFinal = valeRemainder;
         } else if (valeComplementMethod === 'mixed') {
-          valeCashAmount = Math.min(valeCashReceived, valeRemainder);
-          valeTransferAmountFinal = Math.min(valeTransferAmount, valeRemainder - valeCashAmount);
+          valeCashAmountLegacy = Math.min(valeCashReceived, valeRemainder);
+          valeTransferAmountFinal = Math.min(valeTransferAmount, valeRemainder - valeCashAmountLegacy);
         }
       }
       

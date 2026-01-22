@@ -702,7 +702,8 @@ export function usePOS() {
         
         // Update vale balance
         const valeAmount = paymentData.valeAmount || Math.min(paymentData.selectedVale.disponible, paymentData.amount);
-        const cashAmount = paymentData.cashAmount || Math.max(0, paymentData.amount - valeAmount);
+        // Use explicit check for cashAmount to allow 0 as valid value (when user pays with cheque instead of cash)
+        const cashAmount = typeof paymentData.cashAmount === 'number' ? paymentData.cashAmount : Math.max(0, paymentData.amount - valeAmount);
         
         const newValeBalance = paymentData.selectedVale.disponible - valeAmount;
         const newValeStatus = newValeBalance <= 0 ? 'USADO' : 'HABILITADO';
@@ -1356,7 +1357,8 @@ export function usePOS() {
       } else if (paymentData.method === 'vales' && paymentData.selectedVale) {
         // Handle vale payment - process without creating sale record initially
         const valeAmount = paymentData.valeAmount || Math.min(paymentData.selectedVale.disponible, orderData.total);
-        const cashAmount = paymentData.cashAmount || Math.max(0, orderData.total - valeAmount);
+        // Use explicit check for cashAmount to allow 0 as valid value (when user pays with cheque instead of cash)
+        const cashAmount = typeof paymentData.cashAmount === 'number' ? paymentData.cashAmount : Math.max(0, orderData.total - valeAmount);
         
         console.log('🎫 Processing vale payment:', {
           orderId,
