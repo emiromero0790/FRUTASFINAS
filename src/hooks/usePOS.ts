@@ -467,6 +467,13 @@ export function usePOS() {
   const updateCashRegisterTotals = async (paymentMethod: string, amount: number, breakdown?: { cash: number; card: number; transfer: number; credit: number }) => {
     if (!cashRegister) return;
     
+    console.log('🔍 updateCashRegisterTotals CALLED with:', {
+      paymentMethod,
+      amount,
+      breakdown,
+      hasBreakdown: !!breakdown
+    });
+    
     try {
       // Fetch current values from database
       const { data: currentRegister, error: fetchError } = await supabase
@@ -485,12 +492,17 @@ export function usePOS() {
       let transferToAdd = 0;
 
       if (breakdown) {
-        // For mixed payments, use the breakdown
+        // For mixed payments, use the breakdown - ONLY cash goes to cash total
+        // Card goes to card total, transfer goes to transfer total
+        // Cheque is NOT tracked in cash register (handled separately)
         cashToAdd = breakdown.cash || 0;
         cardToAdd = breakdown.card || 0;
         transferToAdd = breakdown.transfer || 0;
+        
+        console.log('🔍 Using BREAKDOWN values:', { cashToAdd, cardToAdd, transferToAdd });
       } else {
-        // For single payment methods
+        // For single payment methods - ONLY when no breakdown provided
+        console.log('🔍 No breakdown, using SINGLE METHOD switch for:', paymentMethod);
         switch (paymentMethod) {
           case 'cash':
             cashToAdd = amount;
@@ -501,7 +513,9 @@ export function usePOS() {
           case 'transfer':
             transferToAdd = amount;
             break;
-          // credit, vales, anticipo don't add to cash register totals here
+          // credit, vales, anticipo, cheque, mixed don't add to cash register totals here
+          default:
+            console.log('🔍 Method not handled in switch:', paymentMethod, '- nothing will be added');
         }
       }
 
