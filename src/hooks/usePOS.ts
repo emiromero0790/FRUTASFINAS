@@ -475,6 +475,7 @@ export function usePOS() {
     });
     
     try {
+      console.log('🔍 updateCashRegisterTotals: Fetching current register values...');
       // Fetch current values from database
       const { data: currentRegister, error: fetchError } = await supabase
         .from('cash_registers')
@@ -482,10 +483,18 @@ export function usePOS() {
         .eq('id', cashRegister.id)
         .single();
       
+      console.log('🔍 updateCashRegisterTotals: Fetch result:', { currentRegister, fetchError });
+      
       if (fetchError || !currentRegister) {
         console.error('Error fetching cash register for update:', fetchError);
         return;
       }
+
+      console.log('🔍 updateCashRegisterTotals: Current values:', {
+        total_cash: currentRegister.total_cash,
+        total_card: currentRegister.total_card,
+        total_transfer: currentRegister.total_transfer
+      });
 
       let cashToAdd = 0;
       let cardToAdd = 0;
