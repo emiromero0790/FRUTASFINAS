@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Card } from '../../components/Common/Card';
 import { DataTable } from '../../components/Common/DataTable';
 import { useSales } from '../../hooks/useSales';
@@ -6,6 +6,7 @@ import { useProducts } from '../../hooks/useProducts';
 import { BarChart3, TrendingUp, DollarSign, ShoppingCart, Eye, X, User, FileText, Calculator, Users } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useAutoSync } from '../../hooks/useAutoSync';
+import { getTicketDataForSale, ParsedTicketData } from '../../utils/ticketParser';
 
 export function ReportesVentas() {
   const { sales, loading, error } = useSales();
@@ -18,6 +19,39 @@ export function ReportesVentas() {
     fechaInicio: '',
     fechaFin: ''
   });
+  const [paymentMethods, setPaymentMethods] = useState<Record<string, string>>({});
+  const [loadingPaymentMethods, setLoadingPaymentMethods] = useState(false);
+
+  useEffect(() => {
+    const loadPaymentMethods = async () => {
+      if (sales.length === 0) return;
+      
+      setLoadingPaymentMethods(true);
+      const methods: Record<string, string> = {};
+      
+      const saleIds = sales.map(s => s.id);
+      const batchSize = 10;
+      
+      for (let i = 0; i < saleIds.length; i += batchSize) {
+        const batch = saleIds.slice(i, i + batchSize);
+        const promises = batch.map(async (saleId) => {
+          try {
+            const ticketData = await getTicketDataForSale(saleId);
+            if (ticketData) {
+              methods[saleId] = ticketData.paymentMethod;
+            }
+          } catch (e) {
+          }
+        });
+        await Promise.all(promises);
+      }
+      
+      setPaymentMethods(methods);
+      setLoadingPaymentMethods(false);
+    };
+    
+    loadPaymentMethods();
+  }, [sales]);
 
   // Auto-sync for real-time updates from POS
   useAutoSync({
@@ -56,7 +90,7 @@ export function ReportesVentas() {
       cantidad: item.quantity,
       precio_unit: item.price,
       precio_total: item.total,
-      forma_pago: sale.status === 'paid' ? 'Efectivo' : 'Crédito',
+      forma_pago: sale.status === 'pending' ? 'Crédito' : (paymentMethods[sale.id] || 'Efectivo'),
       costo_compra_unit: (() => {
         const product = products?.find(p => p.name === item.product_name);
         return product?.cost || 0;
