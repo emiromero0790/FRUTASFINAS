@@ -469,6 +469,7 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
 
     setLoadingAnticipos(true);
     try {
+      // Fetch anticipos
       const { data, error } = await supabase
         .from('cash_movements')
         .select('*')
@@ -478,39 +479,57 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
 
       if (error) throw error;
 
-      // Calculate remaining amount by parsing usage history from description
-      // Description format: "Client - Anticipo | METODO: efectivo|USO:xxx:fecha:monto_usado|USO:..."
-      const calculateRemainingAmount = (monto: number, descripcion: string): number => {
+      // Also fetch orders that used anticipos to calculate real usage
+      const anticipoIds = (data || []).map(d => d.id);
+      let ordersUsage: { [key: string]: number } = {};
+      
+      if (anticipoIds.length > 0) {
+        const { data: ordersData } = await supabase
+          .from('orders')
+          .select('anticipo_id, anticipo_amount')
+          .in('anticipo_id', anticipoIds);
+        
+        // Sum up usage per anticipo from orders
+        (ordersData || []).forEach((order: any) => {
+          if (order.anticipo_id && order.anticipo_amount) {
+            ordersUsage[order.anticipo_id] = (ordersUsage[order.anticipo_id] || 0) + Math.abs(order.anticipo_amount);
+          }
+        });
+      }
+
+      // Calculate remaining: check both orders usage AND description parsing
+      const calculateRemainingAmount = (id: string, monto: number, descripcion: string): number => {
         const originalAmount = Math.abs(monto);
+        
+        // Method 1: From orders table
+        const usedFromOrders = ordersUsage[id] || 0;
+        
+        // Method 2: From description (legacy)
         const usagePattern = /\|USO:[^:]+:[^:]+:(\d+\.?\d*)/g;
-        let totalUsed = 0;
+        let usedFromDesc = 0;
         let match;
         while ((match = usagePattern.exec(descripcion)) !== null) {
-          totalUsed += parseFloat(match[1]) || 0;
+          usedFromDesc += parseFloat(match[1]) || 0;
         }
-        console.log('📊 Anticipo calc:', { originalAmount, totalUsed, remaining: originalAmount - totalUsed, descripcion });
+        
+        // Use the HIGHER of the two (more accurate)
+        const totalUsed = Math.max(usedFromOrders, usedFromDesc);
+        console.log('📊 Anticipo calc:', { id: id.slice(-6), originalAmount, usedFromOrders, usedFromDesc, totalUsed, remaining: originalAmount - totalUsed });
         return Math.max(0, originalAmount - totalUsed);
       };
 
       const formattedAnticipos: Anticipo[] = (data || [])
-        .map(item => {
-          const remaining = calculateRemainingAmount(item.monto, item.descripcion || '');
-          console.log('📊 Anticipo item:', { id: item.id, monto: item.monto, remaining, descripcion: item.descripcion });
-          return {
-            id: item.id,
-            ticket_number: `ANT-${item.id?.toString().slice(-6)?.toUpperCase() || '000000'}`,
-            client_name: client.name,
-            amount: Math.abs(item.monto),
-            remaining_amount: remaining,
-            date: item.created_at
-          };
-        })
-        .filter(anticipo => {
-          const keep = anticipo.remaining_amount > 0;
-          console.log('📊 Filter anticipo:', { ticket: anticipo.ticket_number, remaining: anticipo.remaining_amount, keep });
-          return keep;
-        });
+        .map(item => ({
+          id: item.id,
+          ticket_number: `ANT-${item.id?.toString().slice(-6)?.toUpperCase() || '000000'}`,
+          client_name: client.name,
+          amount: Math.abs(item.monto),
+          remaining_amount: calculateRemainingAmount(item.id, item.monto, item.descripcion || ''),
+          date: item.created_at
+        }))
+        .filter(anticipo => anticipo.remaining_amount > 0);
 
+      console.log('📊 Final anticipos list:', formattedAnticipos.map(a => ({ ticket: a.ticket_number, remaining: a.remaining_amount })));
       setClientAnticipos(formattedAnticipos);
     } catch (err) {
       console.error('Error fetching client anticipos:', err);
