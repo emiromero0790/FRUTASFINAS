@@ -95,10 +95,8 @@ export function POSAdvancesModal({ onClose, cashRegisterId, isCashRegisterOpen =
         const totalUsed = usages.reduce((sum, u) => sum + u.amount, 0);
         // monto is the original amount and never changes
         const originalAmount = Math.abs(mov.monto);
-        // remaining_amount tracks the available balance, fallback to monto for old records
-        const remainingAmount = mov.remaining_amount !== undefined && mov.remaining_amount !== null 
-          ? mov.remaining_amount 
-          : originalAmount;
+        // Calculate remaining by subtracting usages from original
+        const remainingAmount = Math.max(0, originalAmount - totalUsed);
         
         let status: 'active' | 'partial' | 'applied' | 'cancelled' = 'active';
         if (remainingAmount <= 0) {
@@ -198,7 +196,6 @@ export function POSAdvancesModal({ onClose, cashRegisterId, isCashRegisterOpen =
         .insert({
           tipo: 'otros',
           monto: newAdvance.amount,
-          remaining_amount: newAdvance.amount, // Initialize remaining with the same as original
           cargo: 'Anticipo de Cliente',
           descripcion: `${client.name} - ${newAdvance.description || 'Anticipo recibido'}`,
           usuario: 'Sistema',
