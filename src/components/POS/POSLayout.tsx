@@ -648,6 +648,7 @@ export function POSLayout() {
             anticipoCashAmount: paymentData.anticipoCashAmount || 0,
             anticipoCardAmount: paymentData.anticipoCardAmount || 0,
             anticipoTransferAmount: paymentData.anticipoTransferAmount || 0,
+            anticipoChequeAmount: paymentData.anticipoChequeAmount || 0,
             anticipoComplementMethod: paymentData.anticipoComplementMethod || 'mixed',
             bankAccount: paymentData.bankAccount,
             cashReceived: paymentData.cashReceived,

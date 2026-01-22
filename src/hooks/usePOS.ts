@@ -537,6 +537,7 @@ export function usePOS() {
     anticipoCashAmount?: number;
     anticipoCardAmount?: number;
     anticipoTransferAmount?: number;
+    anticipoChequeAmount?: number;
     anticipoComplementMethod?: 'cash' | 'transfer' | 'mixed';
     stockOverride?: boolean;
     valeAmount?: number;
@@ -1143,26 +1144,30 @@ export function usePOS() {
         const anticipoAmount = paymentData.anticipoAmount || Math.min(paymentData.selectedAnticipo.remaining_amount, orderData.total);
         const remainder = Math.max(0, orderData.total - anticipoAmount);
         
-        // Determine cash, card and transfer amounts based on complement method
+        // Determine cash, card, transfer and cheque amounts based on complement method
         const complementMethod = paymentData.anticipoComplementMethod || 'cash';
         let cashAmount = 0;
         let cardAmount = 0;
         let transferAmount = 0;
+        let chequeAmount = 0;
         
         if (remainder > 0) {
           if (complementMethod === 'cash') {
             cashAmount = paymentData.anticipoCashAmount || remainder;
             cardAmount = 0;
             transferAmount = 0;
+            chequeAmount = 0;
           } else if (complementMethod === 'transfer') {
             cashAmount = 0;
             cardAmount = 0;
             transferAmount = paymentData.anticipoTransferAmount || remainder;
+            chequeAmount = 0;
           } else if (complementMethod === 'mixed') {
             // Mixed method - use the unified payment amounts
             cashAmount = paymentData.anticipoCashAmount || 0;
             cardAmount = paymentData.anticipoCardAmount || 0;
             transferAmount = paymentData.anticipoTransferAmount || 0;
+            chequeAmount = paymentData.anticipoChequeAmount || 0;
           }
         }
         
@@ -1175,6 +1180,7 @@ export function usePOS() {
           cashAmount,
           cardAmount,
           transferAmount,
+          chequeAmount,
           anticipoId: paymentData.selectedAnticipo.id,
           anticipoBalance: paymentData.selectedAnticipo.remaining_amount
         });
@@ -1200,9 +1206,9 @@ export function usePOS() {
         }
 
         // Update sale - mark as paid
-        // For anticipo payments, only the complement (cash + card + transfer) counts as new revenue
+        // For anticipo payments, only the complement (cash + card + transfer + cheque) counts as new revenue
         // The anticipo portion was already counted as income when it was created
-        const complementTotal = cashAmount + cardAmount + transferAmount;
+        const complementTotal = cashAmount + cardAmount + transferAmount + chequeAmount;
         const { error: updateError } = await supabase
           .from('sales')
           .update({
@@ -1331,10 +1337,11 @@ export function usePOS() {
             created_by: user?.id
           });
 
-        console.log(`✅ Anticipo payment processed. Cash: $${cashAmount}, Card: $${cardAmount}, Transfer: $${transferAmount}, Anticipo used: $${anticipoAmount}`);
+        console.log(`✅ Anticipo payment processed. Cash: $${cashAmount}, Card: $${cardAmount}, Transfer: $${transferAmount}, Cheque: $${chequeAmount}, Anticipo used: $${anticipoAmount}`);
         
         // Update cash register - only add cash to expected cash, card and transfer to their respective totals
-        // Card and transfer do NOT add to expected cash - they go to separate totals
+        // Card, transfer and cheque do NOT add to expected cash - they go to separate totals
+        // Note: Cheque is NOT added to cash register totals (no total_cheque column)
         if (cashAmount > 0 || cardAmount > 0 || transferAmount > 0) {
           await updateCashRegisterTotals('mixed', 0, {
             cash: cashAmount,
@@ -1342,7 +1349,7 @@ export function usePOS() {
             transfer: transferAmount,
             credit: 0
           });
-          console.log(`💰 Cash register updated for anticipo: cash=$${cashAmount}, card=$${cardAmount}, transfer=$${transferAmount}`);
+          console.log(`💰 Cash register updated for anticipo: cash=$${cashAmount}, card=$${cardAmount}, transfer=$${transferAmount} (cheque=$${chequeAmount} NOT added to cash register)`);
         }
         
         return { newAmountPaid: orderData.total, newRemainingBalance: 0, newStatus: 'paid' };
