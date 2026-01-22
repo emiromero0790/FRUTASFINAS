@@ -29,11 +29,16 @@ export function ReportesVentas() {
       setLoadingPaymentMethods(true);
       const methods: Record<string, string> = {};
       
+      console.log('Loading payment methods for', sales.length, 'sales');
+      
       for (const sale of sales) {
         try {
+          console.log('Fetching ticket for sale:', sale.id, 'folio:', sale.id.slice(-6).toUpperCase());
           const ticketData = await getTicketDataForSale(sale.id);
+          console.log('Ticket data for', sale.id.slice(-6).toUpperCase(), ':', ticketData);
           if (ticketData && ticketData.paymentMethod) {
             methods[sale.id] = ticketData.paymentMethod;
+            console.log('Found payment method:', ticketData.paymentMethod, 'for sale:', sale.id.slice(-6).toUpperCase());
           }
         } catch (e) {
           console.error('Error loading ticket for sale:', sale.id, e);
