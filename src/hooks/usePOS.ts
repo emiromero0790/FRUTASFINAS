@@ -463,6 +463,69 @@ export function usePOS() {
     }
   };
 
+  // Helper function to update cash register totals by payment method
+  const updateCashRegisterTotals = async (paymentMethod: string, amount: number, breakdown?: { cash: number; card: number; transfer: number; credit: number }) => {
+    if (!cashRegister) return;
+    
+    try {
+      // Fetch current values from database
+      const { data: currentRegister, error: fetchError } = await supabase
+        .from('cash_registers')
+        .select('total_cash, total_card, total_transfer')
+        .eq('id', cashRegister.id)
+        .single();
+      
+      if (fetchError || !currentRegister) {
+        console.error('Error fetching cash register for update:', fetchError);
+        return;
+      }
+
+      let cashToAdd = 0;
+      let cardToAdd = 0;
+      let transferToAdd = 0;
+
+      if (breakdown) {
+        // For mixed payments, use the breakdown
+        cashToAdd = breakdown.cash || 0;
+        cardToAdd = breakdown.card || 0;
+        transferToAdd = breakdown.transfer || 0;
+      } else {
+        // For single payment methods
+        switch (paymentMethod) {
+          case 'cash':
+            cashToAdd = amount;
+            break;
+          case 'card':
+            cardToAdd = amount;
+            break;
+          case 'transfer':
+            transferToAdd = amount;
+            break;
+          // credit, vales, anticipo don't add to cash register totals here
+        }
+      }
+
+      if (cashToAdd > 0 || cardToAdd > 0 || transferToAdd > 0) {
+        const { error: updateError } = await supabase
+          .from('cash_registers')
+          .update({
+            total_cash: (currentRegister.total_cash || 0) + cashToAdd,
+            total_card: (currentRegister.total_card || 0) + cardToAdd,
+            total_transfer: (currentRegister.total_transfer || 0) + transferToAdd
+          })
+          .eq('id', cashRegister.id);
+
+        if (updateError) {
+          console.error('Error updating cash register totals:', updateError);
+        } else {
+          console.log(`💰 Cash register updated: +$${cashToAdd} cash, +$${cardToAdd} card, +$${transferToAdd} transfer`);
+        }
+      }
+    } catch (err) {
+      console.error('Error in updateCashRegisterTotals:', err);
+    }
+  };
+
   // Process payment for an order
   const processPayment = async (orderId: string, paymentData: {
     amount: number;
@@ -713,6 +776,10 @@ export function usePOS() {
           // NOTE: Tickets are now stored in Supabase Storage bucket "Tickets" instead of payment_details table
            
           console.log(`✅ Sale created with cash amount only: ${cashAmount}`);
+          
+          // Update cash register with cash amount from vale+cash payment
+          await updateCashRegisterTotals('cash', cashAmount);
+          
           return { newAmountPaid: cashAmount, newRemainingBalance: 0, newStatus: 'paid', saleId: newSale.id };
         } else {
           console.log('🚫 Vale covers full amount - NO sale record created');
@@ -1644,6 +1711,9 @@ export function usePOS() {
               .eq('id', orderData.client_id);
           }
         }
+
+        // Update cash register totals by payment method
+        await updateCashRegisterTotals(paymentData.method, newAmountPaid, paymentData.breakdown);
 
         return { newAmountPaid, newRemainingBalance, newStatus };
         }
