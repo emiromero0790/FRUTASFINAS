@@ -302,11 +302,6 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
     loadVales();
   }, [client]);
 
-  // Fetch client anticipos when client changes (always visible in unified view)
-  React.useEffect(() => {
-    fetchClientAnticipos();
-  }, [client]);
-
   // Calculate payment amounts based on database data
   if (loadingOrderData) {
     return (
@@ -498,6 +493,11 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
       setLoadingAnticipos(false);
     }
   };
+
+  // Trigger fetchClientAnticipos when client changes
+  React.useEffect(() => {
+    fetchClientAnticipos();
+  }, [client]);
 
   const handlePaymentBreakdownChange = (method: keyof PaymentBreakdown, amount: number) => {
 

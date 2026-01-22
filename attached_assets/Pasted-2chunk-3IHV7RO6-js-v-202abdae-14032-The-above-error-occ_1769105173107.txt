@@ -1,0 +1,33 @@
+2chunk-3IHV7RO6.js?v=202abdae:14032 The above error occurred in the <POSPaymentModal> component:
+
+    at POSPaymentModal (https://559d78c8-6d8e-48b8-83ce-de64910fd97b-00-2kdkjcr4zj9gm.riker.replit.dev/src/components/POS/POSPaymentModal.tsx:31:35)
+    at div
+    at POSLayout (https://559d78c8-6d8e-48b8-83ce-de64910fd97b-00-2kdkjcr4zj9gm.riker.replit.dev/src/components/POS/POSLayout.tsx:94:7)
+    at div
+    at POSRoute (https://559d78c8-6d8e-48b8-83ce-de64910fd97b-00-2kdkjcr4zj9gm.riker.replit.dev/src/App.tsx:57:21)
+    at RenderedRoute (https://559d78c8-6d8e-48b8-83ce-de64910fd97b-00-2kdkjcr4zj9gm.riker.replit.dev/node_modules/.vite/deps/react-router-dom.js?v=202abdae:5524:26)
+    at Routes (https://559d78c8-6d8e-48b8-83ce-de64910fd97b-00-2kdkjcr4zj9gm.riker.replit.dev/node_modules/.vite/deps/react-router-dom.js?v=202abdae:6257:3)
+    at AppRoutes
+    at Router (https://559d78c8-6d8e-48b8-83ce-de64910fd97b-00-2kdkjcr4zj9gm.riker.replit.dev/node_modules/.vite/deps/react-router-dom.js?v=202abdae:6200:13)
+    at BrowserRouter (https://559d78c8-6d8e-48b8-83ce-de64910fd97b-00-2kdkjcr4zj9gm.riker.replit.dev/node_modules/.vite/deps/react-router-dom.js?v=202abdae:9270:3)
+    at OnlineStatusProvider (https://559d78c8-6d8e-48b8-83ce-de64910fd97b-00-2kdkjcr4zj9gm.riker.replit.dev/src/context/OnlineStatusContext.tsx:39:40)
+    at AuthProvider (https://559d78c8-6d8e-48b8-83ce-de64910fd97b-00-2kdkjcr4zj9gm.riker.replit.dev/src/context/AuthContext.tsx:24:32)
+    at App
+
+Consider adding an error boundary to your tree to customize error handling behavior.
+Visit https://reactjs.org/link/error-boundaries to learn more about error boundaries.
+logCapturedError @ chunk-3IHV7RO6.js?v=202abdae:14032
+update.callback @ chunk-3IHV7RO6.js?v=202abdae:14052
+callCallback @ chunk-3IHV7RO6.js?v=202abdae:11248
+commitUpdateQueue @ chunk-3IHV7RO6.js?v=202abdae:11265
+commitLayoutEffectOnFiber @ chunk-3IHV7RO6.js?v=202abdae:17093
+commitLayoutMountEffects_complete @ chunk-3IHV7RO6.js?v=202abdae:17980
+commitLayoutEffects_begin @ chunk-3IHV7RO6.js?v=202abdae:17969
+commitLayoutEffects @ chunk-3IHV7RO6.js?v=202abdae:17920
+commitRootImpl @ chunk-3IHV7RO6.js?v=202abdae:19353
+commitRoot @ chunk-3IHV7RO6.js?v=202abdae:19277
+performSyncWorkOnRoot @ chunk-3IHV7RO6.js?v=202abdae:18895
+flushSyncCallbacks @ chunk-3IHV7RO6.js?v=202abdae:9119
+(anonymous) @ chunk-3IHV7RO6.js?v=202abdae:18627Understand this error
+chunk-3IHV7RO6.js?v=202abdae:9129 Uncaught ReferenceError: Cannot access 'fetchClientAnticipos' before initialization
+    at POSPaymentModal.tsx:307:5
