@@ -21,6 +21,14 @@ interface MovimientoCredito {
   saldo_despues: number;
 }
 
+interface VentaCreditoRow {
+  folio: string;
+  fecha: string;
+  total: number;
+  abonos: number;
+  saldo: number;
+}
+
 interface POSClientesCreditoModalProps {
   onClose: () => void;
 }
@@ -31,6 +39,7 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
   const [showDetailModal, setShowDetailModal] = useState(false);
   const [selectedCliente, setSelectedCliente] = useState<ClienteCreditoData | null>(null);
   const [movimientos, setMovimientos] = useState<MovimientoCredito[]>([]);
+  const [ventasCredito, setVentasCredito] = useState<VentaCreditoRow[]>([]);
   const [loadingMovimientos, setLoadingMovimientos] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
 
@@ -69,13 +78,11 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
 
     try {
       const firstDayOfMonth = getMexicoFirstDayOfMonth();
-      // Get end of current month instead of just today
       const mexicoDate = getMexicoCityDate();
       const lastDayOfMonth = new Date(mexicoDate.getFullYear(), mexicoDate.getMonth() + 1, 0);
       const endOfMonth = `${lastDayOfMonth.getFullYear()}-${String(lastDayOfMonth.getMonth() + 1).padStart(2, '0')}-${String(lastDayOfMonth.getDate()).padStart(2, '0')}`;
 
-      // Fetch ALL credit sales for the month - credit sales have status 'pending' or have remaining_balance set
-      // First get sales with status pending (current credit sales)
+      // Fetch ALL credit sales for the month
       const { data: pendingSales, error: pendingError } = await supabase
         .from('sales')
         .select('id, date, total, remaining_balance, amount_paid, status')
@@ -87,7 +94,6 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
 
       if (pendingError) throw pendingError;
 
-      // Also get paid sales that have credit_payments (they were originally credit)
       const { data: paidCreditSales, error: paidError } = await supabase
         .from('sales')
         .select('id, date, total, remaining_balance, amount_paid, status')
@@ -100,11 +106,9 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
 
       if (paidError) throw paidError;
 
-      // Combine and dedupe - we want credit sales (pending ones + paid ones that had payments)
       const allSalesMap = new Map();
       (pendingSales || []).forEach(s => allSalesMap.set(s.id, s));
       
-      // For paid sales, only include those that have associated payments (they were credit sales with abonos)
       for (const sale of (paidCreditSales || [])) {
         const { data: salePayments } = await supabase
           .from('payments')
@@ -117,10 +121,10 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
         }
       }
       
-      const ventasCredito = Array.from(allSalesMap.values());
+      const ventasCreditoData = Array.from(allSalesMap.values());
 
-      // Get all payments for this client's sales in the month (abonos)
-      const saleIds = ventasCredito.map((s: { id: string }) => s.id);
+      // Get all payments for this client's sales in the month
+      const saleIds = ventasCreditoData.map((s: { id: string }) => s.id);
       let abonos: { id: string; date: string; amount: number; sale_id: string }[] = [];
       
       if (saleIds.length > 0) {
@@ -134,38 +138,77 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
         abonos = paymentsData || [];
       }
 
-      const movimientosList: MovimientoCredito[] = [];
+      // Create a map of abonos by sale_id
+      const abonosBySale = new Map<string, number>();
+      abonos.forEach(abono => {
+        const current = abonosBySale.get(abono.sale_id) || 0;
+        abonosBySale.set(abono.sale_id, current + abono.amount);
+      });
+
+      // Build the new format: Folio, Fecha, Total, Abonos, Saldo
+      const ventasRows: VentaCreditoRow[] = [];
       let saldoAcumulado = 0;
 
-      // Use the full sale total for COMPRA entries, not remaining_balance
-      (ventasCredito || []).forEach((venta: { id: string; date: string; total: number; remaining_balance: number; amount_paid: number; status: string }) => {
-        saldoAcumulado += venta.total;
-        movimientosList.push({
-          fecha: venta.date.split('T')[0],
-          tipo: 'COMPRA',
-          referencia: `VENTA-${venta.id.slice(-8)}`,
-          monto: venta.total,
-          saldo_despues: saldoAcumulado
+      // Sort sales by date
+      ventasCreditoData.sort((a: { date: string }, b: { date: string }) => 
+        new Date(a.date).getTime() - new Date(b.date).getTime()
+      );
+
+      ventasCreditoData.forEach((venta: { id: string; date: string; total: number }) => {
+        const totalVenta = venta.total;
+        const abonosVenta = abonosBySale.get(venta.id) || 0;
+        saldoAcumulado += totalVenta - abonosVenta;
+        
+        // Format folio as R + last 6 digits
+        const folio = `R${venta.id.slice(-6).toUpperCase()}`;
+        
+        // Format date as DD/MM/YY HH:MM
+        const fechaObj = new Date(venta.date);
+        const fechaFormatted = `${String(fechaObj.getDate()).padStart(2, '0')}/${String(fechaObj.getMonth() + 1).padStart(2, '0')}/${String(fechaObj.getFullYear()).slice(-2)} ${String(fechaObj.getHours()).padStart(2, '0')}:${String(fechaObj.getMinutes()).padStart(2, '0')}`;
+        
+        ventasRows.push({
+          folio,
+          fecha: fechaFormatted,
+          total: totalVenta,
+          abonos: abonosVenta,
+          saldo: saldoAcumulado
         });
       });
 
-      (abonos || []).forEach((abono: { id: string; date: string; amount: number; sale_id: string }) => {
-        saldoAcumulado -= abono.amount;
+      setVentasCredito(ventasRows);
+
+      // Also keep the old movimientos format for PDF/Excel
+      const movimientosList: MovimientoCredito[] = [];
+      let saldoMov = 0;
+
+      ventasCreditoData.forEach((venta: { id: string; date: string; total: number }) => {
+        saldoMov += venta.total;
+        movimientosList.push({
+          fecha: venta.date.split('T')[0],
+          tipo: 'COMPRA',
+          referencia: `R${venta.id.slice(-6).toUpperCase()}`,
+          monto: venta.total,
+          saldo_despues: saldoMov
+        });
+      });
+
+      abonos.forEach((abono: { id: string; date: string; amount: number; sale_id: string }) => {
+        saldoMov -= abono.amount;
         movimientosList.push({
           fecha: abono.date.split('T')[0],
           tipo: 'ABONO',
           referencia: `ABONO-${abono.id.slice(-6)}`,
           monto: abono.amount,
-          saldo_despues: saldoAcumulado
+          saldo_despues: saldoMov
         });
       });
 
       movimientosList.sort((a, b) => new Date(a.fecha).getTime() - new Date(b.fecha).getTime());
-      
       setMovimientos(movimientosList);
     } catch (err) {
       console.error('Error fetching movimientos:', err);
       setMovimientos([]);
+      setVentasCredito([]);
     } finally {
       setLoadingMovimientos(false);
     }
@@ -174,9 +217,11 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
   const generateClientePDF = (cliente: ClienteCreditoData) => {
     const firstDayOfMonth = getMexicoFirstDayOfMonth();
     const today = getMexicoCityDateString();
+    const now = new Date().toLocaleString('es-MX', { timeZone: 'America/Mexico_City' });
     
-    const totalCompras = movimientos.filter(m => m.tipo === 'COMPRA').reduce((sum, m) => sum + m.monto, 0);
-    const totalAbonos = movimientos.filter(m => m.tipo === 'ABONO').reduce((sum, m) => sum + m.monto, 0);
+    const totalVentas = ventasCredito.reduce((sum, v) => sum + v.total, 0);
+    const totalAbonos = ventasCredito.reduce((sum, v) => sum + v.abonos, 0);
+    const totalSaldo = ventasCredito.length > 0 ? ventasCredito[ventasCredito.length - 1].saldo : 0;
 
     const htmlContent = `
       <!DOCTYPE html>
@@ -186,67 +231,51 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
         <title>Estado de Cuenta - ${cliente.nombre}</title>
         <style>
           body { font-family: Arial, sans-serif; margin: 20px; font-size: 12px; }
-          .header { text-align: center; margin-bottom: 20px; border-bottom: 2px solid #3B82F6; padding-bottom: 10px; }
-          .title { font-size: 20px; font-weight: bold; color: #1F2937; }
-          .subtitle { font-size: 14px; color: #6B7280; margin-top: 5px; }
-          .client-info { background-color: #F3F4F6; padding: 15px; border-radius: 8px; margin-bottom: 15px; }
-          .info-row { display: flex; justify-content: space-between; margin-bottom: 5px; }
-          table { width: 100%; border-collapse: collapse; margin-top: 15px; }
-          th { background-color: #3B82F6; color: white; padding: 10px 8px; text-align: left; font-size: 11px; }
-          td { padding: 8px; border-bottom: 1px solid #E5E7EB; font-size: 11px; }
-          tr:nth-child(even) { background-color: #F9FAFB; }
-          .compra { color: #DC2626; }
-          .abono { color: #059669; }
-          .summary { background-color: #EFF6FF; padding: 15px; border-radius: 8px; margin-top: 20px; }
-          .footer { margin-top: 20px; text-align: center; font-size: 10px; color: #6B7280; }
+          .header { margin-bottom: 15px; }
+          .header-row { margin-bottom: 3px; }
+          table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+          th { background-color: #f0f0f0; padding: 8px; text-align: left; font-size: 11px; border: 1px solid #ccc; }
+          td { padding: 6px 8px; border: 1px solid #ccc; font-size: 11px; }
+          .text-right { text-align: right; }
+          .summary { margin-top: 15px; }
+          .summary-row { margin-bottom: 3px; }
         </style>
       </head>
       <body>
         <div class="header">
-          <div class="title">ESTADO DE CUENTA DE CREDITO</div>
-          <div class="subtitle">Sistema ERP DURAN</div>
-        </div>
-        
-        <div class="client-info">
-          <div class="info-row"><strong>Cliente:</strong> ${cliente.nombre}</div>
-          <div class="info-row"><strong>Periodo:</strong> ${firstDayOfMonth} al ${today}</div>
-          <div class="info-row"><strong>Limite de Credito:</strong> $${cliente.credito_limite.toFixed(2)}</div>
-          <div class="info-row"><strong>Saldo Actual:</strong> $${cliente.saldo_adeudo.toFixed(2)}</div>
+          <div class="header-row">SUCURSAL: BODEGA - Caja: POS</div>
+          <div class="header-row">FECHA: ${now}</div>
+          <div class="header-row">CLIENTE: ${cliente.nombre}</div>
+          <div class="header-row">PERIODO: ${firstDayOfMonth} - ${today}</div>
         </div>
         
         <table>
           <thead>
             <tr>
+              <th>Folio</th>
               <th>Fecha</th>
-              <th>Tipo</th>
-              <th>Referencia</th>
-              <th>Monto</th>
-              <th>Saldo</th>
+              <th class="text-right">Total</th>
+              <th class="text-right">Abonos</th>
+              <th class="text-right">Saldo</th>
             </tr>
           </thead>
           <tbody>
-            ${movimientos.map(m => `
+            ${ventasCredito.map(v => `
               <tr>
-                <td>${m.fecha}</td>
-                <td class="${m.tipo === 'COMPRA' ? 'compra' : 'abono'}">${m.tipo}</td>
-                <td>${m.referencia}</td>
-                <td class="${m.tipo === 'COMPRA' ? 'compra' : 'abono'}">
-                  ${m.tipo === 'COMPRA' ? '+' : '-'}$${m.monto.toFixed(2)}
-                </td>
-                <td>$${m.saldo_despues.toFixed(2)}</td>
+                <td>${v.folio}</td>
+                <td>${v.fecha}</td>
+                <td class="text-right">$${v.total.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</td>
+                <td class="text-right">${v.abonos > 0 ? `$${v.abonos.toLocaleString('es-MX', { minimumFractionDigits: 2 })}` : '$ -'}</td>
+                <td class="text-right">$${v.saldo.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</td>
               </tr>
             `).join('')}
           </tbody>
         </table>
         
         <div class="summary">
-          <div class="info-row"><strong>Total Compras:</strong> <span class="compra">$${totalCompras.toFixed(2)}</span></div>
-          <div class="info-row"><strong>Total Abonos:</strong> <span class="abono">$${totalAbonos.toFixed(2)}</span></div>
-          <div class="info-row"><strong>Saldo Final:</strong> $${cliente.saldo_adeudo.toFixed(2)}</div>
-        </div>
-        
-        <div class="footer">
-          Generado el ${new Date().toLocaleString('es-MX', { timeZone: 'America/Mexico_City' })}
+          <div class="summary-row">Total ventas: $${totalVentas.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</div>
+          <div class="summary-row">Total abonos: $${totalAbonos.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</div>
+          <div class="summary-row">Total saldo: $${totalSaldo.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</div>
         </div>
       </body>
       </html>
@@ -263,18 +292,26 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
   const generateClienteExcel = (cliente: ClienteCreditoData) => {
     const firstDayOfMonth = getMexicoFirstDayOfMonth();
     const today = getMexicoCityDateString();
+    const now = new Date().toLocaleString('es-MX', { timeZone: 'America/Mexico_City' });
+    
+    const totalVentas = ventasCredito.reduce((sum, v) => sum + v.total, 0);
+    const totalAbonos = ventasCredito.reduce((sum, v) => sum + v.abonos, 0);
+    const totalSaldo = ventasCredito.length > 0 ? ventasCredito[ventasCredito.length - 1].saldo : 0;
     
     let csvContent = 'data:text/csv;charset=utf-8,';
-    csvContent += `ESTADO DE CUENTA DE CREDITO\n`;
-    csvContent += `Cliente:,${cliente.nombre}\n`;
-    csvContent += `Periodo:,${firstDayOfMonth} al ${today}\n`;
-    csvContent += `Limite Credito:,$${cliente.credito_limite.toFixed(2)}\n`;
-    csvContent += `Saldo Actual:,$${cliente.saldo_adeudo.toFixed(2)}\n\n`;
-    csvContent += `Fecha,Tipo,Referencia,Monto,Saldo\n`;
+    csvContent += `SUCURSAL: BODEGA - Caja: POS\n`;
+    csvContent += `FECHA: ${now}\n`;
+    csvContent += `CLIENTE: ${cliente.nombre}\n`;
+    csvContent += `PERIODO: ${firstDayOfMonth} - ${today}\n\n`;
+    csvContent += `Folio,Fecha,Total,Abonos,Saldo\n`;
     
-    movimientos.forEach(m => {
-      csvContent += `${m.fecha},${m.tipo},${m.referencia},${m.tipo === 'COMPRA' ? '' : '-'}${m.monto.toFixed(2)},${m.saldo_despues.toFixed(2)}\n`;
+    ventasCredito.forEach(v => {
+      csvContent += `${v.folio},${v.fecha},$${v.total.toFixed(2)},${v.abonos > 0 ? `$${v.abonos.toFixed(2)}` : '$ -'},$${v.saldo.toFixed(2)}\n`;
     });
+    
+    csvContent += `\nTotal ventas:,$${totalVentas.toFixed(2)}\n`;
+    csvContent += `Total abonos:,$${totalAbonos.toFixed(2)}\n`;
+    csvContent += `Total saldo:,$${totalSaldo.toFixed(2)}\n`;
 
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement('a');
@@ -635,38 +672,30 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
                 <div className="flex items-center justify-center py-8">
                   <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500"></div>
                 </div>
-              ) : movimientos.length === 0 ? (
+              ) : ventasCredito.length === 0 ? (
                 <p className="text-gray-500 text-center py-8">Sin movimientos en este periodo</p>
               ) : (
                 <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
-                    <thead className="bg-gray-50">
+                  <table className="w-full text-sm border border-gray-300">
+                    <thead className="bg-gray-100">
                       <tr>
-                        <th className="text-left p-2 text-gray-600">Fecha</th>
-                        <th className="text-left p-2 text-gray-600">Tipo</th>
-                        <th className="text-left p-2 text-gray-600">Referencia</th>
-                        <th className="text-right p-2 text-gray-600">Monto</th>
-                        <th className="text-right p-2 text-gray-600">Saldo</th>
+                        <th className="text-left p-2 border-b border-gray-300 font-semibold">Folio</th>
+                        <th className="text-left p-2 border-b border-gray-300 font-semibold">Fecha</th>
+                        <th className="text-right p-2 border-b border-gray-300 font-semibold">Total</th>
+                        <th className="text-right p-2 border-b border-gray-300 font-semibold">Abonos</th>
+                        <th className="text-right p-2 border-b border-gray-300 font-semibold">Saldo</th>
                       </tr>
                     </thead>
                     <tbody>
-                      {movimientos.map((mov, index) => (
-                        <tr key={index} className="border-b hover:bg-gray-50">
-                          <td className="p-2">{mov.fecha}</td>
-                          <td className="p-2">
-                            <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                              mov.tipo === 'COMPRA' ? 'bg-red-100 text-red-700' : 'bg-green-100 text-green-700'
-                            }`}>
-                              {mov.tipo}
-                            </span>
+                      {ventasCredito.map((venta, index) => (
+                        <tr key={index} className={`border-b border-gray-200 ${index % 2 === 0 ? 'bg-white' : 'bg-gray-50'}`}>
+                          <td className="p-2 font-mono text-sm">{venta.folio}</td>
+                          <td className="p-2 text-sm">{venta.fecha}</td>
+                          <td className="p-2 text-right font-mono">${venta.total.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</td>
+                          <td className="p-2 text-right font-mono text-green-600">
+                            {venta.abonos > 0 ? `$${venta.abonos.toLocaleString('es-MX', { minimumFractionDigits: 2 })}` : '$ -'}
                           </td>
-                          <td className="p-2 font-mono text-xs">{mov.referencia}</td>
-                          <td className={`p-2 text-right font-mono font-semibold ${
-                            mov.tipo === 'COMPRA' ? 'text-red-600' : 'text-green-600'
-                          }`}>
-                            {mov.tipo === 'COMPRA' ? '+' : '-'}${mov.monto.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
-                          </td>
-                          <td className="p-2 text-right font-mono font-bold">${mov.saldo_despues.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</td>
+                          <td className="p-2 text-right font-mono font-bold">${venta.saldo.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -674,17 +703,23 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
                 </div>
               )}
               
-              <div className="mt-4 p-3 bg-gray-100 rounded-lg">
-                <div className="flex justify-between text-sm">
-                  <span>Total Compras:</span>
-                  <span className="font-mono text-red-600 font-semibold">
-                    ${movimientos.filter(m => m.tipo === 'COMPRA').reduce((sum, m) => sum + m.monto, 0).toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+              <div className="mt-4 p-3 bg-gray-100 rounded-lg border border-gray-300">
+                <div className="flex justify-between text-sm py-1">
+                  <span className="font-semibold">Total ventas:</span>
+                  <span className="font-mono font-bold">
+                    ${ventasCredito.reduce((sum, v) => sum + v.total, 0).toLocaleString('es-MX', { minimumFractionDigits: 2 })}
                   </span>
                 </div>
-                <div className="flex justify-between text-sm mt-1">
-                  <span>Total Abonos:</span>
-                  <span className="font-mono text-green-600 font-semibold">
-                    ${movimientos.filter(m => m.tipo === 'ABONO').reduce((sum, m) => sum + m.monto, 0).toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                <div className="flex justify-between text-sm py-1">
+                  <span className="font-semibold">Total abonos:</span>
+                  <span className="font-mono text-green-600 font-bold">
+                    ${ventasCredito.reduce((sum, v) => sum + v.abonos, 0).toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                  </span>
+                </div>
+                <div className="flex justify-between text-sm py-1 border-t border-gray-300 pt-2 mt-1">
+                  <span className="font-semibold">Total saldo:</span>
+                  <span className="font-mono text-red-600 font-bold">
+                    ${(ventasCredito.length > 0 ? ventasCredito[ventasCredito.length - 1].saldo : 0).toLocaleString('es-MX', { minimumFractionDigits: 2 })}
                   </span>
                 </div>
               </div>
