@@ -1506,7 +1506,7 @@ SISTEMA ERP DURAN
 
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
 
-      <div className="bg-white rounded-xl sm:rounded-2xl shadow-2xl max-w-xs sm:max-w-lg lg:max-w-2xl w-full mx-2 sm:mx-4 max-h-[90vh] overflow-y-auto border border-gray-200">
+      <div className="bg-white rounded-xl sm:rounded-2xl shadow-2xl max-w-md sm:max-w-2xl lg:max-w-4xl w-full mx-2 sm:mx-4 max-h-[90vh] overflow-y-auto border border-gray-200">
 
 
 
