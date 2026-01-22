@@ -581,6 +581,8 @@ export function usePOS() {
       console.log('🔵 processPayment called with:', {
         orderId,
         method: paymentData.method,
+        breakdown: paymentData.breakdown,
+        hasBreakdown: !!paymentData.breakdown,
         anticipoCashAmount: paymentData.anticipoCashAmount,
         anticipoTransferAmount: paymentData.anticipoTransferAmount,
         anticipoComplementMethod: paymentData.anticipoComplementMethod,
