@@ -411,13 +411,26 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
 
       if (error) throw error;
 
+      // Calculate remaining amount by parsing usage history from description
+      // Description format: "Client - Anticipo | METODO: efectivo|USO:xxx:fecha:monto_usado|USO:..."
+      const calculateRemainingAmount = (monto: number, descripcion: string): number => {
+        const originalAmount = Math.abs(monto);
+        const usagePattern = /\|USO:[^:]+:[^:]+:(\d+\.?\d*)/g;
+        let totalUsed = 0;
+        let match;
+        while ((match = usagePattern.exec(descripcion)) !== null) {
+          totalUsed += parseFloat(match[1]) || 0;
+        }
+        return Math.max(0, originalAmount - totalUsed);
+      };
+
       const formattedAnticipos: Anticipo[] = (data || [])
         .map(item => ({
           id: item.id,
           ticket_number: `ANT-${item.id?.toString().slice(-6)?.toUpperCase() || '000000'}`,
           client_name: client.name,
           amount: Math.abs(item.monto),
-          remaining_amount: Math.abs(item.monto),
+          remaining_amount: calculateRemainingAmount(item.monto, item.descripcion || ''),
           date: item.created_at
         }))
         .filter(anticipo => anticipo.remaining_amount > 0);
@@ -806,9 +819,8 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
             .eq('id', anticipo.id)
             .single();
           
-          const currentMonto = currentAnticipo?.monto || 0;
-          const wasNegative = currentMonto < 0;
-          const newMonto = wasNegative ? -newAnticipoBalance : newAnticipoBalance;
+          // DO NOT modify the original 'monto' - it must remain for ERP income calculations
+          // Only update the description to track usage history
           const usageDate = new Date().toISOString().split('T')[0];
           const usageInfo = `|USO:${order.id.slice(-6)}:${usageDate}:${anticipoAmountToDeduct.toFixed(2)}`;
           const newDescription = (currentAnticipo?.descripcion || '') + usageInfo;
@@ -816,7 +828,7 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
           const { error: anticipoError } = await supabase
             .from('cash_movements')
             .update({
-              monto: newMonto,
+              // monto stays unchanged - anticipo income is counted when created
               descripcion: newDescription
             })
             .eq('id', anticipo.id);

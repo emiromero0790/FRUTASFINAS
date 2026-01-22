@@ -217,14 +217,29 @@ export function POSCreditPaymentsModal({ onClose, onPaymentProcessed }: POSCredi
 
       if (error) throw error;
 
-      const formattedAnticipos: Anticipo[] = (data || []).map(mov => ({
-        id: mov.id,
-        ticket_number: `ANT-${mov.id?.toString().slice(-6)?.toUpperCase() || '000000'}`,
-        client_name: mov.descripcion?.split(' - ')[0] || 'Cliente General',
-        amount: Math.abs(mov.monto),
-        remaining_amount: Math.abs(mov.monto),
-        date: mov.created_at
-      }));
+      // Calculate remaining amount by parsing usage history from description
+      // Description format: "Client - Anticipo | METODO: efectivo|USO:xxx:fecha:monto_usado|USO:..."
+      const calculateRemainingAmount = (monto: number, descripcion: string): number => {
+        const originalAmount = Math.abs(monto);
+        const usagePattern = /\|USO:[^:]+:[^:]+:(\d+\.?\d*)/g;
+        let totalUsed = 0;
+        let match;
+        while ((match = usagePattern.exec(descripcion)) !== null) {
+          totalUsed += parseFloat(match[1]) || 0;
+        }
+        return Math.max(0, originalAmount - totalUsed);
+      };
+
+      const formattedAnticipos: Anticipo[] = (data || [])
+        .map(mov => ({
+          id: mov.id,
+          ticket_number: `ANT-${mov.id?.toString().slice(-6)?.toUpperCase() || '000000'}`,
+          client_name: mov.descripcion?.split(' - ')[0] || 'Cliente General',
+          amount: Math.abs(mov.monto),
+          remaining_amount: calculateRemainingAmount(mov.monto, mov.descripcion || ''),
+          date: mov.created_at
+        }))
+        .filter(anticipo => anticipo.remaining_amount > 0);
 
       setAnticipos(formattedAnticipos);
     } catch (err) {

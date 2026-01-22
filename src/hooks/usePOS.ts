@@ -1192,12 +1192,14 @@ export function usePOS() {
         }
 
         // Update sale - mark as paid
-        // For anticipo payments, only the cash amount counts as new revenue
+        // For anticipo payments, only the complement (cash + transfer) counts as new revenue
+        // The anticipo portion was already counted as income when it was created
+        const complementTotal = cashAmount + transferAmount;
         const { error: updateError } = await supabase
           .from('sales')
           .update({
-            total: cashAmount, // Only cash counts as new revenue (anticipo already counted when created)
-            amount_paid: orderData.total, // Full amount paid (anticipo + cash) for record
+            total: complementTotal, // Only complement (cash + transfer) counts as new revenue
+            amount_paid: orderData.total, // Full amount paid (anticipo + complement) for record
             remaining_balance: 0,
             status: 'paid'
           })
@@ -1208,7 +1210,7 @@ export function usePOS() {
           throw updateError;
         }
         
-        console.log(`💵 Anticipo sale recorded: original_total=${orderData.total}, sale_total=${cashAmount} (only cash counts)`);
+        console.log(`💵 Anticipo sale recorded: original_total=${orderData.total}, sale_total=${complementTotal} (cash=$${cashAmount} + transfer=$${transferAmount})`);
 
         // Process inventory movements
         for (const item of orderData.sale_items) {
