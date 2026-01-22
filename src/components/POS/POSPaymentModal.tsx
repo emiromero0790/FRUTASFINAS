@@ -835,9 +835,10 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
         ticketContent = generateAndDownloadTicket();
       }
       
-      // Handle vale payment - update ALL selected vales balances
-      if (paymentMethod === 'vales' && selectedVales.length > 0) {
-        let remainingToDeduct = amountToPay;
+      // Handle vale payment - update ALL selected vales balances (regardless of payment method)
+      if (selectedVales.length > 0) {
+        // Only deduct what was actually used from the vale (the vale's available balance, capped by amount to pay)
+        let remainingToDeduct = Math.min(totalValesAmount, amountToPay);
         
         for (const vale of selectedVales) {
           if (remainingToDeduct <= 0) break;
@@ -874,9 +875,10 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
         console.log('✅ All vales balances updated successfully');
       }
       
-      // Handle anticipo payment - update ALL selected anticipos
-      if (paymentMethod === 'anticipo' && selectedAnticipos.length > 0) {
-        let remainingToDeduct = amountToPay;
+      // Handle anticipo payment - update ALL selected anticipos (regardless of payment method)
+      if (selectedAnticipos.length > 0) {
+        // Only deduct what was actually used from the anticipo
+        let remainingToDeduct = Math.min(totalAnticiposAmount, amountToPay);
         
         for (const anticipo of selectedAnticipos) {
           if (remainingToDeduct <= 0) break;
