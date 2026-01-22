@@ -1945,16 +1945,8 @@ SISTEMA ERP DURAN
                           if (vale) {
                             setSelectedVales([vale]);
                             setPaymentMethod('vales');
-                            // Auto-fill remaining amount in efectivo
-                            const valeAmount = vale.disponible || 0;
-                            const remaining = Math.max(0, amountToPay - valeAmount);
-                            if (remaining > 0) {
-                              setUnifiedPayments(prev => ({ ...prev, efectivo: remaining }));
-                              setCashReceived(remaining);
-                            }
                           } else {
                             setSelectedVales([]);
-                            setUnifiedPayments(prev => ({ ...prev, efectivo: 0 }));
                           }
                         }}
                         className="w-full border border-pink-300 rounded px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-pink-400"
@@ -1995,19 +1987,8 @@ SISTEMA ERP DURAN
                           if (anticipo) {
                             setSelectedAnticipos([anticipo]);
                             setPaymentMethod('anticipo');
-                            // Auto-fill remaining amount in efectivo
-                            const anticipoAmount = anticipo.remaining_amount || 0;
-                            const remaining = Math.max(0, amountToPay - anticipoAmount - totalValesAmount);
-                            if (remaining > 0) {
-                              setUnifiedPayments(prev => ({ ...prev, efectivo: remaining }));
-                              setCashReceived(remaining);
-                            }
                           } else {
                             setSelectedAnticipos([]);
-                            // Keep efectivo as is if vale is selected
-                            if (selectedVales.length === 0) {
-                              setUnifiedPayments(prev => ({ ...prev, efectivo: 0 }));
-                            }
                           }
                         }}
                         className="w-full border border-teal-300 rounded px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400"
