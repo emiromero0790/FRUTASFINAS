@@ -1030,13 +1030,31 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
           text += `\n*** PAGO CON VALE DE DEVOLUCION ***\nVALE: ${selectedVale.folio_vale}\nVALE ANTES: $${selectedVale.disponible.toFixed(2)}\nVALE DESPUES: $${Math.max(0, selectedVale.disponible - Math.min(selectedVale.disponible, amountToPay)).toFixed(2)}\n*** NO SUMA A VENTAS TOTALES ***\n`;
         } else {
           // Use unified payments for all other methods - builds complete breakdown
-          const totalUnified = unifiedPayments.efectivo + unifiedPayments.tarjeta + unifiedPayments.transferencia + unifiedPayments.credito + unifiedPayments.cheque;
+          // Include vales and anticipos in the total calculation
+          const valesUsed = selectedVales.length > 0 ? Math.min(totalValesAmount, amountToPay) : 0;
+          const anticiposUsed = selectedAnticipos.length > 0 ? Math.min(totalAnticiposAmount, amountToPay - valesUsed) : 0;
+          const totalUnified = unifiedPayments.efectivo + unifiedPayments.tarjeta + unifiedPayments.transferencia + unifiedPayments.credito + unifiedPayments.cheque + valesUsed + anticiposUsed;
           const calculatedChange = Math.max(0, totalUnified - amountToPay);
-          const hasMultipleMethods = [unifiedPayments.efectivo, unifiedPayments.tarjeta, unifiedPayments.transferencia, unifiedPayments.credito, unifiedPayments.cheque].filter(v => v > 0).length > 1;
+          
+          // Count active payment methods including vales/anticipos
+          const activeMethodsCount = [
+            unifiedPayments.efectivo, 
+            unifiedPayments.tarjeta, 
+            unifiedPayments.transferencia, 
+            unifiedPayments.credito, 
+            unifiedPayments.cheque,
+            valesUsed,
+            anticiposUsed
+          ].filter(v => v > 0).length;
+          const hasMultipleMethods = activeMethodsCount > 1;
           
           // Determine payment method label
           if (hasMultipleMethods) {
             text = 'METODO DE PAGO: MIXTO\n';
+          } else if (valesUsed > 0) {
+            text = 'METODO DE PAGO: VALES\n';
+          } else if (anticiposUsed > 0) {
+            text = 'METODO DE PAGO: ANTICIPO\n';
           } else if (unifiedPayments.cheque > 0) {
             text = 'METODO DE PAGO: CHEQUE\n';
           } else if (unifiedPayments.credito > 0) {
@@ -1051,6 +1069,34 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
           
           text += '--------------------------\n';
           text += 'DESGLOSE DE PAGO:\n';
+          
+          // VALES section - show all selected vales
+          if (selectedVales.length > 0 && valesUsed > 0) {
+            text += `\nVALES APLICADOS:\n`;
+            let remainingValeAmount = amountToPay;
+            for (const vale of selectedVales) {
+              const valeApplied = Math.min(vale.disponible, remainingValeAmount);
+              if (valeApplied > 0) {
+                text += `  ${vale.folio_vale}: $${valeApplied.toFixed(2)}\n`;
+                remainingValeAmount -= valeApplied;
+              }
+            }
+            text += `TOTAL VALES: $${valesUsed.toFixed(2)} (no afecta caja)\n`;
+          }
+          
+          // ANTICIPOS section - show all selected anticipos
+          if (selectedAnticipos.length > 0 && anticiposUsed > 0) {
+            text += `\nANTICIPOS APLICADOS:\n`;
+            let remainingAnticipoAmount = amountToPay - valesUsed;
+            for (const anticipo of selectedAnticipos) {
+              const anticipoApplied = Math.min(anticipo.remaining_amount, remainingAnticipoAmount);
+              if (anticipoApplied > 0) {
+                text += `  ${anticipo.ticket_number}: $${anticipoApplied.toFixed(2)}\n`;
+                remainingAnticipoAmount -= anticipoApplied;
+              }
+            }
+            text += `TOTAL ANTICIPOS: $${anticiposUsed.toFixed(2)} (ya ingresado)\n`;
+          }
           
           if (unifiedPayments.efectivo > 0) {
             text += `EFECTIVO: $${unifiedPayments.efectivo.toFixed(2)} (afecta caja)\n`;
@@ -1085,6 +1131,12 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
           text += '\n*** RESUMEN ***\n';
           text += `EFECTIVO EN CAJA: $${unifiedPayments.efectivo.toFixed(2)}\n`;
           text += `OTROS METODOS: $${(unifiedPayments.tarjeta + unifiedPayments.transferencia + unifiedPayments.cheque).toFixed(2)}\n`;
+          if (valesUsed > 0) {
+            text += `VALES: $${valesUsed.toFixed(2)} (no suma a ventas)\n`;
+          }
+          if (anticiposUsed > 0) {
+            text += `ANTICIPOS: $${anticiposUsed.toFixed(2)} (ya ingresado)\n`;
+          }
           if (unifiedPayments.credito > 0) {
             text += `A CREDITO: $${unifiedPayments.credito.toFixed(2)}\n`;
           }
@@ -1214,6 +1266,16 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
     const userAvatar = user?.avatar || 'Sin avatar';
 
     const getPaymentMethodText = () => {
+      // Check if we have vales/anticipos combined with other payments
+      const valesUsedAmount = selectedVales.length > 0 ? Math.min(totalValesAmount, amountToPay) : 0;
+      const anticiposUsedAmount = selectedAnticipos.length > 0 ? Math.min(totalAnticiposAmount, amountToPay - valesUsedAmount) : 0;
+      const hasValesOrAnticipos = valesUsedAmount > 0 || anticiposUsedAmount > 0;
+      const hasOtherPayments = unifiedPayments.efectivo > 0 || unifiedPayments.tarjeta > 0 || unifiedPayments.transferencia > 0 || unifiedPayments.cheque > 0;
+      
+      if (hasValesOrAnticipos && hasOtherPayments) {
+        return 'MIXTO';
+      }
+      
       switch (paymentMethod) {
         case 'cash': return 'EFECTIVO';
         case 'card': return 'TARJETA';
@@ -1227,6 +1289,67 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
     };
 
     const getPaymentDetails = () => {
+      // Build complete payment breakdown including vales and anticipos
+      const valesUsedAmount = selectedVales.length > 0 ? Math.min(totalValesAmount, amountToPay) : 0;
+      const anticiposUsedAmount = selectedAnticipos.length > 0 ? Math.min(totalAnticiposAmount, amountToPay - valesUsedAmount) : 0;
+      const hasValesOrAnticipos = valesUsedAmount > 0 || anticiposUsedAmount > 0;
+      const hasOtherPayments = unifiedPayments.efectivo > 0 || unifiedPayments.tarjeta > 0 || unifiedPayments.transferencia > 0 || unifiedPayments.cheque > 0;
+      
+      // If we have vales/anticipos combined with other payments, build complete breakdown
+      if (hasValesOrAnticipos && hasOtherPayments) {
+        let details = '--------------------------\nDESGLOSE DE PAGO:\n';
+        
+        // Show selected vales
+        if (selectedVales.length > 0 && valesUsedAmount > 0) {
+          details += '\nVALES APLICADOS:\n';
+          let remaining = amountToPay;
+          for (const vale of selectedVales) {
+            const applied = Math.min(vale.disponible, remaining);
+            if (applied > 0) {
+              details += `  ${vale.folio_vale}: $${applied.toFixed(2)}\n`;
+              remaining -= applied;
+            }
+          }
+          details += `TOTAL VALES: $${valesUsedAmount.toFixed(2)}\n`;
+        }
+        
+        // Show selected anticipos
+        if (selectedAnticipos.length > 0 && anticiposUsedAmount > 0) {
+          details += '\nANTICIPOS APLICADOS:\n';
+          let remaining = amountToPay - valesUsedAmount;
+          for (const anticipo of selectedAnticipos) {
+            const applied = Math.min(anticipo.remaining_amount, remaining);
+            if (applied > 0) {
+              details += `  ${anticipo.ticket_number}: $${applied.toFixed(2)}\n`;
+              remaining -= applied;
+            }
+          }
+          details += `TOTAL ANTICIPOS: $${anticiposUsedAmount.toFixed(2)}\n`;
+        }
+        
+        // Show other payment methods
+        if (unifiedPayments.efectivo > 0) details += `EFECTIVO: $${unifiedPayments.efectivo.toFixed(2)}\n`;
+        if (unifiedPayments.tarjeta > 0) details += `TARJETA: $${unifiedPayments.tarjeta.toFixed(2)}\n`;
+        if (unifiedPayments.transferencia > 0) {
+          details += `TRANSFERENCIA: $${unifiedPayments.transferencia.toFixed(2)}\n`;
+          if (selectedBankAccount) {
+            const last4 = selectedBankAccount.numero_cuenta.slice(-4);
+            details += `  CUENTA: ${selectedBankAccount.banco} ****${last4}\n`;
+          }
+          if (bancoEmisor) details += `  BANCO EMISOR: ${bancoEmisor}\n`;
+        }
+        if (unifiedPayments.cheque > 0) {
+          details += `CHEQUE: $${unifiedPayments.cheque.toFixed(2)}\n`;
+          if (chequeDetails.banco_emisor) details += `  BANCO: ${chequeDetails.banco_emisor}\n`;
+          if (chequeDetails.numero_cheque) details += `  NO. CHEQUE: ${chequeDetails.numero_cheque}\n`;
+        }
+        
+        const totalPaid = valesUsedAmount + anticiposUsedAmount + unifiedPayments.efectivo + unifiedPayments.tarjeta + unifiedPayments.transferencia + unifiedPayments.cheque;
+        details += `--------------------------\nTOTAL PAGADO: $${totalPaid.toFixed(2)}\n`;
+        
+        return details;
+      }
+      
       if (paymentMethod === 'mixed') {
         let details = '';
         if (paymentBreakdown.cash > 0) details += `EFECTIVO: $${paymentBreakdown.cash.toFixed(2)}\n`;
