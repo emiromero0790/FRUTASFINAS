@@ -1,0 +1,118 @@
+🔍 DEBUG anticipo values before sending: Object
+POSPaymentModal.tsx:1140 🔍 DEBUG POSPaymentModal - Building paymentData: Object
+usePOS.ts:590 🔵 processPayment called with: Object
+usePOS.ts:605 Processing payment with warehouse distribution: Object
+POSOrderPanel.tsx:110 Client credit info: Object
+POSOrderPanel.tsx:110 Client credit info: Object
+POSOrderPanel.tsx:110 Client credit info: Object
+POSOrderPanel.tsx:110 Client credit info: Object
+usePOS.ts:848 🔍 DEBUG usePOS processPayment - Checking payment routes: Object
+usePOS.ts:958 🔍 DEBUG usePOS - Mixed payment WITHOUT credit route taken
+usePOS.ts:959 🔍 DEBUG breakdown received: Object
+usePOS.ts:961 🔍 DEBUG totalPaid calculated: 200
+usePOS.ts:964 🔍 DEBUG Step 1: Creating payment record...
+usePOS.ts:980 🔍 DEBUG Step 1 complete: Payment record created
+usePOS.ts:982 🔍 DEBUG Step 2: Updating sale...
+POSOrderPanel.tsx:110 Client credit info: Object
+POSOrderPanel.tsx:110 Client credit info: Object
+usePOS.ts:101 Fetching clients for POS...
+usePOS.ts:998 🔍 DEBUG Step 2 complete: Sale updated
+usePOS.ts:1000 🔍 DEBUG Step 3: Processing inventory...
+POSOrderPanel.tsx:110 Client credit info: Object
+POSOrderPanel.tsx:110 Client credit info: Object
+usePOS.ts:109 Raw client data from database: Array(562)
+usePOS.ts:121 Formatted POS clients: Array(562)
+POSOrderPanel.tsx:110 Client credit info: Object
+POSOrderPanel.tsx:110 Client credit info: Object
+POSOrderPanel.tsx:110 Client credit info: Object
+POSOrderPanel.tsx:110 Client credit info: Object
+POSOrderPanel.tsx:110 Client credit info: Object
+POSOrderPanel.tsx:110 Client credit info: Object
+usePOS.ts:101 Fetching clients for POS...
+usePOS.ts:1031 🔍 DEBUG Step 3 complete: Inventory processed
+usePOS.ts:1033 🔍 DEBUG Step 4: Saving payment details...
+POSOrderPanel.tsx:110 Client credit info: Object
+POSOrderPanel.tsx:110 Client credit info: Object
+qihyadwezpghlqqizcyp.supabase.co/rest/v1/payment_details:1  Failed to load resource: the server responded with a status of 409 ()Understand this error
+usePOS.ts:1049 🔍 DEBUG Step 4 complete: Payment details saved
+usePOS.ts:1053 🔍 DEBUG Step 5: Updating cash register with breakdown: Object
+usePOS.ts:470 🔍 updateCashRegisterTotals CALLED with: Object
+usePOS.ts:478 🔍 updateCashRegisterTotals: Fetching current register values...
+usePOS.ts:109 Raw client data from database: Array(562)
+usePOS.ts:121 Formatted POS clients: Array(562)
+POSOrderPanel.tsx:110 Client credit info: Object
+POSOrderPanel.tsx:110 Client credit info: Object
+usePOS.ts:486 🔍 updateCashRegisterTotals: Fetch result: Object
+usePOS.ts:493 🔍 updateCashRegisterTotals: Current values: Object
+usePOS.ts:511 🔍 Using BREAKDOWN values: Object
+POSOrderPanel.tsx:110 Client credit info: Object
+POSOrderPanel.tsx:110 Client credit info: Object
+POSOrderPanel.tsx:110 Client credit info: Object
+POSOrderPanel.tsx:110 Client credit info: Object
+usePOS.ts:544 💰 Cash register updated: +$0 cash, +$100 card, +$100 transfer
+usePOS.ts:1055 🔍 DEBUG Step 5 complete: Cash register updated
+POSOrderPanel.tsx:110 Client credit info: Object
+POSOrderPanel.tsx:110 Client credit info: Object
+POSOrderPanel.tsx:110 Client credit info: Object
+POSOrderPanel.tsx:110 Client credit info: Object
+workbox-137dedbd.js:44 View the final response here.
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1'
+POSLayout.tsx:58 ✅ Ticket uploaded successfully: Ticket_96793977-8751-4d89-ae79-a53b962be542.txt
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1'
+POSOrderPanel.tsx:110 Client credit info: Object
+POSOrderPanel.tsx:110 Client credit info: Object
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/cash_registers?select=total_cash&id=eq.7cb7fdfa-c682-4ac6-a41c-bd2497e86934
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/cash_movements?select=monto%2Ctipo&numero_caja=eq.CAJA-7cb7fdfa-c682-4ac6-a41c-bd2497e86934&tipo=in.%28gasto%2Cdeposito_bancario%2Cpago_proveedor%2Cprestamo%2Cotros%2Ctraspaso_caja%2Ccaja_mayor%29&created_at=gte.2026-01-22T20%3A34%3A40.822359%2B00%3A00
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/cash_movements?select=id%2Cmonto%2Cdescripcion%2Ccargo%2Ccreated_at&cargo=in.%28Anticipo+de+Cliente%2CPago+Vale+%2B+Efectivo%29&created_at=gte.2026-01-22T20%3A34%3A40.822359%2B00%3A00
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/payments?select=amount%2Cpayment_method%2Ccreated_at%2Ccreated_by&payment_method=in.%28cash%29&created_by=eq.6dc5a46c-2f36-4ed8-b289-4fe32da868f7&created_at=gte.2026-01-22T20%3A34%3A40.822359%2B00%3A00
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/cash_registers?select=total_cash&id=eq.7cb7fdfa-c682-4ac6-a41c-bd2497e86934
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/cash_movements?select=monto%2Ctipo&numero_caja=eq.CAJA-7cb7fdfa-c682-4ac6-a41c-bd2497e86934&tipo=in.%28gasto%2Cdeposito_bancario%2Cpago_proveedor%2Cprestamo%2Cotros%2Ctraspaso_caja%2Ccaja_mayor%29&created_at=gte.2026-01-22T20%3A34%3A40.822359%2B00%3A00
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/cash_movements?select=id%2Cmonto%2Cdescripcion%2Ccargo%2Ccreated_at&cargo=in.%28Anticipo+de+Cliente%2CPago+Vale+%2B+Efectivo%29&created_at=gte.2026-01-22T20%3A34%3A40.822359%2B00%3A00
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/payments?select=amount%2Cpayment_method%2Ccreated_at%2Ccreated_by&payment_method=in.%28cash%29&created_by=eq.6dc5a46c-2f36-4ed8-b289-4fe32da868f7&created_at=gte.2026-01-22T20%3A34%3A40.822359%2B00%3A00
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/cash_movements?select=id%2Cmonto%2Cdescripcion%2Ccargo%2Ccreated_at&cargo=in.%28Anticipo+de+Cliente%2CPago+Vale+%2B+Efectivo%29&created_at=gte.2026-01-22T20%3A34%3A40.822359%2B00%3A00'
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/cash_registers?select=total_cash&id=eq.7cb7fdfa-c682-4ac6-a41c-bd2497e86934'
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/cash_movements?select=monto%2Ctipo&numero_caja=eq.CAJA-7cb7fdfa-c682-4ac6-a41c-bd2497e86934&tipo=in.%28gasto%2Cdeposito_bancario%2Cpago_proveedor%2Cprestamo%2Cotros%2Ctraspaso_caja%2Ccaja_mayor%29&created_at=gte.2026-01-22T20%3A34%3A40.822359%2B00%3A00'
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/payments?select=amount%2Cpayment_method%2Ccreated_at%2Ccreated_by&payment_method=in.%28cash%29&created_by=eq.6dc5a46c-2f36-4ed8-b289-4fe32da868f7&created_at=gte.2026-01-22T20%3A34%3A40.822359%2B00%3A00'
+POSCashModal.tsx:107 💰 Total anticipos + vale cash: 0
+POSCashModal.tsx:138 💸 Total cash movements for register: 0
+POSCashModal.tsx:67 💵 Total cash payments for user: 200
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=total&created_by=eq.6dc5a46c-2f36-4ed8-b289-4fe32da868f7&created_at=gte.2026-01-22T20%3A34%3A40.822359%2B00%3A00
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/cash_movements?select=id%2Cmonto%2Cdescripcion%2Ccargo%2Ccreated_at&cargo=in.%28Anticipo+de+Cliente%2CPago+Vale+%2B+Efectivo%29&created_at=gte.2026-01-22T20%3A34%3A40.822359%2B00%3A00'
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/cash_registers?select=total_cash&id=eq.7cb7fdfa-c682-4ac6-a41c-bd2497e86934'
+POSCashModal.tsx:107 💰 Total anticipos + vale cash: 0
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/cash_movements?select=monto%2Ctipo&numero_caja=eq.CAJA-7cb7fdfa-c682-4ac6-a41c-bd2497e86934&tipo=in.%28gasto%2Cdeposito_bancario%2Cpago_proveedor%2Cprestamo%2Cotros%2Ctraspaso_caja%2Ccaja_mayor%29&created_at=gte.2026-01-22T20%3A34%3A40.822359%2B00%3A00'
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/payments?select=amount%2Cpayment_method%2Ccreated_at%2Ccreated_by&payment_method=in.%28cash%29&created_by=eq.6dc5a46c-2f36-4ed8-b289-4fe32da868f7&created_at=gte.2026-01-22T20%3A34%3A40.822359%2B00%3A00'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=total&created_by=eq.6dc5a46c-2f36-4ed8-b289-4fe32da868f7&created_at=gte.2026-01-22T20%3A34%3A40.822359%2B00%3A00
+POSCashModal.tsx:138 💸 Total cash movements for register: 0
+POSCashModal.tsx:67 💵 Total cash payments for user: 200

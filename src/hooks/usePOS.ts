@@ -864,7 +864,7 @@ export function usePOS() {
           await supabase.from('payments').insert({
             sale_id: orderId,
             amount: cashCardTransferTotal,
-            payment_method: 'cash', // Simplified for mixed payments
+            payment_method: 'mixed', // Use 'mixed' so it doesn't get counted as cash
             reference: paymentData.reference || `MIX-${Date.now().toString().slice(-6)}`,
             created_by: user?.id
           });
@@ -962,13 +962,13 @@ export function usePOS() {
         
         try {
           console.log('🔍 DEBUG Step 1: Creating payment record...');
-          // Create payment record
+          // Create payment record - use 'mixed' method so it doesn't count as cash in register
           const { error: paymentError } = await supabase
             .from('payments')
             .insert({
               sale_id: orderId,
               amount: totalPaid,
-              payment_method: 'cash', // Simplified for mixed payments
+              payment_method: 'mixed', // Use 'mixed' so it doesn't get counted as cash
               reference: paymentData.reference || `MIX-${Date.now().toString().slice(-6)}`,
               created_by: user?.id
             });
