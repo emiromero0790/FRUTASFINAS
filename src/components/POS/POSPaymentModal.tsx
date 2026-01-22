@@ -396,12 +396,12 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
   const change = cashReceived - paymentAmount;
 
   const totalPayment = paymentMethod === 'mixed'
-
     ? paymentBreakdown.cash + paymentBreakdown.card + paymentBreakdown.transfer + paymentBreakdown.credit
-
     : paymentAmount;
 
-  const paymentComplete = Math.abs(totalPayment - paymentAmount) < 0.01;
+  // Use unified payments for validation (includes all payment types including vales, anticipos, cheque)
+  const totalUnifiedPaymentsForValidation = unifiedPayments.efectivo + unifiedPayments.tarjeta + unifiedPayments.transferencia + unifiedPayments.credito + unifiedPayments.cheque + totalValesAmount + totalAnticiposAmount;
+  const paymentComplete = totalUnifiedPaymentsForValidation >= amountToPay - 0.01;
 
   
 
@@ -2172,17 +2172,8 @@ SISTEMA ERP DURAN
               // --- CAMBIO CLAVE AQUÍ: Hemos eliminado la condición de crédito ---
 
               disabled={
-
                 isProcessingPayment ||
-
-                (paymentMethod === 'cash' && change < 0) ||
-
-                (paymentMethod === 'mixed' && !paymentComplete) ||
-
-                (paymentMethod === 'credit' && (!client || !hasPermission('permiso_ventas_credito'))) ||
-                (paymentMethod === 'vales' && selectedVales.length === 0) ||
-                (paymentMethod === 'anticipo' && selectedAnticipos.length === 0)
-
+                !paymentComplete
               }
 
               className={`w-full sm:w-auto px-4 sm:px-6 py-2 rounded-lg font-bold shadow disabled:opacity-50 disabled:cursor-not-allowed text-sm transition-all ${
