@@ -1,0 +1,61 @@
+GET https://qihyadwezpghlqqizcyp.supabase.co/storage/v1/object/public/Tickets/Ticket_8c4a5027-b586-4077-bc6e-7008f14f859c.txt 400 (Bad Request)
+fetchTicketContent @ ticketParser.ts:42
+getTicketDataForSale @ ticketParser.ts:163
+loadPaymentMethods @ Reportes.tsx:34Understand this error
+ticketParser.ts:42  GET https://qihyadwezpghlqqizcyp.supabase.co/storage/v1/object/public/Tickets/Ticket_77208a92-32ea-4052-a3aa-de4f194cfe21.txt 400 (Bad Request)
+fetchTicketContent @ ticketParser.ts:42
+getTicketDataForSale @ ticketParser.ts:163
+loadPaymentMethods @ Reportes.tsx:34Understand this error
+ticketParser.ts:42  GET https://qihyadwezpghlqqizcyp.supabase.co/storage/v1/object/public/Tickets/Ticket_8c4a5027-b586-4077-bc6e-7008f14f859c.txt 400 (Bad Request)
+fetchTicketContent @ ticketParser.ts:42
+getTicketDataForSale @ ticketParser.ts:163
+loadPaymentMethods @ Reportes.tsx:34Understand this error
+ticketParser.ts:42  GET https://qihyadwezpghlqqizcyp.supabase.co/storage/v1/object/public/Tickets/Ticket_77208a92-32ea-4052-a3aa-de4f194cfe21.txt 400 (Bad Request)
+fetchTicketContent @ ticketParser.ts:42
+getTicketDataForSale @ ticketParser.ts:163
+loadPaymentMethods @ Reportes.tsx:34Understand this error
+ticketParser.ts:42  GET https://qihyadwezpghlqqizcyp.supabase.co/storage/v1/object/public/Tickets/Ticket_d0b558b6-8519-44ca-acf7-a73210ad0aea.txt 400 (Bad Request)
+fetchTicketContent @ ticketParser.ts:42
+getTicketDataForSale @ ticketParser.ts:163
+loadPaymentMethods @ Reportes.tsx:34Understand this error
+ticketParser.ts:42  GET https://qihyadwezpghlqqizcyp.supabase.co/storage/v1/object/public/Tickets/Ticket_77208a92-32ea-4052-a3aa-de4f194cfe21.txt 400 (Bad Request)
+fetchTicketContent @ ticketParser.ts:42
+getTicketDataForSale @ ticketParser.ts:163
+loadPaymentMethods @ Reportes.tsx:34Understand this error
+ticketParser.ts:42  GET https://qihyadwezpghlqqizcyp.supabase.co/storage/v1/object/public/Tickets/Ticket_d0b558b6-8519-44ca-acf7-a73210ad0aea.txt 400 (Bad Request)
+fetchTicketContent @ ticketParser.ts:42
+getTicketDataForSale @ ticketParser.ts:163
+loadPaymentMethods @ Reportes.tsx:34Understand this error
+ticketParser.ts:42  GET https://qihyadwezpghlqqizcyp.supabase.co/storage/v1/object/public/Tickets/Ticket_24975134-b106-43a0-b513-565fe5e90086.txt 400 (Bad Request)
+fetchTicketContent @ ticketParser.ts:42
+getTicketDataForSale @ ticketParser.ts:163
+loadPaymentMethods @ Reportes.tsx:34Understand this error
+ticketParser.ts:42  GET https://qihyadwezpghlqqizcyp.supabase.co/storage/v1/object/public/Tickets/Ticket_d0b558b6-8519-44ca-acf7-a73210ad0aea.txt 400 (Bad Request)
+fetchTicketContent @ ticketParser.ts:42
+getTicketDataForSale @ ticketParser.ts:163
+loadPaymentMethods @ Reportes.tsx:34Understand this error
+ticketParser.ts:42  GET https://qihyadwezpghlqqizcyp.supabase.co/storage/v1/object/public/Tickets/Ticket_24975134-b106-43a0-b513-565fe5e90086.txt 400 (Bad Request)
+fetchTicketContent @ ticketParser.ts:42
+getTicketDataForSale @ ticketParser.ts:163
+loadPaymentMethods @ Reportes.tsx:34Understand this error
+ticketParser.ts:42  GET https://qihyadwezpghlqqizcyp.supabase.co/storage/v1/object/public/Tickets/Ticket_74a0b050-6ee3-4067-86b9-3d96213b0d0e.txt 400 (Bad Request)
+fetchTicketContent @ ticketParser.ts:42
+getTicketDataForSale @ ticketParser.ts:163
+loadPaymentMethods @ Reportes.tsx:34Understand this error
+ticketParser.ts:42  GET https://qihyadwezpghlqqizcyp.supabase.co/storage/v1/object/public/Tickets/Ticket_24975134-b106-43a0-b513-565fe5e90086.txt 400 (Bad Request)
+fetchTicketContent @ ticketParser.ts:42
+getTicketDataForSale @ ticketParser.ts:163
+loadPaymentMethods @ Reportes.tsx:34Understand this error
+ticketParser.ts:42  GET https://qihyadwezpghlqqizcyp.supabase.co/storage/v1/object/public/Tickets/Ticket_74a0b050-6ee3-4067-86b9-3d96213b0d0e.txt 400 (Bad Request)
+fetchTicketContent @ ticketParser.ts:42
+getTicketDataForSale @ ticketParser.ts:163
+loadPaymentMethods @ Reportes.tsx:34Understand this error
+ticketParser.ts:42  GET https://qihyadwezpghlqqizcyp.supabase.co/storage/v1/object/public/Tickets/Ticket_f3596681-3d71-4181-b65b-fffb134dbdee.txt 400 (Bad Request)
+fetchTicketContent @ ticketParser.ts:42
+getTicketDataForSale @ ticketParser.ts:163
+loadPaymentMethods @ Reportes.tsx:34Understand this error
+ticketParser.ts:42  GET https://qihyadwezpghlqqizcyp.supabase.co/storage/v1/object/public/Tickets/Ticket_74a0b050-6ee3-4067-86b9-3d96213b0d0e.txt 400 (Bad Request)
+fetchTicketContent @ ticketParser.ts:42
+getTicketDataForSale @ ticketParser.ts:163
+loadPaymentMethods @ Reportes.tsx:34Understand this error
+ticketParser.ts:42  GET https://qihyadwezpghlqqizcyp.supabase.co/storage/v1/object/public/Tickets/Ticket_f3596681-3d71-4181-b65b-fffb134dbdee.txt 400 (Bad Request)

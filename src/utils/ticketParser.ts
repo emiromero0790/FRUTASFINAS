@@ -31,18 +31,52 @@ export interface ParsedTicketData {
 }
 
 export async function fetchTicketContent(saleId: string): Promise<string | null> {
-  const fileName = `Ticket_${saleId}.txt`;
+  const possibleFileNames = [
+    `Ticket_${saleId}.txt`,
+    `Ticket_Credito_Cliente_${saleId}.txt`,
+    `Ticket_Credito_Caja_${saleId}.txt`
+  ];
+  
+  for (const fileName of possibleFileNames) {
+    try {
+      const { data: fileData, error } = await supabase.storage
+        .from('Tickets')
+        .download(fileName);
+
+      if (!error && fileData) {
+        const text = await fileData.text();
+        return text;
+      }
+    } catch (e) {
+      continue;
+    }
+  }
   
   try {
-    const { data: urlData } = supabase.storage
+    const { data: files, error: listError } = await supabase.storage
       .from('Tickets')
-      .getPublicUrl(fileName);
-
-    if (urlData?.publicUrl) {
-      const response = await fetch(urlData.publicUrl);
-      if (response.ok) {
-        const text = await response.text();
-        return text;
+      .list('', { limit: 1000 });
+    
+    if (!listError && files && files.length > 0) {
+      const saleIdSuffix = saleId.slice(-8).toLowerCase();
+      const saleIdShort = saleId.slice(-6).toLowerCase();
+      
+      const matchingFile = files.find((f: { name: string }) => {
+        const nameLower = f.name.toLowerCase();
+        return nameLower.includes(saleId.toLowerCase()) || 
+               nameLower.includes(saleIdSuffix) ||
+               nameLower.includes(saleIdShort);
+      });
+      
+      if (matchingFile) {
+        const { data: fileData, error } = await supabase.storage
+          .from('Tickets')
+          .download(matchingFile.name);
+        
+        if (!error && fileData) {
+          const text = await fileData.text();
+          return text;
+        }
       }
     }
   } catch (e) {
