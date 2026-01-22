@@ -469,7 +469,7 @@ return (
                   )}
                 </td>
                 <td className="p-1 sm:p-2 lg:p-3 text-gray-700">
-                  Usuario
+                  {order.created_by_name || 'Usuario'}
                 </td>
                 <td className="p-1 sm:p-2 lg:p-3">
                   <div className="flex items-center justify-center space-x-1 sm:space-x-2">

@@ -1789,6 +1789,11 @@ export function usePOS() {
             reference,
             date,
             created_at
+          ),
+          users:created_by (
+            id,
+            name,
+            email
           )
         `)
         .order('created_at', { ascending: false });
@@ -1819,6 +1824,7 @@ export function usePOS() {
         is_quote: false,
         is_external: false,
         created_by: sale.created_by,
+        created_by_name: sale.users?.name || sale.users?.email || 'Usuario',
         created_at: sale.created_at,
         payments: sale.payments || []
       }));

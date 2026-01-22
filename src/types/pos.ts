@@ -60,6 +60,7 @@ export interface POSOrder {
   seller: string;
   route: string;
   created_by: string;
+  created_by_name?: string;
   created_at: string;
   payments?: Payment[];
 }
