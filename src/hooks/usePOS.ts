@@ -949,85 +949,105 @@ export function usePOS() {
         const totalPaid = paymentData.breakdown.cash + paymentData.breakdown.card + paymentData.breakdown.transfer;
         console.log('🔍 DEBUG totalPaid calculated:', totalPaid);
         
-        // Create payment record
-        const { error: paymentError } = await supabase
-          .from('payments')
-          .insert({
-            sale_id: orderId,
-            amount: totalPaid,
-            payment_method: 'cash', // Simplified for mixed payments
-            reference: paymentData.reference || `MIX-${Date.now().toString().slice(-6)}`,
-            created_by: user?.id
-          });
-
-        if (paymentError) throw paymentError;
-
-        // Update sale: status = paid, amount_paid = total, remaining_balance = 0
-        const { error: updateError } = await supabase
-          .from('sales')
-          .update({
-            total: orderData.total, // Keep original total
-            amount_paid: totalPaid,
-            remaining_balance: 0,
-            status: 'paid' // Mark as paid since no credit
-          })
-          .eq('id', orderId);
-
-        if (updateError) throw updateError;
-
-        // Process inventory movements and update stock for paid orders
-        for (const item of orderData.sale_items) {
-          // Create inventory movement
-          await supabase
-            .from('inventory_movements')
+        try {
+          console.log('🔍 DEBUG Step 1: Creating payment record...');
+          // Create payment record
+          const { error: paymentError } = await supabase
+            .from('payments')
             .insert({
-              product_id: item.product_id,
-              product_name: item.product_name,
-              type: 'salida',
-              quantity: item.quantity,
-              date: orderData.date,
-              reference: `POS-${orderId.slice(-6)}`,
-              user_name: user?.name || 'POS User',
+              sale_id: orderId,
+              amount: totalPaid,
+              payment_method: 'cash', // Simplified for mixed payments
+              reference: paymentData.reference || `MIX-${Date.now().toString().slice(-6)}`,
               created_by: user?.id
             });
 
-          // Update product stock
-          const { data: product } = await supabase
-            .from('products')
-            .select('stock')
-            .eq('id', item.product_id)
-            .single();
-
-          if (product) {
-            await supabase
-              .from('products')
-              .update({ stock: product.stock - item.quantity })
-              .eq('id', item.product_id);
+          if (paymentError) {
+            console.error('🔍 DEBUG Payment insert error:', paymentError);
+            throw paymentError;
           }
+          console.log('🔍 DEBUG Step 1 complete: Payment record created');
+
+          console.log('🔍 DEBUG Step 2: Updating sale...');
+          // Update sale: status = paid, amount_paid = total, remaining_balance = 0
+          const { error: updateError } = await supabase
+            .from('sales')
+            .update({
+              total: orderData.total, // Keep original total
+              amount_paid: totalPaid,
+              remaining_balance: 0,
+              status: 'paid' // Mark as paid since no credit
+            })
+            .eq('id', orderId);
+
+          if (updateError) {
+            console.error('🔍 DEBUG Sale update error:', updateError);
+            throw updateError;
+          }
+          console.log('🔍 DEBUG Step 2 complete: Sale updated');
+
+          console.log('🔍 DEBUG Step 3: Processing inventory...');
+          // Process inventory movements and update stock for paid orders
+          for (const item of orderData.sale_items) {
+            // Create inventory movement
+            await supabase
+              .from('inventory_movements')
+              .insert({
+                product_id: item.product_id,
+                product_name: item.product_name,
+                type: 'salida',
+                quantity: item.quantity,
+                date: orderData.date,
+                reference: `POS-${orderId.slice(-6)}`,
+                user_name: user?.name || 'POS User',
+                created_by: user?.id
+              });
+
+            // Update product stock
+            const { data: product } = await supabase
+              .from('products')
+              .select('stock')
+              .eq('id', item.product_id)
+              .single();
+
+            if (product) {
+              await supabase
+                .from('products')
+                .update({ stock: product.stock - item.quantity })
+                .eq('id', item.product_id);
+            }
+          }
+          console.log('🔍 DEBUG Step 3 complete: Inventory processed');
+
+          console.log('🔍 DEBUG Step 4: Saving payment details...');
+          // Save payment details for ticket reprint (mixed without credit)
+          await supabase
+            .from('payment_details')
+            .insert({
+              sale_id: orderId,
+              payment_type: 'mixed',
+              monto_efectivo: paymentData.breakdown?.cash || null,
+              monto_transferencia: paymentData.breakdown?.transfer || null,
+              banco_destino: paymentData.bankAccount?.banco || null,
+              cuenta_destino: paymentData.bankAccount?.last4 ? `****${paymentData.bankAccount.last4}` : null,
+              tipo_cuenta: paymentData.bankAccount?.tipo || null,
+              banco_emisor: paymentData.bankAccount?.bancoEmisor || null,
+              ticket_payment_text: paymentData.ticketPaymentText || null,
+              created_by: user?.id
+            });
+          console.log('🔍 DEBUG Step 4 complete: Payment details saved');
+
+          // Update cash register with correct breakdown (cash to cash, card to card, transfer to transfer)
+          // Cheque is NOT included in cash register totals
+          console.log('🔍 DEBUG Step 5: Updating cash register with breakdown:', paymentData.breakdown);
+          await updateCashRegisterTotals('mixed', 0, paymentData.breakdown);
+          console.log('🔍 DEBUG Step 5 complete: Cash register updated');
+
+          return { newAmountPaid: totalPaid, newRemainingBalance: 0, newStatus: 'paid' };
+        } catch (innerError) {
+          console.error('🔍 DEBUG Mixed WITHOUT credit - Inner error:', innerError);
+          throw innerError;
         }
-
-        // Save payment details for ticket reprint (mixed without credit)
-        await supabase
-          .from('payment_details')
-          .insert({
-            sale_id: orderId,
-            payment_type: 'mixed',
-            monto_efectivo: paymentData.breakdown?.cash || null,
-            monto_transferencia: paymentData.breakdown?.transfer || null,
-            banco_destino: paymentData.bankAccount?.banco || null,
-            cuenta_destino: paymentData.bankAccount?.last4 ? `****${paymentData.bankAccount.last4}` : null,
-            tipo_cuenta: paymentData.bankAccount?.tipo || null,
-            banco_emisor: paymentData.bankAccount?.bancoEmisor || null,
-            ticket_payment_text: paymentData.ticketPaymentText || null,
-            created_by: user?.id
-          });
-
-        // Update cash register with correct breakdown (cash to cash, card to card, transfer to transfer)
-        // Cheque is NOT included in cash register totals
-        console.log('🔍 DEBUG Mixed WITHOUT credit - updating cash register with breakdown:', paymentData.breakdown);
-        await updateCashRegisterTotals('mixed', 0, paymentData.breakdown);
-
-        return { newAmountPaid: totalPaid, newRemainingBalance: 0, newStatus: 'paid' };
       }
 
       // Handle credit sales differently
