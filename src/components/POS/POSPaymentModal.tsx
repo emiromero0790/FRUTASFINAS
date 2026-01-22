@@ -257,23 +257,6 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
   // Use remaining balance as the amount to pay
   const amountToPay = Math.max(0, orderTotal - amountPaid);
 
-  // Fetch client vales when client changes (always visible in unified view)
-  React.useEffect(() => {
-    if (client && client.name !== 'Cliente General') {
-      fetchClientVales();
-    } else {
-      setClientVales([]);
-    }
-  }, [client]);
-
-  // Fetch client anticipos when client changes (always visible in unified view)
-  React.useEffect(() => {
-    if (client && client.name !== 'Cliente General') {
-      fetchClientAnticipos();
-    } else {
-      setClientAnticipos([]);
-    }
-  }, [client]);
 
   // Initialize payment amounts with remaining balance
   React.useEffect(() => {
@@ -456,7 +439,23 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
     }
   };
 
+  // Fetch client vales when client changes (always visible in unified view)
+  React.useEffect(() => {
+    if (client && client.name !== 'Cliente General') {
+      fetchClientVales();
+    } else {
+      setClientVales([]);
+    }
+  }, [client]);
 
+  // Fetch client anticipos when client changes (always visible in unified view)
+  React.useEffect(() => {
+    if (client && client.name !== 'Cliente General') {
+      fetchClientAnticipos();
+    } else {
+      setClientAnticipos([]);
+    }
+  }, [client]);
 
   const handlePaymentBreakdownChange = (method: keyof PaymentBreakdown, amount: number) => {
 
