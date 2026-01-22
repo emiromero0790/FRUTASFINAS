@@ -1304,6 +1304,21 @@ export function usePOS() {
           });
 
         console.log(`✅ Anticipo payment processed. Cash to register: $${cashAmount}, Anticipo used: $${anticipoAmount}`);
+        
+        // Update cash register - only add the cash portion, NOT the transfer portion
+        const anticipoCash = paymentData.anticipoCashAmount || (paymentData.anticipoComplementMethod === 'cash' ? cashAmount : 0);
+        const anticipoTransfer = paymentData.anticipoTransferAmount || (paymentData.anticipoComplementMethod === 'transfer' ? cashAmount : 0);
+        
+        if (anticipoCash > 0 || anticipoTransfer > 0) {
+          await updateCashRegisterTotals('mixed', 0, {
+            cash: anticipoCash,
+            card: 0,
+            transfer: anticipoTransfer,
+            credit: 0
+          });
+          console.log(`💰 Cash register updated for anticipo: cash=$${anticipoCash}, transfer=$${anticipoTransfer}`);
+        }
+        
         return { newAmountPaid: orderData.total, newRemainingBalance: 0, newStatus: 'paid' };
       } else if (paymentData.method === 'vales' && paymentData.selectedVale) {
         // Handle vale payment - process without creating sale record initially
