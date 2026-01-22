@@ -1701,54 +1701,8 @@ SISTEMA ERP DURAN
               </div>
             )}
 
-          {/* Método de Pago - Botones de selección rápida */}
-          <div>
-            <h3 className="text-gray-800 font-bold mb-2 sm:mb-3 text-sm sm:text-base">Tipo de Pago</h3>
-            <div className="grid grid-cols-4 sm:grid-cols-7 gap-1 sm:gap-2">
-              {[
-                { method: 'cash', label: 'Efectivo', icon: <DollarSign size={16} />, color: 'green' },
-                { method: 'card', label: 'Tarjeta', icon: <CreditCard size={16} />, color: 'blue' },
-                { method: 'transfer', label: 'Transfer', icon: <Smartphone size={16} />, color: 'purple' },
-                { method: 'credit', label: 'Crédito', icon: <CreditCard size={16} />, color: 'yellow' },
-                { method: 'mixed', label: 'Mixto', icon: <Calculator size={16} />, color: 'orange' },
-                { method: 'vales', label: 'Vales', icon: <FileText size={16} />, color: 'pink' },
-                { method: 'anticipo', label: 'Anticipo', icon: <DollarSign size={16} />, color: 'teal' }
-              ].map((btn) => (
-                <button
-                  key={btn.method}
-                  onClick={() => {
-                    setPaymentMethod(btn.method as any);
-                    // Auto-fill the amount for simple methods
-                    if (btn.method === 'cash') {
-                      setCashReceived(amountToPay);
-                      setUnifiedPayments({ efectivo: amountToPay, tarjeta: 0, transferencia: 0, credito: 0 });
-                    } else if (btn.method === 'card') {
-                      setUnifiedPayments({ efectivo: 0, tarjeta: amountToPay, transferencia: 0, credito: 0 });
-                    } else if (btn.method === 'transfer') {
-                      setUnifiedPayments({ efectivo: 0, tarjeta: 0, transferencia: amountToPay, credito: 0 });
-                    } else if (btn.method === 'credit') {
-                      setUnifiedPayments({ efectivo: 0, tarjeta: 0, transferencia: 0, credito: amountToPay });
-                    } else if (btn.method === 'mixed') {
-                      setUnifiedPayments({ efectivo: 0, tarjeta: 0, transferencia: 0, credito: 0 });
-                    }
-                  }}
-                  disabled={(btn.method === 'credit' || btn.method === 'vales' || btn.method === 'anticipo') && !client}
-                  className={`p-1.5 sm:p-2 rounded-lg text-xs font-medium border transition flex flex-col items-center
-                    ${paymentMethod === btn.method
-                      ? `bg-${btn.color}-500 text-white border-${btn.color}-600 shadow-md`
-                      : `bg-white border-gray-200 hover:border-${btn.color}-300 text-gray-600`}
-                    ${((btn.method === 'credit' || btn.method === 'vales' || btn.method === 'anticipo') && !client) ? 'opacity-40 cursor-not-allowed' : ''}
-                  `}
-                >
-                  <span className="mb-0.5">{btn.icon}</span>
-                  <span className="text-[10px] sm:text-xs leading-tight">{btn.label}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Pagos Unificados - Todas las opciones visibles */}
-          {(paymentMethod === 'cash' || paymentMethod === 'card' || paymentMethod === 'transfer' || paymentMethod === 'credit' || paymentMethod === 'mixed') && (
+          {/* Pagos Unificados - Todas las opciones visibles a la vez */}
+          {(
             <div className="bg-gray-50 rounded-xl p-3 sm:p-4 border border-gray-200">
               <div className="grid grid-cols-1 gap-3">
                 {/* EFECTIVO */}
@@ -1895,894 +1849,163 @@ SISTEMA ERP DURAN
                   </div>
                 )}
 
-                {/* RESUMEN DE PAGO */}
-                <div className="bg-gradient-to-r from-orange-50 to-red-50 rounded-lg p-3 border border-orange-200">
-                  <div className="grid grid-cols-2 gap-2 text-sm">
-                    <div className="flex justify-between">
-                      <span className="text-gray-600">Total Venta:</span>
-                      <span className="font-bold text-gray-900">${amountToPay.toFixed(2)}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-gray-600">Total Pagos:</span>
-                      <span className={`font-bold ${(unifiedPayments.efectivo + unifiedPayments.tarjeta + unifiedPayments.transferencia + unifiedPayments.credito) >= amountToPay ? 'text-green-600' : 'text-red-600'}`}>
-                        ${(unifiedPayments.efectivo + unifiedPayments.tarjeta + unifiedPayments.transferencia + unifiedPayments.credito).toFixed(2)}
-                      </span>
-                    </div>
-                  </div>
-                  <div className="border-t border-orange-200 mt-2 pt-2 flex justify-between items-center">
-                    <span className="font-semibold text-gray-800">
-                      {(unifiedPayments.efectivo + unifiedPayments.tarjeta + unifiedPayments.transferencia + unifiedPayments.credito) >= amountToPay 
-                        ? 'CAMBIO:' 
-                        : 'POR PAGAR:'}
-                    </span>
-                    <span className={`text-xl font-bold ${(unifiedPayments.efectivo + unifiedPayments.tarjeta + unifiedPayments.transferencia + unifiedPayments.credito) >= amountToPay ? 'text-green-600' : 'text-red-600'}`}>
-                      ${Math.abs((unifiedPayments.efectivo + unifiedPayments.tarjeta + unifiedPayments.transferencia + unifiedPayments.credito) - amountToPay).toFixed(2)}
-                    </span>
-                  </div>
-                  {/* Info sobre lo que afecta la caja */}
-                  <div className="mt-2 pt-2 border-t border-orange-200 text-xs space-y-1">
-                    <div className="flex justify-between text-green-700">
-                      <span>Efectivo en caja:</span>
-                      <span className="font-mono">${unifiedPayments.efectivo.toFixed(2)}</span>
-                    </div>
-                    <div className="flex justify-between text-blue-600">
-                      <span>Tarjeta/Transfer (no afecta caja):</span>
-                      <span className="font-mono">${(unifiedPayments.tarjeta + unifiedPayments.transferencia).toFixed(2)}</span>
-                    </div>
-                    {unifiedPayments.credito > 0 && (
-                      <div className="flex justify-between text-yellow-700">
-                        <span>A crédito:</span>
-                        <span className="font-mono">${unifiedPayments.credito.toFixed(2)}</span>
+                {/* VALES - Solo para clientes */}
+                {client && client.name !== 'Cliente General' && clientVales.length > 0 && (
+                  <div className="bg-white rounded-lg p-3 border border-pink-200">
+                    <div className="flex items-center gap-2 mb-2">
+                      <div className="w-8 h-8 rounded-full bg-pink-100 flex items-center justify-center">
+                        <FileText size={16} className="text-pink-600" />
                       </div>
-                    )}
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-
-
-
-          {/* Pago en Efectivo */}
-
-          {paymentMethod === 'cash' && (
-
-            <div>
-
-              <h4 className="text-gray-800 font-semibold mb-2 text-sm sm:text-base">Pago en Efectivo</h4>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-
-                <div>
-
-                  <label className="block text-gray-600 text-xs sm:text-sm mb-1">Efectivo Recibido</label>
-
-                  <input
-
-                    type="number"
-
-                    step="0.01"
-
-                    value={cashReceived}
-
-                    onChange={(e) => setCashReceived(parseFloat(e.target.value) || 0)}
-
-                    className="w-full border border-gray-300 rounded-lg px-2 sm:px-3 py-1 sm:py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
-
-                    placeholder="0.00"
-
-                  />
-
-                </div>
-
-                <div>
-
-                  <label className="block text-gray-600 text-xs sm:text-sm mb-1">Cambio</label>
-
-                  <div className={`border rounded-lg px-2 sm:px-3 py-1 sm:py-2 font-mono text-sm ${
-
-                    change >= 0 ? 'text-green-600 border-green-400' : 'text-red-600 border-red-400'
-
-                  }`}>
-
-                    ${change.toFixed(2)}
-
-                  </div>
-
-                </div>
-
-              </div>
-
-              {isAlreadyPaid && (
-                <div className="mt-3 bg-blue-50 border border-blue-200 rounded-lg p-3">
-                  <div className="text-sm text-blue-800">
-                    <p className="font-medium">Información del Pedido:</p>
-                    <p>• Total original: ${orderTotal.toFixed(2)}</p>
-                    <p>• Ya pagado: ${amountPaid.toFixed(2)}</p>
-                    <p className="font-bold">• Solo se cobrará: ${amountToPay.toFixed(2)}</p>
-                  </div>
-                </div>
-              )}
-
-            </div>
-
-          )}
-
-          {/* Pago por Transferencia */}
-          {paymentMethod === 'transfer' && (
-            <div>
-              <h4 className="text-gray-800 font-semibold mb-2 text-sm sm:text-base">Pago por Transferencia</h4>
-              
-              <div className="bg-purple-50 border border-purple-200 rounded-lg p-4">
-                <label className="block text-gray-700 font-medium mb-2">
-                  Seleccione la cuenta de destino:
-                </label>
-                
-                {loadingBankAccounts ? (
-                  <div className="flex items-center justify-center py-4">
-                    <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-purple-500"></div>
-                  </div>
-                ) : (
-                  <div className="space-y-2">
-                    {bankAccounts.map((account) => {
-                      const last4 = account.numero_cuenta.slice(-4);
-                      const isSelected = selectedBankAccount?.id === account.id;
-                      
-                      return (
-                        <button
-                          key={account.id}
-                          onClick={() => setSelectedBankAccount(account)}
-                          className={`w-full flex items-center justify-between p-3 rounded-lg border-2 transition ${
-                            isSelected
-                              ? 'border-purple-500 bg-purple-100'
-                              : 'border-gray-200 bg-white hover:border-purple-300'
-                          }`}
-                        >
-                          <div className="flex items-center space-x-3">
-                            <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
-                              isSelected ? 'bg-purple-500 text-white' : 'bg-gray-100 text-gray-600'
-                            }`}>
-                              <Smartphone size={20} />
-                            </div>
-                            <div className="text-left">
-                              <div className="font-semibold text-gray-800">{account.banco}</div>
-                              <div className="text-sm text-gray-500">****{last4} • {account.tipo}</div>
-                            </div>
-                          </div>
-                          {isSelected && (
-                            <div className="w-6 h-6 rounded-full bg-purple-500 flex items-center justify-center">
-                              <svg className="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
-                              </svg>
-                            </div>
-                          )}
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-
-                {selectedBankAccount && (
-                  <div className="mt-4 bg-white border border-purple-300 rounded-lg p-3">
-                    <div className="text-sm font-medium text-purple-800 mb-1">Datos para transferencia:</div>
-                    <div className="text-sm text-gray-700">
-                      <p><span className="font-medium">Banco:</span> {selectedBankAccount.banco}</p>
-                      <p><span className="font-medium">Cuenta:</span> ****{selectedBankAccount.numero_cuenta.slice(-4)}</p>
-                      <p><span className="font-medium">Tipo:</span> {selectedBankAccount.tipo}</p>
+                      <span className="font-semibold text-gray-700 text-sm">VALES DE DEVOLUCIÓN</span>
+                      <span className="text-xs text-pink-600 ml-auto">({clientVales.length} disponibles)</span>
                     </div>
-                    <div className="mt-2 text-xs text-purple-600">
-                      Esta información se imprimirá en el ticket del cliente.
-                    </div>
-                  </div>
-                )}
-
-                <div className="mt-4">
-                  <label className="block text-gray-700 font-medium mb-2">
-                    Banco Emisor (del cliente):
-                  </label>
-                  <select
-                    value={bancoEmisor}
-                    onChange={(e) => setBancoEmisor(e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-400"
-                  >
-                    <option value="">Seleccione banco</option>
-                    <option value="Banamex">Banamex</option>
-                    <option value="Banregio">Banregio</option>
-                    <option value="Banco Azteca">Banco Azteca</option>
-                    <option value="BBVA">BBVA</option>
-                    <option value="Banbajío">Banbajío</option>
-                    <option value="HSBC">HSBC</option>
-                    <option value="Santander">Santander</option>
-                    <option value="Scotiabank">Scotiabank</option>
-                    <option value="Otros">Otros</option>
-                  </select>
-                </div>
-
-                {!selectedBankAccount && bankAccounts.length > 0 && (
-                  <div className="mt-3 bg-yellow-50 border border-yellow-200 rounded-lg p-2 text-yellow-800 text-sm">
-                    Por favor seleccione una cuenta bancaria para continuar.
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
-
-          {/* Pago Mixto */}
-
-          {paymentMethod === 'mixed' && (
-
-            <div>
-
-              <h4 className="text-gray-800 font-semibold mb-2 text-sm sm:text-base">Pago Mixto</h4>
-
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-4">
-
-                {['cash','card','transfer'].map((type) => (
-
-                  <div key={type}>
-
-                    <label className="block text-gray-600 text-xs sm:text-sm mb-1">{type.charAt(0).toUpperCase() + type.slice(1)}</label>
-
-                    <input
-
-                      type="number"
-
-                      step="0.01"
-
-                      value={paymentBreakdown[type as keyof PaymentBreakdown]}
-
-                      onChange={(e) => handlePaymentBreakdownChange(type as keyof PaymentBreakdown, parseFloat(e.target.value) || 0)}
-
-                      className="w-full border border-gray-300 rounded-lg px-2 sm:px-3 py-1 sm:py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
-
-                      placeholder="0.00"
-
-                      disabled={type === 'credit' && !client}
-
-                    />
-
-                  </div>
-
-                ))}
-
-              </div>
-
-              {/* Bank account selector for mixed payment with transfer */}
-              {paymentBreakdown.transfer > 0 && (
-                <div className="mt-3 bg-purple-50 border border-purple-200 rounded-lg p-3">
-                  <label className="block text-gray-700 font-medium mb-2 text-sm">
-                    Cuenta destino para transferencia:
-                  </label>
-                  <select
-                    value={selectedBankAccount?.id || ''}
-                    onChange={(e) => {
-                      const account = bankAccounts.find(a => a.id === e.target.value);
-                      setSelectedBankAccount(account || null);
-                    }}
-                    className="w-full border border-purple-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-purple-400"
-                  >
-                    <option value="">Seleccione cuenta...</option>
-                    {bankAccounts.map((account) => (
-                      <option key={account.id} value={account.id}>
-                        {account.banco} - ****{account.numero_cuenta.slice(-4)}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
-
-              <div className="mt-2 sm:mt-3 bg-gray-50 border border-gray-200 rounded-lg p-2 sm:p-3">
-                <div className="flex justify-between text-sm text-gray-600">
-                  <span>Total Pagos:</span>
-                  <span className={`${paymentComplete ? 'text-green-600' : 'text-red-600'} font-mono`}>${totalPayment.toFixed(2)}</span>
-                </div>
-                <div className="flex justify-between text-sm">
-                  <span className="text-gray-600">Total Pedido:</span>
-                  <span className="font-semibold">${amountToPay.toFixed(2)}</span>
-                </div>
-                <div className="flex justify-between text-sm border-t border-gray-300 pt-1 sm:pt-2 mt-1 sm:mt-2">
-                  <span className="font-semibold text-gray-800">Diferencia:</span>
-                  <span className={`${Math.abs(totalPayment - amountToPay) < 0.01 ? 'text-green-600' : 'text-red-600'} font-bold`}>
-                    ${(totalPayment - amountToPay).toFixed(2)}
-                  </span>
-                </div>
-              </div>
-            </div>
-          )}
-
-
-
-     
-          {/* Pago con Vales */}
-
-          {paymentMethod === 'vales' && (
-
-            <div>
-
-              <h4 className="text-gray-800 font-semibold mb-2 text-sm sm:text-base">Pago con Vales por Devolución</h4>
-
-              {loadingVales ? (
-
-                <div className="bg-gray-50 border border-gray-200 rounded-lg p-4 text-center">
-
-                  <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-orange-500 mx-auto mb-2"></div>
-
-                  <p className="text-gray-600">Cargando vales del cliente...</p>
-
-                </div>
-
-              ) : clientVales.length === 0 ? (
-
-                <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
-
-                  <div className="flex items-center">
-
-                    <AlertTriangle className="h-5 w-5 text-yellow-600 mr-3" />
-
-                    <div>
-
-                      <p className="text-yellow-800 font-medium">
-
-                        El cliente {client?.name} no tiene vales disponibles.
-
-                      </p>
-
-                      <p className="text-yellow-600 text-sm">
-
-                        Seleccione otro método de pago para continuar.
-
-                      </p>
-
-                    </div>
-
-                  </div>
-
-                </div>
-
-              ) : (
-
-                <div className="space-y-3">
-
-                  <div>
-                    <label className="block text-gray-600 text-xs sm:text-sm mb-1">Seleccionar Vales (puede elegir varios)</label>
-                    <div className="max-h-40 overflow-y-auto border border-gray-300 rounded-lg p-2 space-y-2">
+                    <div className="max-h-24 overflow-y-auto space-y-1">
                       {clientVales.map(vale => (
-                        <label key={vale.id} className={`flex items-center justify-between p-2 rounded cursor-pointer ${selectedVales.some(v => v.id === vale.id) ? 'bg-pink-100 border border-pink-300' : 'bg-gray-50 hover:bg-gray-100'}`}>
-                          <div className="flex items-center">
+                        <label key={vale.id} className={`flex items-center justify-between p-2 rounded cursor-pointer text-xs ${selectedVales.some(v => v.id === vale.id) ? 'bg-pink-100 border border-pink-300' : 'bg-gray-50 hover:bg-gray-100'}`}>
+                          <div className="flex items-center gap-2">
                             <input
                               type="checkbox"
                               checked={selectedVales.some(v => v.id === vale.id)}
                               onChange={(e) => {
                                 if (e.target.checked) {
                                   setSelectedVales([...selectedVales, vale]);
+                                  setPaymentMethod('vales');
                                 } else {
-                                  setSelectedVales(selectedVales.filter(v => v.id !== vale.id));
+                                  const newVales = selectedVales.filter(v => v.id !== vale.id);
+                                  setSelectedVales(newVales);
+                                  if (newVales.length === 0) setPaymentMethod('cash');
                                 }
                               }}
-                              className="mr-2 h-4 w-4 text-pink-600"
+                              className="rounded border-pink-300 text-pink-500 focus:ring-pink-400"
                             />
-                            <span className="text-sm font-medium">{vale.folio_vale}</span>
+                            <span>{vale.folio_vale}</span>
                           </div>
-                          <span className="text-sm font-mono text-green-600">${vale.disponible.toFixed(2)}</span>
+                          <span className="font-mono text-pink-600">${vale.disponible.toFixed(2)}</span>
                         </label>
                       ))}
                     </div>
-                  </div>
-
-                  {selectedVales.length > 0 && (
-                    <div className="bg-pink-50 border border-pink-200 rounded-lg p-3">
-                      <div className="space-y-2 text-sm">
-                        <div className="flex justify-between">
-                          <span className="text-gray-600">Vales Seleccionados:</span>
-                          <span className="font-mono text-pink-600">{selectedVales.length}</span>
+                    {selectedVales.length > 0 && (
+                      <div className="mt-2 pt-2 border-t border-pink-200 text-xs">
+                        <div className="flex justify-between text-pink-700">
+                          <span>Total en vales:</span>
+                          <span className="font-mono font-bold">${totalValesAmount.toFixed(2)}</span>
                         </div>
-                        {selectedVales.map(v => (
-                          <div key={v.id} className="flex justify-between text-xs text-gray-500">
-                            <span>{v.folio_vale}</span>
-                            <span>${v.disponible.toFixed(2)}</span>
-                          </div>
-                        ))}
-                        <div className="flex justify-between border-t pt-1">
-                          <span className="text-gray-600 font-semibold">Total Vales:</span>
-                          <span className="font-mono text-green-600 font-bold">${totalValesAmount.toFixed(2)}</span>
-                        </div>
-
-                        <div className="flex justify-between">
-
-                          <span className="text-gray-600">Total Pedido:</span>
-
-                          <span className="font-mono text-gray-900">${amountToPay.toFixed(2)}</span>
-
-                        </div>
-
-                        <div className="flex justify-between border-t pt-2">
-
-                          <span className="font-semibold">Resultado:</span>
-
-                          <span className={`font-bold ${selectedVale.disponible >= amountToPay ? 'text-green-600' : 'text-red-600'}`}>
-                            {selectedVale.disponible >= amountToPay ? 'Vale cubre el total' : 'Vale insuficiente'}
-
-                          </span>
-
-                        </div>
-
-                        {selectedVale.disponible < amountToPay && (
-
-                          <div className="bg-red-50 border border-red-200 rounded-lg p-2 mt-2">
-
-                            <div className="flex items-center">
-
-                              <AlertTriangle className="h-4 w-4 text-red-600 mr-2" />
-
-                              <span className="text-red-800 text-sm font-medium">
-
-                                El vale no cubre el total del pedido. Faltan ${(amountToPay - selectedVale.disponible).toFixed(2)}
-
-                              </span>
-
-                            </div>
-
-                          </div>
-
-                        )}
-                        
-                        {/* Pago complementario si el vale no cubre el total */}
-                        {selectedVale.disponible < amountToPay && (
-                          <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mt-3">
-                            <h5 className="font-semibold text-blue-900 mb-2">Completar Pago</h5>
-                            <div className="space-y-2">
-                              <div className="flex justify-between">
-                                <span className="text-gray-600">Pago con Vale:</span>
-                                <span className="font-mono text-green-600">${selectedVale.disponible.toFixed(2)}</span>
-                              </div>
-                              <div className="flex justify-between">
-                                <span className="text-gray-600">Restante a pagar:</span>
-                                <span className="font-mono text-blue-600">${(amountToPay - selectedVale.disponible).toFixed(2)}</span>
-                              </div>
-                              
-                              {/* Selector de método complementario */}
-                              <div className="border-t pt-2">
-                                <label className="block text-gray-700 font-medium text-sm mb-2">Método para el restante:</label>
-                                <div className="flex gap-2">
-                                  <button
-                                    type="button"
-                                    onClick={() => setValeComplementMethod('cash')}
-                                    className={`flex-1 py-2 px-3 rounded-lg text-sm font-medium transition-colors ${valeComplementMethod === 'cash' ? 'bg-green-500 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}
-                                  >
-                                    Efectivo
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => setValeComplementMethod('transfer')}
-                                    className={`flex-1 py-2 px-3 rounded-lg text-sm font-medium transition-colors ${valeComplementMethod === 'transfer' ? 'bg-blue-500 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}
-                                  >
-                                    Transferencia
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => setValeComplementMethod('mixed')}
-                                    className={`flex-1 py-2 px-3 rounded-lg text-sm font-medium transition-colors ${valeComplementMethod === 'mixed' ? 'bg-purple-500 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}
-                                  >
-                                    Mixto
-                                  </button>
-                                </div>
-                              </div>
-                              
-                              {/* Campos según método seleccionado */}
-                              {valeComplementMethod === 'cash' && (
-                                <div className="border-t pt-3 mt-2">
-                                  <label className="block text-gray-700 font-medium text-sm mb-1">Efectivo Recibido:</label>
-                                  <input
-                                    type="number"
-                                    min="0"
-                                    step="0.01"
-                                    value={valeCashReceived || ''}
-                                    onChange={(e) => setValeCashReceived(parseFloat(e.target.value) || 0)}
-                                    placeholder={`Mínimo $${(amountToPay - selectedVale.disponible).toFixed(2)}`}
-                                    className="w-full border border-gray-300 rounded-lg px-3 py-2 text-lg font-mono focus:outline-none focus:ring-2 focus:ring-blue-400"
-                                  />
-                                  {valeCashReceived > 0 && (
-                                    <div className={`mt-2 p-2 rounded-lg ${valeCashReceived >= (amountToPay - selectedVale.disponible) ? 'bg-green-100 border border-green-300' : 'bg-red-100 border border-red-300'}`}>
-                                      <div className="flex justify-between items-center">
-                                        <span className="font-semibold text-gray-700">Cambio:</span>
-                                        <span className={`text-xl font-bold font-mono ${valeCashReceived >= (amountToPay - selectedVale.disponible) ? 'text-green-700' : 'text-red-600'}`}>
-                                          ${(valeCashReceived - (amountToPay - selectedVale.disponible)).toFixed(2)}
-                                        </span>
-                                      </div>
-                                      {valeCashReceived < (amountToPay - selectedVale.disponible) && (
-                                        <p className="text-red-600 text-xs mt-1">Falta efectivo</p>
-                                      )}
-                                    </div>
-                                  )}
-                                </div>
-                              )}
-                              
-                              {valeComplementMethod === 'transfer' && (
-                                <div className="border-t pt-3 mt-2">
-                                  <label className="block text-gray-700 font-medium text-sm mb-1">Banco Receptor:</label>
-                                  <select
-                                    value={bancoEmisor}
-                                    onChange={(e) => setBancoEmisor(e.target.value)}
-                                    className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400"
-                                  >
-                                    <option value="">Seleccionar banco...</option>
-                                    {bankAccounts.filter(b => b.activa).map(bank => (
-                                      <option key={bank.id} value={bank.banco}>{bank.banco} - {bank.numero_cuenta}</option>
-                                    ))}
-                                  </select>
-                                  <div className="mt-2 p-2 bg-blue-100 border border-blue-300 rounded-lg">
-                                    <div className="flex justify-between items-center">
-                                      <span className="font-semibold text-gray-700">Monto Transferencia:</span>
-                                      <span className="text-lg font-bold font-mono text-blue-700">${(amountToPay - selectedVale.disponible).toFixed(2)}</span>
-                                    </div>
-                                  </div>
-                                </div>
-                              )}
-                              
-                              {valeComplementMethod === 'mixed' && (
-                                <div className="border-t pt-3 mt-2 space-y-3">
-                                  <div>
-                                    <label className="block text-gray-700 font-medium text-sm mb-1">Monto en Efectivo:</label>
-                                    <input
-                                      type="number"
-                                      min="0"
-                                      step="0.01"
-                                      value={valeCashReceived || ''}
-                                      onChange={(e) => {
-                                        const cash = parseFloat(e.target.value) || 0;
-                                        setValeCashReceived(cash);
-                                        setValeTransferAmount(Math.max(0, (amountToPay - selectedVale.disponible) - cash));
-                                      }}
-                                      placeholder="Efectivo recibido"
-                                      className="w-full border border-gray-300 rounded-lg px-3 py-2 font-mono focus:outline-none focus:ring-2 focus:ring-green-400"
-                                    />
-                                  </div>
-                                  <div>
-                                    <label className="block text-gray-700 font-medium text-sm mb-1">Monto en Transferencia:</label>
-                                    <input
-                                      type="number"
-                                      min="0"
-                                      step="0.01"
-                                      value={valeTransferAmount || ''}
-                                      onChange={(e) => setValeTransferAmount(parseFloat(e.target.value) || 0)}
-                                      placeholder="Transferencia"
-                                      className="w-full border border-gray-300 rounded-lg px-3 py-2 font-mono focus:outline-none focus:ring-2 focus:ring-blue-400"
-                                    />
-                                  </div>
-                                  <div>
-                                    <label className="block text-gray-700 font-medium text-sm mb-1">Banco Receptor:</label>
-                                    <select
-                                      value={bancoEmisor}
-                                      onChange={(e) => setBancoEmisor(e.target.value)}
-                                      className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400"
-                                    >
-                                      <option value="">Seleccionar banco...</option>
-                                      {bankAccounts.filter(b => b.activa).map(bank => (
-                                        <option key={bank.id} value={bank.banco}>{bank.banco} - {bank.numero_cuenta}</option>
-                                      ))}
-                                    </select>
-                                  </div>
-                                  {valeCashReceived + valeTransferAmount >= (amountToPay - selectedVale.disponible) && valeCashReceived > 0 && (
-                                    <div className="p-2 bg-green-100 border border-green-300 rounded-lg">
-                                      <div className="flex justify-between items-center">
-                                        <span className="font-semibold text-gray-700">Cambio:</span>
-                                        <span className="text-xl font-bold font-mono text-green-700">
-                                          ${(valeCashReceived + valeTransferAmount - (amountToPay - selectedVale.disponible)).toFixed(2)}
-                                        </span>
-                                      </div>
-                                    </div>
-                                  )}
-                                </div>
-                              )}
-                              
-                              <div className="bg-green-50 border border-green-200 rounded-lg p-2 mt-2">
-                                <div className="text-xs text-gray-700">
-                                  <p className="font-medium">Nota importante:</p>
-                                  <p className="text-green-800">Solo el efectivo se sumará al dinero esperado en caja.</p>
-                                  <p className="text-green-700">El vale (${selectedVale.disponible.toFixed(2)}) NO se contará como nueva venta.</p>
-                                </div>
-                              </div>
-                            </div>
-                        
-                        {/* Información importante sobre vales */}
-                        <div className="bg-green-50 border border-green-200 rounded-lg p-3 mt-3">
-                          <div className="flex items-center">
-                            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-green-600 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                            </svg>
-                            <div className="text-sm text-green-800">
-                              <p className="font-medium">Información Importante:</p>
-                              <p>Los vales de devolución NO se contabilizan como nuevas ventas para evitar duplicar ingresos.</p>
-                              {selectedVale.disponible >= amountToPay ? (
-                                <p className="font-bold">Este pedido NO aparecerá en reportes de ventas.</p>
-                              ) : (
-                                <p className="font-bold">Solo el efectivo (${(amountToPay - selectedVale.disponible).toFixed(2)}) aparecerá en reportes de ventas.</p>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-                          </div>
-                        )}
-
                       </div>
-
-                    </div>
-
-                  )}
-
-                </div>
-
-              )}
-
-            </div>
-
-          )}
-
-          {/* Pago con Anticipo */}
-          {paymentMethod === 'anticipo' && (
-            <div>
-              <h4 className="text-gray-800 font-semibold mb-2 text-sm sm:text-base">Pago con Anticipo de Cliente</h4>
-              
-              {loadingAnticipos ? (
-                <div className="bg-gray-50 border border-gray-200 rounded-lg p-4 text-center">
-                  <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-teal-500 mx-auto mb-2"></div>
-                  <p className="text-gray-600">Cargando anticipos del cliente...</p>
-                </div>
-              ) : clientAnticipos.length === 0 ? (
-                <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
-                  <div className="flex items-center">
-                    <AlertTriangle className="h-5 w-5 text-yellow-600 mr-3" />
-                    <div>
-                      <p className="text-yellow-800 font-medium">
-                        El cliente {client?.name} no tiene anticipos disponibles.
-                      </p>
-                      <p className="text-yellow-600 text-sm">
-                        Seleccione otro método de pago para continuar.
-                      </p>
-                    </div>
+                    )}
                   </div>
-                </div>
-              ) : (
-                <div className="space-y-3">
-                  <div>
-                    <label className="block text-gray-600 text-xs sm:text-sm mb-1">Seleccionar Anticipos (puede elegir varios)</label>
-                    <div className="max-h-40 overflow-y-auto border border-gray-300 rounded-lg p-2 space-y-2">
+                )}
+
+                {/* ANTICIPOS - Solo para clientes */}
+                {client && client.name !== 'Cliente General' && clientAnticipos.length > 0 && (
+                  <div className="bg-white rounded-lg p-3 border border-teal-200">
+                    <div className="flex items-center gap-2 mb-2">
+                      <div className="w-8 h-8 rounded-full bg-teal-100 flex items-center justify-center">
+                        <DollarSign size={16} className="text-teal-600" />
+                      </div>
+                      <span className="font-semibold text-gray-700 text-sm">ANTICIPOS</span>
+                      <span className="text-xs text-teal-600 ml-auto">({clientAnticipos.length} disponibles)</span>
+                    </div>
+                    <div className="max-h-24 overflow-y-auto space-y-1">
                       {clientAnticipos.map(anticipo => (
-                        <label key={anticipo.id} className={`flex items-center justify-between p-2 rounded cursor-pointer ${selectedAnticipos.some(a => a.id === anticipo.id) ? 'bg-teal-100 border border-teal-300' : 'bg-gray-50 hover:bg-gray-100'}`}>
-                          <div className="flex items-center">
+                        <label key={anticipo.id} className={`flex items-center justify-between p-2 rounded cursor-pointer text-xs ${selectedAnticipos.some(a => a.id === anticipo.id) ? 'bg-teal-100 border border-teal-300' : 'bg-gray-50 hover:bg-gray-100'}`}>
+                          <div className="flex items-center gap-2">
                             <input
                               type="checkbox"
                               checked={selectedAnticipos.some(a => a.id === anticipo.id)}
                               onChange={(e) => {
                                 if (e.target.checked) {
                                   setSelectedAnticipos([...selectedAnticipos, anticipo]);
+                                  setPaymentMethod('anticipo');
                                 } else {
-                                  setSelectedAnticipos(selectedAnticipos.filter(a => a.id !== anticipo.id));
+                                  const newAnticipos = selectedAnticipos.filter(a => a.id !== anticipo.id);
+                                  setSelectedAnticipos(newAnticipos);
+                                  if (newAnticipos.length === 0) setPaymentMethod('cash');
                                 }
                               }}
-                              className="mr-2 h-4 w-4 text-teal-600"
+                              className="rounded border-teal-300 text-teal-500 focus:ring-teal-400"
                             />
-                            <div>
-                              <span className="text-sm font-medium">{anticipo.ticket_number}</span>
-                              <span className="text-xs text-gray-500 ml-2">{new Date(anticipo.date).toLocaleDateString('es-MX')}</span>
-                            </div>
+                            <span>{anticipo.ticket_number}</span>
                           </div>
-                          <span className="text-sm font-mono text-green-600">${anticipo.remaining_amount.toFixed(2)}</span>
+                          <span className="font-mono text-teal-600">${anticipo.remaining_amount.toFixed(2)}</span>
                         </label>
                       ))}
                     </div>
-                  </div>
-                  
-                  {selectedAnticipos.length > 0 && (
-                    <div className="bg-teal-50 border border-teal-200 rounded-lg p-3">
-                      <div className="space-y-2 text-sm">
-                        <div className="flex justify-between">
-                          <span className="text-gray-600">Anticipos Seleccionados:</span>
-                          <span className="font-mono text-teal-600">{selectedAnticipos.length}</span>
-                        </div>
-                        {selectedAnticipos.map(a => (
-                          <div key={a.id} className="flex justify-between text-xs text-gray-500">
-                            <span>{a.ticket_number}</span>
-                            <span>${a.remaining_amount.toFixed(2)}</span>
-                          </div>
-                        ))}
-                        <div className="flex justify-between border-t pt-1">
-                          <span className="text-gray-600 font-semibold">Total Anticipos:</span>
-                          <span className="font-mono text-green-600 font-bold">${totalAnticiposAmount.toFixed(2)}</span>
-                        </div>
-                        <div className="flex justify-between">
-                          <span className="text-gray-600">Total Pedido:</span>
-                          <span className="font-mono text-gray-900">${amountToPay.toFixed(2)}</span>
-                        </div>
-                        <div className="flex justify-between border-t pt-2">
-                          <span className="font-semibold">Resultado:</span>
-                          <span className={`font-bold ${totalAnticiposAmount >= amountToPay ? 'text-green-600' : 'text-orange-600'}`}>
-                            {totalAnticiposAmount >= amountToPay 
-                              ? 'Anticipos cubren el total' 
-                              : `Faltante: $${(amountToPay - totalAnticiposAmount).toFixed(2)}`}
-                          </span>
-                        </div>
-                        
-                        {totalAnticiposAmount < amountToPay && (
-                          <div className="bg-orange-50 border border-orange-200 rounded-lg p-3 mt-2">
-                            <h5 className="font-semibold text-orange-900 mb-2">Completar Pago</h5>
-                            <div className="space-y-2">
-                              <div className="flex justify-between">
-                                <span className="text-gray-600">Pago con Anticipos:</span>
-                                <span className="font-mono text-green-600">${totalAnticiposAmount.toFixed(2)}</span>
-                              </div>
-                              <div className="flex justify-between">
-                                <span className="text-gray-600">Restante a pagar:</span>
-                                <span className="font-mono text-orange-600">${(amountToPay - totalAnticiposAmount).toFixed(2)}</span>
-                              </div>
-                              
-                              {/* Selector de método complementario */}
-                              <div className="border-t pt-2">
-                                <label className="block text-gray-700 font-medium text-sm mb-2">Método para el restante:</label>
-                                <div className="flex gap-2">
-                                  <button
-                                    type="button"
-                                    onClick={() => setAnticipoComplementMethod('cash')}
-                                    className={`flex-1 py-2 px-3 rounded-lg text-sm font-medium transition-colors ${anticipoComplementMethod === 'cash' ? 'bg-green-500 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}
-                                  >
-                                    Efectivo
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => setAnticipoComplementMethod('transfer')}
-                                    className={`flex-1 py-2 px-3 rounded-lg text-sm font-medium transition-colors ${anticipoComplementMethod === 'transfer' ? 'bg-blue-500 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}
-                                  >
-                                    Transferencia
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => setAnticipoComplementMethod('mixed')}
-                                    className={`flex-1 py-2 px-3 rounded-lg text-sm font-medium transition-colors ${anticipoComplementMethod === 'mixed' ? 'bg-purple-500 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}
-                                  >
-                                    Mixto
-                                  </button>
-                                </div>
-                              </div>
-                              
-                              {/* Campos según método seleccionado */}
-                              {anticipoComplementMethod === 'cash' && (
-                                <div className="border-t pt-3 mt-2">
-                                  <label className="block text-gray-700 font-medium text-sm mb-1">Efectivo Recibido:</label>
-                                  <input
-                                    type="number"
-                                    min="0"
-                                    step="0.01"
-                                    value={anticipoCashReceived || ''}
-                                    onChange={(e) => setAnticipoCashReceived(parseFloat(e.target.value) || 0)}
-                                    placeholder={`Mínimo $${(amountToPay - totalAnticiposAmount).toFixed(2)}`}
-                                    className="w-full border border-gray-300 rounded-lg px-3 py-2 text-lg font-mono focus:outline-none focus:ring-2 focus:ring-orange-400"
-                                  />
-                                  {anticipoCashReceived > 0 && (
-                                    <div className={`mt-2 p-2 rounded-lg ${anticipoCashReceived >= (amountToPay - totalAnticiposAmount) ? 'bg-green-100 border border-green-300' : 'bg-red-100 border border-red-300'}`}>
-                                      <div className="flex justify-between items-center">
-                                        <span className="font-semibold text-gray-700">Cambio:</span>
-                                        <span className={`text-xl font-bold font-mono ${anticipoCashReceived >= (amountToPay - totalAnticiposAmount) ? 'text-green-700' : 'text-red-600'}`}>
-                                          ${(anticipoCashReceived - (amountToPay - totalAnticiposAmount)).toFixed(2)}
-                                        </span>
-                                      </div>
-                                      {anticipoCashReceived < (amountToPay - totalAnticiposAmount) && (
-                                        <p className="text-red-600 text-xs mt-1">Falta efectivo</p>
-                                      )}
-                                    </div>
-                                  )}
-                                </div>
-                              )}
-                              
-                              {anticipoComplementMethod === 'transfer' && (
-                                <div className="border-t pt-3 mt-2">
-                                  <label className="block text-gray-700 font-medium text-sm mb-1">Banco Receptor:</label>
-                                  <select
-                                    value={bancoEmisor}
-                                    onChange={(e) => setBancoEmisor(e.target.value)}
-                                    className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400"
-                                  >
-                                    <option value="">Seleccionar banco...</option>
-                                    {bankAccounts.filter(b => b.activa).map(bank => (
-                                      <option key={bank.id} value={bank.banco}>{bank.banco} - {bank.numero_cuenta}</option>
-                                    ))}
-                                  </select>
-                                  <div className="mt-2 p-2 bg-blue-100 border border-blue-300 rounded-lg">
-                                    <div className="flex justify-between items-center">
-                                      <span className="font-semibold text-gray-700">Monto Transferencia:</span>
-                                      <span className="text-lg font-bold font-mono text-blue-700">${(amountToPay - totalAnticiposAmount).toFixed(2)}</span>
-                                    </div>
-                                  </div>
-                                </div>
-                              )}
-                              
-                              {anticipoComplementMethod === 'mixed' && (
-                                <div className="border-t pt-3 mt-2 space-y-3">
-                                  <div>
-                                    <label className="block text-gray-700 font-medium text-sm mb-1">Monto en Efectivo:</label>
-                                    <input
-                                      type="number"
-                                      min="0"
-                                      step="0.01"
-                                      value={anticipoCashReceived || ''}
-                                      onChange={(e) => {
-                                        const cash = parseFloat(e.target.value) || 0;
-                                        setAnticipoCashReceived(cash);
-                                        setAnticipoTransferAmount(Math.max(0, (amountToPay - totalAnticiposAmount) - cash));
-                                      }}
-                                      placeholder="Efectivo recibido"
-                                      className="w-full border border-gray-300 rounded-lg px-3 py-2 font-mono focus:outline-none focus:ring-2 focus:ring-green-400"
-                                    />
-                                  </div>
-                                  <div>
-                                    <label className="block text-gray-700 font-medium text-sm mb-1">Monto en Transferencia:</label>
-                                    <input
-                                      type="number"
-                                      min="0"
-                                      step="0.01"
-                                      value={anticipoTransferAmount || ''}
-                                      onChange={(e) => setAnticipoTransferAmount(parseFloat(e.target.value) || 0)}
-                                      placeholder="Transferencia"
-                                      className="w-full border border-gray-300 rounded-lg px-3 py-2 font-mono focus:outline-none focus:ring-2 focus:ring-blue-400"
-                                    />
-                                  </div>
-                                  <div>
-                                    <label className="block text-gray-700 font-medium text-sm mb-1">Banco Receptor:</label>
-                                    <select
-                                      value={bancoEmisor}
-                                      onChange={(e) => setBancoEmisor(e.target.value)}
-                                      className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400"
-                                    >
-                                      <option value="">Seleccionar banco...</option>
-                                      {bankAccounts.filter(b => b.activa).map(bank => (
-                                        <option key={bank.id} value={bank.banco}>{bank.banco} - {bank.numero_cuenta}</option>
-                                      ))}
-                                    </select>
-                                  </div>
-                                  {anticipoCashReceived + anticipoTransferAmount >= (amountToPay - totalAnticiposAmount) && anticipoCashReceived > 0 && (
-                                    <div className="p-2 bg-green-100 border border-green-300 rounded-lg">
-                                      <div className="flex justify-between items-center">
-                                        <span className="font-semibold text-gray-700">Cambio:</span>
-                                        <span className="text-xl font-bold font-mono text-green-700">
-                                          ${(anticipoCashReceived + anticipoTransferAmount - (amountToPay - totalAnticiposAmount)).toFixed(2)}
-                                        </span>
-                                      </div>
-                                    </div>
-                                  )}
-                                </div>
-                              )}
-                              
-                              <div className="bg-green-50 border border-green-200 rounded-lg p-2 mt-2">
-                                <div className="text-xs text-gray-700">
-                                  <p className="font-medium">Nota importante:</p>
-                                  <p className="text-green-800">Solo el efectivo se sumará al dinero esperado en caja.</p>
-                                </div>
-                              </div>
-                            </div>
-                          </div>
-                        )}
-                        
-                        <div className="bg-green-50 border border-green-200 rounded-lg p-3 mt-3">
-                          <div className="flex items-center">
-                            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-green-600 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                            </svg>
-                            <div className="text-sm text-green-800">
-                              <p className="font-medium">Información Importante:</p>
-                              <p>Los anticipos YA fueron registrados como ingreso cuando se crearon.</p>
-                              <p className="font-bold">Esta venta se marcará como pagada con anticipo.</p>
-                            </div>
-                          </div>
+                    {selectedAnticipos.length > 0 && (
+                      <div className="mt-2 pt-2 border-t border-teal-200 text-xs">
+                        <div className="flex justify-between text-teal-700">
+                          <span>Total en anticipos:</span>
+                          <span className="font-mono font-bold">${totalAnticiposAmount.toFixed(2)}</span>
                         </div>
                       </div>
-                    </div>
-                  )}
+                    )}
+                  </div>
+                )}
+
+                {/* RESUMEN DE PAGO */}
+                <div className="bg-gradient-to-r from-orange-50 to-red-50 rounded-lg p-3 border border-orange-200">
+                  {(() => {
+                    const totalPagos = unifiedPayments.efectivo + unifiedPayments.tarjeta + unifiedPayments.transferencia + unifiedPayments.credito + totalValesAmount + totalAnticiposAmount;
+                    const isComplete = totalPagos >= amountToPay - 0.01;
+                    const difference = totalPagos - amountToPay;
+                    return (
+                      <>
+                        <div className="grid grid-cols-2 gap-2 text-sm">
+                          <div className="flex justify-between">
+                            <span className="text-gray-600">Total Venta:</span>
+                            <span className="font-bold text-gray-900">${amountToPay.toFixed(2)}</span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span className="text-gray-600">Total Pagos:</span>
+                            <span className={`font-bold ${isComplete ? 'text-green-600' : 'text-red-600'}`}>
+                              ${totalPagos.toFixed(2)}
+                            </span>
+                          </div>
+                        </div>
+                        <div className="border-t border-orange-200 mt-2 pt-2 flex justify-between items-center">
+                          <span className="font-semibold text-gray-800">
+                            {isComplete ? 'CAMBIO:' : 'POR PAGAR:'}
+                          </span>
+                          <span className={`text-xl font-bold ${isComplete ? 'text-green-600' : 'text-red-600'}`}>
+                            ${Math.abs(difference).toFixed(2)}
+                          </span>
+                        </div>
+                        <div className="mt-2 pt-2 border-t border-orange-200 text-xs space-y-1">
+                          <div className="flex justify-between text-green-700">
+                            <span>Efectivo en caja:</span>
+                            <span className="font-mono">${unifiedPayments.efectivo.toFixed(2)}</span>
+                          </div>
+                          {(unifiedPayments.tarjeta + unifiedPayments.transferencia) > 0 && (
+                            <div className="flex justify-between text-blue-600">
+                              <span>Tarjeta/Transfer (no afecta caja):</span>
+                              <span className="font-mono">${(unifiedPayments.tarjeta + unifiedPayments.transferencia).toFixed(2)}</span>
+                            </div>
+                          )}
+                          {unifiedPayments.credito > 0 && (
+                            <div className="flex justify-between text-yellow-700">
+                              <span>A crédito:</span>
+                              <span className="font-mono">${unifiedPayments.credito.toFixed(2)}</span>
+                            </div>
+                          )}
+                          {totalValesAmount > 0 && (
+                            <div className="flex justify-between text-pink-700">
+                              <span>Vales:</span>
+                              <span className="font-mono">${totalValesAmount.toFixed(2)}</span>
+                            </div>
+                          )}
+                          {totalAnticiposAmount > 0 && (
+                            <div className="flex justify-between text-teal-700">
+                              <span>Anticipo:</span>
+                              <span className="font-mono">${totalAnticiposAmount.toFixed(2)}</span>
+                            </div>
+                          )}
+                        </div>
+                      </>
+                    );
+                  })()}
                 </div>
-              )}
+              </div>
             </div>
           )}
-
-
-
 
           {/* Opciones de Impresión */}
 
