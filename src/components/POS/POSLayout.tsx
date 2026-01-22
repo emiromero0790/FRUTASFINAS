@@ -537,13 +537,11 @@ export function POSLayout() {
         // Handle anticipo payments - pass anticipo data to processPayment
         if (paymentData.method === 'anticipo' && paymentData.selectedAnticipo) {
           const anticipoAmount = Math.min(paymentData.selectedAnticipo.remaining_amount, currentOrder.total);
-          const cashAmount = Math.max(0, currentOrder.total - anticipoAmount);
-          
           processPaymentData = {
             ...processPaymentData,
             selectedAnticipo: paymentData.selectedAnticipo,
             anticipoAmount: anticipoAmount,
-            anticipoCashAmount: cashAmount,
+            anticipoCashAmount: paymentData.anticipoCashAmount,
             anticipoTransferAmount: paymentData.anticipoTransferAmount,
             anticipoComplementMethod: paymentData.anticipoComplementMethod
           };
@@ -634,7 +632,6 @@ export function POSLayout() {
           updateActiveOrder(savedOrder);
           
           const anticipoAmount = Math.min(paymentData.selectedAnticipo.remaining_amount, currentOrder.total);
-          const cashAmount = Math.max(0, currentOrder.total - anticipoAmount);
           
           const result = await processPayment(savedOrder.id, {
             amount: currentOrder.total,
@@ -643,7 +640,7 @@ export function POSLayout() {
             stockOverride: paymentData.stockOverride,
             selectedAnticipo: paymentData.selectedAnticipo,
             anticipoAmount: anticipoAmount,
-            anticipoCashAmount: cashAmount,
+            anticipoCashAmount: paymentData.anticipoCashAmount,
             anticipoTransferAmount: paymentData.anticipoTransferAmount,
             anticipoComplementMethod: paymentData.anticipoComplementMethod,
             bankAccount: paymentData.bankAccount,
