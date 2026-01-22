@@ -507,12 +507,24 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
         };
       });
 
-      // Filter by client name and remaining > 0
+      // Debug: show all anticipos that might match
+      const possibleMatches = allAnticipos.filter((a: any) => 
+        a.client_name.toUpperCase().includes(client.name.toUpperCase()) || 
+        client.name.toUpperCase().includes(a.client_name.toUpperCase())
+      );
+      console.log('📊 Possible matches for', client.name, ':', possibleMatches.map((a: any) => ({ 
+        ticket: a.ticket_number, 
+        clientInDesc: a.client_name, 
+        original: a.amount, 
+        remaining: a.remaining_amount 
+      })));
+
+      // Filter by EXACT client name and remaining > 0
       const clientAnticiposList = allAnticipos.filter(
-        (a: any) => a.client_name === client.name && a.remaining_amount > 0
+        (a: any) => a.client_name.toUpperCase().trim() === client.name.toUpperCase().trim() && a.remaining_amount > 0
       );
 
-      console.log('📊 Anticipos for', client.name, ':', clientAnticiposList.map((a: any) => ({ ticket: a.ticket_number, original: a.amount, remaining: a.remaining_amount })));
+      console.log('📊 Final anticipos for', client.name, ':', clientAnticiposList.map((a: any) => ({ ticket: a.ticket_number, original: a.amount, remaining: a.remaining_amount })));
       setClientAnticipos(clientAnticiposList);
     } catch (err) {
       console.error('Error fetching client anticipos:', err);
