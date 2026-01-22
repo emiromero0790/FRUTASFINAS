@@ -668,12 +668,12 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
     // Update paymentBreakdown to match unified payments
     setPaymentBreakdown(syncedBreakdown);
     
-    // Calculate total unified payment
-    const totalUnifiedPayment = unifiedPayments.efectivo + unifiedPayments.tarjeta + unifiedPayments.transferencia + unifiedPayments.credito;
+    // Calculate total unified payment (including vales and anticipos)
+    const totalUnifiedPayment = unifiedPayments.efectivo + unifiedPayments.tarjeta + unifiedPayments.transferencia + unifiedPayments.credito + totalValesAmount + totalAnticiposAmount;
     const unifiedPaymentComplete = totalUnifiedPayment >= amountToPay - 0.01;
     
-    // Use unified payment validation for cash/card/transfer/credit/mixed methods
-    if ((paymentMethod === 'cash' || paymentMethod === 'card' || paymentMethod === 'transfer' || paymentMethod === 'credit' || paymentMethod === 'mixed') && !unifiedPaymentComplete) {
+    // Use unified payment validation for all payment methods
+    if (!unifiedPaymentComplete) {
       alert(`El total de pagos ($${totalUnifiedPayment.toFixed(2)}) debe ser igual o mayor al importe del pedido ($${amountToPay.toFixed(2)})`);
       setIsProcessingPayment(false);
       return;
