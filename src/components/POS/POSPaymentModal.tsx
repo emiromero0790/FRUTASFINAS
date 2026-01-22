@@ -1820,126 +1820,116 @@ SISTEMA ERP DURAN
                   )}
                 </div>
 
-                {/* CRÉDITO */}
-                {client && client.name !== 'Cliente General' && (
-                  <div className="flex items-center gap-3 bg-white rounded-lg p-3 border border-gray-200">
+                {/* CRÉDITO - Siempre visible */}
+                <div className={`flex items-center gap-3 bg-white rounded-lg p-3 border ${client && client.name !== 'Cliente General' ? 'border-yellow-200' : 'border-gray-200'}`}>
+                  <div className="flex items-center gap-2 min-w-[100px]">
+                    <div className={`w-8 h-8 rounded-full flex items-center justify-center ${client && client.name !== 'Cliente General' ? 'bg-yellow-100' : 'bg-gray-100'}`}>
+                      <CreditCard size={16} className={client && client.name !== 'Cliente General' ? 'text-yellow-600' : 'text-gray-400'} />
+                    </div>
+                    <span className={`font-semibold text-sm ${client && client.name !== 'Cliente General' ? 'text-gray-700' : 'text-gray-400'}`}>CRÉDITO</span>
+                  </div>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    value={unifiedPayments.credito || ''}
+                    onChange={(e) => {
+                      const val = parseFloat(e.target.value) || 0;
+                      setUnifiedPayments(prev => ({ ...prev, credito: val }));
+                      const hasMultiple = [unifiedPayments.efectivo, unifiedPayments.tarjeta, unifiedPayments.transferencia, val].filter(v => v > 0).length > 1;
+                      if (hasMultiple) setPaymentMethod('mixed');
+                      else if (val > 0) setPaymentMethod('credit');
+                    }}
+                    disabled={!client || client.name === 'Cliente General' || !hasPermission('permiso_ventas_credito')}
+                    className="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-right font-mono text-lg focus:outline-none focus:ring-2 focus:ring-yellow-400 disabled:bg-gray-100 disabled:cursor-not-allowed"
+                    placeholder={client && client.name !== 'Cliente General' ? '0.00' : 'Solo con cliente'}
+                  />
+                  <span className={`text-xs font-medium w-16 text-center ${client && client.name !== 'Cliente General' ? 'text-yellow-600' : 'text-gray-400'}`}>Deuda</span>
+                </div>
+
+                {/* VALES - Siempre visible */}
+                <div className={`bg-white rounded-lg p-3 border ${clientVales.length > 0 ? 'border-pink-200' : 'border-gray-200'}`}>
+                  <div className="flex items-center gap-3">
                     <div className="flex items-center gap-2 min-w-[100px]">
-                      <div className="w-8 h-8 rounded-full bg-yellow-100 flex items-center justify-center">
-                        <CreditCard size={16} className="text-yellow-600" />
+                      <div className={`w-8 h-8 rounded-full flex items-center justify-center ${clientVales.length > 0 ? 'bg-pink-100' : 'bg-gray-100'}`}>
+                        <FileText size={16} className={clientVales.length > 0 ? 'text-pink-600' : 'text-gray-400'} />
                       </div>
-                      <span className="font-semibold text-gray-700 text-sm">CRÉDITO</span>
+                      <span className={`font-semibold text-sm ${clientVales.length > 0 ? 'text-gray-700' : 'text-gray-400'}`}>VALE</span>
                     </div>
-                    <input
-                      type="number"
-                      step="0.01"
-                      min="0"
-                      value={unifiedPayments.credito || ''}
-                      onChange={(e) => {
-                        const val = parseFloat(e.target.value) || 0;
-                        setUnifiedPayments(prev => ({ ...prev, credito: val }));
-                        const hasMultiple = [unifiedPayments.efectivo, unifiedPayments.tarjeta, unifiedPayments.transferencia, val].filter(v => v > 0).length > 1;
-                        if (hasMultiple) setPaymentMethod('mixed');
-                        else if (val > 0) setPaymentMethod('credit');
-                      }}
-                      disabled={!hasPermission('permiso_ventas_credito')}
-                      className="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-right font-mono text-lg focus:outline-none focus:ring-2 focus:ring-yellow-400 disabled:bg-gray-100 disabled:cursor-not-allowed"
-                      placeholder="0.00"
-                    />
-                    <span className="text-xs text-yellow-600 font-medium w-16 text-center">Deuda</span>
-                  </div>
-                )}
-
-                {/* VALES - Solo para clientes */}
-                {client && client.name !== 'Cliente General' && clientVales.length > 0 && (
-                  <div className="bg-white rounded-lg p-3 border border-pink-200">
-                    <div className="flex items-center gap-2 mb-2">
-                      <div className="w-8 h-8 rounded-full bg-pink-100 flex items-center justify-center">
-                        <FileText size={16} className="text-pink-600" />
-                      </div>
-                      <span className="font-semibold text-gray-700 text-sm">VALES DE DEVOLUCIÓN</span>
-                      <span className="text-xs text-pink-600 ml-auto">({clientVales.length} disponibles)</span>
-                    </div>
-                    <div className="max-h-24 overflow-y-auto space-y-1">
-                      {clientVales.map(vale => (
-                        <label key={vale.id} className={`flex items-center justify-between p-2 rounded cursor-pointer text-xs ${selectedVales.some(v => v.id === vale.id) ? 'bg-pink-100 border border-pink-300' : 'bg-gray-50 hover:bg-gray-100'}`}>
-                          <div className="flex items-center gap-2">
-                            <input
-                              type="checkbox"
-                              checked={selectedVales.some(v => v.id === vale.id)}
-                              onChange={(e) => {
-                                if (e.target.checked) {
-                                  setSelectedVales([...selectedVales, vale]);
-                                  setPaymentMethod('vales');
-                                } else {
-                                  const newVales = selectedVales.filter(v => v.id !== vale.id);
-                                  setSelectedVales(newVales);
-                                  if (newVales.length === 0) setPaymentMethod('cash');
-                                }
-                              }}
-                              className="rounded border-pink-300 text-pink-500 focus:ring-pink-400"
-                            />
-                            <span>{vale.folio_vale}</span>
-                          </div>
-                          <span className="font-mono text-pink-600">${vale.disponible.toFixed(2)}</span>
-                        </label>
-                      ))}
-                    </div>
+                    {clientVales.length > 0 ? (
+                      <select
+                        value={selectedVales.length > 0 ? selectedVales[0].id : ''}
+                        onChange={(e) => {
+                          const vale = clientVales.find(v => v.id === e.target.value);
+                          if (vale) {
+                            setSelectedVales([vale]);
+                            setPaymentMethod('vales');
+                          } else {
+                            setSelectedVales([]);
+                          }
+                        }}
+                        className="flex-1 border border-pink-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-pink-400"
+                      >
+                        <option value="">Seleccionar vale...</option>
+                        {clientVales.map(vale => (
+                          <option key={vale.id} value={vale.id}>{vale.folio_vale} - ${vale.disponible.toFixed(2)}</option>
+                        ))}
+                      </select>
+                    ) : (
+                      <input
+                        type="text"
+                        disabled
+                        placeholder="Sin vales disponibles"
+                        className="flex-1 border border-gray-200 rounded-lg px-3 py-2 text-sm bg-gray-50 text-gray-400 cursor-not-allowed"
+                      />
+                    )}
                     {selectedVales.length > 0 && (
-                      <div className="mt-2 pt-2 border-t border-pink-200 text-xs">
-                        <div className="flex justify-between text-pink-700">
-                          <span>Total en vales:</span>
-                          <span className="font-mono font-bold">${totalValesAmount.toFixed(2)}</span>
-                        </div>
-                      </div>
+                      <span className="text-sm font-mono text-pink-600 font-bold">${totalValesAmount.toFixed(2)}</span>
                     )}
                   </div>
-                )}
+                </div>
 
-                {/* ANTICIPOS - Solo para clientes */}
-                {client && client.name !== 'Cliente General' && clientAnticipos.length > 0 && (
-                  <div className="bg-white rounded-lg p-3 border border-teal-200">
-                    <div className="flex items-center gap-2 mb-2">
-                      <div className="w-8 h-8 rounded-full bg-teal-100 flex items-center justify-center">
-                        <DollarSign size={16} className="text-teal-600" />
+                {/* ANTICIPOS - Siempre visible */}
+                <div className={`bg-white rounded-lg p-3 border ${clientAnticipos.length > 0 ? 'border-teal-200' : 'border-gray-200'}`}>
+                  <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-2 min-w-[100px]">
+                      <div className={`w-8 h-8 rounded-full flex items-center justify-center ${clientAnticipos.length > 0 ? 'bg-teal-100' : 'bg-gray-100'}`}>
+                        <DollarSign size={16} className={clientAnticipos.length > 0 ? 'text-teal-600' : 'text-gray-400'} />
                       </div>
-                      <span className="font-semibold text-gray-700 text-sm">ANTICIPOS</span>
-                      <span className="text-xs text-teal-600 ml-auto">({clientAnticipos.length} disponibles)</span>
+                      <span className={`font-semibold text-sm ${clientAnticipos.length > 0 ? 'text-gray-700' : 'text-gray-400'}`}>ANTICIPO</span>
                     </div>
-                    <div className="max-h-24 overflow-y-auto space-y-1">
-                      {clientAnticipos.map(anticipo => (
-                        <label key={anticipo.id} className={`flex items-center justify-between p-2 rounded cursor-pointer text-xs ${selectedAnticipos.some(a => a.id === anticipo.id) ? 'bg-teal-100 border border-teal-300' : 'bg-gray-50 hover:bg-gray-100'}`}>
-                          <div className="flex items-center gap-2">
-                            <input
-                              type="checkbox"
-                              checked={selectedAnticipos.some(a => a.id === anticipo.id)}
-                              onChange={(e) => {
-                                if (e.target.checked) {
-                                  setSelectedAnticipos([...selectedAnticipos, anticipo]);
-                                  setPaymentMethod('anticipo');
-                                } else {
-                                  const newAnticipos = selectedAnticipos.filter(a => a.id !== anticipo.id);
-                                  setSelectedAnticipos(newAnticipos);
-                                  if (newAnticipos.length === 0) setPaymentMethod('cash');
-                                }
-                              }}
-                              className="rounded border-teal-300 text-teal-500 focus:ring-teal-400"
-                            />
-                            <span>{anticipo.ticket_number}</span>
-                          </div>
-                          <span className="font-mono text-teal-600">${anticipo.remaining_amount.toFixed(2)}</span>
-                        </label>
-                      ))}
-                    </div>
+                    {clientAnticipos.length > 0 ? (
+                      <select
+                        value={selectedAnticipos.length > 0 ? selectedAnticipos[0].id : ''}
+                        onChange={(e) => {
+                          const anticipo = clientAnticipos.find(a => a.id === e.target.value);
+                          if (anticipo) {
+                            setSelectedAnticipos([anticipo]);
+                            setPaymentMethod('anticipo');
+                          } else {
+                            setSelectedAnticipos([]);
+                          }
+                        }}
+                        className="flex-1 border border-teal-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400"
+                      >
+                        <option value="">Seleccionar anticipo...</option>
+                        {clientAnticipos.map(anticipo => (
+                          <option key={anticipo.id} value={anticipo.id}>{anticipo.ticket_number} - ${anticipo.remaining_amount.toFixed(2)}</option>
+                        ))}
+                      </select>
+                    ) : (
+                      <input
+                        type="text"
+                        disabled
+                        placeholder="Sin anticipos disponibles"
+                        className="flex-1 border border-gray-200 rounded-lg px-3 py-2 text-sm bg-gray-50 text-gray-400 cursor-not-allowed"
+                      />
+                    )}
                     {selectedAnticipos.length > 0 && (
-                      <div className="mt-2 pt-2 border-t border-teal-200 text-xs">
-                        <div className="flex justify-between text-teal-700">
-                          <span>Total en anticipos:</span>
-                          <span className="font-mono font-bold">${totalAnticiposAmount.toFixed(2)}</span>
-                        </div>
-                      </div>
+                      <span className="text-sm font-mono text-teal-600 font-bold">${totalAnticiposAmount.toFixed(2)}</span>
                     )}
                   </div>
-                )}
+                </div>
 
                 {/* RESUMEN DE PAGO */}
                 <div className="bg-gradient-to-r from-orange-50 to-red-50 rounded-lg p-3 border border-orange-200">
