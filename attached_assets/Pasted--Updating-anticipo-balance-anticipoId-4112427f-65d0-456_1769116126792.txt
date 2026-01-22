@@ -1,0 +1,48 @@
+💰 Updating anticipo balance: {anticipoId: '4112427f-65d0-456f-84ed-e0d44ec7cf5b', ticket: 'ANT-C7CF5B', originalBalance: 100, amountToDeduct: 100, newBalance: 0}amountToDeduct: 100anticipoId: "4112427f-65d0-456f-84ed-e0d44ec7cf5b"newBalance: 0originalBalance: 100ticket: "ANT-C7CF5B"[[Prototype]]: Object
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/cash_movements?select=descripcion%2Cmonto&id=eq.4112427f-65d0-456f-84ed-e0d44ec7cf5b
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/cash_movements?select=descripcion%2Cmonto&id=eq.4112427f-65d0-456f-84ed-e0d44ec7cf5b'
+POSPaymentModal.tsx:929 ✅ All anticipos balances updated successfully
+POSPaymentModal.tsx:1150 🔍 DEBUG anticipo values before sending: {anticipoComplementMethod: 'cash', anticipoCashReceived: 0, anticipoTransferAmount: 0, anticipoCashAmountLegacy: 0, anticipoTransferAmountFinal: 0, …}
+POSPaymentModal.tsx:1195 🔍 DEBUG POSPaymentModal - Building paymentData: {actualMethod: 'anticipo', unifiedBreakdown: {…}, unifiedPayments: {…}, hasMultipleMethods: false, anticipoCreditAmount: 100, …}
+POSLayout.tsx:636 🔍 ANTICIPO ROUTE - paymentData received: {method: 'anticipo', anticipoCashAmount: undefined, anticipoCardAmount: undefined, anticipoTransferAmount: undefined, anticipoChequeAmount: undefined, …}
+usePOS.ts:591 🔵 processPayment called with: {orderId: '0a7229eb-6bf5-40ec-ad95-e509ab5cd1b2', method: 'anticipo', breakdown: undefined, hasBreakdown: false, anticipoCashAmount: 0, …}
+usePOS.ts:606 Processing payment with warehouse distribution: {8d777a00-80ff-4df9-bfbc-6defba7d4cf6: Array(1)}
+POSLayout.tsx:147 Active client data: {id: 'a9c244b3-1578-4bae-9180-58b16c731337', name: 'ABARROTES EMILIA', rfc: 'RFC010101000', credit_limit: 2500, balance: 1000, …}
+POSLayout.tsx:147 Active client data: {id: 'a9c244b3-1578-4bae-9180-58b16c731337', name: 'ABARROTES EMILIA', rfc: 'RFC010101000', credit_limit: 2500, balance: 1000, …}
+POSOrderPanel.tsx:110 Client credit info: {client: 'ABARROTES EMILIA', credit_limit: 2500, balance: 1000, creditUsed: 1000, creditAvailable: 1500, …}
+POSOrderPanel.tsx:110 Client credit info: {client: 'ABARROTES EMILIA', credit_limit: 2500, balance: 1000, creditUsed: 1000, creditAvailable: 1500, …}
+POSLayout.tsx:147 Active client data: {id: 'a9c244b3-1578-4bae-9180-58b16c731337', name: 'ABARROTES EMILIA', rfc: 'RFC010101000', credit_limit: 2500, balance: 1000, …}
+POSLayout.tsx:147 Active client data: {id: 'a9c244b3-1578-4bae-9180-58b16c731337', name: 'ABARROTES EMILIA', rfc: 'RFC010101000', credit_limit: 2500, balance: 1000, …}
+POSOrderPanel.tsx:110 Client credit info: {client: 'ABARROTES EMILIA', credit_limit: 2500, balance: 1000, creditUsed: 1000, creditAvailable: 1500, …}
+POSOrderPanel.tsx:110 Client credit info: {client: 'ABARROTES EMILIA', credit_limit: 2500, balance: 1000, creditUsed: 1000, creditAvailable: 1500, …}
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=*%2Csale_items%28product_id%2Cproduct_name%2Cquantity%2Cprice%2Ctotal%29&id=eq.0a7229eb-6bf5-40ec-ad95-e509ab5cd1b2
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=total%2Camount_paid%2Cremaining_balance&id=eq.0a7229eb-6bf5-40ec-ad95-e509ab5cd1b2
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=total%2Camount_paid%2Cremaining_balance&id=eq.0a7229eb-6bf5-40ec-ad95-e509ab5cd1b2'
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=*%2Csale_items%28product_id%2Cproduct_name%2Cquantity%2Cprice%2Ctotal%29&id=eq.0a7229eb-6bf5-40ec-ad95-e509ab5cd1b2'
+usePOS.ts:849 🔍 DEBUG usePOS processPayment - Checking payment routes: {method: 'anticipo', hasBreakdown: false, breakdownCredit: undefined, isMixed: false, isMixedWithCredit: false, …}
+usePOS.ts:1256 💰 Processing anticipo payment: {orderId: '0a7229eb-6bf5-40ec-ad95-e509ab5cd1b2', originalTotal: 200, anticipoAmount: 100, remainder: 100, complementMethod: 'mixed', …}
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1
+POSLayout.tsx:147 Active client data: {id: 'a9c244b3-1578-4bae-9180-58b16c731337', name: 'ABARROTES EMILIA', rfc: 'RFC010101000', credit_limit: 2500, balance: 1000, …}
+POSLayout.tsx:147 Active client data: {id: 'a9c244b3-1578-4bae-9180-58b16c731337', name: 'ABARROTES EMILIA', rfc: 'RFC010101000', credit_limit: 2500, balance: 1000, …}
+POSOrderPanel.tsx:110 Client credit info: {client: 'ABARROTES EMILIA', credit_limit: 2500, balance: 1000, creditUsed: 1000, creditAvailable: 1500, …}
+POSOrderPanel.tsx:110 Client credit info: {client: 'ABARROTES EMILIA', credit_limit: 2500, balance: 1000, creditUsed: 1000, creditAvailable: 1500, …}
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1
+usePOS.ts:1338 💵 Anticipo sale recorded: original_total=200, sale_total=0 (cash=$0 + card=$0 + transfer=$0 + credit=$0)
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1'
+usePOS.ts:101 Fetching clients for POS...
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=id%2Cname%2Ccode%2Cline%2Csubline%2Cunit%2Cstock%2Cprice1%2Cprice2%2Cprice3%2Cprice4%2Cprice5%2Ctara%2Cstatus&status=eq.active&order=name.asc
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=*&order=name.asc
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=*%2Csale_items%28id%2Cproduct_id%2Cproduct_name%2Cquantity%2Cprice%2Ctotal%29%2Cpayments%28id%2Camount%2Cpayment_method%2Creference%2Cdate%2Ccreated_at%29%2Cusers%3Acreated_by%28id%2Cname%2Cemail%29&order=created_at.desc

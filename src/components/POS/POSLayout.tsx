@@ -639,6 +639,7 @@ export function POSLayout() {
             anticipoCardAmount: paymentData.anticipoCardAmount,
             anticipoTransferAmount: paymentData.anticipoTransferAmount,
             anticipoChequeAmount: paymentData.anticipoChequeAmount,
+            anticipoCreditAmount: paymentData.anticipoCreditAmount,
             totalAnticiposAmount: paymentData.totalAnticiposAmount,
             breakdown: paymentData.breakdown
           });
@@ -659,6 +660,7 @@ export function POSLayout() {
             anticipoCardAmount: paymentData.anticipoCardAmount || 0,
             anticipoTransferAmount: paymentData.anticipoTransferAmount || 0,
             anticipoChequeAmount: paymentData.anticipoChequeAmount || 0,
+            anticipoCreditAmount: paymentData.anticipoCreditAmount || 0,
             anticipoComplementMethod: paymentData.anticipoComplementMethod || 'mixed',
             bankAccount: paymentData.bankAccount,
             cashReceived: paymentData.cashReceived,
