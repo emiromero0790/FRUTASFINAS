@@ -539,6 +539,7 @@ export function usePOS() {
     anticipoComplementMethod?: 'cash' | 'transfer' | 'mixed';
     stockOverride?: boolean;
     valeAmount?: number;
+    totalValesAmount?: number;
     cashAmount?: number;
     transferAmount?: number;
     valeComplementMethod?: 'cash' | 'transfer' | 'mixed';

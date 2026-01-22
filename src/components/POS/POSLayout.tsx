@@ -687,9 +687,12 @@ export function POSLayout() {
           updateActiveOrder(savedOrder);
           
           // Process the payment using the hook
-          const paymentAmount = paymentData.method === 'mixed' 
+          // Calculate payment amount - exclude vale amounts from cash register totals
+          // The breakdown contains the actual cash/card/transfer amounts (WITHOUT vales)
+          const valesUsed = paymentData.totalValesAmount || 0;
+          const paymentAmount = paymentData.breakdown 
             ? paymentData.breakdown.cash + paymentData.breakdown.card + paymentData.breakdown.transfer + paymentData.breakdown.credit
-            : currentOrder.total;
+            : currentOrder.total - valesUsed;
             
           const result = await processPayment(savedOrder.id, {
             amount: paymentAmount,
@@ -701,7 +704,10 @@ export function POSLayout() {
             cashReceived: paymentData.cashReceived,
             change: paymentData.change,
             ticketPaymentText: paymentData.ticketPaymentText,
-            warehouseDistribution: JSON.parse(localStorage.getItem('warehouseDistribution') || '{}')
+            warehouseDistribution: JSON.parse(localStorage.getItem('warehouseDistribution') || '{}'),
+            selectedVale: paymentData.selectedVale,
+            valeAmount: paymentData.valeAmount,
+            totalValesAmount: paymentData.totalValesAmount
           });
           
           setLastOrder({
