@@ -80,6 +80,14 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
     credit: 0
 
   });
+  
+  // Unified payment amounts for the new all-in-one design
+  const [unifiedPayments, setUnifiedPayments] = useState({
+    efectivo: 0,
+    tarjeta: 0,
+    transferencia: 0,
+    credito: 0
+  });
 
   const [cashReceived, setCashReceived] = useState(0);
   const [paymentAmount, setPaymentAmount] = useState(0);
@@ -592,28 +600,38 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
     if (isProcessing) return; // Prevent double submission
     setIsProcessingPayment(true);
     
-
+    // Sync unified payments with paymentBreakdown for the new all-in-one design
+    const syncedBreakdown = {
+      cash: unifiedPayments.efectivo,
+      card: unifiedPayments.tarjeta,
+      transfer: unifiedPayments.transferencia,
+      credit: unifiedPayments.credito
+    };
     
-
-    if (!paymentComplete && paymentMethod === 'mixed') {
-
-      alert('El total de pagos debe coincidir con el importe del pedido');
+    // Update paymentBreakdown to match unified payments
+    setPaymentBreakdown(syncedBreakdown);
+    
+    // Calculate total unified payment
+    const totalUnifiedPayment = unifiedPayments.efectivo + unifiedPayments.tarjeta + unifiedPayments.transferencia + unifiedPayments.credito;
+    const unifiedPaymentComplete = totalUnifiedPayment >= amountToPay - 0.01;
+    
+    // Use unified payment validation for cash/card/transfer/credit/mixed methods
+    if ((paymentMethod === 'cash' || paymentMethod === 'card' || paymentMethod === 'transfer' || paymentMethod === 'credit' || paymentMethod === 'mixed') && !unifiedPaymentComplete) {
+      alert(`El total de pagos ($${totalUnifiedPayment.toFixed(2)}) debe ser igual o mayor al importe del pedido ($${amountToPay.toFixed(2)})`);
       setIsProcessingPayment(false);
-
       return;
-
     }
 
     // Check credit permission
-    if (paymentMethod === 'credit' && !hasPermission('permiso_ventas_credito')) {
+    if ((paymentMethod === 'credit' || unifiedPayments.credito > 0) && !hasPermission('permiso_ventas_credito')) {
       setPermissionMessage('No tienes el permiso para realizar ventas a crédito. El administrador debe asignártelo desde el ERS.');
       setShowPermissionModal(true);
       setIsProcessingPayment(false);
       return;
     }
 
-    // Check credit limit for credit sales
-    const creditAmount = paymentMethod === 'credit' ? amountToPay : paymentMethod === 'mixed' ? paymentBreakdown.credit : 0;
+    // Check credit limit for credit sales (use unified credito)
+    const creditAmount = unifiedPayments.credito > 0 ? unifiedPayments.credito : (paymentMethod === 'credit' ? amountToPay : 0);
     
     // Use offline client data if offline, otherwise use online client data
     let clientBalance = client?.balance || 0;
@@ -636,8 +654,8 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
       return;
     }
 
-    // Validate bank account for transfer payments
-    const hasTransferPayment = paymentMethod === 'transfer' || (paymentMethod === 'mixed' && paymentBreakdown.transfer > 0);
+    // Validate bank account for transfer payments (use unified transferencia)
+    const hasTransferPayment = unifiedPayments.transferencia > 0 || paymentMethod === 'transfer';
     if (hasTransferPayment && !selectedBankAccount) {
       alert('Debe seleccionar una cuenta bancaria para pagos por transferencia');
       setIsProcessingPayment(false);
@@ -884,13 +902,12 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
         }
       }
       
-      // Build ticket payment text for storage
+      // Build ticket payment text for storage - now uses unified payments
       const buildTicketPaymentText = () => {
         let text = '';
         
-        if (paymentMethod === 'credit') {
-          text = 'METODO DE PAGO: CREDITO\n';
-        } else if (paymentMethod === 'anticipo' && selectedAnticipo) {
+        // For vales and anticipo, use the original logic
+        if (paymentMethod === 'anticipo' && selectedAnticipo) {
           const anticipoUsed = Math.min(selectedAnticipo.remaining_amount, amountToPay);
           const remainder = Math.max(0, amountToPay - selectedAnticipo.remaining_amount);
           text = `METODO DE PAGO: ANTICIPO (VALE)\nANTICIPO (VALE): ${selectedAnticipo.ticket_number}\nMONTO ANTICIPO: $${selectedAnticipo.remaining_amount.toFixed(2)}\nAPLICADO: $${anticipoUsed.toFixed(2)}\n`;
@@ -935,25 +952,59 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
             }
           }
           text += `\n*** PAGO CON VALE DE DEVOLUCION ***\nVALE: ${selectedVale.folio_vale}\nVALE ANTES: $${selectedVale.disponible.toFixed(2)}\nVALE DESPUES: $${Math.max(0, selectedVale.disponible - Math.min(selectedVale.disponible, amountToPay)).toFixed(2)}\n*** NO SUMA A VENTAS TOTALES ***\n`;
-        } else if (paymentMethod === 'transfer' && selectedBankAccount) {
-          const last4 = selectedBankAccount.numero_cuenta.slice(-4);
-          text = `METODO DE PAGO: TRANSFERENCIA\nDEPOSITAR A:\nBANCO: ${selectedBankAccount.banco}\nCUENTA: ****${last4}\nTIPO: ${selectedBankAccount.tipo}\n`;
-          if (bancoEmisor) text += `BANCO EMISOR: ${bancoEmisor}\n`;
-        } else if (paymentMethod === 'cash') {
-          text = `METODO DE PAGO: EFECTIVO\nEFECTIVO RECIBIDO: $${cashReceived.toFixed(2)}\nCAMBIO: $${change.toFixed(2)}\n`;
-        } else if (paymentMethod === 'mixed') {
-          text = 'METODO DE PAGO: MIXTO\n';
-          if (paymentBreakdown.cash > 0) text += `EFECTIVO: $${paymentBreakdown.cash.toFixed(2)}\n`;
-          if (paymentBreakdown.card > 0) text += `TARJETA: $${paymentBreakdown.card.toFixed(2)}\n`;
-          if (paymentBreakdown.transfer > 0) {
-            text += `TRANSFERENCIA: $${paymentBreakdown.transfer.toFixed(2)}\n`;
+        } else {
+          // Use unified payments for all other methods - builds complete breakdown
+          const totalUnified = unifiedPayments.efectivo + unifiedPayments.tarjeta + unifiedPayments.transferencia + unifiedPayments.credito;
+          const calculatedChange = Math.max(0, totalUnified - amountToPay);
+          const hasMultipleMethods = [unifiedPayments.efectivo, unifiedPayments.tarjeta, unifiedPayments.transferencia, unifiedPayments.credito].filter(v => v > 0).length > 1;
+          
+          // Determine payment method label
+          if (hasMultipleMethods) {
+            text = 'METODO DE PAGO: MIXTO\n';
+          } else if (unifiedPayments.credito > 0) {
+            text = 'METODO DE PAGO: CREDITO\n';
+          } else if (unifiedPayments.transferencia > 0) {
+            text = 'METODO DE PAGO: TRANSFERENCIA\n';
+          } else if (unifiedPayments.tarjeta > 0) {
+            text = 'METODO DE PAGO: TARJETA\n';
+          } else {
+            text = 'METODO DE PAGO: EFECTIVO\n';
+          }
+          
+          text += '--------------------------\n';
+          text += 'DESGLOSE DE PAGO:\n';
+          
+          if (unifiedPayments.efectivo > 0) {
+            text += `EFECTIVO: $${unifiedPayments.efectivo.toFixed(2)} (afecta caja)\n`;
+          }
+          if (unifiedPayments.tarjeta > 0) {
+            text += `TARJETA: $${unifiedPayments.tarjeta.toFixed(2)} (no afecta caja)\n`;
+          }
+          if (unifiedPayments.transferencia > 0) {
+            text += `TRANSFERENCIA: $${unifiedPayments.transferencia.toFixed(2)} (no afecta caja)\n`;
             if (selectedBankAccount) {
               const last4 = selectedBankAccount.numero_cuenta.slice(-4);
-              text += `CUENTA: ${selectedBankAccount.banco} ****${last4}\n`;
+              text += `  CUENTA: ${selectedBankAccount.banco} ****${last4}\n`;
             }
-            if (bancoEmisor) text += `BANCO EMISOR: ${bancoEmisor}\n`;
+            if (bancoEmisor) text += `  BANCO EMISOR: ${bancoEmisor}\n`;
           }
-          if (paymentBreakdown.credit > 0) text += `CREDITO: $${paymentBreakdown.credit.toFixed(2)}\n`;
+          if (unifiedPayments.credito > 0) {
+            text += `CREDITO: $${unifiedPayments.credito.toFixed(2)} (deuda cliente)\n`;
+          }
+          
+          text += '--------------------------\n';
+          text += `TOTAL PAGADO: $${totalUnified.toFixed(2)}\n`;
+          if (calculatedChange > 0) {
+            text += `CAMBIO: $${calculatedChange.toFixed(2)}\n`;
+          }
+          
+          // Add summary
+          text += '\n*** RESUMEN ***\n';
+          text += `EFECTIVO EN CAJA: $${unifiedPayments.efectivo.toFixed(2)}\n`;
+          text += `OTROS METODOS: $${(unifiedPayments.tarjeta + unifiedPayments.transferencia).toFixed(2)}\n`;
+          if (unifiedPayments.credito > 0) {
+            text += `A CREDITO: $${unifiedPayments.credito.toFixed(2)}\n`;
+          }
         }
         return text;
       };
@@ -967,15 +1018,43 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
         anticipoRemainder
       });
       
+      // Determine actual payment method based on unified amounts
+      const hasMultipleMethods = [unifiedPayments.efectivo, unifiedPayments.tarjeta, unifiedPayments.transferencia, unifiedPayments.credito].filter(v => v > 0).length > 1;
+      const actualMethod = paymentMethod === 'vales' || paymentMethod === 'anticipo' 
+        ? paymentMethod 
+        : hasMultipleMethods 
+          ? 'mixed' 
+          : unifiedPayments.credito > 0 
+            ? 'credit' 
+            : unifiedPayments.transferencia > 0 
+              ? 'transfer' 
+              : unifiedPayments.tarjeta > 0 
+                ? 'card' 
+                : 'cash';
+      
+      // Build unified breakdown
+      const unifiedBreakdown = {
+        cash: unifiedPayments.efectivo,
+        card: unifiedPayments.tarjeta,
+        transfer: unifiedPayments.transferencia,
+        credit: unifiedPayments.credito
+      };
+      
+      // Calculate change based on unified payments
+      const totalUnifiedPayment = unifiedPayments.efectivo + unifiedPayments.tarjeta + unifiedPayments.transferencia + unifiedPayments.credito;
+      const unifiedChange = Math.max(0, totalUnifiedPayment - amountToPay);
+      
       let paymentData = {
-        method: paymentMethod,
-        breakdown: paymentMethod === 'mixed' ? paymentBreakdown : undefined,
-        cashReceived: paymentMethod === 'cash' ? cashReceived : (paymentMethod === 'vales' ? valeCashReceived : (paymentMethod === 'anticipo' ? anticipoCashReceived : undefined)),
-        change: paymentMethod === 'cash' ? change : (paymentMethod === 'vales' ? Math.max(0, valeCashReceived - Math.max(0, amountToPay - (selectedVale?.disponible || 0))) : (paymentMethod === 'anticipo' ? Math.max(0, anticipoCashReceived - Math.max(0, amountToPay - (selectedAnticipo?.remaining_amount || 0))) : 0)),
+        method: actualMethod,
+        breakdown: unifiedBreakdown,
+        cashReceived: paymentMethod === 'vales' ? valeCashReceived : (paymentMethod === 'anticipo' ? anticipoCashReceived : unifiedPayments.efectivo),
+        change: paymentMethod === 'vales' ? Math.max(0, valeCashReceived - Math.max(0, amountToPay - (selectedVale?.disponible || 0))) : (paymentMethod === 'anticipo' ? Math.max(0, anticipoCashReceived - Math.max(0, amountToPay - (selectedAnticipo?.remaining_amount || 0))) : unifiedChange),
         selectedVale: paymentMethod === 'vales' ? selectedVale : undefined,
         valeAmount: paymentMethod === 'vales' && selectedVale ? Math.min(selectedVale.disponible, amountToPay) : undefined,
-        cashAmount: valeCashAmount > 0 ? valeCashAmount : undefined,
-        transferAmount: valeTransferAmountFinal > 0 ? valeTransferAmountFinal : undefined,
+        cashAmount: paymentMethod === 'vales' && valeCashAmount > 0 ? valeCashAmount : unifiedPayments.efectivo,
+        transferAmount: paymentMethod === 'vales' && valeTransferAmountFinal > 0 ? valeTransferAmountFinal : unifiedPayments.transferencia,
+        cardAmount: unifiedPayments.tarjeta,
+        creditAmount: unifiedPayments.credito,
         valeComplementMethod: paymentMethod === 'vales' && valeRemainder > 0 ? valeComplementMethod : undefined,
         selectedAnticipo: paymentMethod === 'anticipo' ? selectedAnticipo : undefined,
         anticipoAmount: paymentMethod === 'anticipo' && selectedAnticipo ? Math.min(selectedAnticipo.remaining_amount, amountToPay) : undefined,
@@ -991,7 +1070,7 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
           last4: selectedBankAccount.numero_cuenta.slice(-4),
           tipo: selectedBankAccount.tipo,
           bancoEmisor: bancoEmisor || undefined
-        } : (valeTransferAmountFinal > 0 || anticipoTransferAmountFinal > 0) && bancoEmisor ? {
+        } : (unifiedPayments.transferencia > 0 || valeTransferAmountFinal > 0 || anticipoTransferAmountFinal > 0) && bancoEmisor ? {
           id: '',
           banco: bancoEmisor,
           last4: '',
@@ -1622,69 +1701,245 @@ SISTEMA ERP DURAN
               </div>
             )}
 
-          {/* Método de Pago */}
-
+          {/* Método de Pago - Botones de selección rápida */}
           <div>
-
-            <h3 className="text-gray-800 font-bold mb-2 sm:mb-3 text-sm sm:text-base">Método de Pago</h3>
-
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 sm:gap-3">
-
+            <h3 className="text-gray-800 font-bold mb-2 sm:mb-3 text-sm sm:text-base">Tipo de Pago</h3>
+            <div className="grid grid-cols-4 sm:grid-cols-7 gap-1 sm:gap-2">
               {[
-
-                { method: 'cash', label: 'Efectivo', color: 'from-green-400 to-green-600', icon: <DollarSign size={20} /> },
-
-                { method: 'card', label: 'Tarjeta', color: 'from-blue-400 to-blue-600', icon: <CreditCard size={20} /> },
-
-                { method: 'transfer', label: 'Transferencia', color: 'from-purple-400 to-purple-600', icon: <Smartphone size={20} /> },
-
-                { method: 'credit', label: 'Crédito', color: 'from-yellow-400 to-yellow-600', icon: <CreditCard size={20} /> },
-
-                { method: 'mixed', label: 'Mixto', color: 'from-orange-400 to-red-500', icon: <Calculator size={20} /> },
-
-                { method: 'vales', label: 'Vales', color: 'from-pink-400 to-pink-600', icon: <FileText size={20} /> },
-
-                { method: 'anticipo', label: 'Anticipo', color: 'from-teal-400 to-teal-600', icon: <DollarSign size={20} /> }
-
+                { method: 'cash', label: 'Efectivo', icon: <DollarSign size={16} />, color: 'green' },
+                { method: 'card', label: 'Tarjeta', icon: <CreditCard size={16} />, color: 'blue' },
+                { method: 'transfer', label: 'Transfer', icon: <Smartphone size={16} />, color: 'purple' },
+                { method: 'credit', label: 'Crédito', icon: <CreditCard size={16} />, color: 'yellow' },
+                { method: 'mixed', label: 'Mixto', icon: <Calculator size={16} />, color: 'orange' },
+                { method: 'vales', label: 'Vales', icon: <FileText size={16} />, color: 'pink' },
+                { method: 'anticipo', label: 'Anticipo', icon: <DollarSign size={16} />, color: 'teal' }
               ].map((btn) => (
-
                 <button
-
                   key={btn.method}
-
-                  onClick={() => setPaymentMethod(btn.method as 'cash' | 'card' | 'transfer' | 'credit' | 'mixed' | 'vales' | 'anticipo')}
-
+                  onClick={() => {
+                    setPaymentMethod(btn.method as any);
+                    // Auto-fill the amount for simple methods
+                    if (btn.method === 'cash') {
+                      setCashReceived(amountToPay);
+                      setUnifiedPayments({ efectivo: amountToPay, tarjeta: 0, transferencia: 0, credito: 0 });
+                    } else if (btn.method === 'card') {
+                      setUnifiedPayments({ efectivo: 0, tarjeta: amountToPay, transferencia: 0, credito: 0 });
+                    } else if (btn.method === 'transfer') {
+                      setUnifiedPayments({ efectivo: 0, tarjeta: 0, transferencia: amountToPay, credito: 0 });
+                    } else if (btn.method === 'credit') {
+                      setUnifiedPayments({ efectivo: 0, tarjeta: 0, transferencia: 0, credito: amountToPay });
+                    } else if (btn.method === 'mixed') {
+                      setUnifiedPayments({ efectivo: 0, tarjeta: 0, transferencia: 0, credito: 0 });
+                    }
+                  }}
                   disabled={(btn.method === 'credit' || btn.method === 'vales' || btn.method === 'anticipo') && !client}
-
-                  className={`p-2 sm:p-3 rounded-lg sm:rounded-xl text-xs sm:text-sm font-semibold border transition
-
+                  className={`p-1.5 sm:p-2 rounded-lg text-xs font-medium border transition flex flex-col items-center
                     ${paymentMethod === btn.method
-
-                      ? `bg-gradient-to-br ${btn.color} text-white shadow-md`
-
-                      : 'bg-gray-50 border-gray-300 hover:bg-gray-100 text-gray-700'}
-
-                    ${(btn.method === 'credit' || btn.method === 'vales') && !client ? 'opacity-40 cursor-not-allowed' : ''}
-
+                      ? `bg-${btn.color}-500 text-white border-${btn.color}-600 shadow-md`
+                      : `bg-white border-gray-200 hover:border-${btn.color}-300 text-gray-600`}
+                    ${((btn.method === 'credit' || btn.method === 'vales' || btn.method === 'anticipo') && !client) ? 'opacity-40 cursor-not-allowed' : ''}
                   `}
-
                 >
-
-                  <div className="flex flex-col items-center">
-
-                    <div className="w-4 h-4 sm:w-5 sm:h-5 mb-1">{React.cloneElement(btn.icon, { size: window.innerWidth < 640 ? 16 : 20 })}</div>
-
-                    {btn.label}
-
-                  </div>
-
+                  <span className="mb-0.5">{btn.icon}</span>
+                  <span className="text-[10px] sm:text-xs leading-tight">{btn.label}</span>
                 </button>
-
               ))}
-
             </div>
-
           </div>
+
+          {/* Pagos Unificados - Todas las opciones visibles */}
+          {(paymentMethod === 'cash' || paymentMethod === 'card' || paymentMethod === 'transfer' || paymentMethod === 'credit' || paymentMethod === 'mixed') && (
+            <div className="bg-gray-50 rounded-xl p-3 sm:p-4 border border-gray-200">
+              <div className="grid grid-cols-1 gap-3">
+                {/* EFECTIVO */}
+                <div className="flex items-center gap-3 bg-white rounded-lg p-3 border border-gray-200">
+                  <div className="flex items-center gap-2 min-w-[100px]">
+                    <div className="w-8 h-8 rounded-full bg-green-100 flex items-center justify-center">
+                      <DollarSign size={16} className="text-green-600" />
+                    </div>
+                    <span className="font-semibold text-gray-700 text-sm">EFECTIVO</span>
+                  </div>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    value={unifiedPayments.efectivo || ''}
+                    onChange={(e) => {
+                      const val = parseFloat(e.target.value) || 0;
+                      setUnifiedPayments(prev => ({ ...prev, efectivo: val }));
+                      setCashReceived(val);
+                      // Update payment method based on amounts
+                      const total = val + unifiedPayments.tarjeta + unifiedPayments.transferencia + unifiedPayments.credito;
+                      const hasMultiple = [val, unifiedPayments.tarjeta, unifiedPayments.transferencia, unifiedPayments.credito].filter(v => v > 0).length > 1;
+                      if (hasMultiple) setPaymentMethod('mixed');
+                      else if (val > 0) setPaymentMethod('cash');
+                    }}
+                    className="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-right font-mono text-lg focus:outline-none focus:ring-2 focus:ring-green-400"
+                    placeholder="0.00"
+                  />
+                  <span className="text-xs text-green-600 font-medium w-16 text-center">Afecta caja</span>
+                </div>
+
+                {/* TARJETA */}
+                <div className="flex items-center gap-3 bg-white rounded-lg p-3 border border-gray-200">
+                  <div className="flex items-center gap-2 min-w-[100px]">
+                    <div className="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center">
+                      <CreditCard size={16} className="text-blue-600" />
+                    </div>
+                    <span className="font-semibold text-gray-700 text-sm">TARJETA</span>
+                  </div>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    value={unifiedPayments.tarjeta || ''}
+                    onChange={(e) => {
+                      const val = parseFloat(e.target.value) || 0;
+                      setUnifiedPayments(prev => ({ ...prev, tarjeta: val }));
+                      const hasMultiple = [unifiedPayments.efectivo, val, unifiedPayments.transferencia, unifiedPayments.credito].filter(v => v > 0).length > 1;
+                      if (hasMultiple) setPaymentMethod('mixed');
+                      else if (val > 0) setPaymentMethod('card');
+                    }}
+                    className="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-right font-mono text-lg focus:outline-none focus:ring-2 focus:ring-blue-400"
+                    placeholder="0.00"
+                  />
+                  <span className="text-xs text-blue-600 font-medium w-16 text-center">No caja</span>
+                </div>
+
+                {/* TRANSFERENCIA */}
+                <div className="bg-white rounded-lg p-3 border border-gray-200">
+                  <div className="flex items-center gap-3 mb-2">
+                    <div className="flex items-center gap-2 min-w-[100px]">
+                      <div className="w-8 h-8 rounded-full bg-purple-100 flex items-center justify-center">
+                        <Smartphone size={16} className="text-purple-600" />
+                      </div>
+                      <span className="font-semibold text-gray-700 text-sm">TRANSFER</span>
+                    </div>
+                    <input
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      value={unifiedPayments.transferencia || ''}
+                      onChange={(e) => {
+                        const val = parseFloat(e.target.value) || 0;
+                        setUnifiedPayments(prev => ({ ...prev, transferencia: val }));
+                        const hasMultiple = [unifiedPayments.efectivo, unifiedPayments.tarjeta, val, unifiedPayments.credito].filter(v => v > 0).length > 1;
+                        if (hasMultiple) setPaymentMethod('mixed');
+                        else if (val > 0) setPaymentMethod('transfer');
+                      }}
+                      className="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-right font-mono text-lg focus:outline-none focus:ring-2 focus:ring-purple-400"
+                      placeholder="0.00"
+                    />
+                    <span className="text-xs text-purple-600 font-medium w-16 text-center">No caja</span>
+                  </div>
+                  {unifiedPayments.transferencia > 0 && (
+                    <div className="grid grid-cols-2 gap-2 mt-2">
+                      <select
+                        value={selectedBankAccount?.id || ''}
+                        onChange={(e) => {
+                          const account = bankAccounts.find(a => a.id === e.target.value);
+                          setSelectedBankAccount(account || null);
+                        }}
+                        className="border border-purple-200 rounded px-2 py-1 text-xs focus:ring-2 focus:ring-purple-400"
+                      >
+                        <option value="">Cuenta receptora...</option>
+                        {bankAccounts.map(acc => (
+                          <option key={acc.id} value={acc.id}>{acc.banco} ****{acc.numero_cuenta.slice(-4)}</option>
+                        ))}
+                      </select>
+                      <select
+                        value={bancoEmisor}
+                        onChange={(e) => setBancoEmisor(e.target.value)}
+                        className="border border-purple-200 rounded px-2 py-1 text-xs focus:ring-2 focus:ring-purple-400"
+                      >
+                        <option value="">Banco emisor...</option>
+                        <option value="BBVA">BBVA</option>
+                        <option value="Banorte">Banorte</option>
+                        <option value="Santander">Santander</option>
+                        <option value="Banamex">Banamex</option>
+                        <option value="HSBC">HSBC</option>
+                        <option value="Scotiabank">Scotiabank</option>
+                        <option value="Banregio">Banregio</option>
+                        <option value="Otros">Otros</option>
+                      </select>
+                    </div>
+                  )}
+                </div>
+
+                {/* CRÉDITO */}
+                {client && client.name !== 'Cliente General' && (
+                  <div className="flex items-center gap-3 bg-white rounded-lg p-3 border border-gray-200">
+                    <div className="flex items-center gap-2 min-w-[100px]">
+                      <div className="w-8 h-8 rounded-full bg-yellow-100 flex items-center justify-center">
+                        <CreditCard size={16} className="text-yellow-600" />
+                      </div>
+                      <span className="font-semibold text-gray-700 text-sm">CRÉDITO</span>
+                    </div>
+                    <input
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      value={unifiedPayments.credito || ''}
+                      onChange={(e) => {
+                        const val = parseFloat(e.target.value) || 0;
+                        setUnifiedPayments(prev => ({ ...prev, credito: val }));
+                        const hasMultiple = [unifiedPayments.efectivo, unifiedPayments.tarjeta, unifiedPayments.transferencia, val].filter(v => v > 0).length > 1;
+                        if (hasMultiple) setPaymentMethod('mixed');
+                        else if (val > 0) setPaymentMethod('credit');
+                      }}
+                      disabled={!hasPermission('permiso_ventas_credito')}
+                      className="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-right font-mono text-lg focus:outline-none focus:ring-2 focus:ring-yellow-400 disabled:bg-gray-100 disabled:cursor-not-allowed"
+                      placeholder="0.00"
+                    />
+                    <span className="text-xs text-yellow-600 font-medium w-16 text-center">Deuda</span>
+                  </div>
+                )}
+
+                {/* RESUMEN DE PAGO */}
+                <div className="bg-gradient-to-r from-orange-50 to-red-50 rounded-lg p-3 border border-orange-200">
+                  <div className="grid grid-cols-2 gap-2 text-sm">
+                    <div className="flex justify-between">
+                      <span className="text-gray-600">Total Venta:</span>
+                      <span className="font-bold text-gray-900">${amountToPay.toFixed(2)}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-600">Total Pagos:</span>
+                      <span className={`font-bold ${(unifiedPayments.efectivo + unifiedPayments.tarjeta + unifiedPayments.transferencia + unifiedPayments.credito) >= amountToPay ? 'text-green-600' : 'text-red-600'}`}>
+                        ${(unifiedPayments.efectivo + unifiedPayments.tarjeta + unifiedPayments.transferencia + unifiedPayments.credito).toFixed(2)}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="border-t border-orange-200 mt-2 pt-2 flex justify-between items-center">
+                    <span className="font-semibold text-gray-800">
+                      {(unifiedPayments.efectivo + unifiedPayments.tarjeta + unifiedPayments.transferencia + unifiedPayments.credito) >= amountToPay 
+                        ? 'CAMBIO:' 
+                        : 'POR PAGAR:'}
+                    </span>
+                    <span className={`text-xl font-bold ${(unifiedPayments.efectivo + unifiedPayments.tarjeta + unifiedPayments.transferencia + unifiedPayments.credito) >= amountToPay ? 'text-green-600' : 'text-red-600'}`}>
+                      ${Math.abs((unifiedPayments.efectivo + unifiedPayments.tarjeta + unifiedPayments.transferencia + unifiedPayments.credito) - amountToPay).toFixed(2)}
+                    </span>
+                  </div>
+                  {/* Info sobre lo que afecta la caja */}
+                  <div className="mt-2 pt-2 border-t border-orange-200 text-xs space-y-1">
+                    <div className="flex justify-between text-green-700">
+                      <span>Efectivo en caja:</span>
+                      <span className="font-mono">${unifiedPayments.efectivo.toFixed(2)}</span>
+                    </div>
+                    <div className="flex justify-between text-blue-600">
+                      <span>Tarjeta/Transfer (no afecta caja):</span>
+                      <span className="font-mono">${(unifiedPayments.tarjeta + unifiedPayments.transferencia).toFixed(2)}</span>
+                    </div>
+                    {unifiedPayments.credito > 0 && (
+                      <div className="flex justify-between text-yellow-700">
+                        <span>A crédito:</span>
+                        <span className="font-mono">${unifiedPayments.credito.toFixed(2)}</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
 
 
 
