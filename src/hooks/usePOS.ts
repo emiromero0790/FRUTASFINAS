@@ -1214,7 +1214,16 @@ export function usePOS() {
         const remainder = Math.max(0, orderData.total - anticipoAmount);
         
         // Determine cash, card, transfer, cheque and credit amounts based on complement method
-        const complementMethod = paymentData.anticipoComplementMethod || 'cash';
+        // Check if any unified payment amounts are provided - if so, use them directly
+        const hasUnifiedPayments = (paymentData.anticipoCashAmount || 0) > 0 || 
+                                   (paymentData.anticipoCardAmount || 0) > 0 || 
+                                   (paymentData.anticipoTransferAmount || 0) > 0 || 
+                                   (paymentData.anticipoChequeAmount || 0) > 0 ||
+                                   (paymentData.anticipoCreditAmount || 0) > 0;
+        
+        // If there are unified payments or explicit mixed method, use them
+        const complementMethod = hasUnifiedPayments ? 'mixed' : (paymentData.anticipoComplementMethod || 'cash');
+        
         let cashAmount = 0;
         let cardAmount = 0;
         let transferAmount = 0;
@@ -1222,7 +1231,14 @@ export function usePOS() {
         let creditAmount = 0;
         
         if (remainder > 0) {
-          if (complementMethod === 'cash') {
+          if (complementMethod === 'mixed' || hasUnifiedPayments) {
+            // Mixed method or unified payments - use the provided amounts directly
+            cashAmount = paymentData.anticipoCashAmount || 0;
+            cardAmount = paymentData.anticipoCardAmount || 0;
+            transferAmount = paymentData.anticipoTransferAmount || 0;
+            chequeAmount = paymentData.anticipoChequeAmount || 0;
+            creditAmount = paymentData.anticipoCreditAmount || 0;
+          } else if (complementMethod === 'cash') {
             cashAmount = paymentData.anticipoCashAmount || remainder;
             cardAmount = 0;
             transferAmount = 0;
@@ -1234,13 +1250,6 @@ export function usePOS() {
             transferAmount = paymentData.anticipoTransferAmount || remainder;
             chequeAmount = 0;
             creditAmount = 0;
-          } else if (complementMethod === 'mixed') {
-            // Mixed method - use the unified payment amounts
-            cashAmount = paymentData.anticipoCashAmount || 0;
-            cardAmount = paymentData.anticipoCardAmount || 0;
-            transferAmount = paymentData.anticipoTransferAmount || 0;
-            chequeAmount = paymentData.anticipoChequeAmount || 0;
-            creditAmount = paymentData.anticipoCreditAmount || 0;
           }
         }
         

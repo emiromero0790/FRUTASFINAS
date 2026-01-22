@@ -1,0 +1,93 @@
+✅ All anticipos balances updated successfully
+POSPaymentModal.tsx:1150 🔍 DEBUG anticipo values before sending: Object
+POSPaymentModal.tsx:1195 🔍 DEBUG POSPaymentModal - Building paymentData: Object
+POSLayout.tsx:636 🔍 ANTICIPO ROUTE - paymentData received: Object
+usePOS.ts:591 🔵 processPayment called with: Object
+usePOS.ts:606 Processing payment with warehouse distribution: Object
+POSLayout.tsx:147 Active client data: Object
+POSLayout.tsx:147 Active client data: Object
+POSOrderPanel.tsx:110 Client credit info: Object
+POSOrderPanel.tsx:110 Client credit info: Object
+POSLayout.tsx:147 Active client data: Object
+POSLayout.tsx:147 Active client data: Object
+POSOrderPanel.tsx:110 Client credit info: Object
+POSOrderPanel.tsx:110 Client credit info: Object
+usePOS.ts:849 🔍 DEBUG usePOS processPayment - Checking payment routes: Object
+usePOS.ts:1247 💰 Processing anticipo payment: Object
+POSLayout.tsx:147 Active client data: Object
+POSLayout.tsx:147 Active client data: Object
+POSOrderPanel.tsx:110 Client credit info: Object
+POSOrderPanel.tsx:110 Client credit info: Object
+POSLayout.tsx:147 Active client data: Object
+POSLayout.tsx:147 Active client data: Object
+POSOrderPanel.tsx:110 Client credit info: Object
+POSOrderPanel.tsx:110 Client credit info: Object
+usePOS.ts:1322 💵 Anticipo sale recorded: original_total=200, sale_total=0 (cash=$0 + card=$0 + transfer=$0 + credit=$0)
+POSLayout.tsx:147 Active client data: Object
+POSLayout.tsx:147 Active client data: Object
+POSOrderPanel.tsx:110 Client credit info: Object
+POSOrderPanel.tsx:110 Client credit info: Object
+usePOS.ts:101 Fetching clients for POS...
+POSLayout.tsx:147 Active client data: Object
+POSLayout.tsx:147 Active client data: Object
+POSOrderPanel.tsx:110 Client credit info: Object
+POSOrderPanel.tsx:110 Client credit info: Object
+POSLayout.tsx:147 Active client data: Object
+POSLayout.tsx:147 Active client data: Object
+POSOrderPanel.tsx:110 Client credit info: Object
+POSOrderPanel.tsx:110 Client credit info: Object
+usePOS.ts:109 Raw client data from database: Array(562)
+usePOS.ts:121 Formatted POS clients: Array(562)
+POSLayout.tsx:147 Active client data: Object
+POSLayout.tsx:147 Active client data: Object
+POSOrderPanel.tsx:110 Client credit info: Object
+POSOrderPanel.tsx:110 Client credit info: Object
+POSLayout.tsx:147 Active client data: Object
+POSLayout.tsx:147 Active client data: Object
+POSOrderPanel.tsx:110 Client credit info: Object
+POSOrderPanel.tsx:110 Client credit info: Object
+POSLayout.tsx:147 Active client data: Object
+POSLayout.tsx:147 Active client data: Object
+POSOrderPanel.tsx:110 Client credit info: Object
+POSOrderPanel.tsx:110 Client credit info: Object
+POSLayout.tsx:147 Active client data: Object
+POSLayout.tsx:147 Active client data: Object
+POSOrderPanel.tsx:110 Client credit info: Object
+POSOrderPanel.tsx:110 Client credit info: Object
+usePOS.ts:101 Fetching clients for POS...
+POSLayout.tsx:147 Active client data: Object
+POSLayout.tsx:147 Active client data: Object
+POSOrderPanel.tsx:110 Client credit info: Object
+POSOrderPanel.tsx:110 Client credit info: Object
+usePOS.ts:109 Raw client data from database: Array(562)
+usePOS.ts:121 Formatted POS clients: Array(562)
+POSLayout.tsx:147 Active client data: Object
+POSLayout.tsx:147 Active client data: Object
+POSOrderPanel.tsx:110 Client credit info: Object
+POSOrderPanel.tsx:110 Client credit info: Object
+POSLayout.tsx:147 Active client data: Object
+POSLayout.tsx:147 Active client data: Object
+POSOrderPanel.tsx:110 Client credit info: Object
+POSOrderPanel.tsx:110 Client credit info: Object
+POSLayout.tsx:147 Active client data: Object
+POSLayout.tsx:147 Active client data: Object
+POSOrderPanel.tsx:110 Client credit info: Object
+POSOrderPanel.tsx:110 Client credit info: Object
+qihyadwezpghlqqizcyp.supabase.co/rest/v1/payment_details:1  Failed to load resource: the server responded with a status of 409 ()Understand this error
+usePOS.ts:1435 ✅ Anticipo payment processed. Cash: $0, Card: $0, Transfer: $0, Cheque: $0, Anticipo used: $100
+POSOrderPanel.tsx:110 Client credit info: Object
+POSOrderPanel.tsx:110 Client credit info: Object
+POSOrderPanel.tsx:110 Client credit info: Object
+POSOrderPanel.tsx:110 Client credit info: Object
+POSOrderPanel.tsx:110 Client credit info: Object
+POSOrderPanel.tsx:110 Client credit info: Object
+POSOrderPanel.tsx:110 Client credit info: Object
+POSOrderPanel.tsx:110 Client credit info: Object
+POSOrderPanel.tsx:110 Client credit info: Object
+POSOrderPanel.tsx:110 Client credit info: Object
+POSCashModal.tsx:107 💰 Total anticipos + vale cash: 100
+POSCashModal.tsx:67 💵 Total cash payments for user: 0
+POSCashModal.tsx:138 💸 Total cash movements for register: 0
+POSCashModal.tsx:67 💵 Total cash payments for user: 0
+POSCashModal.tsx:107 💰 Total anticipos + vale cash: 100
+POSCashModal.tsx:138 💸 Total cash movements for register: 0
