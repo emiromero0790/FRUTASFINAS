@@ -345,7 +345,13 @@ Generado el ${new Date().toLocaleString('es-MX')}
 
     a.download = `corte_caja_${cut.date}_${cut.user_name.replace(/\s+/g, '_')}.txt`;
 
+    a.style.display = 'none';
+
+    document.body.appendChild(a);
+
     a.click();
+
+    document.body.removeChild(a);
 
     window.URL.revokeObjectURL(url);
 
