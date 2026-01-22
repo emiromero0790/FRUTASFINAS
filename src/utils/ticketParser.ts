@@ -31,50 +31,16 @@ export interface ParsedTicketData {
 }
 
 export async function fetchTicketContent(saleId: string): Promise<string | null> {
-  const possibleFileNames = [
-    `Ticket_${saleId}.txt`,
-    `Ticket_${saleId.slice(-6).toUpperCase()}.txt`,
-    `Ticket_Credito_Cliente_${saleId}.txt`,
-    `Ticket_Credito_Caja_${saleId}.txt`,
-  ];
-
-  for (const fileName of possibleFileNames) {
-    try {
-      const { data: fileData, error } = await supabase.storage
-        .from('Tickets')
-        .download(fileName);
-
-      if (!error && fileData) {
-        const text = await fileData.text();
-        return text;
-      }
-    } catch (e) {
-      continue;
-    }
-  }
+  const fileName = `Ticket_${saleId}.txt`;
   
   try {
-    const { data: files, error: listError } = await supabase.storage
+    const { data: fileData, error } = await supabase.storage
       .from('Tickets')
-      .list('', { limit: 1000 });
-    
-    if (!listError && files) {
-      const matchingFile = files.find((f: { name: string }) => 
-        f.name.includes(saleId) || 
-        f.name.includes(saleId.slice(-6).toUpperCase()) ||
-        (saleId.length > 6 && f.name.includes(saleId.slice(-8)))
-      );
-      
-      if (matchingFile) {
-        const { data: fileData, error } = await supabase.storage
-          .from('Tickets')
-          .download(matchingFile.name);
-        
-        if (!error && fileData) {
-          const text = await fileData.text();
-          return text;
-        }
-      }
+      .download(fileName);
+
+    if (!error && fileData) {
+      const text = await fileData.text();
+      return text;
     }
   } catch (e) {
   }

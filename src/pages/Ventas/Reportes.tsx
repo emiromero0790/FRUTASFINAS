@@ -29,23 +29,18 @@ export function ReportesVentas() {
       setLoadingPaymentMethods(true);
       const methods: Record<string, string> = {};
       
-      const saleIds = sales.map(s => s.id);
-      const batchSize = 10;
-      
-      for (let i = 0; i < saleIds.length; i += batchSize) {
-        const batch = saleIds.slice(i, i + batchSize);
-        const promises = batch.map(async (saleId) => {
-          try {
-            const ticketData = await getTicketDataForSale(saleId);
-            if (ticketData) {
-              methods[saleId] = ticketData.paymentMethod;
-            }
-          } catch (e) {
+      for (const sale of sales) {
+        try {
+          const ticketData = await getTicketDataForSale(sale.id);
+          if (ticketData && ticketData.paymentMethod) {
+            methods[sale.id] = ticketData.paymentMethod;
           }
-        });
-        await Promise.all(promises);
+        } catch (e) {
+          console.error('Error loading ticket for sale:', sale.id, e);
+        }
       }
       
+      console.log('Payment methods loaded:', methods);
       setPaymentMethods(methods);
       setLoadingPaymentMethods(false);
     };
