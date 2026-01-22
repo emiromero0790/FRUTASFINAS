@@ -6,6 +6,9 @@ import { supabase } from '../../lib/supabase';
 
 import { useAuth } from '../../context/AuthContext';
 
+import jsPDF from 'jspdf';
+import autoTable from 'jspdf-autotable';
+
 
 
 interface CashCut {
@@ -267,94 +270,171 @@ export function POSCashCutsModal({ onClose, isOnline = true }: POSCashCutsModalP
 
 
 
-  const exportCashCut = (cut: CashCut) => {
+  const exportCashCut = async (cut: CashCut) => {
+    const openingAmount = cut.opening_amount || 0;
+    const closingAmount = cut.closing_amount || 0;
+    const difference = cut.difference || 0;
+    const totalCash = cut.total_cash || 0;
+    const totalCard = cut.total_card || 0;
+    const totalTransfer = cut.total_transfer || 0;
+    const totalSales = cut.total_sales || 0;
+    const totalExpenses = cut.total_expenses || 0;
 
-    const content = `
+    const formatMoney = (amount: number) => `$${amount.toLocaleString('es-MX', { minimumFractionDigits: 2 })}`;
 
-CORTE DE CAJA - ${new Date(cut.date).toLocaleDateString('es-MX')}
+    const doc = new jsPDF();
+    const pageWidth = doc.internal.pageSize.getWidth();
+    
+    doc.setFontSize(18);
+    doc.setTextColor(220, 53, 69);
+    doc.text('CORTE DE CAJA', pageWidth / 2, 20, { align: 'center' });
+    
+    doc.setFontSize(14);
+    doc.setTextColor(0, 0, 0);
+    doc.text(new Date(cut.date).toLocaleDateString('es-MX'), pageWidth / 2, 28, { align: 'center' });
 
-================================================
+    let yPos = 40;
 
+    doc.setFontSize(12);
+    doc.setTextColor(100);
+    doc.text('INFORMACION GENERAL', 14, yPos);
+    yPos += 8;
+    
+    doc.setFontSize(10);
+    doc.setTextColor(0);
+    doc.text(`Usuario: ${cut.user_name || 'N/A'}`, 14, yPos);
+    doc.text(`Hora de Corte: ${new Date(cut.created_at).toLocaleTimeString('es-MX')}`, 110, yPos);
+    yPos += 12;
 
+    doc.setFontSize(12);
+    doc.setTextColor(100);
+    doc.text('MOVIMIENTOS DE EFECTIVO', 14, yPos);
+    yPos += 8;
 
-INFORMACIÓN GENERAL:
+    autoTable(doc, {
+      startY: yPos,
+      head: [['Concepto', 'Monto']],
+      body: [
+        ['Apertura de Caja', formatMoney(openingAmount)],
+        ['Cierre de Caja', formatMoney(closingAmount)],
+        ['Diferencia', formatMoney(difference)],
+      ],
+      theme: 'striped',
+      headStyles: { fillColor: [220, 53, 69] },
+      margin: { left: 14, right: 14 },
+      tableWidth: 'auto',
+    });
 
-- Fecha: ${new Date(cut.date).toLocaleDateString('es-MX')}
+    yPos = (doc as any).lastAutoTable.finalY + 10;
 
-- Usuario: ${cut.user_name}
+    doc.setFontSize(12);
+    doc.setTextColor(100);
+    doc.text('VENTAS POR METODO DE PAGO', 14, yPos);
+    yPos += 8;
 
-- Hora de Corte: ${new Date(cut.created_at).toLocaleTimeString('es-MX')}
+    autoTable(doc, {
+      startY: yPos,
+      head: [['Metodo de Pago', 'Monto']],
+      body: [
+        ['Efectivo', formatMoney(totalCash)],
+        ['Tarjeta', formatMoney(totalCard)],
+        ['Transferencia', formatMoney(totalTransfer)],
+        ['TOTAL VENTAS', formatMoney(totalSales)],
+      ],
+      theme: 'striped',
+      headStyles: { fillColor: [40, 167, 69] },
+      margin: { left: 14, right: 14 },
+      tableWidth: 'auto',
+      didParseCell: (data) => {
+        if (data.row.index === 3) {
+          data.cell.styles.fontStyle = 'bold';
+          data.cell.styles.fillColor = [200, 230, 201];
+        }
+      },
+    });
 
+    yPos = (doc as any).lastAutoTable.finalY + 10;
 
+    doc.setFontSize(12);
+    doc.setTextColor(100);
+    doc.text('DESGLOSE DE VENTAS', 14, yPos);
+    yPos += 8;
 
-MOVIMIENTOS DE EFECTIVO:
+    const salesData = selectedCutSales.map(sale => [
+      `#${sale.id.slice(-6).toUpperCase()}`,
+      sale.client_name,
+      new Date(sale.created_at).toLocaleTimeString('es-MX'),
+      formatMoney(sale.total),
+      sale.items?.map((item: any) => `${item.quantity}x ${item.product_name}`).join(', ') || ''
+    ]);
 
-- Apertura de Caja:       $${cut.opening_amount.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+    if (salesData.length > 0) {
+      autoTable(doc, {
+        startY: yPos,
+        head: [['Folio', 'Cliente', 'Hora', 'Total', 'Productos']],
+        body: salesData,
+        theme: 'striped',
+        headStyles: { fillColor: [0, 123, 255] },
+        margin: { left: 14, right: 14 },
+        columnStyles: {
+          0: { cellWidth: 20 },
+          1: { cellWidth: 35 },
+          2: { cellWidth: 20 },
+          3: { cellWidth: 25 },
+          4: { cellWidth: 'auto' },
+        },
+        styles: { fontSize: 8, cellPadding: 2 },
+      });
+      yPos = (doc as any).lastAutoTable.finalY + 10;
+    } else {
+      doc.setFontSize(10);
+      doc.setTextColor(150);
+      doc.text('No hay ventas en este corte', 14, yPos);
+      yPos += 10;
+    }
 
-- Cierre de Caja:         $${cut.closing_amount.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+    if (yPos > 250) {
+      doc.addPage();
+      yPos = 20;
+    }
 
-- Diferencia:             $${cut.difference.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+    doc.setFontSize(12);
+    doc.setTextColor(100);
+    doc.text('RESUMEN FINAL', 14, yPos);
+    yPos += 8;
 
+    autoTable(doc, {
+      startY: yPos,
+      head: [['Concepto', 'Monto']],
+      body: [
+        ['Efectivo Esperado', formatMoney(openingAmount + totalCash - totalExpenses)],
+        ['Efectivo Contado', formatMoney(closingAmount)],
+        ['Total Gastos', formatMoney(totalExpenses)],
+        ['Diferencia Final', formatMoney(difference)],
+      ],
+      theme: 'striped',
+      headStyles: { fillColor: [108, 117, 125] },
+      margin: { left: 14, right: 14 },
+      tableWidth: 'auto',
+      didParseCell: (data) => {
+        if (data.row.index === 3) {
+          data.cell.styles.fontStyle = 'bold';
+          if (difference >= 0) {
+            data.cell.styles.textColor = [40, 167, 69];
+          } else {
+            data.cell.styles.textColor = [220, 53, 69];
+          }
+        }
+      },
+    });
 
+    yPos = (doc as any).lastAutoTable.finalY + 15;
 
-VENTAS POR MÉTODO DE PAGO:
+    doc.setFontSize(8);
+    doc.setTextColor(150);
+    doc.text(`Generado el ${new Date().toLocaleString('es-MX')}`, pageWidth / 2, yPos, { align: 'center' });
 
-- Ventas en Efectivo:     $${cut.total_cash.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
-
-- Ventas con Tarjeta:     $${cut.total_card.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
-
-- Ventas Transferencia:   $${cut.total_transfer.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
-
-                         _______________
-
-Total Ventas:            $${cut.total_sales.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
-
-
-
-GASTOS:
-
-- Total Gastos:           $${cut.total_expenses.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
-
-
-
-RESUMEN:
-
-- Efectivo Esperado:      $${(cut.opening_amount + cut.total_cash - cut.total_expenses).toLocaleString('es-MX', { minimumFractionDigits: 2 })}
-
-- Efectivo Contado:       $${cut.closing_amount.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
-
-- Diferencia Final:       $${cut.difference.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
-
-
-
-================================================
-
-Generado el ${new Date().toLocaleString('es-MX')}
-
-    `;
-
-
-
-    const blob = new Blob([content], { type: 'text/plain' });
-
-    const url = window.URL.createObjectURL(blob);
-
-    const a = document.createElement('a');
-
-    a.href = url;
-
-    a.download = `corte_caja_${cut.date}_${cut.user_name.replace(/\s+/g, '_')}.txt`;
-
-    a.style.display = 'none';
-
-    document.body.appendChild(a);
-
-    a.click();
-
-    document.body.removeChild(a);
-
-    window.URL.revokeObjectURL(url);
-
+    doc.save(`corte_caja_${cut.date}_${(cut.user_name || 'usuario').replace(/\s+/g, '_')}.pdf`);
   };
 
 
