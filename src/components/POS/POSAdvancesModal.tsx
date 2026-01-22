@@ -422,6 +422,10 @@ ${separator}
   });
 
   const filteredAdvances = dateFilteredAdvances.filter(advance => {
+    // Hide advances with 0 balance unless explicitly filtering for 'applied' status
+    if (advance.remaining_amount <= 0 && statusFilter !== 'applied') {
+      return false;
+    }
     const matchesSearch = advance.client_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          advance.ticket_number.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesStatus = !statusFilter || advance.status === statusFilter;
