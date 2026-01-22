@@ -916,7 +916,10 @@ export function usePOS() {
         return { newAmountPaid: cashCardTransferTotal, newRemainingBalance: creditAmount, newStatus: 'pending' };
       } else if (paymentData.method === 'mixed' && paymentData.breakdown && paymentData.breakdown.credit === 0) {
         // Mixed payment WITHOUT credit - mark as paid
+        console.log('🔍 DEBUG usePOS - Mixed payment WITHOUT credit route taken');
+        console.log('🔍 DEBUG breakdown received:', paymentData.breakdown);
         const totalPaid = paymentData.breakdown.cash + paymentData.breakdown.card + paymentData.breakdown.transfer;
+        console.log('🔍 DEBUG totalPaid calculated:', totalPaid);
         
         // Create payment record
         const { error: paymentError } = await supabase
@@ -1763,6 +1766,11 @@ export function usePOS() {
         }
 
         // Update cash register totals by payment method
+        console.log('🔍 DEBUG updateCashRegisterTotals called with:', {
+          method: paymentData.method,
+          amount: newAmountPaid,
+          breakdown: paymentData.breakdown
+        });
         await updateCashRegisterTotals(paymentData.method, newAmountPaid, paymentData.breakdown);
 
         return { newAmountPaid, newRemainingBalance, newStatus };

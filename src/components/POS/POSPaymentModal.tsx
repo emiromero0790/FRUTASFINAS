@@ -1137,6 +1137,13 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
       const totalUnifiedPayment = unifiedPayments.efectivo + unifiedPayments.tarjeta + unifiedPayments.transferencia + unifiedPayments.credito + unifiedPayments.cheque;
       const unifiedChange = Math.max(0, totalUnifiedPayment - amountToPay);
       
+      console.log('🔍 DEBUG POSPaymentModal - Building paymentData:', {
+        actualMethod,
+        unifiedBreakdown,
+        unifiedPayments,
+        hasMultipleMethods
+      });
+      
       let paymentData = {
         method: actualMethod,
         breakdown: unifiedBreakdown,
