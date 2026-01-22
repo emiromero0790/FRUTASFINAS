@@ -1,0 +1,884 @@
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sale_items?select=created_at&order=created_at.desc&limit=1'
+ticketParser.ts:44  GET https://qihyadwezpghlqqizcyp.supabase.co/storage/v1/object/Tickets/Ticket_Credito_Cliente_fac8b5ab-757d-449f-acb8-ec5f0e7bac80.txt 400 (Bad Request)
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3922
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3943
+fulfilled @ @supabase_supabase-js.js?v=d5d2d538:3895
+Promise.then
+step @ @supabase_supabase-js.js?v=d5d2d538:3908
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3910
+__awaiter6 @ @supabase_supabase-js.js?v=d5d2d538:3892
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3933
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3009
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3009
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3086
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3085
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3056
+__awaiter3 @ @supabase_supabase-js.js?v=d5d2d538:3038
+_handleRequest @ @supabase_supabase-js.js?v=d5d2d538:3084
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3098
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3056
+__awaiter3 @ @supabase_supabase-js.js?v=d5d2d538:3038
+get @ @supabase_supabase-js.js?v=d5d2d538:3097
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3445
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3147
+__awaiter4 @ @supabase_supabase-js.js?v=d5d2d538:3129
+download @ @supabase_supabase-js.js?v=d5d2d538:3438
+fetchTicketContent @ ticketParser.ts:44
+await in fetchTicketContent
+getTicketDataForSale @ ticketParser.ts:166
+loadPaymentMethods @ Reportes.tsx:37Understand this error
+ticketParser.ts:44  GET https://qihyadwezpghlqqizcyp.supabase.co/storage/v1/object/Tickets/Ticket_fac8b5ab-757d-449f-acb8-ec5f0e7bac80.txt 400 (Bad Request)
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3922
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3943
+fulfilled @ @supabase_supabase-js.js?v=d5d2d538:3895
+Promise.then
+step @ @supabase_supabase-js.js?v=d5d2d538:3908
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3910
+__awaiter6 @ @supabase_supabase-js.js?v=d5d2d538:3892
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3933
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3009
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3009
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3086
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3085
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3056
+__awaiter3 @ @supabase_supabase-js.js?v=d5d2d538:3038
+_handleRequest @ @supabase_supabase-js.js?v=d5d2d538:3084
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3098
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3056
+__awaiter3 @ @supabase_supabase-js.js?v=d5d2d538:3038
+get @ @supabase_supabase-js.js?v=d5d2d538:3097
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3445
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3147
+__awaiter4 @ @supabase_supabase-js.js?v=d5d2d538:3129
+download @ @supabase_supabase-js.js?v=d5d2d538:3438
+fetchTicketContent @ ticketParser.ts:44
+getTicketDataForSale @ ticketParser.ts:166
+loadPaymentMethods @ Reportes.tsx:37Understand this error
+ticketParser.ts:44  GET https://qihyadwezpghlqqizcyp.supabase.co/storage/v1/object/Tickets/Ticket_Credito_Cliente_fac8b5ab-757d-449f-acb8-ec5f0e7bac80.txt 400 (Bad Request)
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3922
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3943
+fulfilled @ @supabase_supabase-js.js?v=d5d2d538:3895
+Promise.then
+step @ @supabase_supabase-js.js?v=d5d2d538:3908
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3910
+__awaiter6 @ @supabase_supabase-js.js?v=d5d2d538:3892
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3933
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3009
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3009
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3086
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3085
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3056
+__awaiter3 @ @supabase_supabase-js.js?v=d5d2d538:3038
+_handleRequest @ @supabase_supabase-js.js?v=d5d2d538:3084
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3098
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3056
+__awaiter3 @ @supabase_supabase-js.js?v=d5d2d538:3038
+get @ @supabase_supabase-js.js?v=d5d2d538:3097
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3445
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3147
+__awaiter4 @ @supabase_supabase-js.js?v=d5d2d538:3129
+download @ @supabase_supabase-js.js?v=d5d2d538:3438
+fetchTicketContent @ ticketParser.ts:44
+await in fetchTicketContent
+getTicketDataForSale @ ticketParser.ts:166
+loadPaymentMethods @ Reportes.tsx:37Understand this error
+ticketParser.ts:44  GET https://qihyadwezpghlqqizcyp.supabase.co/storage/v1/object/Tickets/Ticket_Credito_Caja_fac8b5ab-757d-449f-acb8-ec5f0e7bac80.txt 400 (Bad Request)
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3922
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3943
+fulfilled @ @supabase_supabase-js.js?v=d5d2d538:3895
+Promise.then
+step @ @supabase_supabase-js.js?v=d5d2d538:3908
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3910
+__awaiter6 @ @supabase_supabase-js.js?v=d5d2d538:3892
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3933
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3009
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3009
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3086
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3085
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3056
+__awaiter3 @ @supabase_supabase-js.js?v=d5d2d538:3038
+_handleRequest @ @supabase_supabase-js.js?v=d5d2d538:3084
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3098
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3056
+__awaiter3 @ @supabase_supabase-js.js?v=d5d2d538:3038
+get @ @supabase_supabase-js.js?v=d5d2d538:3097
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3445
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3147
+__awaiter4 @ @supabase_supabase-js.js?v=d5d2d538:3129
+download @ @supabase_supabase-js.js?v=d5d2d538:3438
+fetchTicketContent @ ticketParser.ts:44
+await in fetchTicketContent
+getTicketDataForSale @ ticketParser.ts:166
+loadPaymentMethods @ Reportes.tsx:37Understand this error
+Reportes.tsx:38 Ticket data for 7BAC80 : null
+Reportes.tsx:36 Fetching ticket for sale: dbf2208e-69ad-4368-8c27-c1f3c7854350 folio: 854350
+ticketParser.ts:44  GET https://qihyadwezpghlqqizcyp.supabase.co/storage/v1/object/Tickets/Ticket_Credito_Cliente_fac8b5ab-757d-449f-acb8-ec5f0e7bac80.txt 400 (Bad Request)
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3922
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3943
+fulfilled @ @supabase_supabase-js.js?v=d5d2d538:3895
+Promise.then
+step @ @supabase_supabase-js.js?v=d5d2d538:3908
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3910
+__awaiter6 @ @supabase_supabase-js.js?v=d5d2d538:3892
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3933
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3009
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3009
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3086
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3085
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3056
+__awaiter3 @ @supabase_supabase-js.js?v=d5d2d538:3038
+_handleRequest @ @supabase_supabase-js.js?v=d5d2d538:3084
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3098
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3056
+__awaiter3 @ @supabase_supabase-js.js?v=d5d2d538:3038
+get @ @supabase_supabase-js.js?v=d5d2d538:3097
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3445
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3147
+__awaiter4 @ @supabase_supabase-js.js?v=d5d2d538:3129
+download @ @supabase_supabase-js.js?v=d5d2d538:3438
+fetchTicketContent @ ticketParser.ts:44
+await in fetchTicketContent
+getTicketDataForSale @ ticketParser.ts:166
+loadPaymentMethods @ Reportes.tsx:37Understand this error
+ticketParser.ts:44  GET https://qihyadwezpghlqqizcyp.supabase.co/storage/v1/object/Tickets/Ticket_Credito_Caja_fac8b5ab-757d-449f-acb8-ec5f0e7bac80.txt 400 (Bad Request)
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3922
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3943
+fulfilled @ @supabase_supabase-js.js?v=d5d2d538:3895
+Promise.then
+step @ @supabase_supabase-js.js?v=d5d2d538:3908
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3910
+__awaiter6 @ @supabase_supabase-js.js?v=d5d2d538:3892
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3933
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3009
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3009
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3086
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3085
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3056
+__awaiter3 @ @supabase_supabase-js.js?v=d5d2d538:3038
+_handleRequest @ @supabase_supabase-js.js?v=d5d2d538:3084
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3098
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3056
+__awaiter3 @ @supabase_supabase-js.js?v=d5d2d538:3038
+get @ @supabase_supabase-js.js?v=d5d2d538:3097
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3445
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3147
+__awaiter4 @ @supabase_supabase-js.js?v=d5d2d538:3129
+download @ @supabase_supabase-js.js?v=d5d2d538:3438
+fetchTicketContent @ ticketParser.ts:44
+await in fetchTicketContent
+getTicketDataForSale @ ticketParser.ts:166
+loadPaymentMethods @ Reportes.tsx:37Understand this error
+Reportes.tsx:38 Ticket data for 7BAC80 : null
+Reportes.tsx:36 Fetching ticket for sale: dbf2208e-69ad-4368-8c27-c1f3c7854350 folio: 854350
+ticketParser.ts:44  GET https://qihyadwezpghlqqizcyp.supabase.co/storage/v1/object/Tickets/Ticket_dbf2208e-69ad-4368-8c27-c1f3c7854350.txt 400 (Bad Request)
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3922
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3943
+fulfilled @ @supabase_supabase-js.js?v=d5d2d538:3895
+Promise.then
+step @ @supabase_supabase-js.js?v=d5d2d538:3908
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3910
+__awaiter6 @ @supabase_supabase-js.js?v=d5d2d538:3892
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3933
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3009
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3009
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3086
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3085
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3056
+__awaiter3 @ @supabase_supabase-js.js?v=d5d2d538:3038
+_handleRequest @ @supabase_supabase-js.js?v=d5d2d538:3084
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3098
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3056
+__awaiter3 @ @supabase_supabase-js.js?v=d5d2d538:3038
+get @ @supabase_supabase-js.js?v=d5d2d538:3097
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3445
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3147
+__awaiter4 @ @supabase_supabase-js.js?v=d5d2d538:3129
+download @ @supabase_supabase-js.js?v=d5d2d538:3438
+fetchTicketContent @ ticketParser.ts:44
+getTicketDataForSale @ ticketParser.ts:166
+loadPaymentMethods @ Reportes.tsx:37Understand this error
+Reportes.tsx:38 Ticket data for 854350 : {paymentMethod: 'CREDITO', subtotal: 600, total: 600, observations: 'ninguna', driver: 'Sin chofer', …}
+Reportes.tsx:41 Found payment method: CREDITO for sale: 854350
+Reportes.tsx:36 Fetching ticket for sale: ab1ecb87-9bfb-40f9-88c8-2c705ad485ca folio: D485CA
+ticketParser.ts:44  GET https://qihyadwezpghlqqizcyp.supabase.co/storage/v1/object/Tickets/Ticket_Credito_Caja_fac8b5ab-757d-449f-acb8-ec5f0e7bac80.txt 400 (Bad Request)
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3922
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3943
+fulfilled @ @supabase_supabase-js.js?v=d5d2d538:3895
+Promise.then
+step @ @supabase_supabase-js.js?v=d5d2d538:3908
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3910
+__awaiter6 @ @supabase_supabase-js.js?v=d5d2d538:3892
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3933
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3009
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3009
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3086
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3085
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3056
+__awaiter3 @ @supabase_supabase-js.js?v=d5d2d538:3038
+_handleRequest @ @supabase_supabase-js.js?v=d5d2d538:3084
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3098
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3056
+__awaiter3 @ @supabase_supabase-js.js?v=d5d2d538:3038
+get @ @supabase_supabase-js.js?v=d5d2d538:3097
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3445
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3147
+__awaiter4 @ @supabase_supabase-js.js?v=d5d2d538:3129
+download @ @supabase_supabase-js.js?v=d5d2d538:3438
+fetchTicketContent @ ticketParser.ts:44
+await in fetchTicketContent
+getTicketDataForSale @ ticketParser.ts:166
+loadPaymentMethods @ Reportes.tsx:37Understand this error
+Reportes.tsx:38 Ticket data for 7BAC80 : null
+Reportes.tsx:36 Fetching ticket for sale: dbf2208e-69ad-4368-8c27-c1f3c7854350 folio: 854350
+ticketParser.ts:44  GET https://qihyadwezpghlqqizcyp.supabase.co/storage/v1/object/Tickets/Ticket_dbf2208e-69ad-4368-8c27-c1f3c7854350.txt 400 (Bad Request)
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3922
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3943
+fulfilled @ @supabase_supabase-js.js?v=d5d2d538:3895
+Promise.then
+step @ @supabase_supabase-js.js?v=d5d2d538:3908
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3910
+__awaiter6 @ @supabase_supabase-js.js?v=d5d2d538:3892
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3933
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3009
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3009
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3086
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3085
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3056
+__awaiter3 @ @supabase_supabase-js.js?v=d5d2d538:3038
+_handleRequest @ @supabase_supabase-js.js?v=d5d2d538:3084
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3098
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3056
+__awaiter3 @ @supabase_supabase-js.js?v=d5d2d538:3038
+get @ @supabase_supabase-js.js?v=d5d2d538:3097
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3445
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3147
+__awaiter4 @ @supabase_supabase-js.js?v=d5d2d538:3129
+download @ @supabase_supabase-js.js?v=d5d2d538:3438
+fetchTicketContent @ ticketParser.ts:44
+getTicketDataForSale @ ticketParser.ts:166
+loadPaymentMethods @ Reportes.tsx:37Understand this error
+Reportes.tsx:38 Ticket data for 854350 : {paymentMethod: 'CREDITO', subtotal: 600, total: 600, observations: 'ninguna', driver: 'Sin chofer', …}
+Reportes.tsx:41 Found payment method: CREDITO for sale: 854350
+Reportes.tsx:36 Fetching ticket for sale: ab1ecb87-9bfb-40f9-88c8-2c705ad485ca folio: D485CA
+ticketParser.ts:44  GET https://qihyadwezpghlqqizcyp.supabase.co/storage/v1/object/Tickets/Ticket_ab1ecb87-9bfb-40f9-88c8-2c705ad485ca.txt 400 (Bad Request)
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3922
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3943
+fulfilled @ @supabase_supabase-js.js?v=d5d2d538:3895
+Promise.then
+step @ @supabase_supabase-js.js?v=d5d2d538:3908
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3910
+__awaiter6 @ @supabase_supabase-js.js?v=d5d2d538:3892
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3933
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3009
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3009
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3086
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3085
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3056
+__awaiter3 @ @supabase_supabase-js.js?v=d5d2d538:3038
+_handleRequest @ @supabase_supabase-js.js?v=d5d2d538:3084
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3098
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3056
+__awaiter3 @ @supabase_supabase-js.js?v=d5d2d538:3038
+get @ @supabase_supabase-js.js?v=d5d2d538:3097
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3445
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3147
+__awaiter4 @ @supabase_supabase-js.js?v=d5d2d538:3129
+download @ @supabase_supabase-js.js?v=d5d2d538:3438
+fetchTicketContent @ ticketParser.ts:44
+getTicketDataForSale @ ticketParser.ts:166
+loadPaymentMethods @ Reportes.tsx:37Understand this error
+Reportes.tsx:38 Ticket data for D485CA : {paymentMethod: 'CREDITO', subtotal: 600, total: 600, observations: 'ninguna', driver: 'Sin chofer', …}
+Reportes.tsx:41 Found payment method: CREDITO for sale: D485CA
+Reportes.tsx:36 Fetching ticket for sale: 9b4dc960-b520-45b6-91c8-eb8d5a3e220b folio: 3E220B
+ticketParser.ts:44  GET https://qihyadwezpghlqqizcyp.supabase.co/storage/v1/object/Tickets/Ticket_dbf2208e-69ad-4368-8c27-c1f3c7854350.txt 400 (Bad Request)
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3922
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3943
+fulfilled @ @supabase_supabase-js.js?v=d5d2d538:3895
+Promise.then
+step @ @supabase_supabase-js.js?v=d5d2d538:3908
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3910
+__awaiter6 @ @supabase_supabase-js.js?v=d5d2d538:3892
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3933
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3009
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3009
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3086
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3085
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3056
+__awaiter3 @ @supabase_supabase-js.js?v=d5d2d538:3038
+_handleRequest @ @supabase_supabase-js.js?v=d5d2d538:3084
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3098
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3056
+__awaiter3 @ @supabase_supabase-js.js?v=d5d2d538:3038
+get @ @supabase_supabase-js.js?v=d5d2d538:3097
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3445
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3147
+__awaiter4 @ @supabase_supabase-js.js?v=d5d2d538:3129
+download @ @supabase_supabase-js.js?v=d5d2d538:3438
+fetchTicketContent @ ticketParser.ts:44
+getTicketDataForSale @ ticketParser.ts:166
+loadPaymentMethods @ Reportes.tsx:37Understand this error
+Reportes.tsx:38 Ticket data for 854350 : {paymentMethod: 'CREDITO', subtotal: 600, total: 600, observations: 'ninguna', driver: 'Sin chofer', …}
+Reportes.tsx:41 Found payment method: CREDITO for sale: 854350
+Reportes.tsx:36 Fetching ticket for sale: ab1ecb87-9bfb-40f9-88c8-2c705ad485ca folio: D485CA
+ticketParser.ts:44  GET https://qihyadwezpghlqqizcyp.supabase.co/storage/v1/object/Tickets/Ticket_ab1ecb87-9bfb-40f9-88c8-2c705ad485ca.txt 400 (Bad Request)
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3922
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3943
+fulfilled @ @supabase_supabase-js.js?v=d5d2d538:3895
+Promise.then
+step @ @supabase_supabase-js.js?v=d5d2d538:3908
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3910
+__awaiter6 @ @supabase_supabase-js.js?v=d5d2d538:3892
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3933
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3009
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3009
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3086
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3085
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3056
+__awaiter3 @ @supabase_supabase-js.js?v=d5d2d538:3038
+_handleRequest @ @supabase_supabase-js.js?v=d5d2d538:3084
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3098
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3056
+__awaiter3 @ @supabase_supabase-js.js?v=d5d2d538:3038
+get @ @supabase_supabase-js.js?v=d5d2d538:3097
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3445
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3147
+__awaiter4 @ @supabase_supabase-js.js?v=d5d2d538:3129
+download @ @supabase_supabase-js.js?v=d5d2d538:3438
+fetchTicketContent @ ticketParser.ts:44
+getTicketDataForSale @ ticketParser.ts:166
+loadPaymentMethods @ Reportes.tsx:37Understand this error
+Reportes.tsx:38 Ticket data for D485CA : {paymentMethod: 'CREDITO', subtotal: 600, total: 600, observations: 'ninguna', driver: 'Sin chofer', …}
+Reportes.tsx:41 Found payment method: CREDITO for sale: D485CA
+Reportes.tsx:36 Fetching ticket for sale: 9b4dc960-b520-45b6-91c8-eb8d5a3e220b folio: 3E220B
+ticketParser.ts:44  GET https://qihyadwezpghlqqizcyp.supabase.co/storage/v1/object/Tickets/Ticket_9b4dc960-b520-45b6-91c8-eb8d5a3e220b.txt 400 (Bad Request)
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3922
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3943
+fulfilled @ @supabase_supabase-js.js?v=d5d2d538:3895
+Promise.then
+step @ @supabase_supabase-js.js?v=d5d2d538:3908
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3910
+__awaiter6 @ @supabase_supabase-js.js?v=d5d2d538:3892
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3933
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3009
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3009
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3086
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3085
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3056
+__awaiter3 @ @supabase_supabase-js.js?v=d5d2d538:3038
+_handleRequest @ @supabase_supabase-js.js?v=d5d2d538:3084
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3098
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3056
+__awaiter3 @ @supabase_supabase-js.js?v=d5d2d538:3038
+get @ @supabase_supabase-js.js?v=d5d2d538:3097
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3445
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3147
+__awaiter4 @ @supabase_supabase-js.js?v=d5d2d538:3129
+download @ @supabase_supabase-js.js?v=d5d2d538:3438
+fetchTicketContent @ ticketParser.ts:44
+getTicketDataForSale @ ticketParser.ts:166
+loadPaymentMethods @ Reportes.tsx:37Understand this error
+Reportes.tsx:38 Ticket data for 3E220B : {paymentMethod: 'CREDITO', subtotal: 300, total: 300, observations: 'ninguna', driver: 'Sin chofer', …}
+Reportes.tsx:41 Found payment method: CREDITO for sale: 3E220B
+Reportes.tsx:36 Fetching ticket for sale: 30c6f241-22d8-4125-a7b8-1aec8e9d47bd folio: 9D47BD
+ticketParser.ts:44  GET https://qihyadwezpghlqqizcyp.supabase.co/storage/v1/object/Tickets/Ticket_ab1ecb87-9bfb-40f9-88c8-2c705ad485ca.txt 400 (Bad Request)
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3922
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3943
+fulfilled @ @supabase_supabase-js.js?v=d5d2d538:3895
+Promise.then
+step @ @supabase_supabase-js.js?v=d5d2d538:3908
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3910
+__awaiter6 @ @supabase_supabase-js.js?v=d5d2d538:3892
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3933
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3009
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3009
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3086
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3085
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3056
+__awaiter3 @ @supabase_supabase-js.js?v=d5d2d538:3038
+_handleRequest @ @supabase_supabase-js.js?v=d5d2d538:3084
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3098
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3056
+__awaiter3 @ @supabase_supabase-js.js?v=d5d2d538:3038
+get @ @supabase_supabase-js.js?v=d5d2d538:3097
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3445
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3147
+__awaiter4 @ @supabase_supabase-js.js?v=d5d2d538:3129
+download @ @supabase_supabase-js.js?v=d5d2d538:3438
+fetchTicketContent @ ticketParser.ts:44
+getTicketDataForSale @ ticketParser.ts:166
+loadPaymentMethods @ Reportes.tsx:37Understand this error
+Reportes.tsx:38 Ticket data for D485CA : {paymentMethod: 'CREDITO', subtotal: 600, total: 600, observations: 'ninguna', driver: 'Sin chofer', …}
+Reportes.tsx:41 Found payment method: CREDITO for sale: D485CA
+Reportes.tsx:36 Fetching ticket for sale: 9b4dc960-b520-45b6-91c8-eb8d5a3e220b folio: 3E220B
+ticketParser.ts:44  GET https://qihyadwezpghlqqizcyp.supabase.co/storage/v1/object/Tickets/Ticket_9b4dc960-b520-45b6-91c8-eb8d5a3e220b.txt 400 (Bad Request)
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3922
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3943
+fulfilled @ @supabase_supabase-js.js?v=d5d2d538:3895
+Promise.then
+step @ @supabase_supabase-js.js?v=d5d2d538:3908
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3910
+__awaiter6 @ @supabase_supabase-js.js?v=d5d2d538:3892
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3933
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3009
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3009
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3086
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3085
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3056
+__awaiter3 @ @supabase_supabase-js.js?v=d5d2d538:3038
+_handleRequest @ @supabase_supabase-js.js?v=d5d2d538:3084
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3098
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3056
+__awaiter3 @ @supabase_supabase-js.js?v=d5d2d538:3038
+get @ @supabase_supabase-js.js?v=d5d2d538:3097
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3445
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3147
+__awaiter4 @ @supabase_supabase-js.js?v=d5d2d538:3129
+download @ @supabase_supabase-js.js?v=d5d2d538:3438
+fetchTicketContent @ ticketParser.ts:44
+getTicketDataForSale @ ticketParser.ts:166
+loadPaymentMethods @ Reportes.tsx:37Understand this error
+Reportes.tsx:38 Ticket data for 3E220B : {paymentMethod: 'CREDITO', subtotal: 300, total: 300, observations: 'ninguna', driver: 'Sin chofer', …}
+Reportes.tsx:41 Found payment method: CREDITO for sale: 3E220B
+Reportes.tsx:36 Fetching ticket for sale: 30c6f241-22d8-4125-a7b8-1aec8e9d47bd folio: 9D47BD
+ticketParser.ts:44  GET https://qihyadwezpghlqqizcyp.supabase.co/storage/v1/object/Tickets/Ticket_30c6f241-22d8-4125-a7b8-1aec8e9d47bd.txt 400 (Bad Request)
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3922
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3943
+fulfilled @ @supabase_supabase-js.js?v=d5d2d538:3895
+Promise.then
+step @ @supabase_supabase-js.js?v=d5d2d538:3908
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3910
+__awaiter6 @ @supabase_supabase-js.js?v=d5d2d538:3892
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3933
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3009
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3009
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3086
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3085
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3056
+__awaiter3 @ @supabase_supabase-js.js?v=d5d2d538:3038
+_handleRequest @ @supabase_supabase-js.js?v=d5d2d538:3084
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3098
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3056
+__awaiter3 @ @supabase_supabase-js.js?v=d5d2d538:3038
+get @ @supabase_supabase-js.js?v=d5d2d538:3097
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3445
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3147
+__awaiter4 @ @supabase_supabase-js.js?v=d5d2d538:3129
+download @ @supabase_supabase-js.js?v=d5d2d538:3438
+fetchTicketContent @ ticketParser.ts:44
+getTicketDataForSale @ ticketParser.ts:166
+loadPaymentMethods @ Reportes.tsx:37Understand this error
+Reportes.tsx:38 Ticket data for 9D47BD : {paymentMethod: 'CREDITO', subtotal: 785, total: 785, observations: 'ninguna', driver: 'Sin chofer', …}
+Reportes.tsx:41 Found payment method: CREDITO for sale: 9D47BD
+Reportes.tsx:36 Fetching ticket for sale: 30493e5c-6496-4764-b91b-68d2f1c462ae folio: C462AE
+ticketParser.ts:44  GET https://qihyadwezpghlqqizcyp.supabase.co/storage/v1/object/Tickets/Ticket_9b4dc960-b520-45b6-91c8-eb8d5a3e220b.txt 400 (Bad Request)
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3922
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3943
+fulfilled @ @supabase_supabase-js.js?v=d5d2d538:3895
+Promise.then
+step @ @supabase_supabase-js.js?v=d5d2d538:3908
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3910
+__awaiter6 @ @supabase_supabase-js.js?v=d5d2d538:3892
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3933
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3009
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3009
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3086
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3085
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3056
+__awaiter3 @ @supabase_supabase-js.js?v=d5d2d538:3038
+_handleRequest @ @supabase_supabase-js.js?v=d5d2d538:3084
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3098
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3056
+__awaiter3 @ @supabase_supabase-js.js?v=d5d2d538:3038
+get @ @supabase_supabase-js.js?v=d5d2d538:3097
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3445
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3147
+__awaiter4 @ @supabase_supabase-js.js?v=d5d2d538:3129
+download @ @supabase_supabase-js.js?v=d5d2d538:3438
+fetchTicketContent @ ticketParser.ts:44
+getTicketDataForSale @ ticketParser.ts:166
+loadPaymentMethods @ Reportes.tsx:37Understand this error
+Reportes.tsx:38 Ticket data for 3E220B : {paymentMethod: 'CREDITO', subtotal: 300, total: 300, observations: 'ninguna', driver: 'Sin chofer', …}
+Reportes.tsx:41 Found payment method: CREDITO for sale: 3E220B
+Reportes.tsx:36 Fetching ticket for sale: 30c6f241-22d8-4125-a7b8-1aec8e9d47bd folio: 9D47BD
+ticketParser.ts:44  GET https://qihyadwezpghlqqizcyp.supabase.co/storage/v1/object/Tickets/Ticket_30c6f241-22d8-4125-a7b8-1aec8e9d47bd.txt 400 (Bad Request)
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3922
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3943
+fulfilled @ @supabase_supabase-js.js?v=d5d2d538:3895
+Promise.then
+step @ @supabase_supabase-js.js?v=d5d2d538:3908
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3910
+__awaiter6 @ @supabase_supabase-js.js?v=d5d2d538:3892
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3933
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3009
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3009
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3086
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3085
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3056
+__awaiter3 @ @supabase_supabase-js.js?v=d5d2d538:3038
+_handleRequest @ @supabase_supabase-js.js?v=d5d2d538:3084
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3098
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3056
+__awaiter3 @ @supabase_supabase-js.js?v=d5d2d538:3038
+get @ @supabase_supabase-js.js?v=d5d2d538:3097
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3445
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3147
+__awaiter4 @ @supabase_supabase-js.js?v=d5d2d538:3129
+download @ @supabase_supabase-js.js?v=d5d2d538:3438
+fetchTicketContent @ ticketParser.ts:44
+getTicketDataForSale @ ticketParser.ts:166
+loadPaymentMethods @ Reportes.tsx:37Understand this error
+Reportes.tsx:38 Ticket data for 9D47BD : {paymentMethod: 'CREDITO', subtotal: 785, total: 785, observations: 'ninguna', driver: 'Sin chofer', …}
+Reportes.tsx:41 Found payment method: CREDITO for sale: 9D47BD
+Reportes.tsx:36 Fetching ticket for sale: 30493e5c-6496-4764-b91b-68d2f1c462ae folio: C462AE
+ticketParser.ts:44  GET https://qihyadwezpghlqqizcyp.supabase.co/storage/v1/object/Tickets/Ticket_30493e5c-6496-4764-b91b-68d2f1c462ae.txt 400 (Bad Request)
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3922
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3943
+fulfilled @ @supabase_supabase-js.js?v=d5d2d538:3895
+Promise.then
+step @ @supabase_supabase-js.js?v=d5d2d538:3908
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3910
+__awaiter6 @ @supabase_supabase-js.js?v=d5d2d538:3892
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3933
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3009
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3009
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3086
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3085
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3056
+__awaiter3 @ @supabase_supabase-js.js?v=d5d2d538:3038
+_handleRequest @ @supabase_supabase-js.js?v=d5d2d538:3084
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3098
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3056
+__awaiter3 @ @supabase_supabase-js.js?v=d5d2d538:3038
+get @ @supabase_supabase-js.js?v=d5d2d538:3097
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3445
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3147
+__awaiter4 @ @supabase_supabase-js.js?v=d5d2d538:3129
+download @ @supabase_supabase-js.js?v=d5d2d538:3438
+fetchTicketContent @ ticketParser.ts:44
+getTicketDataForSale @ ticketParser.ts:166
+loadPaymentMethods @ Reportes.tsx:37Understand this error
+Reportes.tsx:38 Ticket data for C462AE : {paymentMethod: 'CREDITO', subtotal: 600, total: 600, observations: 'ninguna', driver: 'Sin chofer', …}
+Reportes.tsx:41 Found payment method: CREDITO for sale: C462AE
+Reportes.tsx:36 Fetching ticket for sale: 6bc122be-7fe6-4d99-aec2-a0fea09e584b folio: 9E584B
+Reportes.tsx:38 Ticket data for 9E584B : {paymentMethod: 'ANTICIPO (VALE)', subtotal: 150, total: 150, anticipoAmount: 2432, observations: 'ninguna', …}
+Reportes.tsx:41 Found payment method: ANTICIPO (VALE) for sale: 9E584B
+Reportes.tsx:36 Fetching ticket for sale: fffa7533-c36e-4081-b0dc-755c63028ee0 folio: 028EE0
+Reportes.tsx:38 Ticket data for 028EE0 : {paymentMethod: 'ANTICIPO (VALE)', subtotal: 150, total: 150, anticipoAmount: 6, bankInfo: {…}, …}
+Reportes.tsx:41 Found payment method: ANTICIPO (VALE) for sale: 028EE0
+Reportes.tsx:36 Fetching ticket for sale: d0222125-c060-454a-9aa6-74fbb97dbdcb folio: 7DBDCB
+Reportes.tsx:38 Ticket data for 7DBDCB : {paymentMethod: 'ANTICIPO (VALE)', subtotal: 150, total: 150, anticipoAmount: 41, observations: 'ninguna', …}
+Reportes.tsx:41 Found payment method: ANTICIPO (VALE) for sale: 7DBDCB
+Reportes.tsx:36 Fetching ticket for sale: 69864bde-421e-4680-b458-b7fba06ba689 folio: 6BA689
+Reportes.tsx:38 Ticket data for 6BA689 : {paymentMethod: 'TRANSFERENCIA', subtotal: 150, total: 150, bankInfo: {…}, observations: 'ninguna', …}
+Reportes.tsx:41 Found payment method: TRANSFERENCIA for sale: 6BA689
+Reportes.tsx:36 Fetching ticket for sale: ff187783-3291-4c69-8617-f1ce634d0aa4 folio: 4D0AA4
+Reportes.tsx:38 Ticket data for 4D0AA4 : {paymentMethod: 'ANTICIPO (VALE)', subtotal: 600, total: 600, anticipoAmount: 38, cashReceived: 100, …}
+Reportes.tsx:41 Found payment method: ANTICIPO (VALE) for sale: 4D0AA4
+Reportes.tsx:36 Fetching ticket for sale: a1616888-dc8b-40c7-8cff-add355083067 folio: 083067
+Reportes.tsx:38 Ticket data for 083067 : {paymentMethod: 'ANTICIPO (VALE)', subtotal: 600, total: 600, anticipoAmount: 6, bankInfo: {…}, …}
+Reportes.tsx:41 Found payment method: ANTICIPO (VALE) for sale: 083067
+Reportes.tsx:36 Fetching ticket for sale: 4fa666f1-c290-478c-8191-0c66a427ee82 folio: 27EE82
+Reportes.tsx:38 Ticket data for 27EE82 : {paymentMethod: 'ANTICIPO (VALE)', subtotal: 600, total: 600, anticipoAmount: 5545, observations: 'ninguna', …}
+Reportes.tsx:41 Found payment method: ANTICIPO (VALE) for sale: 27EE82
+Reportes.tsx:36 Fetching ticket for sale: 1e772b2d-7cca-4c8c-a0c2-cac8157ac713 folio: 7AC713
+ticketParser.ts:44  GET https://qihyadwezpghlqqizcyp.supabase.co/storage/v1/object/Tickets/Ticket_30c6f241-22d8-4125-a7b8-1aec8e9d47bd.txt 400 (Bad Request)
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3922
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3943
+fulfilled @ @supabase_supabase-js.js?v=d5d2d538:3895
+Promise.then
+step @ @supabase_supabase-js.js?v=d5d2d538:3908
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3910
+__awaiter6 @ @supabase_supabase-js.js?v=d5d2d538:3892
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3933
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3009
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3009
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3086
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3085
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3056
+__awaiter3 @ @supabase_supabase-js.js?v=d5d2d538:3038
+_handleRequest @ @supabase_supabase-js.js?v=d5d2d538:3084
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3098
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3056
+__awaiter3 @ @supabase_supabase-js.js?v=d5d2d538:3038
+get @ @supabase_supabase-js.js?v=d5d2d538:3097
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3445
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3147
+__awaiter4 @ @supabase_supabase-js.js?v=d5d2d538:3129
+download @ @supabase_supabase-js.js?v=d5d2d538:3438
+fetchTicketContent @ ticketParser.ts:44
+getTicketDataForSale @ ticketParser.ts:166
+loadPaymentMethods @ Reportes.tsx:37Understand this error
+Reportes.tsx:38 Ticket data for 9D47BD : {paymentMethod: 'CREDITO', subtotal: 785, total: 785, observations: 'ninguna', driver: 'Sin chofer', …}
+Reportes.tsx:41 Found payment method: CREDITO for sale: 9D47BD
+Reportes.tsx:36 Fetching ticket for sale: 30493e5c-6496-4764-b91b-68d2f1c462ae folio: C462AE
+Reportes.tsx:38 Ticket data for 7AC713 : {paymentMethod: 'ANTICIPO (VALE)', subtotal: 600, total: 600, anticipoAmount: 40, bankInfo: {…}, …}
+Reportes.tsx:41 Found payment method: ANTICIPO (VALE) for sale: 7AC713
+Reportes.tsx:36 Fetching ticket for sale: ae0dd25f-3eb1-4727-98e8-b721c095e6b0 folio: 95E6B0
+Reportes.tsx:38 Ticket data for 95E6B0 : {paymentMethod: 'ANTICIPO (VALE)', subtotal: 600, total: 600, anticipoAmount: 0, observations: 'ninguna', …}
+Reportes.tsx:41 Found payment method: ANTICIPO (VALE) for sale: 95E6B0
+Reportes.tsx:36 Fetching ticket for sale: 529fd89f-70f8-4912-ba03-47f8f54cc052 folio: 4CC052
+Reportes.tsx:38 Ticket data for 4CC052 : {paymentMethod: 'VALES', subtotal: 300, total: 300, valeAmount: 357868, observations: 'ninguna', …}
+Reportes.tsx:41 Found payment method: VALES for sale: 4CC052
+Reportes.tsx:36 Fetching ticket for sale: f1dddbba-989b-43a5-8196-d1ec9a6d6589 folio: 6D6589
+Reportes.tsx:38 Ticket data for 6D6589 : {paymentMethod: 'ANTICIPO (VALE)', subtotal: 150, total: 150, anticipoAmount: 6, observations: 'ninguna', …}
+Reportes.tsx:41 Found payment method: ANTICIPO (VALE) for sale: 6D6589
+Reportes.tsx:36 Fetching ticket for sale: 3ed41b84-d44b-438a-8dca-05b4df4b7e48 folio: 4B7E48
+ticketParser.ts:44  GET https://qihyadwezpghlqqizcyp.supabase.co/storage/v1/object/Tickets/Ticket_30493e5c-6496-4764-b91b-68d2f1c462ae.txt 400 (Bad Request)
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3922
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3943
+fulfilled @ @supabase_supabase-js.js?v=d5d2d538:3895
+Promise.then
+step @ @supabase_supabase-js.js?v=d5d2d538:3908
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3910
+__awaiter6 @ @supabase_supabase-js.js?v=d5d2d538:3892
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3933
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3009
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3009
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3086
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3085
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3056
+__awaiter3 @ @supabase_supabase-js.js?v=d5d2d538:3038
+_handleRequest @ @supabase_supabase-js.js?v=d5d2d538:3084
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3098
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3056
+__awaiter3 @ @supabase_supabase-js.js?v=d5d2d538:3038
+get @ @supabase_supabase-js.js?v=d5d2d538:3097
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3445
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3147
+__awaiter4 @ @supabase_supabase-js.js?v=d5d2d538:3129
+download @ @supabase_supabase-js.js?v=d5d2d538:3438
+fetchTicketContent @ ticketParser.ts:44
+getTicketDataForSale @ ticketParser.ts:166
+loadPaymentMethods @ Reportes.tsx:37Understand this error
+Reportes.tsx:38 Ticket data for C462AE : {paymentMethod: 'CREDITO', subtotal: 600, total: 600, observations: 'ninguna', driver: 'Sin chofer', …}
+Reportes.tsx:41 Found payment method: CREDITO for sale: C462AE
+Reportes.tsx:36 Fetching ticket for sale: 6bc122be-7fe6-4d99-aec2-a0fea09e584b folio: 9E584B
+Reportes.tsx:38 Ticket data for 9E584B : {paymentMethod: 'ANTICIPO (VALE)', subtotal: 150, total: 150, anticipoAmount: 2432, observations: 'ninguna', …}
+Reportes.tsx:41 Found payment method: ANTICIPO (VALE) for sale: 9E584B
+Reportes.tsx:36 Fetching ticket for sale: fffa7533-c36e-4081-b0dc-755c63028ee0 folio: 028EE0
+Reportes.tsx:38 Ticket data for 028EE0 : {paymentMethod: 'ANTICIPO (VALE)', subtotal: 150, total: 150, anticipoAmount: 6, bankInfo: {…}, …}
+Reportes.tsx:41 Found payment method: ANTICIPO (VALE) for sale: 028EE0
+Reportes.tsx:36 Fetching ticket for sale: d0222125-c060-454a-9aa6-74fbb97dbdcb folio: 7DBDCB
+Reportes.tsx:38 Ticket data for 7DBDCB : {paymentMethod: 'ANTICIPO (VALE)', subtotal: 150, total: 150, anticipoAmount: 41, observations: 'ninguna', …}
+Reportes.tsx:41 Found payment method: ANTICIPO (VALE) for sale: 7DBDCB
+Reportes.tsx:36 Fetching ticket for sale: 69864bde-421e-4680-b458-b7fba06ba689 folio: 6BA689
+Reportes.tsx:38 Ticket data for 6BA689 : {paymentMethod: 'TRANSFERENCIA', subtotal: 150, total: 150, bankInfo: {…}, observations: 'ninguna', …}
+Reportes.tsx:41 Found payment method: TRANSFERENCIA for sale: 6BA689
+Reportes.tsx:36 Fetching ticket for sale: ff187783-3291-4c69-8617-f1ce634d0aa4 folio: 4D0AA4
+Reportes.tsx:38 Ticket data for 4D0AA4 : {paymentMethod: 'ANTICIPO (VALE)', subtotal: 600, total: 600, anticipoAmount: 38, cashReceived: 100, …}
+Reportes.tsx:41 Found payment method: ANTICIPO (VALE) for sale: 4D0AA4
+Reportes.tsx:36 Fetching ticket for sale: a1616888-dc8b-40c7-8cff-add355083067 folio: 083067
+Reportes.tsx:38 Ticket data for 083067 : {paymentMethod: 'ANTICIPO (VALE)', subtotal: 600, total: 600, anticipoAmount: 6, bankInfo: {…}, …}
+Reportes.tsx:41 Found payment method: ANTICIPO (VALE) for sale: 083067
+Reportes.tsx:36 Fetching ticket for sale: 4fa666f1-c290-478c-8191-0c66a427ee82 folio: 27EE82
+Reportes.tsx:38 Ticket data for 27EE82 : {paymentMethod: 'ANTICIPO (VALE)', subtotal: 600, total: 600, anticipoAmount: 5545, observations: 'ninguna', …}
+Reportes.tsx:41 Found payment method: ANTICIPO (VALE) for sale: 27EE82
+Reportes.tsx:36 Fetching ticket for sale: 1e772b2d-7cca-4c8c-a0c2-cac8157ac713 folio: 7AC713
+Reportes.tsx:38 Ticket data for 7AC713 : {paymentMethod: 'ANTICIPO (VALE)', subtotal: 600, total: 600, anticipoAmount: 40, bankInfo: {…}, …}
+Reportes.tsx:41 Found payment method: ANTICIPO (VALE) for sale: 7AC713
+Reportes.tsx:36 Fetching ticket for sale: ae0dd25f-3eb1-4727-98e8-b721c095e6b0 folio: 95E6B0
+Reportes.tsx:38 Ticket data for 95E6B0 : {paymentMethod: 'ANTICIPO (VALE)', subtotal: 600, total: 600, anticipoAmount: 0, observations: 'ninguna', …}
+Reportes.tsx:41 Found payment method: ANTICIPO (VALE) for sale: 95E6B0
+Reportes.tsx:36 Fetching ticket for sale: 529fd89f-70f8-4912-ba03-47f8f54cc052 folio: 4CC052
+Reportes.tsx:38 Ticket data for 4CC052 : {paymentMethod: 'VALES', subtotal: 300, total: 300, valeAmount: 357868, observations: 'ninguna', …}
+Reportes.tsx:41 Found payment method: VALES for sale: 4CC052
+Reportes.tsx:36 Fetching ticket for sale: f1dddbba-989b-43a5-8196-d1ec9a6d6589 folio: 6D6589
+Reportes.tsx:38 Ticket data for 6D6589 : {paymentMethod: 'ANTICIPO (VALE)', subtotal: 150, total: 150, anticipoAmount: 6, observations: 'ninguna', …}
+Reportes.tsx:41 Found payment method: ANTICIPO (VALE) for sale: 6D6589
+Reportes.tsx:36 Fetching ticket for sale: 3ed41b84-d44b-438a-8dca-05b4df4b7e48 folio: 4B7E48
+Reportes.tsx:38 Ticket data for 4B7E48 : {paymentMethod: 'ANTICIPO (VALE)', subtotal: 150, total: 150, anticipoAmount: 5, observations: 'ninguna', …}
+Reportes.tsx:41 Found payment method: ANTICIPO (VALE) for sale: 4B7E48
+Reportes.tsx:36 Fetching ticket for sale: 6f951b0a-dc36-4802-a675-fb8fb78c9e9a folio: 8C9E9A
+Reportes.tsx:38 Ticket data for 8C9E9A : {paymentMethod: 'ANTICIPO (VALE)', subtotal: 150, total: 150, anticipoAmount: 47, observations: 'ninguna', …}
+Reportes.tsx:41 Found payment method: ANTICIPO (VALE) for sale: 8C9E9A
+Reportes.tsx:36 Fetching ticket for sale: 1bbc1868-1379-4bb2-9507-5ed0e92a6557 folio: 2A6557
+Reportes.tsx:38 Ticket data for 2A6557 : {paymentMethod: 'ANTICIPO (VALE)', subtotal: 150, total: 150, anticipoAmount: 69, bankInfo: {…}, …}
+Reportes.tsx:41 Found payment method: ANTICIPO (VALE) for sale: 2A6557
+Reportes.tsx:36 Fetching ticket for sale: 6066c64c-d499-4254-ab40-2688bafe0d0c folio: FE0D0C
+Reportes.tsx:38 Ticket data for FE0D0C : {paymentMethod: 'ANTICIPO (VALE)', subtotal: 150, total: 150, anticipoAmount: 79, bankInfo: {…}, …}
+Reportes.tsx:41 Found payment method: ANTICIPO (VALE) for sale: FE0D0C
+Reportes.tsx:36 Fetching ticket for sale: e5d46277-12dd-4c93-a7da-eebfeb29d8a6 folio: 29D8A6
+Reportes.tsx:38 Ticket data for 4B7E48 : {paymentMethod: 'ANTICIPO (VALE)', subtotal: 150, total: 150, anticipoAmount: 5, observations: 'ninguna', …}
+Reportes.tsx:41 Found payment method: ANTICIPO (VALE) for sale: 4B7E48
+Reportes.tsx:36 Fetching ticket for sale: 6f951b0a-dc36-4802-a675-fb8fb78c9e9a folio: 8C9E9A
+Reportes.tsx:38 Ticket data for 8C9E9A : {paymentMethod: 'ANTICIPO (VALE)', subtotal: 150, total: 150, anticipoAmount: 47, observations: 'ninguna', …}
+Reportes.tsx:41 Found payment method: ANTICIPO (VALE) for sale: 8C9E9A
+Reportes.tsx:36 Fetching ticket for sale: 1bbc1868-1379-4bb2-9507-5ed0e92a6557 folio: 2A6557
+Reportes.tsx:38 Ticket data for 2A6557 : {paymentMethod: 'ANTICIPO (VALE)', subtotal: 150, total: 150, anticipoAmount: 69, bankInfo: {…}, …}
+Reportes.tsx:41 Found payment method: ANTICIPO (VALE) for sale: 2A6557
+Reportes.tsx:36 Fetching ticket for sale: 6066c64c-d499-4254-ab40-2688bafe0d0c folio: FE0D0C
+Reportes.tsx:38 Ticket data for FE0D0C : {paymentMethod: 'ANTICIPO (VALE)', subtotal: 150, total: 150, anticipoAmount: 79, bankInfo: {…}, …}
+Reportes.tsx:41 Found payment method: ANTICIPO (VALE) for sale: FE0D0C
+Reportes.tsx:36 Fetching ticket for sale: e5d46277-12dd-4c93-a7da-eebfeb29d8a6 folio: 29D8A6
+Reportes.tsx:38 Ticket data for 29D8A6 : {paymentMethod: 'ANTICIPO (VALE)', subtotal: 150, total: 150, anticipoAmount: 69918, bankInfo: {…}, …}
+Reportes.tsx:41 Found payment method: ANTICIPO (VALE) for sale: 29D8A6
+Reportes.tsx:36 Fetching ticket for sale: b121f956-61cf-4ba3-abb2-beb512d3eda3 folio: D3EDA3
+ticketParser.ts:44  GET https://qihyadwezpghlqqizcyp.supabase.co/storage/v1/object/Tickets/Ticket_30493e5c-6496-4764-b91b-68d2f1c462ae.txt 400 (Bad Request)
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3922
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3943
+fulfilled @ @supabase_supabase-js.js?v=d5d2d538:3895
+Promise.then
+step @ @supabase_supabase-js.js?v=d5d2d538:3908
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3910
+__awaiter6 @ @supabase_supabase-js.js?v=d5d2d538:3892
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3933
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3009
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3009
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3086
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3085
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3056
+__awaiter3 @ @supabase_supabase-js.js?v=d5d2d538:3038
+_handleRequest @ @supabase_supabase-js.js?v=d5d2d538:3084
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3098
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3056
+__awaiter3 @ @supabase_supabase-js.js?v=d5d2d538:3038
+get @ @supabase_supabase-js.js?v=d5d2d538:3097
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3445
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3147
+__awaiter4 @ @supabase_supabase-js.js?v=d5d2d538:3129
+download @ @supabase_supabase-js.js?v=d5d2d538:3438
+fetchTicketContent @ ticketParser.ts:44
+getTicketDataForSale @ ticketParser.ts:166
+loadPaymentMethods @ Reportes.tsx:37Understand this error
+Reportes.tsx:38 Ticket data for C462AE : {paymentMethod: 'CREDITO', subtotal: 600, total: 600, observations: 'ninguna', driver: 'Sin chofer', …}
+Reportes.tsx:41 Found payment method: CREDITO for sale: C462AE
+Reportes.tsx:36 Fetching ticket for sale: 6bc122be-7fe6-4d99-aec2-a0fea09e584b folio: 9E584B
+Reportes.tsx:38 Ticket data for 9E584B : {paymentMethod: 'ANTICIPO (VALE)', subtotal: 150, total: 150, anticipoAmount: 2432, observations: 'ninguna', …}
+Reportes.tsx:41 Found payment method: ANTICIPO (VALE) for sale: 9E584B
+Reportes.tsx:36 Fetching ticket for sale: fffa7533-c36e-4081-b0dc-755c63028ee0 folio: 028EE0
+Reportes.tsx:38 Ticket data for 028EE0 : {paymentMethod: 'ANTICIPO (VALE)', subtotal: 150, total: 150, anticipoAmount: 6, bankInfo: {…}, …}
+Reportes.tsx:41 Found payment method: ANTICIPO (VALE) for sale: 028EE0
+Reportes.tsx:36 Fetching ticket for sale: d0222125-c060-454a-9aa6-74fbb97dbdcb folio: 7DBDCB
+Reportes.tsx:38 Ticket data for 7DBDCB : {paymentMethod: 'ANTICIPO (VALE)', subtotal: 150, total: 150, anticipoAmount: 41, observations: 'ninguna', …}
+Reportes.tsx:41 Found payment method: ANTICIPO (VALE) for sale: 7DBDCB
+Reportes.tsx:36 Fetching ticket for sale: 69864bde-421e-4680-b458-b7fba06ba689 folio: 6BA689
+Reportes.tsx:38 Ticket data for 6BA689 : {paymentMethod: 'TRANSFERENCIA', subtotal: 150, total: 150, bankInfo: {…}, observations: 'ninguna', …}
+Reportes.tsx:41 Found payment method: TRANSFERENCIA for sale: 6BA689
+Reportes.tsx:36 Fetching ticket for sale: ff187783-3291-4c69-8617-f1ce634d0aa4 folio: 4D0AA4
+Reportes.tsx:38 Ticket data for 4D0AA4 : {paymentMethod: 'ANTICIPO (VALE)', subtotal: 600, total: 600, anticipoAmount: 38, cashReceived: 100, …}
+Reportes.tsx:41 Found payment method: ANTICIPO (VALE) for sale: 4D0AA4
+Reportes.tsx:36 Fetching ticket for sale: a1616888-dc8b-40c7-8cff-add355083067 folio: 083067
+Reportes.tsx:38 Ticket data for 083067 : {paymentMethod: 'ANTICIPO (VALE)', subtotal: 600, total: 600, anticipoAmount: 6, bankInfo: {…}, …}
+Reportes.tsx:41 Found payment method: ANTICIPO (VALE) for sale: 083067
+Reportes.tsx:36 Fetching ticket for sale: 4fa666f1-c290-478c-8191-0c66a427ee82 folio: 27EE82
+Reportes.tsx:38 Ticket data for 29D8A6 : {paymentMethod: 'ANTICIPO (VALE)', subtotal: 150, total: 150, anticipoAmount: 69918, bankInfo: {…}, …}
+Reportes.tsx:41 Found payment method: ANTICIPO (VALE) for sale: 29D8A6
+Reportes.tsx:36 Fetching ticket for sale: b121f956-61cf-4ba3-abb2-beb512d3eda3 folio: D3EDA3
+Reportes.tsx:38 Ticket data for 27EE82 : {paymentMethod: 'ANTICIPO (VALE)', subtotal: 600, total: 600, anticipoAmount: 5545, observations: 'ninguna', …}
+Reportes.tsx:41 Found payment method: ANTICIPO (VALE) for sale: 27EE82
+Reportes.tsx:36 Fetching ticket for sale: 1e772b2d-7cca-4c8c-a0c2-cac8157ac713 folio: 7AC713
+Reportes.tsx:38 Ticket data for 7AC713 : {paymentMethod: 'ANTICIPO (VALE)', subtotal: 600, total: 600, anticipoAmount: 40, bankInfo: {…}, …}
+Reportes.tsx:41 Found payment method: ANTICIPO (VALE) for sale: 7AC713
+Reportes.tsx:36 Fetching ticket for sale: ae0dd25f-3eb1-4727-98e8-b721c095e6b0 folio: 95E6B0
+Reportes.tsx:38 Ticket data for 95E6B0 : {paymentMethod: 'ANTICIPO (VALE)', subtotal: 600, total: 600, anticipoAmount: 0, observations: 'ninguna', …}
+Reportes.tsx:41 Found payment method: ANTICIPO (VALE) for sale: 95E6B0
+Reportes.tsx:36 Fetching ticket for sale: 529fd89f-70f8-4912-ba03-47f8f54cc052 folio: 4CC052
+Reportes.tsx:38 Ticket data for 4CC052 : {paymentMethod: 'VALES', subtotal: 300, total: 300, valeAmount: 357868, observations: 'ninguna', …}
+Reportes.tsx:41 Found payment method: VALES for sale: 4CC052
+Reportes.tsx:36 Fetching ticket for sale: f1dddbba-989b-43a5-8196-d1ec9a6d6589 folio: 6D6589
+Reportes.tsx:38 Ticket data for D3EDA3 : {paymentMethod: 'ANTICIPO (VALE)', subtotal: 150, total: 150, anticipoAmount: 8, bankInfo: {…}, …}
+Reportes.tsx:41 Found payment method: ANTICIPO (VALE) for sale: D3EDA3
+Reportes.tsx:36 Fetching ticket for sale: 2efe8a7f-1320-4f67-be75-c370926c3555 folio: 6C3555
+Reportes.tsx:38 Ticket data for 6D6589 : {paymentMethod: 'ANTICIPO (VALE)', subtotal: 150, total: 150, anticipoAmount: 6, observations: 'ninguna', …}
+Reportes.tsx:41 Found payment method: ANTICIPO (VALE) for sale: 6D6589
+Reportes.tsx:36 Fetching ticket for sale: 3ed41b84-d44b-438a-8dca-05b4df4b7e48 folio: 4B7E48
+Reportes.tsx:38 Ticket data for 4B7E48 : {paymentMethod: 'ANTICIPO (VALE)', subtotal: 150, total: 150, anticipoAmount: 5, observations: 'ninguna', …}
+Reportes.tsx:41 Found payment method: ANTICIPO (VALE) for sale: 4B7E48
+Reportes.tsx:36 Fetching ticket for sale: 6f951b0a-dc36-4802-a675-fb8fb78c9e9a folio: 8C9E9A
+Reportes.tsx:38 Ticket data for 8C9E9A : {paymentMethod: 'ANTICIPO (VALE)', subtotal: 150, total: 150, anticipoAmount: 47, observations: 'ninguna', …}
+Reportes.tsx:41 Found payment method: ANTICIPO (VALE) for sale: 8C9E9A
+Reportes.tsx:36 Fetching ticket for sale: 1bbc1868-1379-4bb2-9507-5ed0e92a6557 folio: 2A6557
+Reportes.tsx:38 Ticket data for 2A6557 : {paymentMethod: 'ANTICIPO (VALE)', subtotal: 150, total: 150, anticipoAmount: 69, bankInfo: {…}, …}
+Reportes.tsx:41 Found payment method: ANTICIPO (VALE) for sale: 2A6557
+Reportes.tsx:36 Fetching ticket for sale: 6066c64c-d499-4254-ab40-2688bafe0d0c folio: FE0D0C
+Reportes.tsx:38 Ticket data for FE0D0C : {paymentMethod: 'ANTICIPO (VALE)', subtotal: 150, total: 150, anticipoAmount: 79, bankInfo: {…}, …}
+Reportes.tsx:41 Found payment method: ANTICIPO (VALE) for sale: FE0D0C
+Reportes.tsx:36 Fetching ticket for sale: e5d46277-12dd-4c93-a7da-eebfeb29d8a6 folio: 29D8A6
+Reportes.tsx:38 Ticket data for 29D8A6 : {paymentMethod: 'ANTICIPO (VALE)', subtotal: 150, total: 150, anticipoAmount: 69918, bankInfo: {…}, …}
+Reportes.tsx:41 Found payment method: ANTICIPO (VALE) for sale: 29D8A6
+Reportes.tsx:36 Fetching ticket for sale: b121f956-61cf-4ba3-abb2-beb512d3eda3 folio: D3EDA3
+Reportes.tsx:38 Ticket data for D3EDA3 : {paymentMethod: 'ANTICIPO (VALE)', subtotal: 150, total: 150, anticipoAmount: 8, bankInfo: {…}, …}
+Reportes.tsx:41 Found payment method: ANTICIPO (VALE) for sale: D3EDA3
+Reportes.tsx:36 Fetching ticket for sale: 2efe8a7f-1320-4f67-be75-c370926c3555 folio: 6C3555
+Reportes.tsx:38 Ticket data for D3EDA3 : {paymentMethod: 'ANTICIPO (VALE)', subtotal: 150, total: 150, anticipoAmount: 8, bankInfo: {…}, …}
+Reportes.tsx:41 Found payment method: ANTICIPO (VALE) for sale: D3EDA3
+Reportes.tsx:36 Fetching ticket for sale: 2efe8a7f-1320-4f67-be75-c370926c3555 folio: 6C3555
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1
+ticketParser.ts:44  GET https://qihyadwezpghlqqizcyp.supabase.co/storage/v1/object/Tickets/Ticket_2efe8a7f-1320-4f67-be75-c370926c3555.txt 400 (Bad Request)
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3922
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3943
+fulfilled @ @supabase_supabase-js.js?v=d5d2d538:3895
+Promise.then
+step @ @supabase_supabase-js.js?v=d5d2d538:3908
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3910
+__awaiter6 @ @supabase_supabase-js.js?v=d5d2d538:3892
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3933
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3009
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3009
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3086
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3085
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3056
+__awaiter3 @ @supabase_supabase-js.js?v=d5d2d538:3038
+_handleRequest @ @supabase_supabase-js.js?v=d5d2d538:3084
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3098
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3056
+__awaiter3 @ @supabase_supabase-js.js?v=d5d2d538:3038
+get @ @supabase_supabase-js.js?v=d5d2d538:3097
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3445
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3147
+__awaiter4 @ @supabase_supabase-js.js?v=d5d2d538:3129
+download @ @supabase_supabase-js.js?v=d5d2d538:3438
+fetchTicketContent @ ticketParser.ts:44
+getTicketDataForSale @ ticketParser.ts:166
+loadPaymentMethods @ Reportes.tsx:37Understand this error
+Reportes.tsx:38 Ticket data for 6C3555 : {paymentMethod: 'CREDITO', subtotal: 900, total: 900, observations: 'ninguna', driver: 'Sin chofer', …}
+Reportes.tsx:41 Found payment method: CREDITO for sale: 6C3555
+Reportes.tsx:36 Fetching ticket for sale: 7b77cfd4-fbe1-4a01-898a-6deb99a7b9d4 folio: A7B9D4
+Reportes.tsx:38 Ticket data for A7B9D4 : {paymentMethod: 'ANTICIPO (VALE)', subtotal: 150, total: 150, anticipoAmount: 5, bankInfo: {…}, …}
+Reportes.tsx:41 Found payment method: ANTICIPO (VALE) for sale: A7B9D4
+Reportes.tsx:36 Fetching ticket for sale: 48787333-4860-45f0-8b73-b15d180cf260 folio: 0CF260
+Reportes.tsx:38 Ticket data for 0CF260 : {paymentMethod: 'ANTICIPO (VALE)', subtotal: 150, total: 150, anticipoAmount: 50, bankInfo: {…}, …}
+Reportes.tsx:41 Found payment method: ANTICIPO (VALE) for sale: 0CF260
+Reportes.tsx:36 Fetching ticket for sale: 221165ec-08e0-4f6a-9d6a-f9b38c49675b folio: 49675B
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1
+Reportes.tsx:38 Ticket data for 49675B : {paymentMethod: 'ANTICIPO (VALE)', subtotal: 335, total: 335, anticipoAmount: 32, bankInfo: {…}, …}
+Reportes.tsx:41 Found payment method: ANTICIPO (VALE) for sale: 49675B
+Reportes.tsx:36 Fetching ticket for sale: eaa6d19f-3e10-4ff5-b8e6-cfff5d74f755 folio: 74F755
+Reportes.tsx:38 Ticket data for 74F755 : {paymentMethod: 'ANTICIPO (VALE)', subtotal: 150, total: 150, anticipoAmount: 2, bankInfo: {…}, …}
+Reportes.tsx:41 Found payment method: ANTICIPO (VALE) for sale: 74F755
+Reportes.tsx:36 Fetching ticket for sale: c22677db-0bd4-4416-9416-a20dc391f96a folio: 91F96A
+Reportes.tsx:38 Ticket data for 91F96A : {paymentMethod: 'ANTICIPO (VALE)', subtotal: 185, total: 185, anticipoAmount: 853, bankInfo: {…}, …}
+Reportes.tsx:41 Found payment method: ANTICIPO (VALE) for sale: 91F96A
+Reportes.tsx:36 Fetching ticket for sale: 558fe73f-0708-4f35-90fd-60d448377103 folio: 377103
+ticketParser.ts:44  GET https://qihyadwezpghlqqizcyp.supabase.co/storage/v1/object/Tickets/Ticket_2efe8a7f-1320-4f67-be75-c370926c3555.txt 400 (Bad Request)
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3922
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3943
+fulfilled @ @supabase_supabase-js.js?v=d5d2d538:3895
+Promise.then
+step @ @supabase_supabase-js.js?v=d5d2d538:3908
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3910
+__awaiter6 @ @supabase_supabase-js.js?v=d5d2d538:3892
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3933
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3009
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3009
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3086
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3085
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3056
+__awaiter3 @ @supabase_supabase-js.js?v=d5d2d538:3038
+_handleRequest @ @supabase_supabase-js.js?v=d5d2d538:3084
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3098
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3056
+__awaiter3 @ @supabase_supabase-js.js?v=d5d2d538:3038
+get @ @supabase_supabase-js.js?v=d5d2d538:3097
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3445
+(anonymous) @ @supabase_supabase-js.js?v=d5d2d538:3147
+__awaiter4 @ @supabase_supabase-js.js?v=d5d2d538:3129
+download @ @supabase_supabase-js.js?v=d5d2d538:3438
+fetchTicketContent @ ticketParser.ts:44
+getTicketDataForSale @ ticketParser.ts:166
+loadPaymentMethods @ Reportes.tsx:37Understand this error
+Reportes.tsx:38 Ticket data for 6C3555 : {paymentMethod: 'CREDITO', subtotal: 900, total: 900, observations: 'ninguna', driver: 'Sin chofer', …}
+Reportes.tsx:41 Found payment method: CREDITO for sale: 6C3555
+Reportes.tsx:36 Fetching ticket for sale: 7b77cfd4-fbe1-4a01-898a-6deb99a7b9d4 folio: A7B9D4
+Reportes.tsx:38 Ticket data for A7B9D4 : {paymentMethod: 'ANTICIPO (VALE)', subtotal: 150, total: 150, anticipoAmount: 5, bankInfo: {…}, …}

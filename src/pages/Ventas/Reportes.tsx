@@ -27,26 +27,39 @@ export function ReportesVentas() {
       if (sales.length === 0) return;
       
       setLoadingPaymentMethods(true);
+      
+      console.log('Loading payment methods for', sales.length, 'sales in parallel');
+      
+      // Process in parallel batches of 10 for efficiency
+      const batchSize = 10;
       const methods: Record<string, string> = {};
       
-      console.log('Loading payment methods for', sales.length, 'sales');
-      
-      for (const sale of sales) {
-        try {
-          console.log('Fetching ticket for sale:', sale.id, 'folio:', sale.id.slice(-6).toUpperCase());
-          const ticketData = await getTicketDataForSale(sale.id);
-          console.log('Ticket data for', sale.id.slice(-6).toUpperCase(), ':', ticketData);
-          if (ticketData && ticketData.paymentMethod) {
-            methods[sale.id] = ticketData.paymentMethod;
-            console.log('Found payment method:', ticketData.paymentMethod, 'for sale:', sale.id.slice(-6).toUpperCase());
-          }
-        } catch (e) {
-          console.error('Error loading ticket for sale:', sale.id, e);
-        }
+      for (let i = 0; i < sales.length; i += batchSize) {
+        const batch = sales.slice(i, i + batchSize);
+        const results = await Promise.all(
+          batch.map(async (sale) => {
+            try {
+              const ticketData = await getTicketDataForSale(sale.id);
+              if (ticketData && ticketData.paymentMethod) {
+                console.log('Found payment method:', ticketData.paymentMethod, 'for folio:', sale.id.slice(-6).toUpperCase());
+                return { saleId: sale.id, method: ticketData.paymentMethod };
+              }
+            } catch (e) {
+              // Silent fail for missing tickets
+            }
+            return null;
+          })
+        );
+        
+        results.forEach(r => {
+          if (r) methods[r.saleId] = r.method;
+        });
+        
+        // Update state progressively for better UX
+        setPaymentMethods(prev => ({ ...prev, ...methods }));
       }
       
-      console.log('Payment methods loaded:', methods);
-      setPaymentMethods(methods);
+      console.log('Payment methods loaded:', Object.keys(methods).length, 'found');
       setLoadingPaymentMethods(false);
     };
     
