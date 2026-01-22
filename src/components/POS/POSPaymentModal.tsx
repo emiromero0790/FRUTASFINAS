@@ -1788,9 +1788,17 @@ SISTEMA ERP DURAN
               <span className="text-orange-600 font-bold text-sm">
                 {isAlreadyPaid ? 'POR PAGAR:' : 'TOTAL:'}
               </span>
-              <span className="text-red-600 font-bold text-xl font-mono">
-                ${Math.max(0, amountToPay - modalDiscount + (order.discount_total || 0)).toFixed(2)}
-              </span>
+              <div className="flex items-center gap-2">
+                {/* Show original price with strikethrough when there's a modal discount */}
+                {modalDiscount > 0 && modalDiscount !== (order.discount_total || 0) && (
+                  <span className="text-gray-400 font-mono text-sm line-through decoration-red-500 decoration-2">
+                    ${amountToPay.toFixed(2)}
+                  </span>
+                )}
+                <span className="text-red-600 font-bold text-xl font-mono">
+                  ${Math.max(0, amountToPay - modalDiscount + (order.discount_total || 0)).toFixed(2)}
+                </span>
+              </div>
             </div>
           </div>
 
