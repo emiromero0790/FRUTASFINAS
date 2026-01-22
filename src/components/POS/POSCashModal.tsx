@@ -149,7 +149,7 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
     try {
       let query = supabase
         .from('sales')
-        .select('total, payment_method')
+        .select('total, payment_method, monto_efectivo')
         .eq('created_by', user.id)
         .gte('created_at', cashRegister.opened_at);
 
@@ -160,27 +160,23 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
 
       const { data, error } = await query;
       
-      if (error) {
-        console.error('Error en query de ventas:', error);
-        throw error;
-      }
-      
-      console.log('📊 Ventas encontradas:', data?.length || 0, data);
+      if (error) throw error;
       
       // Calculate total sales (all methods)
-      const total = data?.reduce((sum, sale) => sum + (sale.total || 0), 0) || 0;
+      const total = data?.reduce((sum, sale) => sum + sale.total, 0) || 0;
       setTotalSales(total);
 
       // Calculate cash-only amount for expected cash calculation
-      // Only count sales paid in cash - other methods don't add physical cash
       let cashOnlyTotal = 0;
       data?.forEach(sale => {
-        const method = sale.payment_method || '';
-        if (method === 'cash') {
+        if (sale.payment_method === 'cash') {
           // Full payment in cash
-          cashOnlyTotal += sale.total || 0;
+          cashOnlyTotal += sale.total;
+        } else if (sale.payment_method === 'mixed' && sale.monto_efectivo) {
+          // Only the cash portion of mixed payment
+          cashOnlyTotal += sale.monto_efectivo;
         }
-        // For mixed, transfer, card, credit, vales, anticipo - query payments table for details
+        // For transfer, card, credit, vales, anticipo - don't add to cash
       });
       setFreshTotalCash(cashOnlyTotal);
       console.log('💵 Cash-only total:', cashOnlyTotal, 'Total sales:', total);
