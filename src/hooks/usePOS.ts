@@ -1259,13 +1259,20 @@ export function usePOS() {
           anticipoAmount,
           remainder,
           complementMethod,
+          hasUnifiedPayments,
           cashAmount,
           cardAmount,
           transferAmount,
           chequeAmount,
           creditAmount,
           anticipoId: paymentData.selectedAnticipo.id,
-          anticipoBalance: paymentData.selectedAnticipo.remaining_amount
+          anticipoBalance: paymentData.selectedAnticipo.remaining_amount,
+          // Debug: show what was received from paymentData
+          received_anticipoCreditAmount: paymentData.anticipoCreditAmount,
+          received_anticipoCashAmount: paymentData.anticipoCashAmount,
+          received_anticipoCardAmount: paymentData.anticipoCardAmount,
+          received_anticipoTransferAmount: paymentData.anticipoTransferAmount,
+          received_anticipoChequeAmount: paymentData.anticipoChequeAmount
         });
 
         // NOTE: We do NOT create payment records for cash/transfer complements here

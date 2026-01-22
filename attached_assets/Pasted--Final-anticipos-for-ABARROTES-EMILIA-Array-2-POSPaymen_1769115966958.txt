@@ -1,0 +1,248 @@
+📊 Final anticipos for ABARROTES EMILIA : Array(2)
+POSPaymentModal.tsx:370 📊 Final anticipos for ABARROTES EMILIA : Array(2)
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=updated_at&order=updated_at.desc&limit=1
+POSPaymentModal.tsx:892 💰 Updating anticipo balance: Object
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=updated_at&order=updated_at.desc&limit=1'
+POSPaymentModal.tsx:929 ✅ All anticipos balances updated successfully
+POSPaymentModal.tsx:1150 🔍 DEBUG anticipo values before sending: Object
+POSPaymentModal.tsx:1195 🔍 DEBUG POSPaymentModal - Building paymentData: Object
+POSLayout.tsx:636 🔍 ANTICIPO ROUTE - paymentData received: Object
+usePOS.ts:591 🔵 processPayment called with: Object
+usePOS.ts:606 Processing payment with warehouse distribution: Object
+POSLayout.tsx:147 Active client data: Object
+POSLayout.tsx:147 Active client data: Object
+POSOrderPanel.tsx:110 Client credit info: Object
+POSOrderPanel.tsx:110 Client credit info: Object
+POSLayout.tsx:147 Active client data: Object
+POSLayout.tsx:147 Active client data: Object
+POSOrderPanel.tsx:110 Client credit info: Object
+POSOrderPanel.tsx:110 Client credit info: Object
+usePOS.ts:849 🔍 DEBUG usePOS processPayment - Checking payment routes: Object
+usePOS.ts:1256 💰 Processing anticipo payment: Object
+POSLayout.tsx:147 Active client data: Object
+POSLayout.tsx:147 Active client data: Object
+POSOrderPanel.tsx:110 Client credit info: Object
+POSOrderPanel.tsx:110 Client credit info: Object
+usePOS.ts:1331 💵 Anticipo sale recorded: original_total=200, sale_total=0 (cash=$0 + card=$0 + transfer=$0 + credit=$0)
+usePOS.ts:101 Fetching clients for POS...
+POSLayout.tsx:147 Active client data: Object
+POSLayout.tsx:147 Active client data: Object
+POSOrderPanel.tsx:110 Client credit info: Object
+POSOrderPanel.tsx:110 Client credit info: Object
+usePOS.ts:109 Raw client data from database: Array(562)
+usePOS.ts:121 Formatted POS clients: Array(562)
+POSLayout.tsx:147 Active client data: Object
+POSLayout.tsx:147 Active client data: Object
+POSOrderPanel.tsx:110 Client credit info: Object
+POSOrderPanel.tsx:110 Client credit info: Object
+POSLayout.tsx:147 Active client data: Object
+POSLayout.tsx:147 Active client data: Object
+POSOrderPanel.tsx:110 Client credit info: Object
+POSOrderPanel.tsx:110 Client credit info: Object
+POSLayout.tsx:147 Active client data: Object
+POSLayout.tsx:147 Active client data: Object
+POSOrderPanel.tsx:110 Client credit info: Object
+POSOrderPanel.tsx:110 Client credit info: Object
+usePOS.ts:101 Fetching clients for POS...
+POSLayout.tsx:147 Active client data: Object
+POSLayout.tsx:147 Active client data: Object
+POSOrderPanel.tsx:110 Client credit info: Object
+POSOrderPanel.tsx:110 Client credit info: Object
+usePOS.ts:109 Raw client data from database: Array(562)
+usePOS.ts:121 Formatted POS clients: Array(562)
+POSLayout.tsx:147 Active client data: Object
+POSLayout.tsx:147 Active client data: Object
+POSOrderPanel.tsx:110 Client credit info: Object
+POSOrderPanel.tsx:110 Client credit info: Object
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1'
+qihyadwezpghlqqizcyp.supabase.co/rest/v1/payment_details:1  Failed to load resource: the server responded with a status of 409 ()Understand this error
+usePOS.ts:1444 ✅ Anticipo payment processed. Cash: $0, Card: $0, Transfer: $0, Cheque: $0, Anticipo used: $100
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1'
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1'
+POSOrderPanel.tsx:110 Client credit info: Object
+POSOrderPanel.tsx:110 Client credit info: Object
+POSOrderPanel.tsx:110 Client credit info: Object
+POSOrderPanel.tsx:110 Client credit info: Object
+POSOrderPanel.tsx:110 Client credit info: Object
+POSOrderPanel.tsx:110 Client credit info: Object
+POSOrderPanel.tsx:110 Client credit info: Object
+POSOrderPanel.tsx:110 Client credit info: Object
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1'
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1'
+POSOrderPanel.tsx:110 Client credit info: Object
+POSOrderPanel.tsx:110 Client credit info: Object
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/cash_registers?select=total_cash&id=eq.22770469-313b-4ea2-bc08-a2036e516378
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/cash_movements?select=monto%2Ctipo&numero_caja=eq.CAJA-22770469-313b-4ea2-bc08-a2036e516378&tipo=in.%28gasto%2Cdeposito_bancario%2Cpago_proveedor%2Cprestamo%2Cotros%2Ctraspaso_caja%2Ccaja_mayor%29&created_at=gte.2026-01-22T20%3A38%3A19.75032%2B00%3A00
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/cash_movements?select=id%2Cmonto%2Cdescripcion%2Ccargo%2Ccreated_at&cargo=in.%28Anticipo+de+Cliente%2CPago+Vale+%2B+Efectivo%29&created_at=gte.2026-01-22T20%3A38%3A19.75032%2B00%3A00
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/payments?select=amount%2Cpayment_method%2Ccreated_at%2Ccreated_by&payment_method=in.%28cash%29&created_by=eq.6dc5a46c-2f36-4ed8-b289-4fe32da868f7&created_at=gte.2026-01-22T20%3A38%3A19.75032%2B00%3A00
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/cash_registers?select=total_cash&id=eq.22770469-313b-4ea2-bc08-a2036e516378
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/cash_movements?select=monto%2Ctipo&numero_caja=eq.CAJA-22770469-313b-4ea2-bc08-a2036e516378&tipo=in.%28gasto%2Cdeposito_bancario%2Cpago_proveedor%2Cprestamo%2Cotros%2Ctraspaso_caja%2Ccaja_mayor%29&created_at=gte.2026-01-22T20%3A38%3A19.75032%2B00%3A00
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/cash_movements?select=id%2Cmonto%2Cdescripcion%2Ccargo%2Ccreated_at&cargo=in.%28Anticipo+de+Cliente%2CPago+Vale+%2B+Efectivo%29&created_at=gte.2026-01-22T20%3A38%3A19.75032%2B00%3A00
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/payments?select=amount%2Cpayment_method%2Ccreated_at%2Ccreated_by&payment_method=in.%28cash%29&created_by=eq.6dc5a46c-2f36-4ed8-b289-4fe32da868f7&created_at=gte.2026-01-22T20%3A38%3A19.75032%2B00%3A00
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/cash_movements?select=id%2Cmonto%2Cdescripcion%2Ccargo%2Ccreated_at&cargo=in.%28Anticipo+de+Cliente%2CPago+Vale+%2B+Efectivo%29&created_at=gte.2026-01-22T20%3A38%3A19.75032%2B00%3A00'
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/cash_movements?select=monto%2Ctipo&numero_caja=eq.CAJA-22770469-313b-4ea2-bc08-a2036e516378&tipo=in.%28gasto%2Cdeposito_bancario%2Cpago_proveedor%2Cprestamo%2Cotros%2Ctraspaso_caja%2Ccaja_mayor%29&created_at=gte.2026-01-22T20%3A38%3A19.75032%2B00%3A00'
+POSCashModal.tsx:107 💰 Total anticipos + vale cash: 200
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/cash_registers?select=total_cash&id=eq.22770469-313b-4ea2-bc08-a2036e516378'
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1'
+POSCashModal.tsx:138 💸 Total cash movements for register: 0
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/payments?select=amount%2Cpayment_method%2Ccreated_at%2Ccreated_by&payment_method=in.%28cash%29&created_by=eq.6dc5a46c-2f36-4ed8-b289-4fe32da868f7&created_at=gte.2026-01-22T20%3A38%3A19.75032%2B00%3A00'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=total&created_by=eq.6dc5a46c-2f36-4ed8-b289-4fe32da868f7&created_at=gte.2026-01-22T20%3A38%3A19.75032%2B00%3A00
+POSCashModal.tsx:67 💵 Total cash payments for user: 0
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/cash_movements?select=monto%2Ctipo&numero_caja=eq.CAJA-22770469-313b-4ea2-bc08-a2036e516378&tipo=in.%28gasto%2Cdeposito_bancario%2Cpago_proveedor%2Cprestamo%2Cotros%2Ctraspaso_caja%2Ccaja_mayor%29&created_at=gte.2026-01-22T20%3A38%3A19.75032%2B00%3A00'
+POSCashModal.tsx:138 💸 Total cash movements for register: 0
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/cash_registers?select=total_cash&id=eq.22770469-313b-4ea2-bc08-a2036e516378'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=total&created_by=eq.6dc5a46c-2f36-4ed8-b289-4fe32da868f7&created_at=gte.2026-01-22T20%3A38%3A19.75032%2B00%3A00
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=total&created_by=eq.6dc5a46c-2f36-4ed8-b289-4fe32da868f7&created_at=gte.2026-01-22T20%3A38%3A19.75032%2B00%3A00'
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/payments?select=amount%2Cpayment_method%2Ccreated_at%2Ccreated_by&payment_method=in.%28cash%29&created_by=eq.6dc5a46c-2f36-4ed8-b289-4fe32da868f7&created_at=gte.2026-01-22T20%3A38%3A19.75032%2B00%3A00'
+POSCashModal.tsx:67 💵 Total cash payments for user: 0
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/cash_movements?select=id%2Cmonto%2Cdescripcion%2Ccargo%2Ccreated_at&cargo=in.%28Anticipo+de+Cliente%2CPago+Vale+%2B+Efectivo%29&created_at=gte.2026-01-22T20%3A38%3A19.75032%2B00%3A00'
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1'
+POSCashModal.tsx:107 💰 Total anticipos + vale cash: 200
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=total&created_by=eq.6dc5a46c-2f36-4ed8-b289-4fe32da868f7&created_at=gte.2026-01-22T20%3A38%3A19.75032%2B00%3A00'
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1'
+POSOrderPanel.tsx:110 Client credit info: Object
+POSOrderPanel.tsx:110 Client credit info: Object
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Expired 1 entry and removed it from the 'supabase-api-cache' cache.
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/order_locks?select=*&order=locked_at.desc
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/order_locks?select=*&order=locked_at.desc
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=updated_at&order=updated_at.desc&limit=1'
+POSOrderPanel.tsx:110 Client credit info: Object
+POSOrderPanel.tsx:110 Client credit info: Object
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=*&order=name.asc
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=*&order=name.asc
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/order_locks?select=*&order=locked_at.desc'
+POSOrderPanel.tsx:110 Client credit info: Object
+POSOrderPanel.tsx:110 Client credit info: Object
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/order_locks?select=*&order=locked_at.desc
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/order_locks?select=*&order=locked_at.desc'
+POSOrderPanel.tsx:110 Client credit info: Object
+POSOrderPanel.tsx:110 Client credit info: Object
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/order_locks?select=*&order=locked_at.desc
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=*&order=name.asc'
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1'
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/order_locks?select=*&order=locked_at.desc'
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1'
+POSOrderPanel.tsx:110 Client credit info: Object
+POSOrderPanel.tsx:110 Client credit info: Object
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=*&order=name.asc'
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/order_locks?select=*&order=locked_at.desc'
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1
+POSOrderPanel.tsx:110 Client credit info: Object
+POSOrderPanel.tsx:110 Client credit info: Object
+workbox-137dedbd.js:44 workbox Expired 2 entries and removed them from the 'supabase-api-cache' cache.
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1'
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1'
+POSOrderPanel.tsx:110 Client credit info: Object
+POSOrderPanel.tsx:110 Client credit info: Object

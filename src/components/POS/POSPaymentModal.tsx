@@ -1196,7 +1196,12 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
         actualMethod,
         unifiedBreakdown,
         unifiedPayments,
-        hasMultipleMethods
+        hasMultipleMethods,
+        anticipoCreditAmount: selectedAnticipo && unifiedPayments.credito > 0 ? unifiedPayments.credito : 'NOT SET',
+        selectedAnticipo: selectedAnticipo ? 'EXISTS' : 'NULL',
+        totalAnticiposAmount,
+        amountToPay,
+        remainder: amountToPay - totalAnticiposAmount
       });
       
       let paymentData = {
