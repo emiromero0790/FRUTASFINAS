@@ -179,12 +179,12 @@ export function POSCashCutsModal({ onClose, isOnline = true }: POSCashCutsModalP
 
   };
 
-  const fetchCutMovements = async (userId: string, openedAt: string, closedAt: string | null) => {
+  const fetchCutMovements = async (userName: string, openedAt: string, closedAt: string | null) => {
     try {
       const { data: movements, error } = await supabase
         .from('cash_movements')
         .select('*')
-        .eq('created_by', userId)
+        .eq('usuario', userName)
         .gte('created_at', openedAt)
         .lte('created_at', closedAt || new Date().toISOString())
         .order('created_at', { ascending: false });
@@ -1063,7 +1063,7 @@ ${new Date().toLocaleString('es-MX')}
 
                               await Promise.all([
                                 fetchCutSales(cut.id, cut.user_id, cut.created_at, cut.closed_at || null),
-                                fetchCutMovements(cut.user_id, cut.created_at, cut.closed_at || null)
+                                fetchCutMovements(cut.user_name || 'Usuario', cut.created_at, cut.closed_at || null)
                               ]);
 
                             }}
