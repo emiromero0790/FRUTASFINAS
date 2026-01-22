@@ -1962,9 +1962,9 @@ SISTEMA ERP DURAN
                   </div>
                 </div>
 
-                {/* VALES - Siempre visible */}
-                <div className={`flex items-center gap-2 bg-white rounded-lg p-2 border ${clientVales.length > 0 ? 'border-pink-200' : 'border-gray-200'}`}>
-                  <div className={`w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 ${clientVales.length > 0 ? 'bg-pink-100' : 'bg-gray-100'}`}>
+                {/* VALES - Siempre visible - Multi-select con checkboxes */}
+                <div className={`flex items-start gap-2 bg-white rounded-lg p-2 border ${clientVales.length > 0 ? 'border-pink-200' : 'border-gray-200'}`}>
+                  <div className={`w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5 ${clientVales.length > 0 ? 'bg-pink-100' : 'bg-gray-100'}`}>
                     <FileText size={14} className={clientVales.length > 0 ? 'text-pink-600' : 'text-gray-400'} />
                   </div>
                   <div className="flex-1 min-w-0">
@@ -1975,24 +1975,33 @@ SISTEMA ERP DURAN
                       )}
                     </div>
                     {clientVales.length > 0 ? (
-                      <select
-                        value={selectedVales.length > 0 ? selectedVales[0].id : ''}
-                        onChange={(e) => {
-                          const vale = clientVales.find(v => v.id === e.target.value);
-                          if (vale) {
-                            setSelectedVales([vale]);
-                            setPaymentMethod('vales');
-                          } else {
-                            setSelectedVales([]);
-                          }
-                        }}
-                        className="w-full border border-pink-300 rounded px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-pink-400"
-                      >
-                        <option value="">Seleccionar...</option>
-                        {clientVales.map(vale => (
-                          <option key={vale.id} value={vale.id}>{vale.folio_vale} - ${vale.disponible.toFixed(2)}</option>
-                        ))}
-                      </select>
+                      <div className="max-h-24 overflow-y-auto border border-pink-300 rounded p-1.5 space-y-1">
+                        {clientVales.map(vale => {
+                          const isSelected = selectedVales.some(v => v.id === vale.id);
+                          return (
+                            <label 
+                              key={vale.id} 
+                              className={`flex items-center gap-2 p-1 rounded cursor-pointer hover:bg-pink-50 ${isSelected ? 'bg-pink-100' : ''}`}
+                            >
+                              <input
+                                type="checkbox"
+                                checked={isSelected}
+                                onChange={(e) => {
+                                  if (e.target.checked) {
+                                    setSelectedVales(prev => [...prev, vale]);
+                                    setPaymentMethod('vales');
+                                  } else {
+                                    setSelectedVales(prev => prev.filter(v => v.id !== vale.id));
+                                  }
+                                }}
+                                className="w-4 h-4 text-pink-600 border-gray-300 rounded focus:ring-pink-500"
+                              />
+                              <span className="text-xs text-gray-700 truncate">{vale.folio_vale}</span>
+                              <span className="text-xs font-mono text-pink-600 font-semibold ml-auto">${vale.disponible.toFixed(2)}</span>
+                            </label>
+                          );
+                        })}
+                      </div>
                     ) : (
                       <input
                         type="text"
