@@ -946,6 +946,15 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
         return text;
       };
 
+      console.log('🔍 DEBUG anticipo values before sending:', {
+        anticipoComplementMethod,
+        anticipoCashReceived,
+        anticipoTransferAmount,
+        anticipoCashAmount,
+        anticipoTransferAmountFinal,
+        anticipoRemainder
+      });
+      
       let paymentData = {
         method: paymentMethod,
         breakdown: paymentMethod === 'mixed' ? paymentBreakdown : undefined,
