@@ -633,6 +633,16 @@ export function POSLayout() {
           }
         } else if (paymentData.method === 'anticipo' && paymentData.selectedAnticipo || (paymentData.totalAnticiposAmount && paymentData.totalAnticiposAmount > 0)) {
           // For anticipo payments (legacy or unified design), save order first then process with anticipo data
+          console.log('🔍 ANTICIPO ROUTE - paymentData received:', {
+            method: paymentData.method,
+            anticipoCashAmount: paymentData.anticipoCashAmount,
+            anticipoCardAmount: paymentData.anticipoCardAmount,
+            anticipoTransferAmount: paymentData.anticipoTransferAmount,
+            anticipoChequeAmount: paymentData.anticipoChequeAmount,
+            totalAnticiposAmount: paymentData.totalAnticiposAmount,
+            breakdown: paymentData.breakdown
+          });
+          
           const savedOrder = await saveOrder(currentOrder, paymentData.stockOverride);
           updateActiveOrder(savedOrder);
           

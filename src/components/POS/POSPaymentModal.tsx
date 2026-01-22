@@ -951,18 +951,24 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
       }
       
       // Determine cash and transfer amounts for anticipos based on complement method
-      let anticipoCashAmount = 0;
+      // NOTE: With the unified design, we use unifiedPayments values directly instead of the legacy complement method
+      let anticipoCashAmountLegacy = 0;
       let anticipoTransferAmountFinal = 0;
-      if (paymentMethod === 'anticipo' && anticipoRemainder > 0) {
+      
+      // Only use legacy complement method if using the old anticipo-only payment method (not unified design)
+      const isUsingUnifiedDesign = selectedAnticipos.length > 0 && 
+        (unifiedPayments.efectivo > 0 || unifiedPayments.tarjeta > 0 || unifiedPayments.transferencia > 0 || unifiedPayments.cheque > 0);
+      
+      if (paymentMethod === 'anticipo' && anticipoRemainder > 0 && !isUsingUnifiedDesign) {
         if (anticipoComplementMethod === 'cash') {
-          anticipoCashAmount = anticipoRemainder;
+          anticipoCashAmountLegacy = anticipoRemainder;
           anticipoTransferAmountFinal = 0;
         } else if (anticipoComplementMethod === 'transfer') {
-          anticipoCashAmount = 0;
+          anticipoCashAmountLegacy = 0;
           anticipoTransferAmountFinal = anticipoRemainder;
         } else if (anticipoComplementMethod === 'mixed') {
-          anticipoCashAmount = Math.min(anticipoCashReceived, anticipoRemainder);
-          anticipoTransferAmountFinal = Math.min(anticipoTransferAmount, anticipoRemainder - anticipoCashAmount);
+          anticipoCashAmountLegacy = Math.min(anticipoCashReceived, anticipoRemainder);
+          anticipoTransferAmountFinal = Math.min(anticipoTransferAmount, anticipoRemainder - anticipoCashAmountLegacy);
         }
       }
       
@@ -1084,7 +1090,7 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
         anticipoComplementMethod,
         anticipoCashReceived,
         anticipoTransferAmount,
-        anticipoCashAmount,
+        anticipoCashAmountLegacy,
         anticipoTransferAmountFinal,
         anticipoRemainder
       });
@@ -1142,7 +1148,7 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
         valeComplementMethod: selectedVales.length > 0 && totalValesAmount < amountToPay ? 'mixed' : undefined,
         selectedAnticipo: selectedAnticipo ? selectedAnticipo : undefined,
         anticipoAmount: selectedAnticipo ? Math.min(selectedAnticipo.remaining_amount, amountToPay) : undefined,
-        anticipoCashAmount: selectedAnticipo && unifiedPayments.efectivo > 0 ? unifiedPayments.efectivo : (anticipoCashAmount > 0 ? anticipoCashAmount : undefined),
+        anticipoCashAmount: selectedAnticipo && unifiedPayments.efectivo > 0 ? unifiedPayments.efectivo : (anticipoCashAmountLegacy > 0 ? anticipoCashAmountLegacy : undefined),
         anticipoCardAmount: selectedAnticipo && unifiedPayments.tarjeta > 0 ? unifiedPayments.tarjeta : undefined,
         anticipoTransferAmount: selectedAnticipo && unifiedPayments.transferencia > 0 ? unifiedPayments.transferencia : (anticipoTransferAmountFinal > 0 ? anticipoTransferAmountFinal : undefined),
         anticipoChequeAmount: selectedAnticipo && unifiedPayments.cheque > 0 ? unifiedPayments.cheque : undefined,
