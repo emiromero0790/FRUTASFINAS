@@ -1306,8 +1306,17 @@ export function usePOS() {
         console.log(`✅ Anticipo payment processed. Cash to register: $${cashAmount}, Anticipo used: $${anticipoAmount}`);
         
         // Update cash register - only add the cash portion, NOT the transfer portion
+        console.log('🔍 Anticipo payment data:', {
+          anticipoCashAmount: paymentData.anticipoCashAmount,
+          anticipoTransferAmount: paymentData.anticipoTransferAmount,
+          anticipoComplementMethod: paymentData.anticipoComplementMethod,
+          cashAmount
+        });
+        
         const anticipoCash = paymentData.anticipoCashAmount || (paymentData.anticipoComplementMethod === 'cash' ? cashAmount : 0);
         const anticipoTransfer = paymentData.anticipoTransferAmount || (paymentData.anticipoComplementMethod === 'transfer' ? cashAmount : 0);
+        
+        console.log('💵 Calculated amounts:', { anticipoCash, anticipoTransfer });
         
         if (anticipoCash > 0 || anticipoTransfer > 0) {
           await updateCashRegisterTotals('mixed', 0, {
@@ -1317,6 +1326,8 @@ export function usePOS() {
             credit: 0
           });
           console.log(`💰 Cash register updated for anticipo: cash=$${anticipoCash}, transfer=$${anticipoTransfer}`);
+        } else {
+          console.log('⚠️ No cash or transfer to update in cash register');
         }
         
         return { newAmountPaid: orderData.total, newRemainingBalance: 0, newStatus: 'paid' };
