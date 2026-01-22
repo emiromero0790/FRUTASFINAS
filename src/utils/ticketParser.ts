@@ -52,6 +52,33 @@ export async function fetchTicketContent(saleId: string): Promise<string | null>
       continue;
     }
   }
+  
+  try {
+    const { data: files, error: listError } = await supabase.storage
+      .from('Tickets')
+      .list('', { limit: 1000 });
+    
+    if (!listError && files) {
+      const matchingFile = files.find((f: { name: string }) => 
+        f.name.includes(saleId) || 
+        f.name.includes(saleId.slice(-6).toUpperCase()) ||
+        (saleId.length > 6 && f.name.includes(saleId.slice(-8)))
+      );
+      
+      if (matchingFile) {
+        const { data: fileData, error } = await supabase.storage
+          .from('Tickets')
+          .download(matchingFile.name);
+        
+        if (!error && fileData) {
+          const text = await fileData.text();
+          return text;
+        }
+      }
+    }
+  } catch (e) {
+  }
+  
   return null;
 }
 
