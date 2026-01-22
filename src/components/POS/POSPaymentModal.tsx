@@ -1220,6 +1220,7 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
         anticipoCardAmount: selectedAnticipo && unifiedPayments.tarjeta > 0 ? unifiedPayments.tarjeta : undefined,
         anticipoTransferAmount: selectedAnticipo && unifiedPayments.transferencia > 0 ? unifiedPayments.transferencia : (anticipoTransferAmountFinal > 0 ? anticipoTransferAmountFinal : undefined),
         anticipoChequeAmount: selectedAnticipo && unifiedPayments.cheque > 0 ? unifiedPayments.cheque : undefined,
+        anticipoCreditAmount: selectedAnticipo && unifiedPayments.credito > 0 ? unifiedPayments.credito : undefined,
         anticipoComplementMethod: selectedAnticipo && totalAnticiposAmount < amountToPay ? 'mixed' : undefined,
         totalAnticiposAmount: totalAnticiposAmount > 0 ? totalAnticiposAmount : undefined,
         stockOverride: overrideStock || stockOverride,

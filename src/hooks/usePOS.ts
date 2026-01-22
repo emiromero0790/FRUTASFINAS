@@ -561,6 +561,7 @@ export function usePOS() {
     anticipoCardAmount?: number;
     anticipoTransferAmount?: number;
     anticipoChequeAmount?: number;
+    anticipoCreditAmount?: number;
     anticipoComplementMethod?: 'cash' | 'transfer' | 'mixed';
     stockOverride?: boolean;
     valeAmount?: number;
@@ -1212,12 +1213,13 @@ export function usePOS() {
         const anticipoAmount = paymentData.anticipoAmount || Math.min(paymentData.selectedAnticipo.remaining_amount, orderData.total);
         const remainder = Math.max(0, orderData.total - anticipoAmount);
         
-        // Determine cash, card, transfer and cheque amounts based on complement method
+        // Determine cash, card, transfer, cheque and credit amounts based on complement method
         const complementMethod = paymentData.anticipoComplementMethod || 'cash';
         let cashAmount = 0;
         let cardAmount = 0;
         let transferAmount = 0;
         let chequeAmount = 0;
+        let creditAmount = 0;
         
         if (remainder > 0) {
           if (complementMethod === 'cash') {
@@ -1225,17 +1227,20 @@ export function usePOS() {
             cardAmount = 0;
             transferAmount = 0;
             chequeAmount = 0;
+            creditAmount = 0;
           } else if (complementMethod === 'transfer') {
             cashAmount = 0;
             cardAmount = 0;
             transferAmount = paymentData.anticipoTransferAmount || remainder;
             chequeAmount = 0;
+            creditAmount = 0;
           } else if (complementMethod === 'mixed') {
             // Mixed method - use the unified payment amounts
             cashAmount = paymentData.anticipoCashAmount || 0;
             cardAmount = paymentData.anticipoCardAmount || 0;
             transferAmount = paymentData.anticipoTransferAmount || 0;
             chequeAmount = paymentData.anticipoChequeAmount || 0;
+            creditAmount = paymentData.anticipoCreditAmount || 0;
           }
         }
         
@@ -1249,6 +1254,7 @@ export function usePOS() {
           cardAmount,
           transferAmount,
           chequeAmount,
+          creditAmount,
           anticipoId: paymentData.selectedAnticipo.id,
           anticipoBalance: paymentData.selectedAnticipo.remaining_amount
         });
@@ -1273,17 +1279,20 @@ export function usePOS() {
           // Don't throw, continue with the sale
         }
 
-        // Update sale - mark as paid
+        // Update sale - mark as paid or pending if there's credit
         // For anticipo payments, only the complement (cash + card + transfer + cheque) counts as new revenue
         // The anticipo portion was already counted as income when it was created
         const complementTotal = cashAmount + cardAmount + transferAmount + chequeAmount;
+        const totalPaidNow = anticipoAmount + cashAmount + cardAmount + transferAmount + chequeAmount;
+        const hasCredit = creditAmount > 0;
+        
         const { error: updateError } = await supabase
           .from('sales')
           .update({
-            total: complementTotal, // Only complement (cash + card + transfer) counts as new revenue
-            amount_paid: orderData.total, // Full amount paid (anticipo + complement) for record
-            remaining_balance: 0,
-            status: 'paid'
+            total: complementTotal + creditAmount, // Complement + credit counts as revenue
+            amount_paid: totalPaidNow, // Amount paid without credit
+            remaining_balance: creditAmount, // Credit goes to remaining balance
+            status: hasCredit ? 'pending' : 'paid' // Pending if there's credit
           })
           .eq('id', orderId);
 
@@ -1292,7 +1301,25 @@ export function usePOS() {
           throw updateError;
         }
         
-        console.log(`💵 Anticipo sale recorded: original_total=${orderData.total}, sale_total=${complementTotal} (cash=$${cashAmount} + card=$${cardAmount} + transfer=$${transferAmount})`);
+        // Update client balance if there's credit
+        if (creditAmount > 0 && orderData.client_id) {
+          const { data: clientData } = await supabase
+            .from('clients')
+            .select('balance')
+            .eq('id', orderData.client_id)
+            .single();
+
+          if (clientData) {
+            await supabase
+              .from('clients')
+              .update({ balance: clientData.balance + creditAmount })
+              .eq('id', orderData.client_id);
+            
+            console.log(`💳 Updated client balance: +$${creditAmount} (new balance: $${clientData.balance + creditAmount})`);
+          }
+        }
+        
+        console.log(`💵 Anticipo sale recorded: original_total=${orderData.total}, sale_total=${complementTotal + creditAmount} (cash=$${cashAmount} + card=$${cardAmount} + transfer=$${transferAmount} + credit=$${creditAmount})`);
 
         // Process inventory movements
         for (const item of orderData.sale_items) {
