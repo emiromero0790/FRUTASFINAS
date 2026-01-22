@@ -1974,9 +1974,9 @@ SISTEMA ERP DURAN
                   </div>
                 </div>
 
-                {/* ANTICIPOS - Siempre visible */}
-                <div className={`flex items-center gap-2 bg-white rounded-lg p-2 border ${clientAnticipos.length > 0 ? 'border-teal-200' : 'border-gray-200'}`}>
-                  <div className={`w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 ${clientAnticipos.length > 0 ? 'bg-teal-100' : 'bg-gray-100'}`}>
+                {/* ANTICIPOS - Siempre visible - Multi-select con checkboxes */}
+                <div className={`flex items-start gap-2 bg-white rounded-lg p-2 border ${clientAnticipos.length > 0 ? 'border-teal-200' : 'border-gray-200'}`}>
+                  <div className={`w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5 ${clientAnticipos.length > 0 ? 'bg-teal-100' : 'bg-gray-100'}`}>
                     <DollarSign size={14} className={clientAnticipos.length > 0 ? 'text-teal-600' : 'text-gray-400'} />
                   </div>
                   <div className="flex-1 min-w-0">
@@ -1987,24 +1987,34 @@ SISTEMA ERP DURAN
                       )}
                     </div>
                     {clientAnticipos.length > 0 ? (
-                      <select
-                        value={selectedAnticipos.length > 0 ? selectedAnticipos[0].id : ''}
-                        onChange={(e) => {
-                          const anticipo = clientAnticipos.find(a => a.id === e.target.value);
-                          if (anticipo) {
-                            setSelectedAnticipos([anticipo]);
-                            setPaymentMethod('anticipo');
-                          } else {
-                            setSelectedAnticipos([]);
-                          }
-                        }}
-                        className="w-full border border-teal-300 rounded px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400"
-                      >
-                        <option value="">Seleccionar...</option>
-                        {clientAnticipos.map(anticipo => (
-                          <option key={anticipo.id} value={anticipo.id}>{anticipo.ticket_number} - ${anticipo.remaining_amount.toFixed(2)}</option>
-                        ))}
-                      </select>
+                      <div className="max-h-24 overflow-y-auto border border-teal-300 rounded p-1.5 space-y-1">
+                        {clientAnticipos.map(anticipo => {
+                          const isSelected = selectedAnticipos.some(a => a.id === anticipo.id);
+                          return (
+                            <label 
+                              key={anticipo.id} 
+                              className={`flex items-center gap-2 p-1 rounded cursor-pointer hover:bg-teal-50 ${isSelected ? 'bg-teal-100' : ''}`}
+                            >
+                              <input
+                                type="checkbox"
+                                checked={isSelected}
+                                onChange={(e) => {
+                                  if (e.target.checked) {
+                                    setSelectedAnticipos(prev => [...prev, anticipo]);
+                                    setPaymentMethod('anticipo');
+                                  } else {
+                                    setSelectedAnticipos(prev => prev.filter(a => a.id !== anticipo.id));
+                                  }
+                                }}
+                                className="w-4 h-4 text-teal-600 border-gray-300 rounded focus:ring-teal-500"
+                              />
+                              <span className="text-xs text-gray-700 truncate">
+                                {anticipo.ticket_number} - <span className="font-semibold text-teal-600">${anticipo.remaining_amount.toFixed(2)}</span>
+                              </span>
+                            </label>
+                          );
+                        })}
+                      </div>
                     ) : (
                       <input
                         type="text"
