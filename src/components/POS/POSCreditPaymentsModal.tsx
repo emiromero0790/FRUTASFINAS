@@ -579,6 +579,9 @@ export function POSCreditPaymentsModal({ onClose, onPaymentProcessed }: POSCredi
       // Net cash = efectivo minus any change that must be returned
       // Change is returned from cash, so: netCash = efectivo - cambio
       const netCashReceived = Math.max(0, paymentData.efectivo - cambio);
+      const transferAmount = paymentData.transferencia.monto || 0;
+      const cardAmount = paymentData.tarjetas.reduce((sum, t) => sum + t.importe, 0) || 0;
+      
       if (netCashReceived > 0) {
         const { error: cashMoveError } = await supabase
           .from('cash_movements')
@@ -599,14 +602,61 @@ export function POSCreditPaymentsModal({ onClose, onPaymentProcessed }: POSCredi
           console.log('Movimiento de caja registrado:', netCashReceived);
         }
       }
+      
+      // Update cash register with separated totals (cash, card, transfer)
+      // This ensures Expected Cash only counts actual cash received
+      if (netCashReceived > 0 || transferAmount > 0 || cardAmount > 0) {
+        // Find active cash register for current user
+        const { data: activeCashRegister, error: registerError } = await supabase
+          .from('cash_registers')
+          .select('id, total_cash, total_card, total_transfer')
+          .eq('user_id', user?.id)
+          .is('closed_at', null)
+          .order('opened_at', { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        
+        if (activeCashRegister && !registerError) {
+          const newTotalCash = (activeCashRegister.total_cash || 0) + netCashReceived;
+          const newTotalCard = (activeCashRegister.total_card || 0) + cardAmount;
+          const newTotalTransfer = (activeCashRegister.total_transfer || 0) + transferAmount;
+          
+          const { error: updateRegisterError } = await supabase
+            .from('cash_registers')
+            .update({
+              total_cash: newTotalCash,
+              total_card: newTotalCard,
+              total_transfer: newTotalTransfer
+            })
+            .eq('id', activeCashRegister.id);
+          
+          if (updateRegisterError) {
+            console.error('Error updating cash register totals:', updateRegisterError);
+          } else {
+            console.log(`💰 Cash register updated for credit payment: cash=$${netCashReceived}, card=$${cardAmount}, transfer=$${transferAmount}`);
+          }
+        }
+      }
 
-      // Handle multiple anticipo deductions
+      // Handle multiple anticipo deductions - update description only, NOT monto
+      // The monto must remain unchanged so ERP total income is correct
       for (const antId of selectedAnticipos) {
         const anticipo = clientAnticipos.find(a => a.id === antId);
         if (anticipo) {
+          // Fetch current description to append usage info
+          const { data: currentAnticipo } = await supabase
+            .from('cash_movements')
+            .select('descripcion')
+            .eq('id', antId)
+            .single();
+          
+          const usageDate = new Date().toISOString().split('T')[0];
+          const usageInfo = `|USO:ABONO:${usageDate}:${anticipo.remaining_amount.toFixed(2)}`;
+          const newDescription = (currentAnticipo?.descripcion || '') + usageInfo;
+          
           await supabase
             .from('cash_movements')
-            .update({ monto: 0 })
+            .update({ descripcion: newDescription })
             .eq('id', antId);
         }
       }
