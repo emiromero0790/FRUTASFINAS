@@ -460,7 +460,7 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
 
   };
 
-  // Fetch client anticipos
+  // Fetch client anticipos - EXACTLY same logic as POSAdvancesModal
   const fetchClientAnticipos = async () => {
     if (!client || client.id === null || client.name === 'Cliente General') {
       setClientAnticipos([]);
@@ -469,51 +469,51 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
 
     setLoadingAnticipos(true);
     try {
-      // Fetch anticipos - use exact client name match with separator
-      const { data, error } = await supabase
+      // Fetch ALL anticipos (same as POSAdvancesModal)
+      const { data: cashMovements, error } = await supabase
         .from('cash_movements')
         .select('*')
         .eq('cargo', 'Anticipo de Cliente')
-        .or(`descripcion.ilike.${client.name} - %,descripcion.ilike.${client.name}|%,descripcion.eq.${client.name}`)
         .order('created_at', { ascending: false });
-      
-      console.log('📊 Fetching anticipos for client:', client.name, 'found:', data?.length);
 
       if (error) throw error;
 
-      // Calculate remaining by parsing usage history from description
-      // Same pattern as POSAdvancesModal: |USO:saleId:date:amount
-      const calculateRemainingAmount = (monto: number, descripcion: string): number => {
-        const originalAmount = Math.abs(monto);
-        
-        // Parse usages from description - using same pattern as POSAdvancesModal
+      // Parse usages - EXACTLY same as POSAdvancesModal
+      const parseUsages = (description: string): { amount: number }[] => {
+        const usages: { amount: number }[] = [];
         const usagePattern = /\|USO:([^:]+):([^:]+):([^|]+)/g;
-        let totalUsed = 0;
         let match;
-        while ((match = usagePattern.exec(descripcion)) !== null) {
-          totalUsed += parseFloat(match[3]) || 0;
+        while ((match = usagePattern.exec(description)) !== null) {
+          usages.push({ amount: parseFloat(match[3]) || 0 });
         }
-        
-        return Math.max(0, originalAmount - totalUsed);
+        return usages;
       };
 
-      const formattedAnticipos: Anticipo[] = (data || [])
-        .map(item => {
-          const remaining = calculateRemainingAmount(item.monto, item.descripcion || '');
-          console.log('📊 Anticipo:', { ticket: item.id?.toString().slice(-6), original: Math.abs(item.monto), remaining, desc: item.descripcion?.substring(0, 80) });
-          return {
-            id: item.id,
-            ticket_number: `ANT-${item.id?.toString().slice(-6)?.toUpperCase() || '000000'}`,
-            client_name: client.name,
-            amount: Math.abs(item.monto),
-            remaining_amount: remaining,
-            date: item.created_at
-          };
-        })
-        .filter(anticipo => anticipo.remaining_amount > 0);
+      // Process - EXACTLY same as POSAdvancesModal
+      const allAnticipos = (cashMovements || []).map((mov: any) => {
+        const usages = parseUsages(mov.descripcion || '');
+        const totalUsed = usages.reduce((sum, u) => sum + u.amount, 0);
+        const originalAmount = Math.abs(mov.monto);
+        const remainingAmount = Math.max(0, originalAmount - totalUsed);
+        const clientName = mov.descripcion?.split(' - ')[0] || 'Cliente General';
+        
+        return {
+          id: mov.id,
+          ticket_number: `ANT-${mov.id?.toString().slice(-6)?.toUpperCase() || '000000'}`,
+          client_name: clientName,
+          amount: originalAmount,
+          remaining_amount: remainingAmount,
+          date: mov.created_at
+        };
+      });
 
-      console.log('📊 Final anticipos list:', formattedAnticipos.map(a => ({ ticket: a.ticket_number, remaining: a.remaining_amount })));
-      setClientAnticipos(formattedAnticipos);
+      // Filter by client name and remaining > 0
+      const clientAnticiposList = allAnticipos.filter(
+        (a: any) => a.client_name === client.name && a.remaining_amount > 0
+      );
+
+      console.log('📊 Anticipos for', client.name, ':', clientAnticiposList.map((a: any) => ({ ticket: a.ticket_number, original: a.amount, remaining: a.remaining_amount })));
+      setClientAnticipos(clientAnticiposList);
     } catch (err) {
       console.error('Error fetching client anticipos:', err);
       setClientAnticipos([]);
