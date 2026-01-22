@@ -257,19 +257,23 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
   // Use remaining balance as the amount to pay
   const amountToPay = Math.max(0, orderTotal - amountPaid);
 
-  // Fetch client vales when payment method changes to vales
+  // Fetch client vales when client changes (always visible in unified view)
   React.useEffect(() => {
-    if (paymentMethod === 'vales' && client) {
+    if (client && client.name !== 'Cliente General') {
       fetchClientVales();
+    } else {
+      setClientVales([]);
     }
-  }, [paymentMethod, client]);
+  }, [client]);
 
-  // Fetch client anticipos when payment method changes to anticipo
+  // Fetch client anticipos when client changes (always visible in unified view)
   React.useEffect(() => {
-    if (paymentMethod === 'anticipo' && client) {
+    if (client && client.name !== 'Cliente General') {
       fetchClientAnticipos();
+    } else {
+      setClientAnticipos([]);
     }
-  }, [paymentMethod, client]);
+  }, [client]);
 
   // Initialize payment amounts with remaining balance
   React.useEffect(() => {
