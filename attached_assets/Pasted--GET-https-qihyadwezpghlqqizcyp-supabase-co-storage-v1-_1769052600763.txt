@@ -1,0 +1,47 @@
+ 
+ GET https://qihyadwezpghlqqizcyp.supabase.co/storage/v1/object/Tickets/Ticket_fac8b5ab-757d-449f-acb8-ec5f0e7bac80.txt 400 (Bad Request)
+(anonymous)	@	@supabase_supabase-js.js:3922
+(anonymous)	@	@supabase_supabase-js.js:3943
+fulfilled	@	@supabase_supabase-js.js:3895
+Promise.then		
+step	@	@supabase_supabase-js.js:3908
+(anonymous)	@	@supabase_supabase-js.js:3910
+__awaiter6	@	@supabase_supabase-js.js:3892
+(anonymous)	@	@supabase_supabase-js.js:3933
+(anonymous)	@	@supabase_supabase-js.js:3009
+(anonymous)	@	@supabase_supabase-js.js:3009
+(anonymous)	@	@supabase_supabase-js.js:3086
+(anonymous)	@	@supabase_supabase-js.js:3085
+(anonymous)	@	@supabase_supabase-js.js:3056
+__awaiter3	@	@supabase_supabase-js.js:3038
+_handleRequest	@	@supabase_supabase-js.js:3084
+(anonymous)	@	@supabase_supabase-js.js:3098
+(anonymous)	@	@supabase_supabase-js.js:3056
+__awaiter3	@	@supabase_supabase-js.js:3038
+get	@	@supabase_supabase-js.js:3097
+(anonymous)	@	@supabase_supabase-js.js:3445
+(anonymous)	@	@supabase_supabase-js.js:3147
+__awaiter4	@	@supabase_supabase-js.js:3129
+download	@	@supabase_supabase-js.js:3438
+fetchTicketContent	@	/src/utils/ticketParser.ts:10
+getTicketDataForSale	@	/src/utils/ticketParser.ts:125
+loadPaymentMethods	@	/src/pages/Ventas/Reportes.tsx:48
+
+ 
+ GET https://qihyadwezpghlqqizcyp.supabase.co/storage/v1/object/Tickets/Ticket_Credito_Cliente_fac8b5ab-757d-449f-acb8-ec5f0e7bac80.txt 400 (Bad Request)
+ 
+ GET https://qihyadwezpghlqqizcyp.supabase.co/storage/v1/object/Tickets/Ticket_Credito_Cliente_fac8b5ab-757d-449f-acb8-ec5f0e7bac80.txt 400 (Bad Request)
+ 
+ GET https://qihyadwezpghlqqizcyp.supabase.co/storage/v1/object/Tickets/Ticket_Credito_Cliente_fac8b5ab-757d-449f-acb8-ec5f0e7bac80.txt 400 (Bad Request)
+ 
+ GET https://qihyadwezpghlqqizcyp.supabase.co/storage/v1/object/Tickets/Ticket_Credito_Caja_fac8b5ab-757d-449f-acb8-ec5f0e7bac80.txt 400 (Bad Request)
+ 
+ GET https://qihyadwezpghlqqizcyp.supabase.co/storage/v1/object/Tickets/Ticket_Credito_Caja_fac8b5ab-757d-449f-acb8-ec5f0e7bac80.txt 400 (Bad Request)
+ 
+ GET https://qihyadwezpghlqqizcyp.supabase.co/storage/v1/object/Tickets/Ticket_Credito_Caja_fac8b5ab-757d-449f-acb8-ec5f0e7bac80.txt 400 (Bad Request)
+ 
+ GET https://qihyadwezpghlqqizcyp.supabase.co/storage/v1/object/Tickets/Ticket_dbf2208e-69ad-4368-8c27-c1f3c7854350.txt 400 (Bad Request)
+ 
+ GET https://qihyadwezpghlqqizcyp.supabase.co/storage/v1/object/Tickets/Ticket_dbf2208e-69ad-4368-8c27-c1f3c7854350.txt 400 (Bad Request)
+ 
+ GET 
