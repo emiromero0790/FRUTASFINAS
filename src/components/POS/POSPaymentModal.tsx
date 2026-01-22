@@ -965,8 +965,9 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
       let anticipoTransferAmountFinal = 0;
       
       // Only use legacy complement method if using the old anticipo-only payment method (not unified design)
+      // IMPORTANT: Include credito in the check - credit payments should use unified design, not legacy
       const isUsingUnifiedDesign = selectedAnticipos.length > 0 && 
-        (unifiedPayments.efectivo > 0 || unifiedPayments.tarjeta > 0 || unifiedPayments.transferencia > 0 || unifiedPayments.cheque > 0);
+        (unifiedPayments.efectivo > 0 || unifiedPayments.tarjeta > 0 || unifiedPayments.transferencia > 0 || unifiedPayments.cheque > 0 || unifiedPayments.credito > 0);
       
       if (paymentMethod === 'anticipo' && anticipoRemainder > 0 && !isUsingUnifiedDesign) {
         if (anticipoComplementMethod === 'cash') {

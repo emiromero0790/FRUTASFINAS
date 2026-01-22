@@ -1,0 +1,1102 @@
+ Download the React DevTools for a better development experience: https://reactjs.org/link/react-devtools
+ ✅ Service Worker registrado
+login:1 <meta name="apple-mobile-web-app-capable" content="yes"> is deprecated. Please include <meta name="mobile-web-app-capable" content="yes">
+login:1 Error while trying to use the following icon from the Manifest: https://559d78c8-6d8e-48b8-83ce-de64910fd97b-00-2kdkjcr4zj9gm.riker.replit.dev/pwa-192x192.png (Download error or resource isn't a valid image)
+ User data sync triggered
+qihyadwezpghlqqizcyp.supabase.co/auth/v1/token?grant_type=password:1  Failed to load resource: the server responded with a status of 400 ()
+ POS Login error: 
+loginPOS @ AuthContext.tsx:192
+ Login error: 
+handleSubmit @ LoginForm.tsx:48
+ Fetching clients for POS...
+ Fetching clients for POS...
+ Fetching clients for POS...
+ Fetching clients for POS...
+ Raw client data from database: Array(562)
+ Formatted POS clients: Array(562)
+ 💾 Sesión guardada offline: emi@gmail.com
+ 💾 Sesión guardada para acceso offline
+ 🔄 Sincronizando clientes para modo offline...
+ POS
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Raw client data from database: Array(562)
+ Formatted POS clients: Array(562)
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Raw client data from database: Array(562)
+ Formatted POS clients: Array(562)
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Raw client data from database: Array(562)
+ Formatted POS clients: Array(562)
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Fetching clients for POS...
+ 💾 562 clientes guardados offline
+ ✅ 562 clientes sincronizados para modo offline
+ 👥 562 clientes sincronizados para ventas a crédito offline
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Raw client data from database: Array(562)
+ Formatted POS clients: Array(562)
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ 💸 Total cash movements for register: 0
+ 💰 Total anticipos + vale cash: 300
+ 💵 Total cash payments for user: 0
+ 💸 Total cash movements for register: 0
+ 💵 Total cash payments for user: 0
+ 💰 Total anticipos + vale cash: 300
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ 💰 Anticipo creado, actualizando cash register: Object
+ 📋 Cash register actual: Object Error: null
+ 📊 Actualizando total_cash: Object
+ ✅ Cash register actualizado exitosamente con anticipo
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ 💸 Total cash movements for register: 0
+ 💵 Total cash payments for user: 0
+ 💰 Total anticipos + vale cash: 400
+ 💰 Total anticipos + vale cash: 400
+ 💵 Total cash payments for user: 0
+ 💸 Total cash movements for register: 0
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ 🔄 Product changed in POSWarehouseModal: Object
+ 🔍 Fetching warehouse stock for product ID: 8d777a00-80ff-4df9-bfbc-6defba7d4cf6
+ 🔄 Product changed in POSWarehouseModal: Object
+ 🔍 Fetching warehouse stock for product ID: 8d777a00-80ff-4df9-bfbc-6defba7d4cf6
+ 📦 Warehouses fetched: Array(2)
+ 📊 Raw warehouse stock data for product 8d777a00-80ff-4df9-bfbc-6defba7d4cf6 : Array(1)
+ ✅ Formatted warehouse stocks for product CAJA PLÁSTICO : Array(1)
+ 📈 Stock for warehouse 0815fe63-8f42-4962-9c93-24eb291edc8b (BODEGA) for product CAJA PLÁSTICO: 5363.8
+ 📈 Stock for warehouse 409ff677-8f6b-40ee-9b01-7b6018d8b9d9 (FRIJOL) for product CAJA PLÁSTICO: 0
+ 📈 Stock for warehouse 0815fe63-8f42-4962-9c93-24eb291edc8b (BODEGA) for product CAJA PLÁSTICO: 5363.8
+ 📈 Stock for warehouse 409ff677-8f6b-40ee-9b01-7b6018d8b9d9 (FRIJOL) for product CAJA PLÁSTICO: 0
+ 📈 Stock for warehouse 0815fe63-8f42-4962-9c93-24eb291edc8b (BODEGA) for product CAJA PLÁSTICO: 5363.8
+ 📈 Stock for warehouse 409ff677-8f6b-40ee-9b01-7b6018d8b9d9 (FRIJOL) for product CAJA PLÁSTICO: 0
+ 📈 Stock for warehouse 0815fe63-8f42-4962-9c93-24eb291edc8b (BODEGA) for product CAJA PLÁSTICO: 5363.8
+ 📈 Stock for warehouse 409ff677-8f6b-40ee-9b01-7b6018d8b9d9 (FRIJOL) for product CAJA PLÁSTICO: 0
+ 📦 Warehouses fetched: Array(2)
+ 📈 Stock for warehouse 0815fe63-8f42-4962-9c93-24eb291edc8b (BODEGA) for product CAJA PLÁSTICO: 5363.8
+ 📈 Stock for warehouse 409ff677-8f6b-40ee-9b01-7b6018d8b9d9 (FRIJOL) for product CAJA PLÁSTICO: 0
+ 📈 Stock for warehouse 0815fe63-8f42-4962-9c93-24eb291edc8b (BODEGA) for product CAJA PLÁSTICO: 5363.8
+ 📈 Stock for warehouse 409ff677-8f6b-40ee-9b01-7b6018d8b9d9 (FRIJOL) for product CAJA PLÁSTICO: 0
+ 📈 Stock for warehouse 0815fe63-8f42-4962-9c93-24eb291edc8b (BODEGA) for product CAJA PLÁSTICO: 5363.8
+ 📈 Stock for warehouse 409ff677-8f6b-40ee-9b01-7b6018d8b9d9 (FRIJOL) for product CAJA PLÁSTICO: 0
+ 📈 Stock for warehouse 0815fe63-8f42-4962-9c93-24eb291edc8b (BODEGA) for product CAJA PLÁSTICO: 5363.8
+ 📈 Stock for warehouse 409ff677-8f6b-40ee-9b01-7b6018d8b9d9 (FRIJOL) for product CAJA PLÁSTICO: 0
+ 📊 Raw warehouse stock data for product 8d777a00-80ff-4df9-bfbc-6defba7d4cf6 : Array(1)
+ ✅ Formatted warehouse stocks for product CAJA PLÁSTICO : Array(1)
+ 📈 Stock for warehouse 0815fe63-8f42-4962-9c93-24eb291edc8b (BODEGA) for product CAJA PLÁSTICO: 5363.8
+ 📈 Stock for warehouse 409ff677-8f6b-40ee-9b01-7b6018d8b9d9 (FRIJOL) for product CAJA PLÁSTICO: 0
+ 📈 Stock for warehouse 0815fe63-8f42-4962-9c93-24eb291edc8b (BODEGA) for product CAJA PLÁSTICO: 5363.8
+ 📈 Stock for warehouse 409ff677-8f6b-40ee-9b01-7b6018d8b9d9 (FRIJOL) for product CAJA PLÁSTICO: 0
+ 📈 Stock for warehouse 0815fe63-8f42-4962-9c93-24eb291edc8b (BODEGA) for product CAJA PLÁSTICO: 5363.8
+ 📈 Stock for warehouse 409ff677-8f6b-40ee-9b01-7b6018d8b9d9 (FRIJOL) for product CAJA PLÁSTICO: 0
+ 📈 Stock for warehouse 0815fe63-8f42-4962-9c93-24eb291edc8b (BODEGA) for product CAJA PLÁSTICO: 5363.8
+ 📈 Stock for warehouse 409ff677-8f6b-40ee-9b01-7b6018d8b9d9 (FRIJOL) for product CAJA PLÁSTICO: 0
+ 📈 Stock for warehouse 0815fe63-8f42-4962-9c93-24eb291edc8b (BODEGA) for product CAJA PLÁSTICO: 5363.8
+ 📈 Stock for warehouse 409ff677-8f6b-40ee-9b01-7b6018d8b9d9 (FRIJOL) for product CAJA PLÁSTICO: 0
+ 📈 Stock for warehouse 0815fe63-8f42-4962-9c93-24eb291edc8b (BODEGA) for product CAJA PLÁSTICO: 5363.8
+ 📈 Stock for warehouse 409ff677-8f6b-40ee-9b01-7b6018d8b9d9 (FRIJOL) for product CAJA PLÁSTICO: 0
+ 📈 Stock for warehouse 0815fe63-8f42-4962-9c93-24eb291edc8b (BODEGA) for product CAJA PLÁSTICO: 5363.8
+ 📈 Stock for warehouse 409ff677-8f6b-40ee-9b01-7b6018d8b9d9 (FRIJOL) for product CAJA PLÁSTICO: 0
+ 📈 Stock for warehouse 0815fe63-8f42-4962-9c93-24eb291edc8b (BODEGA) for product CAJA PLÁSTICO: 5363.8
+ 📈 Stock for warehouse 409ff677-8f6b-40ee-9b01-7b6018d8b9d9 (FRIJOL) for product CAJA PLÁSTICO: 0
+ 📈 Stock for warehouse 0815fe63-8f42-4962-9c93-24eb291edc8b (BODEGA) for product CAJA PLÁSTICO: 5363.8
+ 📈 Stock for warehouse 409ff677-8f6b-40ee-9b01-7b6018d8b9d9 (FRIJOL) for product CAJA PLÁSTICO: 0
+ 📈 Stock for warehouse 0815fe63-8f42-4962-9c93-24eb291edc8b (BODEGA) for product CAJA PLÁSTICO: 5363.8
+ 📈 Stock for warehouse 409ff677-8f6b-40ee-9b01-7b6018d8b9d9 (FRIJOL) for product CAJA PLÁSTICO: 0
+ 📈 Stock for warehouse 0815fe63-8f42-4962-9c93-24eb291edc8b (BODEGA) for product CAJA PLÁSTICO: 5363.8
+ 📈 Stock for warehouse 409ff677-8f6b-40ee-9b01-7b6018d8b9d9 (FRIJOL) for product CAJA PLÁSTICO: 0
+ 📈 Stock for warehouse 0815fe63-8f42-4962-9c93-24eb291edc8b (BODEGA) for product CAJA PLÁSTICO: 5363.8
+ 📈 Stock for warehouse 409ff677-8f6b-40ee-9b01-7b6018d8b9d9 (FRIJOL) for product CAJA PLÁSTICO: 0
+ 📈 Stock for warehouse 0815fe63-8f42-4962-9c93-24eb291edc8b (BODEGA) for product CAJA PLÁSTICO: 5363.8
+ 📈 Stock for warehouse 409ff677-8f6b-40ee-9b01-7b6018d8b9d9 (FRIJOL) for product CAJA PLÁSTICO: 0
+ 🚀 Auto-distribute and confirm for product CAJA PLÁSTICO : Array(1)
+ Stored warehouse distribution: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Active client data: Object
+ Active client data: Object
+ Client credit info: Object
+ Client credit info: Object
+ Fetching clients for POS...
+ Active client data: Object
+ Active client data: Object
+ Client credit info: Object
+ Client credit info: Object
+ Active client data: Object
+ Active client data: Object
+ Client credit info: Object
+ Client credit info: Object
+ Raw client data from database: Array(562)
+ Formatted POS clients: Array(562)
+ Active client data: Object
+ Active client data: Object
+ Client credit info: Object
+ Client credit info: Object
+ Active client data: Object
+ Active client data: Object
+ Client credit info: Object
+ Client credit info: Object
+ 🔄 Product changed in POSWarehouseModal: Object
+ 🔍 Fetching warehouse stock for product ID: 8d777a00-80ff-4df9-bfbc-6defba7d4cf6
+ 🔄 Product changed in POSWarehouseModal: Object
+ 🔍 Fetching warehouse stock for product ID: 8d777a00-80ff-4df9-bfbc-6defba7d4cf6
+ Active client data: Object
+ Active client data: Object
+ Client credit info: Object
+ Client credit info: Object
+ Active client data: Object
+ Active client data: Object
+ Client credit info: Object
+ Client credit info: Object
+ 📦 Warehouses fetched: Array(2)
+ 📊 Raw warehouse stock data for product 8d777a00-80ff-4df9-bfbc-6defba7d4cf6 : Array(1)
+ ✅ Formatted warehouse stocks for product CAJA PLÁSTICO : Array(1)
+ 📈 Stock for warehouse 0815fe63-8f42-4962-9c93-24eb291edc8b (BODEGA) for product CAJA PLÁSTICO: 5363.8
+ 📈 Stock for warehouse 409ff677-8f6b-40ee-9b01-7b6018d8b9d9 (FRIJOL) for product CAJA PLÁSTICO: 0
+ 📈 Stock for warehouse 0815fe63-8f42-4962-9c93-24eb291edc8b (BODEGA) for product CAJA PLÁSTICO: 5363.8
+ 📈 Stock for warehouse 409ff677-8f6b-40ee-9b01-7b6018d8b9d9 (FRIJOL) for product CAJA PLÁSTICO: 0
+ 📈 Stock for warehouse 0815fe63-8f42-4962-9c93-24eb291edc8b (BODEGA) for product CAJA PLÁSTICO: 5363.8
+ 📈 Stock for warehouse 409ff677-8f6b-40ee-9b01-7b6018d8b9d9 (FRIJOL) for product CAJA PLÁSTICO: 0
+ 📈 Stock for warehouse 0815fe63-8f42-4962-9c93-24eb291edc8b (BODEGA) for product CAJA PLÁSTICO: 5363.8
+ 📈 Stock for warehouse 409ff677-8f6b-40ee-9b01-7b6018d8b9d9 (FRIJOL) for product CAJA PLÁSTICO: 0
+ 📦 Warehouses fetched: Array(2)
+ 📈 Stock for warehouse 0815fe63-8f42-4962-9c93-24eb291edc8b (BODEGA) for product CAJA PLÁSTICO: 5363.8
+ 📈 Stock for warehouse 409ff677-8f6b-40ee-9b01-7b6018d8b9d9 (FRIJOL) for product CAJA PLÁSTICO: 0
+ 📈 Stock for warehouse 0815fe63-8f42-4962-9c93-24eb291edc8b (BODEGA) for product CAJA PLÁSTICO: 5363.8
+ 📈 Stock for warehouse 409ff677-8f6b-40ee-9b01-7b6018d8b9d9 (FRIJOL) for product CAJA PLÁSTICO: 0
+ 📈 Stock for warehouse 0815fe63-8f42-4962-9c93-24eb291edc8b (BODEGA) for product CAJA PLÁSTICO: 5363.8
+ 📈 Stock for warehouse 409ff677-8f6b-40ee-9b01-7b6018d8b9d9 (FRIJOL) for product CAJA PLÁSTICO: 0
+ 📈 Stock for warehouse 0815fe63-8f42-4962-9c93-24eb291edc8b (BODEGA) for product CAJA PLÁSTICO: 5363.8
+ 📈 Stock for warehouse 409ff677-8f6b-40ee-9b01-7b6018d8b9d9 (FRIJOL) for product CAJA PLÁSTICO: 0
+ 📊 Raw warehouse stock data for product 8d777a00-80ff-4df9-bfbc-6defba7d4cf6 : Array(1)
+ ✅ Formatted warehouse stocks for product CAJA PLÁSTICO : Array(1)
+ 📈 Stock for warehouse 0815fe63-8f42-4962-9c93-24eb291edc8b (BODEGA) for product CAJA PLÁSTICO: 5363.8
+ 📈 Stock for warehouse 409ff677-8f6b-40ee-9b01-7b6018d8b9d9 (FRIJOL) for product CAJA PLÁSTICO: 0
+ 📈 Stock for warehouse 0815fe63-8f42-4962-9c93-24eb291edc8b (BODEGA) for product CAJA PLÁSTICO: 5363.8
+ 📈 Stock for warehouse 409ff677-8f6b-40ee-9b01-7b6018d8b9d9 (FRIJOL) for product CAJA PLÁSTICO: 0
+ 📈 Stock for warehouse 0815fe63-8f42-4962-9c93-24eb291edc8b (BODEGA) for product CAJA PLÁSTICO: 5363.8
+ 📈 Stock for warehouse 409ff677-8f6b-40ee-9b01-7b6018d8b9d9 (FRIJOL) for product CAJA PLÁSTICO: 0
+ 📈 Stock for warehouse 0815fe63-8f42-4962-9c93-24eb291edc8b (BODEGA) for product CAJA PLÁSTICO: 5363.8
+ 📈 Stock for warehouse 409ff677-8f6b-40ee-9b01-7b6018d8b9d9 (FRIJOL) for product CAJA PLÁSTICO: 0
+ 📈 Stock for warehouse 0815fe63-8f42-4962-9c93-24eb291edc8b (BODEGA) for product CAJA PLÁSTICO: 5363.8
+ 📈 Stock for warehouse 409ff677-8f6b-40ee-9b01-7b6018d8b9d9 (FRIJOL) for product CAJA PLÁSTICO: 0
+ 📈 Stock for warehouse 0815fe63-8f42-4962-9c93-24eb291edc8b (BODEGA) for product CAJA PLÁSTICO: 5363.8
+ 📈 Stock for warehouse 409ff677-8f6b-40ee-9b01-7b6018d8b9d9 (FRIJOL) for product CAJA PLÁSTICO: 0
+ 📈 Stock for warehouse 0815fe63-8f42-4962-9c93-24eb291edc8b (BODEGA) for product CAJA PLÁSTICO: 5363.8
+ 📈 Stock for warehouse 409ff677-8f6b-40ee-9b01-7b6018d8b9d9 (FRIJOL) for product CAJA PLÁSTICO: 0
+ 📈 Stock for warehouse 0815fe63-8f42-4962-9c93-24eb291edc8b (BODEGA) for product CAJA PLÁSTICO: 5363.8
+ 📈 Stock for warehouse 409ff677-8f6b-40ee-9b01-7b6018d8b9d9 (FRIJOL) for product CAJA PLÁSTICO: 0
+ 📈 Stock for warehouse 0815fe63-8f42-4962-9c93-24eb291edc8b (BODEGA) for product CAJA PLÁSTICO: 5363.8
+ 📈 Stock for warehouse 409ff677-8f6b-40ee-9b01-7b6018d8b9d9 (FRIJOL) for product CAJA PLÁSTICO: 0
+ 📈 Stock for warehouse 0815fe63-8f42-4962-9c93-24eb291edc8b (BODEGA) for product CAJA PLÁSTICO: 5363.8
+ 📈 Stock for warehouse 409ff677-8f6b-40ee-9b01-7b6018d8b9d9 (FRIJOL) for product CAJA PLÁSTICO: 0
+ 📈 Stock for warehouse 0815fe63-8f42-4962-9c93-24eb291edc8b (BODEGA) for product CAJA PLÁSTICO: 5363.8
+ 📈 Stock for warehouse 409ff677-8f6b-40ee-9b01-7b6018d8b9d9 (FRIJOL) for product CAJA PLÁSTICO: 0
+ 📈 Stock for warehouse 0815fe63-8f42-4962-9c93-24eb291edc8b (BODEGA) for product CAJA PLÁSTICO: 5363.8
+ 📈 Stock for warehouse 409ff677-8f6b-40ee-9b01-7b6018d8b9d9 (FRIJOL) for product CAJA PLÁSTICO: 0
+ 📈 Stock for warehouse 0815fe63-8f42-4962-9c93-24eb291edc8b (BODEGA) for product CAJA PLÁSTICO: 5363.8
+ 📈 Stock for warehouse 409ff677-8f6b-40ee-9b01-7b6018d8b9d9 (FRIJOL) for product CAJA PLÁSTICO: 0
+ 🚀 Auto-distribute and confirm for product CAJA PLÁSTICO : Array(1)
+ Stored warehouse distribution: Object
+ Active client data: Object
+ Active client data: Object
+ Client credit info: Object
+ Client credit info: Object
+ 📊 Final anticipos for ABARROTES EMILIA : Array(2)
+ 📊 Final anticipos for ABARROTES EMILIA : Array(2)
+ 💰 Updating anticipo balance: Object
+ ✅ All anticipos balances updated successfully
+ 🔍 DEBUG anticipo values before sending: Object
+ 🔍 DEBUG POSPaymentModal - Building paymentData: Object
+ 🔍 ANTICIPO ROUTE - paymentData received: Object
+ 🔵 processPayment called with: Object
+ Processing payment with warehouse distribution: Object
+ Active client data: Object
+ Active client data: Object
+ Client credit info: Object
+ Client credit info: Object
+ Active client data: Object
+ Active client data: Object
+ Client credit info: Object
+ Client credit info: Object
+ Fetching clients for POS...
+ 🔍 DEBUG usePOS processPayment - Checking payment routes: Object
+ 💰 Processing anticipo payment: Object
+ Active client data: Object
+ Active client data: Object
+ Client credit info: Object
+ Client credit info: Object
+ Raw client data from database: Array(562)
+ Formatted POS clients: Array(562)
+ Active client data: Object
+ Active client data: Object
+ Client credit info: Object
+ Client credit info: Object
+ Active client data: Object
+ Active client data: Object
+ Client credit info: Object
+ Client credit info: Object
+ 📊 Final anticipos for ABARROTES EMILIA : Array(1)
+ Active client data: Object
+ Active client data: Object
+ Client credit info: Object
+ Client credit info: Object
+ Active client data: Object
+ Active client data: Object
+ Client credit info: Object
+ Client credit info: Object
+ 💳 Updated client balance: +$100 (new balance: $1100)
+ 💵 Anticipo sale recorded: original_total=200, sale_total=200 (cash=$100 + card=$0 + transfer=$0 + credit=$100)
+ Fetching clients for POS...
+ Raw client data from database: Array(562)
+ Formatted POS clients: Array(562)
+ Active client data: Object
+ Active client data: Object
+ Client credit info: Object
+ Client credit info: Object
+ Active client data: Object
+ Active client data: Object
+ Client credit info: Object
+ Client credit info: Object
+ Active client data: Object
+ Active client data: Object
+ Client credit info: Object
+ Client credit info: Object
+ Active client data: Object
+ Active client data: Object
+ Client credit info: Object
+ Client credit info: Object
+qihyadwezpghlqqizcyp.supabase.co/rest/v1/payment_details:1  Failed to load resource: the server responded with a status of 409 ()
+ ✅ Anticipo payment processed. Cash: $100, Card: $0, Transfer: $0, Cheque: $0, Anticipo used: $100
+ 🔍 updateCashRegisterTotals CALLED with: Object
+ 🔍 updateCashRegisterTotals: Fetching current register values...
+ 🔍 updateCashRegisterTotals: Fetch result: Object
+ 🔍 updateCashRegisterTotals: Current values: Object
+ 🔍 Using BREAKDOWN values: Object
+ 💰 Cash register updated: +$100 cash, +$0 card, +$0 transfer
+ 💰 Cash register updated for anticipo: cash=$100, card=$0, transfer=$0 (cheque=$0 NOT added to cash register)
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ ✅ Ticket uploaded successfully: Ticket_82fcae44-97d2-4c0e-910f-a0e15cecb42a.txt
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ 💸 Total cash movements for register: 0
+ 💵 Total cash payments for user: 0
+ 💰 Total anticipos + vale cash: 400
+ 💸 Total cash movements for register: 0
+ 💰 Total anticipos + vale cash: 400
+ 💵 Total cash payments for user: 0
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ 💰 Total anticipos + vale cash: 400
+ 💵 Total cash payments for user: 0
+ 💸 Total cash movements for register: 0
+ 💰 Total anticipos + vale cash: 400
+ 💵 Total cash payments for user: 0
+ 💸 Total cash movements for register: 0
+ Client credit info: Object
+ Client credit info: Object
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1'
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=updated_at&order=updated_at.desc&limit=1
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=updated_at&order=updated_at.desc&limit=1'
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1'
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=updated_at&order=updated_at.desc&limit=1
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=updated_at&order=updated_at.desc&limit=1'
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1'
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=updated_at&order=updated_at.desc&limit=1
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=updated_at&order=updated_at.desc&limit=1'
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ 💸 Total cash movements for register: 0
+ 💰 Total anticipos + vale cash: 400
+ 💸 Total cash movements for register: 0
+ 💰 Total anticipos + vale cash: 400
+ 💵 Total cash payments for user: 0
+ 💵 Total cash payments for user: 0
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1'
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=updated_at&order=updated_at.desc&limit=1
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=updated_at&order=updated_at.desc&limit=1'
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1'
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=updated_at&order=updated_at.desc&limit=1
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=updated_at&order=updated_at.desc&limit=1'
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1
+ Client credit info: Object
+ Client credit info: Object
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1'
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=updated_at&order=updated_at.desc&limit=1
+ Client credit info: Object
+ Client credit info: Object
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=updated_at&order=updated_at.desc&limit=1'
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1'
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=updated_at&order=updated_at.desc&limit=1
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=updated_at&order=updated_at.desc&limit=1'
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1'
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=updated_at&order=updated_at.desc&limit=1
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=updated_at&order=updated_at.desc&limit=1'
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1'
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=updated_at&order=updated_at.desc&limit=1
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=updated_at&order=updated_at.desc&limit=1'
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ 💸 Total cash movements for register: 0
+ 💰 Total anticipos + vale cash: 400
+ 💵 Total cash payments for user: 0
+ 💸 Total cash movements for register: 0
+ 💵 Total cash payments for user: 0
+ 💰 Total anticipos + vale cash: 400
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1'
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=updated_at&order=updated_at.desc&limit=1
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=updated_at&order=updated_at.desc&limit=1'
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1'
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=updated_at&order=updated_at.desc&limit=1
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=updated_at&order=updated_at.desc&limit=1'
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1
+ Client credit info: Object
+ Client credit info: Object
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1'
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=updated_at&order=updated_at.desc&limit=1
+ Client credit info: Object
+ Client credit info: Object
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=updated_at&order=updated_at.desc&limit=1'
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ 💰 Anticipo creado, actualizando cash register: Object
+ 📋 Cash register actual: Object Error: null
+ 📊 Actualizando total_cash: Object
+ ✅ Cash register actualizado exitosamente con anticipo
+ Client credit info: Object
+ Client credit info: Object
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1'
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=updated_at&order=updated_at.desc&limit=1
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=updated_at&order=updated_at.desc&limit=1'
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1'
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=updated_at&order=updated_at.desc&limit=1
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=updated_at&order=updated_at.desc&limit=1'
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1
+ Client credit info: Object
+ Client credit info: Object
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1'
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=updated_at&order=updated_at.desc&limit=1
+ Client credit info: Object
+ Client credit info: Object
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=updated_at&order=updated_at.desc&limit=1'
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1'
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=updated_at&order=updated_at.desc&limit=1
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=updated_at&order=updated_at.desc&limit=1'
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1'
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=updated_at&order=updated_at.desc&limit=1
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=updated_at&order=updated_at.desc&limit=1'
+ Client credit info: Object
+ Client credit info: Object
+ 💸 Total cash movements for register: 0
+ 💰 Total anticipos + vale cash: 100
+ 💵 Total cash payments for user: 0
+ 💸 Total cash movements for register: 0
+ 💰 Total anticipos + vale cash: 100
+ 💵 Total cash payments for user: 0
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1
+ Client credit info: Object
+ Client credit info: Object
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1'
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=updated_at&order=updated_at.desc&limit=1
+ Client credit info: Object
+ Client credit info: Object
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=updated_at&order=updated_at.desc&limit=1'
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ 💰 Total anticipos + vale cash: 100
+ 💸 Total cash movements for register: 0
+ 💵 Total cash payments for user: 0
+ 💸 Total cash movements for register: 0
+ 💰 Total anticipos + vale cash: 100
+ 💵 Total cash payments for user: 0
+ Client credit info: Object
+ Client credit info: Object
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1'
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=updated_at&order=updated_at.desc&limit=1
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=updated_at&order=updated_at.desc&limit=1'
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ 🔄 Product changed in POSWarehouseModal: Object
+ 🔍 Fetching warehouse stock for product ID: 8d777a00-80ff-4df9-bfbc-6defba7d4cf6
+ 🔄 Product changed in POSWarehouseModal: Object
+ 🔍 Fetching warehouse stock for product ID: 8d777a00-80ff-4df9-bfbc-6defba7d4cf6
+ 📦 Warehouses fetched: Array(2)
+ 📊 Raw warehouse stock data for product 8d777a00-80ff-4df9-bfbc-6defba7d4cf6 : Array(1)
+ ✅ Formatted warehouse stocks for product CAJA PLÁSTICO : Array(1)
+ 📈 Stock for warehouse 0815fe63-8f42-4962-9c93-24eb291edc8b (BODEGA) for product CAJA PLÁSTICO: 5361.8
+ 📈 Stock for warehouse 409ff677-8f6b-40ee-9b01-7b6018d8b9d9 (FRIJOL) for product CAJA PLÁSTICO: 0
+ 📈 Stock for warehouse 0815fe63-8f42-4962-9c93-24eb291edc8b (BODEGA) for product CAJA PLÁSTICO: 5361.8
+ 📈 Stock for warehouse 409ff677-8f6b-40ee-9b01-7b6018d8b9d9 (FRIJOL) for product CAJA PLÁSTICO: 0
+ 📈 Stock for warehouse 0815fe63-8f42-4962-9c93-24eb291edc8b (BODEGA) for product CAJA PLÁSTICO: 5361.8
+ 📈 Stock for warehouse 409ff677-8f6b-40ee-9b01-7b6018d8b9d9 (FRIJOL) for product CAJA PLÁSTICO: 0
+ 📈 Stock for warehouse 0815fe63-8f42-4962-9c93-24eb291edc8b (BODEGA) for product CAJA PLÁSTICO: 5361.8
+ 📈 Stock for warehouse 409ff677-8f6b-40ee-9b01-7b6018d8b9d9 (FRIJOL) for product CAJA PLÁSTICO: 0
+ 📦 Warehouses fetched: Array(2)
+ 📈 Stock for warehouse 0815fe63-8f42-4962-9c93-24eb291edc8b (BODEGA) for product CAJA PLÁSTICO: 5361.8
+ 📈 Stock for warehouse 409ff677-8f6b-40ee-9b01-7b6018d8b9d9 (FRIJOL) for product CAJA PLÁSTICO: 0
+ 📈 Stock for warehouse 0815fe63-8f42-4962-9c93-24eb291edc8b (BODEGA) for product CAJA PLÁSTICO: 5361.8
+ 📈 Stock for warehouse 409ff677-8f6b-40ee-9b01-7b6018d8b9d9 (FRIJOL) for product CAJA PLÁSTICO: 0
+ 📈 Stock for warehouse 0815fe63-8f42-4962-9c93-24eb291edc8b (BODEGA) for product CAJA PLÁSTICO: 5361.8
+ 📈 Stock for warehouse 409ff677-8f6b-40ee-9b01-7b6018d8b9d9 (FRIJOL) for product CAJA PLÁSTICO: 0
+ 📈 Stock for warehouse 0815fe63-8f42-4962-9c93-24eb291edc8b (BODEGA) for product CAJA PLÁSTICO: 5361.8
+ 📈 Stock for warehouse 409ff677-8f6b-40ee-9b01-7b6018d8b9d9 (FRIJOL) for product CAJA PLÁSTICO: 0
+ 📊 Raw warehouse stock data for product 8d777a00-80ff-4df9-bfbc-6defba7d4cf6 : Array(1)
+ ✅ Formatted warehouse stocks for product CAJA PLÁSTICO : Array(1)
+ 📈 Stock for warehouse 0815fe63-8f42-4962-9c93-24eb291edc8b (BODEGA) for product CAJA PLÁSTICO: 5361.8
+ 📈 Stock for warehouse 409ff677-8f6b-40ee-9b01-7b6018d8b9d9 (FRIJOL) for product CAJA PLÁSTICO: 0
+ 📈 Stock for warehouse 0815fe63-8f42-4962-9c93-24eb291edc8b (BODEGA) for product CAJA PLÁSTICO: 5361.8
+ 📈 Stock for warehouse 409ff677-8f6b-40ee-9b01-7b6018d8b9d9 (FRIJOL) for product CAJA PLÁSTICO: 0
+ 📈 Stock for warehouse 0815fe63-8f42-4962-9c93-24eb291edc8b (BODEGA) for product CAJA PLÁSTICO: 5361.8
+ 📈 Stock for warehouse 409ff677-8f6b-40ee-9b01-7b6018d8b9d9 (FRIJOL) for product CAJA PLÁSTICO: 0
+ 📈 Stock for warehouse 0815fe63-8f42-4962-9c93-24eb291edc8b (BODEGA) for product CAJA PLÁSTICO: 5361.8
+ 📈 Stock for warehouse 409ff677-8f6b-40ee-9b01-7b6018d8b9d9 (FRIJOL) for product CAJA PLÁSTICO: 0
+ 📈 Stock for warehouse 0815fe63-8f42-4962-9c93-24eb291edc8b (BODEGA) for product CAJA PLÁSTICO: 5361.8
+ 📈 Stock for warehouse 409ff677-8f6b-40ee-9b01-7b6018d8b9d9 (FRIJOL) for product CAJA PLÁSTICO: 0
+ 📈 Stock for warehouse 0815fe63-8f42-4962-9c93-24eb291edc8b (BODEGA) for product CAJA PLÁSTICO: 5361.8
+ 📈 Stock for warehouse 409ff677-8f6b-40ee-9b01-7b6018d8b9d9 (FRIJOL) for product CAJA PLÁSTICO: 0
+ 📈 Stock for warehouse 0815fe63-8f42-4962-9c93-24eb291edc8b (BODEGA) for product CAJA PLÁSTICO: 5361.8
+ 📈 Stock for warehouse 409ff677-8f6b-40ee-9b01-7b6018d8b9d9 (FRIJOL) for product CAJA PLÁSTICO: 0
+ 📈 Stock for warehouse 0815fe63-8f42-4962-9c93-24eb291edc8b (BODEGA) for product CAJA PLÁSTICO: 5361.8
+ 📈 Stock for warehouse 409ff677-8f6b-40ee-9b01-7b6018d8b9d9 (FRIJOL) for product CAJA PLÁSTICO: 0
+ 📈 Stock for warehouse 0815fe63-8f42-4962-9c93-24eb291edc8b (BODEGA) for product CAJA PLÁSTICO: 5361.8
+ 📈 Stock for warehouse 409ff677-8f6b-40ee-9b01-7b6018d8b9d9 (FRIJOL) for product CAJA PLÁSTICO: 0
+ 📈 Stock for warehouse 0815fe63-8f42-4962-9c93-24eb291edc8b (BODEGA) for product CAJA PLÁSTICO: 5361.8
+ 📈 Stock for warehouse 409ff677-8f6b-40ee-9b01-7b6018d8b9d9 (FRIJOL) for product CAJA PLÁSTICO: 0
+ 📈 Stock for warehouse 0815fe63-8f42-4962-9c93-24eb291edc8b (BODEGA) for product CAJA PLÁSTICO: 5361.8
+ 📈 Stock for warehouse 409ff677-8f6b-40ee-9b01-7b6018d8b9d9 (FRIJOL) for product CAJA PLÁSTICO: 0
+ 📈 Stock for warehouse 0815fe63-8f42-4962-9c93-24eb291edc8b (BODEGA) for product CAJA PLÁSTICO: 5361.8
+ 📈 Stock for warehouse 409ff677-8f6b-40ee-9b01-7b6018d8b9d9 (FRIJOL) for product CAJA PLÁSTICO: 0
+ 📈 Stock for warehouse 0815fe63-8f42-4962-9c93-24eb291edc8b (BODEGA) for product CAJA PLÁSTICO: 5361.8
+ 📈 Stock for warehouse 409ff677-8f6b-40ee-9b01-7b6018d8b9d9 (FRIJOL) for product CAJA PLÁSTICO: 0
+ 🚀 Auto-distribute and confirm for product CAJA PLÁSTICO : Array(1)
+ Stored warehouse distribution: Object
+ Client credit info: Object
+ Client credit info: Object
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1'
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=updated_at&order=updated_at.desc&limit=1
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=updated_at&order=updated_at.desc&limit=1'
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Active client data: Object
+ Active client data: Object
+ Client credit info: Object
+ Client credit info: Object
+ Fetching clients for POS...
+ Active client data: Object
+ Active client data: Object
+ Client credit info: Object
+ Client credit info: Object
+ Active client data: Object
+ Active client data: Object
+ Client credit info: Object
+ Client credit info: Object
+ Raw client data from database: Array(562)
+ Formatted POS clients: Array(562)
+ Active client data: Object
+ Active client data: Object
+ Client credit info: Object
+ Client credit info: Object
+ Active client data: Object
+ Active client data: Object
+ Client credit info: Object
+ Client credit info: Object
+ 🔄 Product changed in POSWarehouseModal: Object
+ 🔍 Fetching warehouse stock for product ID: 8d777a00-80ff-4df9-bfbc-6defba7d4cf6
+ 🔄 Product changed in POSWarehouseModal: Object
+ 🔍 Fetching warehouse stock for product ID: 8d777a00-80ff-4df9-bfbc-6defba7d4cf6
+ Active client data: Object
+ Active client data: Object
+ Client credit info: Object
+ Client credit info: Object
+ Active client data: Object
+ Active client data: Object
+ Client credit info: Object
+ Client credit info: Object
+ 📊 Raw warehouse stock data for product 8d777a00-80ff-4df9-bfbc-6defba7d4cf6 : Array(1)
+ ✅ Formatted warehouse stocks for product CAJA PLÁSTICO : Array(1)
+ 📦 Warehouses fetched: Array(2)
+ 📈 Stock for warehouse 0815fe63-8f42-4962-9c93-24eb291edc8b (BODEGA) for product CAJA PLÁSTICO: 5361.8
+ 📈 Stock for warehouse 409ff677-8f6b-40ee-9b01-7b6018d8b9d9 (FRIJOL) for product CAJA PLÁSTICO: 0
+ 📈 Stock for warehouse 0815fe63-8f42-4962-9c93-24eb291edc8b (BODEGA) for product CAJA PLÁSTICO: 5361.8
+ 📈 Stock for warehouse 409ff677-8f6b-40ee-9b01-7b6018d8b9d9 (FRIJOL) for product CAJA PLÁSTICO: 0
+ 📈 Stock for warehouse 0815fe63-8f42-4962-9c93-24eb291edc8b (BODEGA) for product CAJA PLÁSTICO: 5361.8
+ 📈 Stock for warehouse 409ff677-8f6b-40ee-9b01-7b6018d8b9d9 (FRIJOL) for product CAJA PLÁSTICO: 0
+ 📈 Stock for warehouse 0815fe63-8f42-4962-9c93-24eb291edc8b (BODEGA) for product CAJA PLÁSTICO: 5361.8
+ 📈 Stock for warehouse 409ff677-8f6b-40ee-9b01-7b6018d8b9d9 (FRIJOL) for product CAJA PLÁSTICO: 0
+ 📊 Raw warehouse stock data for product 8d777a00-80ff-4df9-bfbc-6defba7d4cf6 : Array(1)
+ ✅ Formatted warehouse stocks for product CAJA PLÁSTICO : Array(1)
+ 📈 Stock for warehouse 0815fe63-8f42-4962-9c93-24eb291edc8b (BODEGA) for product CAJA PLÁSTICO: 5361.8
+ 📈 Stock for warehouse 409ff677-8f6b-40ee-9b01-7b6018d8b9d9 (FRIJOL) for product CAJA PLÁSTICO: 0
+ 📈 Stock for warehouse 0815fe63-8f42-4962-9c93-24eb291edc8b (BODEGA) for product CAJA PLÁSTICO: 5361.8
+ 📈 Stock for warehouse 409ff677-8f6b-40ee-9b01-7b6018d8b9d9 (FRIJOL) for product CAJA PLÁSTICO: 0
+ 📈 Stock for warehouse 0815fe63-8f42-4962-9c93-24eb291edc8b (BODEGA) for product CAJA PLÁSTICO: 5361.8
+ 📈 Stock for warehouse 409ff677-8f6b-40ee-9b01-7b6018d8b9d9 (FRIJOL) for product CAJA PLÁSTICO: 0
+ 📈 Stock for warehouse 0815fe63-8f42-4962-9c93-24eb291edc8b (BODEGA) for product CAJA PLÁSTICO: 5361.8
+ 📈 Stock for warehouse 409ff677-8f6b-40ee-9b01-7b6018d8b9d9 (FRIJOL) for product CAJA PLÁSTICO: 0
+ 📦 Warehouses fetched: Array(2)
+ 📈 Stock for warehouse 0815fe63-8f42-4962-9c93-24eb291edc8b (BODEGA) for product CAJA PLÁSTICO: 5361.8
+ 📈 Stock for warehouse 409ff677-8f6b-40ee-9b01-7b6018d8b9d9 (FRIJOL) for product CAJA PLÁSTICO: 0
+ 📈 Stock for warehouse 0815fe63-8f42-4962-9c93-24eb291edc8b (BODEGA) for product CAJA PLÁSTICO: 5361.8
+ 📈 Stock for warehouse 409ff677-8f6b-40ee-9b01-7b6018d8b9d9 (FRIJOL) for product CAJA PLÁSTICO: 0
+ 📈 Stock for warehouse 0815fe63-8f42-4962-9c93-24eb291edc8b (BODEGA) for product CAJA PLÁSTICO: 5361.8
+ 📈 Stock for warehouse 409ff677-8f6b-40ee-9b01-7b6018d8b9d9 (FRIJOL) for product CAJA PLÁSTICO: 0
+ 📈 Stock for warehouse 0815fe63-8f42-4962-9c93-24eb291edc8b (BODEGA) for product CAJA PLÁSTICO: 5361.8
+ 📈 Stock for warehouse 409ff677-8f6b-40ee-9b01-7b6018d8b9d9 (FRIJOL) for product CAJA PLÁSTICO: 0
+ 📈 Stock for warehouse 0815fe63-8f42-4962-9c93-24eb291edc8b (BODEGA) for product CAJA PLÁSTICO: 5361.8
+ 📈 Stock for warehouse 409ff677-8f6b-40ee-9b01-7b6018d8b9d9 (FRIJOL) for product CAJA PLÁSTICO: 0
+ 📈 Stock for warehouse 0815fe63-8f42-4962-9c93-24eb291edc8b (BODEGA) for product CAJA PLÁSTICO: 5361.8
+ 📈 Stock for warehouse 409ff677-8f6b-40ee-9b01-7b6018d8b9d9 (FRIJOL) for product CAJA PLÁSTICO: 0
+ 📈 Stock for warehouse 0815fe63-8f42-4962-9c93-24eb291edc8b (BODEGA) for product CAJA PLÁSTICO: 5361.8
+ 📈 Stock for warehouse 409ff677-8f6b-40ee-9b01-7b6018d8b9d9 (FRIJOL) for product CAJA PLÁSTICO: 0
+ 📈 Stock for warehouse 0815fe63-8f42-4962-9c93-24eb291edc8b (BODEGA) for product CAJA PLÁSTICO: 5361.8
+ 📈 Stock for warehouse 409ff677-8f6b-40ee-9b01-7b6018d8b9d9 (FRIJOL) for product CAJA PLÁSTICO: 0
+ 📈 Stock for warehouse 0815fe63-8f42-4962-9c93-24eb291edc8b (BODEGA) for product CAJA PLÁSTICO: 5361.8
+ 📈 Stock for warehouse 409ff677-8f6b-40ee-9b01-7b6018d8b9d9 (FRIJOL) for product CAJA PLÁSTICO: 0
+ 📈 Stock for warehouse 0815fe63-8f42-4962-9c93-24eb291edc8b (BODEGA) for product CAJA PLÁSTICO: 5361.8
+ 📈 Stock for warehouse 409ff677-8f6b-40ee-9b01-7b6018d8b9d9 (FRIJOL) for product CAJA PLÁSTICO: 0
+ 📈 Stock for warehouse 0815fe63-8f42-4962-9c93-24eb291edc8b (BODEGA) for product CAJA PLÁSTICO: 5361.8
+ 📈 Stock for warehouse 409ff677-8f6b-40ee-9b01-7b6018d8b9d9 (FRIJOL) for product CAJA PLÁSTICO: 0
+ 📈 Stock for warehouse 0815fe63-8f42-4962-9c93-24eb291edc8b (BODEGA) for product CAJA PLÁSTICO: 5361.8
+ 📈 Stock for warehouse 409ff677-8f6b-40ee-9b01-7b6018d8b9d9 (FRIJOL) for product CAJA PLÁSTICO: 0
+ 📈 Stock for warehouse 0815fe63-8f42-4962-9c93-24eb291edc8b (BODEGA) for product CAJA PLÁSTICO: 5361.8
+ 📈 Stock for warehouse 409ff677-8f6b-40ee-9b01-7b6018d8b9d9 (FRIJOL) for product CAJA PLÁSTICO: 0
+ 🚀 Auto-distribute and confirm for product CAJA PLÁSTICO : Array(1)
+ Stored warehouse distribution: Object
+ Active client data: Object
+ Active client data: Object
+ Client credit info: Object
+ Client credit info: Object
+ 📊 Final anticipos for ABARROTES EMILIA : Array(2)
+ 📊 Final anticipos for ABARROTES EMILIA : Array(2)
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1
+ Active client data: Object
+ Active client data: Object
+ Client credit info: Object
+ Client credit info: Object
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1'
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=updated_at&order=updated_at.desc&limit=1
+ Active client data: Object
+ Active client data: Object
+ Client credit info: Object
+ Client credit info: Object
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=updated_at&order=updated_at.desc&limit=1'
+ Active client data: Object
+ Active client data: Object
+ Client credit info: Object
+ Client credit info: Object
+ Active client data: Object
+ Active client data: Object
+ Client credit info: Object
+ Client credit info: Object
+ 💰 Updating anticipo balance: Object
+ ✅ All anticipos balances updated successfully
+ 🔍 DEBUG anticipo values before sending: Object
+ 🔍 DEBUG POSPaymentModal - Building paymentData: Object
+ 🔍 ANTICIPO ROUTE - paymentData received: Object
+ Active client data: Object
+ Active client data: Object
+ Client credit info: Object
+ Client credit info: Object
+ 🔵 processPayment called with: Object
+ Processing payment with warehouse distribution: Object
+ Active client data: Object
+ Active client data: Object
+ Client credit info: Object
+ Client credit info: Object
+ Active client data: Object
+ Active client data: Object
+ Client credit info: Object
+ Client credit info: Object
+ 🔍 DEBUG usePOS processPayment - Checking payment routes: Object
+ 💰 Processing anticipo payment: Object
+ Fetching clients for POS...
+ Active client data: Object
+ Active client data: Object
+ Client credit info: Object
+ Client credit info: Object
+ Raw client data from database: Array(562)
+ Formatted POS clients: Array(562)
+ Active client data: Object
+ Active client data: Object
+ Client credit info: Object
+ Client credit info: Object
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=balance&id=eq.a9c244b3-1578-4bae-9180-58b16c731337'
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=*%2Csale_items%28id%2Cproduct_id%2Cproduct_name%2Cquantity%2Cprice%2Ctotal%29%2Cpayments%28id%2Camount%2Cpayment_method%2Creference%2Cdate%2Ccreated_at%29%2Cusers%3Acreated_by%28id%2Cname%2Cemail%29&order=created_at.desc'
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1'
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1'
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1'
+ Active client data: Object
+ Active client data: Object
+ Client credit info: Object
+ Client credit info: Object
+ Active client data: Object
+ Active client data: Object
+ Client credit info: Object
+ Client credit info: Object
+ 💳 Updated client balance: +$100 (new balance: $1200)
+ 💵 Anticipo sale recorded: original_total=200, sale_total=200 (cash=$100 + card=$0 + transfer=$0 + credit=$100)
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1'
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1'
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1'
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/stock_almacenes?select=stock&almacen_id=eq.0815fe63-8f42-4962-9c93-24eb291edc8b&product_id=eq.8d777a00-80ff-4df9-bfbc-6defba7d4cf6
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1'
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1'
+ Fetching clients for POS...
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=id%2Cname%2Ccode%2Cline%2Csubline%2Cunit%2Cstock%2Cprice1%2Cprice2%2Cprice3%2Cprice4%2Cprice5%2Ctara%2Cstatus&status=eq.active&order=name.asc
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=*&order=name.asc
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=*%2Csale_items%28id%2Cproduct_id%2Cproduct_name%2Cquantity%2Cprice%2Ctotal%29%2Cpayments%28id%2Camount%2Cpayment_method%2Creference%2Cdate%2Ccreated_at%29%2Cusers%3Acreated_by%28id%2Cname%2Cemail%29&order=created_at.desc
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1'
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1'
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/stock_almacenes?select=stock&almacen_id=eq.0815fe63-8f42-4962-9c93-24eb291edc8b&product_id=eq.8d777a00-80ff-4df9-bfbc-6defba7d4cf6'
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1'
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1'
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1'
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=id%2Cname%2Ccode%2Cline%2Csubline%2Cunit%2Cstock%2Cprice1%2Cprice2%2Cprice3%2Cprice4%2Cprice5%2Ctara%2Cstatus&status=eq.active&order=name.asc'
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1
+ Active client data: Object
+ Active client data: Object
+ Client credit info: Object
+ Client credit info: Object
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=stock&id=eq.8d777a00-80ff-4df9-bfbc-6defba7d4cf6
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=*&order=name.asc'
+ Raw client data from database: Array(562)
+ Formatted POS clients: Array(562)
+ Active client data: Object
+ Active client data: Object
+ Client credit info: Object
+ Client credit info: Object
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1'
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1'
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=stock&id=eq.8d777a00-80ff-4df9-bfbc-6defba7d4cf6'
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1'
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=*%2Csale_items%28id%2Cproduct_id%2Cproduct_name%2Cquantity%2Cprice%2Ctotal%29%2Cpayments%28id%2Camount%2Cpayment_method%2Creference%2Cdate%2Ccreated_at%29%2Cusers%3Acreated_by%28id%2Cname%2Cemail%29&order=created_at.desc'
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1'
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1'
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1'
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1
+ Active client data: Object
+ Active client data: Object
+ Client credit info: Object
+ Client credit info: Object
+ Active client data: Object
+ Active client data: Object
+ Client credit info: Object
+ Client credit info: Object
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1'
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1'
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1
+qihyadwezpghlqqizcyp.supabase.co/rest/v1/payment_details:1  Failed to load resource: the server responded with a status of 409 ()
+ ✅ Anticipo payment processed. Cash: $100, Card: $0, Transfer: $0, Cheque: $0, Anticipo used: $100
+ 🔍 updateCashRegisterTotals CALLED with: Object
+ 🔍 updateCashRegisterTotals: Fetching current register values...
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1'
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/cash_registers?select=total_cash%2Ctotal_card%2Ctotal_transfer&id=eq.b945b14b-fa40-4cfd-86f8-5b62ca24300a
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1'
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1'
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1'
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1'
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/cash_registers?select=total_cash%2Ctotal_card%2Ctotal_transfer&id=eq.b945b14b-fa40-4cfd-86f8-5b62ca24300a'
+ 🔍 updateCashRegisterTotals: Fetch result: Object
+ 🔍 updateCashRegisterTotals: Current values: Object
+ 🔍 Using BREAKDOWN values: Object
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1'
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1'
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1'
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1
+ 💰 Cash register updated: +$100 cash, +$0 card, +$0 transfer
+ 💰 Cash register updated for anticipo: cash=$100, card=$0, transfer=$0 (cheque=$0 NOT added to cash register)
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1'
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1'
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ Client credit info: Object
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1'
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=updated_at&order=updated_at.desc&limit=1
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1'
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1'
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=updated_at&order=updated_at.desc&limit=1
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1'
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=updated_at&order=updated_at.desc&limit=1'
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=updated_at&order=updated_at.desc&limit=1'
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1'
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1'
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1'
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1'
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1'
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1
+ ✅ Ticket uploaded successfully: Ticket_9d43b380-b269-455d-a688-63814c39998c.txt
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1'
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1'
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1'
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1'
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1'
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1'
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1'
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=updated_at&order=updated_at.desc&limit=1
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=updated_at&order=updated_at.desc&limit=1'
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1'
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=updated_at&order=updated_at.desc&limit=1
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=updated_at&order=updated_at.desc&limit=1'
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1'
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1'
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1'
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1'
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1'
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1'
+ workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1
+ workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1'
+POSOrderPanel.tsx:110 Client credit info: Object
+POSOrderPanel.tsx:110 Client credit info: Object
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/cash_registers?select=total_cash&id=eq.b945b14b-fa40-4cfd-86f8-5b62ca24300a
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/cash_movements?select=monto%2Ctipo&numero_caja=eq.CAJA-b945b14b-fa40-4cfd-86f8-5b62ca24300a&tipo=in.%28gasto%2Cdeposito_bancario%2Cpago_proveedor%2Cprestamo%2Cotros%2Ctraspaso_caja%2Ccaja_mayor%29&created_at=gte.2026-01-22T21%3A16%3A22.282626%2B00%3A00
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/cash_movements?select=id%2Cmonto%2Cdescripcion%2Ccargo%2Ccreated_at&cargo=in.%28Anticipo+de+Cliente%2CPago+Vale+%2B+Efectivo%29&created_at=gte.2026-01-22T21%3A16%3A22.282626%2B00%3A00
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/payments?select=amount%2Cpayment_method%2Ccreated_at%2Ccreated_by&payment_method=in.%28cash%29&created_by=eq.6dc5a46c-2f36-4ed8-b289-4fe32da868f7&created_at=gte.2026-01-22T21%3A16%3A22.282626%2B00%3A00
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/cash_registers?select=total_cash&id=eq.b945b14b-fa40-4cfd-86f8-5b62ca24300a
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/cash_movements?select=monto%2Ctipo&numero_caja=eq.CAJA-b945b14b-fa40-4cfd-86f8-5b62ca24300a&tipo=in.%28gasto%2Cdeposito_bancario%2Cpago_proveedor%2Cprestamo%2Cotros%2Ctraspaso_caja%2Ccaja_mayor%29&created_at=gte.2026-01-22T21%3A16%3A22.282626%2B00%3A00
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/cash_movements?select=id%2Cmonto%2Cdescripcion%2Ccargo%2Ccreated_at&cargo=in.%28Anticipo+de+Cliente%2CPago+Vale+%2B+Efectivo%29&created_at=gte.2026-01-22T21%3A16%3A22.282626%2B00%3A00
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/payments?select=amount%2Cpayment_method%2Ccreated_at%2Ccreated_by&payment_method=in.%28cash%29&created_by=eq.6dc5a46c-2f36-4ed8-b289-4fe32da868f7&created_at=gte.2026-01-22T21%3A16%3A22.282626%2B00%3A00
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1'
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/cash_movements?select=id%2Cmonto%2Cdescripcion%2Ccargo%2Ccreated_at&cargo=in.%28Anticipo+de+Cliente%2CPago+Vale+%2B+Efectivo%29&created_at=gte.2026-01-22T21%3A16%3A22.282626%2B00%3A00'
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/cash_registers?select=total_cash&id=eq.b945b14b-fa40-4cfd-86f8-5b62ca24300a'
+POSCashModal.tsx:107 💰 Total anticipos + vale cash: 100
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/cash_movements?select=monto%2Ctipo&numero_caja=eq.CAJA-b945b14b-fa40-4cfd-86f8-5b62ca24300a&tipo=in.%28gasto%2Cdeposito_bancario%2Cpago_proveedor%2Cprestamo%2Cotros%2Ctraspaso_caja%2Ccaja_mayor%29&created_at=gte.2026-01-22T21%3A16%3A22.282626%2B00%3A00'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=total&created_by=eq.6dc5a46c-2f36-4ed8-b289-4fe32da868f7&created_at=gte.2026-01-22T21%3A16%3A22.282626%2B00%3A00
+POSCashModal.tsx:138 💸 Total cash movements for register: 0
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/payments?select=amount%2Cpayment_method%2Ccreated_at%2Ccreated_by&payment_method=in.%28cash%29&created_by=eq.6dc5a46c-2f36-4ed8-b289-4fe32da868f7&created_at=gte.2026-01-22T21%3A16%3A22.282626%2B00%3A00'
+POSCashModal.tsx:67 💵 Total cash payments for user: 0
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/cash_registers?select=total_cash&id=eq.b945b14b-fa40-4cfd-86f8-5b62ca24300a'
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/cash_movements?select=id%2Cmonto%2Cdescripcion%2Ccargo%2Ccreated_at&cargo=in.%28Anticipo+de+Cliente%2CPago+Vale+%2B+Efectivo%29&created_at=gte.2026-01-22T21%3A16%3A22.282626%2B00%3A00'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=total&created_by=eq.6dc5a46c-2f36-4ed8-b289-4fe32da868f7&created_at=gte.2026-01-22T21%3A16%3A22.282626%2B00%3A00
+POSCashModal.tsx:107 💰 Total anticipos + vale cash: 100
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/payments?select=amount%2Cpayment_method%2Ccreated_at%2Ccreated_by&payment_method=in.%28cash%29&created_by=eq.6dc5a46c-2f36-4ed8-b289-4fe32da868f7&created_at=gte.2026-01-22T21%3A16%3A22.282626%2B00%3A00'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/cash_movements?select=monto%2Ctipo&numero_caja=eq.CAJA-b945b14b-fa40-4cfd-86f8-5b62ca24300a&tipo=in.%28gasto%2Cdeposito_bancario%2Cpago_proveedor%2Cprestamo%2Cotros%2Ctraspaso_caja%2Ccaja_mayor%29&created_at=gte.2026-01-22T21%3A16%3A22.282626%2B00%3A00'
+POSCashModal.tsx:67 💵 Total cash payments for user: 0
+POSCashModal.tsx:138 💸 Total cash movements for register: 0
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=total&created_by=eq.6dc5a46c-2f36-4ed8-b289-4fe32da868f7&created_at=gte.2026-01-22T21%3A16%3A22.282626%2B00%3A00'
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=total&created_by=eq.6dc5a46c-2f36-4ed8-b289-4fe32da868f7&created_at=gte.2026-01-22T21%3A16%3A22.282626%2B00%3A00'
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1'
+POSOrderPanel.tsx:110 Client credit info: Object
+POSOrderPanel.tsx:110 Client credit info: Object
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/order_locks?select=*&order=locked_at.desc
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/order_locks?select=*&order=locked_at.desc
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/order_locks?select=*&order=locked_at.desc'
+POSOrderPanel.tsx:110 Client credit info: {client: 'Cliente General', credit_limit: 0, balance: 0, creditUsed: 0, creditAvailable: 0, …}
+POSOrderPanel.tsx:110 Client credit info: {client: 'Cliente General', credit_limit: 0, balance: 0, creditUsed: 0, creditAvailable: 0, …}
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/order_locks?select=*&order=locked_at.desc
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/order_locks?select=*&order=locked_at.desc'
+POSOrderPanel.tsx:110 Client credit info: {client: 'Cliente General', credit_limit: 0, balance: 0, creditUsed: 0, creditAvailable: 0, …}
+POSOrderPanel.tsx:110 Client credit info: {client: 'Cliente General', credit_limit: 0, balance: 0, creditUsed: 0, creditAvailable: 0, …}
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/order_locks?select=*&order=locked_at.desc
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/order_locks?select=*&order=locked_at.desc'
+POSOrderPanel.tsx:110 Client credit info: {client: 'Cliente General', credit_limit: 0, balance: 0, creditUsed: 0, creditAvailable: 0, …}
+POSOrderPanel.tsx:110 Client credit info: {client: 'Cliente General', credit_limit: 0, balance: 0, creditUsed: 0, creditAvailable: 0, …}
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/order_locks?select=*&order=locked_at.desc'
+POSOrderPanel.tsx:110 Client credit info: {client: 'Cliente General', credit_limit: 0, balance: 0, creditUsed: 0, creditAvailable: 0, …}
+POSOrderPanel.tsx:110 Client credit info: {client: 'Cliente General', credit_limit: 0, balance: 0, creditUsed: 0, creditAvailable: 0, …}
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1
+workbox-137dedbd.js:44 workbox Expired 1 entry and removed it from the 'supabase-api-cache' cache.
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Expired 3 entries and removed them from the 'supabase-api-cache' cache.
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Expired 1 entry and removed it from the 'supabase-api-cache' cache.

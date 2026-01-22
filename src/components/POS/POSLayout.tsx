@@ -688,12 +688,18 @@ export function POSLayout() {
           }
           
           const complementCash = paymentData.anticipoCashAmount || 0;
+          const complementCard = paymentData.anticipoCardAmount || 0;
           const complementTransfer = paymentData.anticipoTransferAmount || 0;
+          const complementCheque = paymentData.anticipoChequeAmount || 0;
+          const complementCredit = paymentData.anticipoCreditAmount || 0;
           
-          if (complementCash > 0 || complementTransfer > 0) {
+          if (complementCash > 0 || complementCard > 0 || complementTransfer > 0 || complementCheque > 0 || complementCredit > 0) {
             const parts = [];
             if (complementCash > 0) parts.push(`Efectivo: $${complementCash.toFixed(2)}`);
+            if (complementCard > 0) parts.push(`Tarjeta: $${complementCard.toFixed(2)}`);
             if (complementTransfer > 0) parts.push(`Transferencia: $${complementTransfer.toFixed(2)}`);
+            if (complementCheque > 0) parts.push(`Cheque: $${complementCheque.toFixed(2)}`);
+            if (complementCredit > 0) parts.push(`Crédito: $${complementCredit.toFixed(2)}`);
             alert(`✅ Pago con anticipo procesado - ${parts.join(', ')}, Anticipo usado: $${anticipoAmount.toFixed(2)}`);
           } else {
             alert(`✅ Pago con anticipo procesado - Anticipo cubrió el total: $${anticipoAmount.toFixed(2)}`);
