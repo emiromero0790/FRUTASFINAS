@@ -93,8 +93,12 @@ export function POSAdvancesModal({ onClose, cashRegisterId, isCashRegisterOpen =
       const formattedAdvances: Advance[] = (cashMovements || []).map((mov: any) => {
         const usages = parseUsages(mov.descripcion || '');
         const totalUsed = usages.reduce((sum, u) => sum + u.amount, 0);
-        const remainingAmount = Math.abs(mov.monto);
-        const originalAmount = remainingAmount + totalUsed;
+        // monto is the original amount and never changes
+        const originalAmount = Math.abs(mov.monto);
+        // remaining_amount tracks the available balance, fallback to monto for old records
+        const remainingAmount = mov.remaining_amount !== undefined && mov.remaining_amount !== null 
+          ? mov.remaining_amount 
+          : originalAmount;
         
         let status: 'active' | 'partial' | 'applied' | 'cancelled' = 'active';
         if (remainingAmount <= 0) {
@@ -194,6 +198,7 @@ export function POSAdvancesModal({ onClose, cashRegisterId, isCashRegisterOpen =
         .insert({
           tipo: 'otros',
           monto: newAdvance.amount,
+          remaining_amount: newAdvance.amount, // Initialize remaining with the same as original
           cargo: 'Anticipo de Cliente',
           descripcion: `${client.name} - ${newAdvance.description || 'Anticipo recibido'}`,
           usuario: 'Sistema',

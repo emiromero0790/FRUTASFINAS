@@ -904,7 +904,9 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
             .from('cash_movements')
             .update({
               // monto stays unchanged - anticipo income is counted when created
-              descripcion: newDescription
+              descripcion: newDescription,
+              // Update remaining_amount to reflect the new balance
+              remaining_amount: newAnticipoBalance
             })
             .eq('id', anticipo.id);
 
