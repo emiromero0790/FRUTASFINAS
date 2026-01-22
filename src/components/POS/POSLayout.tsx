@@ -569,8 +569,9 @@ export function POSLayout() {
         }
       } else {
         // For new orders, save first then process payment
-        // Check if payment method is vales
-        if (paymentData.method === 'vales') {
+        // Check if payment method is vales OR if vales were selected with the unified design
+        const hasValesSelected = paymentData.method === 'vales' || (paymentData.totalValesAmount && paymentData.totalValesAmount > 0);
+        if (hasValesSelected) {
           // Store current order items in localStorage for vale processing
           localStorage.setItem('currentOrderItems', JSON.stringify(currentOrder.items.map(item => ({
             product_id: item.product_id,
@@ -583,16 +584,20 @@ export function POSLayout() {
           }))));
           
           // For vale payments, process directly without creating sale record
+          // Calculate vale and cash amounts from unified design or legacy method
+          const actualValeAmount = paymentData.valeAmount || paymentData.totalValesAmount || 0;
+          const actualCashAmount = paymentData.cashAmount || 0;
+          
           const result = await processPayment(currentOrder.id, {
             amount: currentOrder.total,
-            method: paymentData.method,
+            method: 'vales', // Force vales method to use correct processing path
             reference: paymentData.reference,
             stockOverride: paymentData.stockOverride,
             selectedVale: paymentData.selectedVale,
-            valeAmount: paymentData.valeAmount,
-            cashAmount: paymentData.cashAmount,
-            transferAmount: paymentData.transferAmount,
-            valeComplementMethod: paymentData.valeComplementMethod,
+            valeAmount: actualValeAmount,
+            cashAmount: actualCashAmount,
+            transferAmount: paymentData.transferAmount || 0,
+            valeComplementMethod: actualCashAmount > 0 ? 'cash' : (paymentData.transferAmount > 0 ? 'transfer' : undefined),
             bankAccount: paymentData.bankAccount,
             cashReceived: paymentData.cashReceived,
             change: paymentData.change,
