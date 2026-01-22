@@ -1,0 +1,25 @@
+'
+qihyadwezpghlqqizcyp.supabase.co/rest/v1/payment_details:1  Failed to load resource: the server responded with a status of 409 ()Understand this error
+usePOS.ts:1352 ✅ Anticipo payment processed. Cash: $25, Transfer: $25, Anticipo used: $100
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/cash_registers?select=total_cash%2Ctotal_card%2Ctotal_transfer&id=eq.bbb22df4-fc83-4c7c-9fbd-0773863c6191
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1'
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/cash_registers?select=total_cash%2Ctotal_card%2Ctotal_transfer&id=eq.bbb22df4-fc83-4c7c-9fbd-0773863c6191'
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1'
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1
+usePOS.ts:521 💰 Cash register updated: +$25 cash, +$0 card, +$25 transfer
+usePOS.ts:1362 💰 Cash register updated for anticipo: cash=$25, transfer=$25
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1'
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1'
+POSOrderPanel.tsx:110 Client credit info: Object
+POSOrderPanel.tsx:110 Client credit info: Object
+POSOrderPanel.tsx:110 Client credit info: {client: 'Cliente General', credit_limit: 0, balance: 0, creditUsed: 0, creditAvailable: 0, …}
+POSOrderPanel.tsx:110 Client credit info: {client: 'Cliente General', credit_limit: 0, balance: 0, creditUsed: 0, creditAvailable: 0, …}

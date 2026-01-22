@@ -1171,39 +1171,11 @@ export function usePOS() {
           anticipoBalance: paymentData.selectedAnticipo.remaining_amount
         });
 
-        // Create payment record for CASH portion (if any)
-        if (cashAmount > 0) {
-          const { error: paymentError } = await supabase
-            .from('payments')
-            .insert({
-              sale_id: orderId,
-              amount: cashAmount,
-              payment_method: 'cash',
-              reference: `ANT-CASH-${Date.now().toString().slice(-6)}`,
-              created_by: user?.id
-            });
+        // NOTE: We do NOT create payment records for cash/transfer complements here
+        // because updateCashRegisterTotals already handles updating the cash register.
+        // Creating payment records would cause DOUBLE counting in the expected cash calculation.
 
-          if (paymentError) throw paymentError;
-        }
-        
-        // Create payment record for TRANSFER portion (if any)
-        if (transferAmount > 0) {
-          const { error: transferError } = await supabase
-            .from('payments')
-            .insert({
-              sale_id: orderId,
-              amount: transferAmount,
-              payment_method: 'transfer',
-              reference: `ANT-TRANS-${Date.now().toString().slice(-6)}`,
-              created_by: user?.id
-            });
-
-          if (transferError) {
-            console.error('Error creating transfer payment:', transferError);
-          }
-        }
-
-        // Create a separate record for the anticipo portion (for tracking purposes, but NOT counting as cash)
+        // Create a record for the anticipo portion only (for tracking purposes, NOT counting as cash)
         const { error: anticipoPaymentError } = await supabase
           .from('payments')
           .insert({

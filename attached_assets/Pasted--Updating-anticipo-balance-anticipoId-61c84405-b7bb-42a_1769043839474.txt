@@ -1,0 +1,19 @@
+💰 Updating anticipo balance: {anticipoId: '61c84405-b7bb-42ab-a08c-f6eef9d5bdb6', ticket: 'ANT-D5BDB6', originalBalance: 100, amountToDeduct: 100, newBalance: 0}amountToDeduct: 100anticipoId: "61c84405-b7bb-42ab-a08c-f6eef9d5bdb6"newBalance: 0originalBalance: 100ticket: "ANT-D5BDB6"[[Prototype]]: Object
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/cash_movements?select=descripcion%2Cmonto&id=eq.61c84405-b7bb-42ab-a08c-f6eef9d5bdb6
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/cash_movements?select=descripcion%2Cmonto&id=eq.61c84405-b7bb-42ab-a08c-f6eef9d5bdb6'
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=updated_at&order=updated_at.desc&limit=1
+ ✅ All anticipos balances updated successfully
+ 🔍 DEBUG anticipo values before sending: {anticipoComplementMethod: 'mixed', anticipoCashReceived: 25, anticipoTransferAmount: 25, anticipoCashAmount: 25, anticipoTransferAmountFinal: 25, …}
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=updated_at&order=updated_at.desc&limit=1'
+ 🔵 processPayment called with: {orderId: '3ed41b84-d44b-438a-8dca-05b4df4b7e48', method: 'anticipo', anticipoCashAmount: 25, anticipoTransferAmount: 25, anticipoComplementMethod: 'mixed', …}
+ Processing payment with warehouse distribution: {acf1e7ef-bde4-4d2f-847a-653a1a05d16c: Array(1)}
+ Active client data: {id: 'a9c244b3-1578-4bae-9180-58b16c731337', name: 'ABARROTES EMILIA', rfc: 'RFC010101000', credit_limit: 2500, balance: 700, …}
+ Active client data: {id: 'a9c244b3-1578-4bae-9180-58b16c731337', name: 'ABARROTES EMILIA', rfc: 'RFC010101000', credit_limit: 2500, balance: 700, …}
+ Client credit info: {client: 'ABARROTES EMILIA', credit_limit: 2500, balance: 700, creditUsed: 700, creditAvailable: 1800, …}
+ Client credit info: {client: 'ABARROTES EMILIA', credit_limit: 2500, balance: 700, creditUsed: 700, creditAvailable: 1800, …}
+ Active client data: {id: 'a9c244b3-1578-4bae-9180-58b16c731337', name: 'ABARROTES EMILIA', rfc: 'RFC010101000', credit_limit: 2500, balance: 700, …}
+ Active client data: {id: 'a9c244b3-1578-4bae-9180-58b16c731337', name: 'ABARROTES EMILIA', rfc: 'RFC010101000', credit_limit: 2500, balance: 700, …}
+ Client credit info: {client: 'ABARROTES EMILIA', credit_limit: 2500, balance: 700, creditUsed: 700, creditAvailable: 1800, …}
+ Client credit info: {client: 'ABARROTES EMILIA', credit_limit: 2500, balance: 700, creditUsed: 700, creditAvailable: 1800, …}

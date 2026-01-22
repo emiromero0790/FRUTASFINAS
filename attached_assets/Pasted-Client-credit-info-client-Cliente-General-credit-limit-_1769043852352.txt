@@ -1,0 +1,43 @@
+Client credit info: {client: 'Cliente General', credit_limit: 0, balance: 0, creditUsed: 0, creditAvailable: 0, …}
+ Client credit info: {client: 'Cliente General', credit_limit: 0, balance: 0, creditUsed: 0, creditAvailable: 0, …}
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/cash_registers?select=total_cash&id=eq.bbb22df4-fc83-4c7c-9fbd-0773863c6191
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/cash_movements?select=monto%2Ctipo&numero_caja=eq.CAJA-bbb22df4-fc83-4c7c-9fbd-0773863c6191&tipo=in.%28gasto%2Cdeposito_bancario%2Cpago_proveedor%2Cprestamo%2Cotros%2Ctraspaso_caja%2Ccaja_mayor%29&created_at=gte.2026-01-21T22%3A34%3A51.576264%2B00%3A00
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/cash_movements?select=id%2Cmonto%2Cdescripcion%2Ccargo%2Ccreated_at&cargo=in.%28Anticipo+de+Cliente%2CPago+Vale+%2B+Efectivo%29&created_at=gte.2026-01-21T22%3A34%3A51.576264%2B00%3A00
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/payments?select=amount%2Cpayment_method%2Ccreated_at%2Ccreated_by&payment_method=in.%28cash%29&created_by=eq.53a848f1-2e48-4fd4-8d1f-c90943585970&created_at=gte.2026-01-21T22%3A34%3A51.576264%2B00%3A00
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/cash_registers?select=total_cash&id=eq.bbb22df4-fc83-4c7c-9fbd-0773863c6191
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/cash_movements?select=monto%2Ctipo&numero_caja=eq.CAJA-bbb22df4-fc83-4c7c-9fbd-0773863c6191&tipo=in.%28gasto%2Cdeposito_bancario%2Cpago_proveedor%2Cprestamo%2Cotros%2Ctraspaso_caja%2Ccaja_mayor%29&created_at=gte.2026-01-21T22%3A34%3A51.576264%2B00%3A00
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/cash_movements?select=id%2Cmonto%2Cdescripcion%2Ccargo%2Ccreated_at&cargo=in.%28Anticipo+de+Cliente%2CPago+Vale+%2B+Efectivo%29&created_at=gte.2026-01-21T22%3A34%3A51.576264%2B00%3A00
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/payments?select=amount%2Cpayment_method%2Ccreated_at%2Ccreated_by&payment_method=in.%28cash%29&created_by=eq.53a848f1-2e48-4fd4-8d1f-c90943585970&created_at=gte.2026-01-21T22%3A34%3A51.576264%2B00%3A00
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/cash_movements?select=monto%2Ctipo&numero_caja=eq.CAJA-bbb22df4-fc83-4c7c-9fbd-0773863c6191&tipo=in.%28gasto%2Cdeposito_bancario%2Cpago_proveedor%2Cprestamo%2Cotros%2Ctraspaso_caja%2Ccaja_mayor%29&created_at=gte.2026-01-21T22%3A34%3A51.576264%2B00%3A00'
+ 💸 Total cash movements for register: 0
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/cash_registers?select=total_cash&id=eq.bbb22df4-fc83-4c7c-9fbd-0773863c6191'
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/payments?select=amount%2Cpayment_method%2Ccreated_at%2Ccreated_by&payment_method=in.%28cash%29&created_by=eq.53a848f1-2e48-4fd4-8d1f-c90943585970&created_at=gte.2026-01-21T22%3A34%3A51.576264%2B00%3A00'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=total&created_by=eq.53a848f1-2e48-4fd4-8d1f-c90943585970&created_at=gte.2026-01-21T22%3A34%3A51.576264%2B00%3A00
+ 💵 Total cash payments for user: 360
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/cash_movements?select=id%2Cmonto%2Cdescripcion%2Ccargo%2Ccreated_at&cargo=in.%28Anticipo+de+Cliente%2CPago+Vale+%2B+Efectivo%29&created_at=gte.2026-01-21T22%3A34%3A51.576264%2B00%3A00'
+ 💰 Total anticipos + vale cash: 0
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/cash_movements?select=id%2Cmonto%2Cdescripcion%2Ccargo%2Ccreated_at&cargo=in.%28Anticipo+de+Cliente%2CPago+Vale+%2B+Efectivo%29&created_at=gte.2026-01-21T22%3A34%3A51.576264%2B00%3A00'
+ 💰 Total anticipos + vale cash: 0
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/cash_registers?select=total_cash&id=eq.bbb22df4-fc83-4c7c-9fbd-0773863c6191'
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/cash_movements?select=monto%2Ctipo&numero_caja=eq.CAJA-bbb22df4-fc83-4c7c-9fbd-0773863c6191&tipo=in.%28gasto%2Cdeposito_bancario%2Cpago_proveedor%2Cprestamo%2Cotros%2Ctraspaso_caja%2Ccaja_mayor%29&created_at=gte.2026-01-21T22%3A34%3A51.576264%2B00%3A00'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=total&created_by=eq.53a848f1-2e48-4fd4-8d1f-c90943585970&created_at=gte.2026-01-21T22%3A34%3A51.576264%2B00%3A00
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=total&created_by=eq.53a848f1-2e48-4fd4-8d1f-c90943585970&created_at=gte.2026-01-21T22%3A34%3A51.576264%2B00%3A00'
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/payments?select=amount%2Cpayment_method%2Ccreated_at%2Ccreated_by&payment_method=in.%28cash%29&created_by=eq.53a848f1-2e48-4fd4-8d1f-c90943585970&created_at=gte.2026-01-21T22%3A34%3A51.576264%2B00%3A00'
+ 💵 Total cash payments for user: 360
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=total&created_by=eq.53a848f1-2e48-4fd4-8d1f-c90943585970&created_at=gte.2026-01-21T22%3A34%3A51.576264%2B00%3A00'
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=updated_at&order=updated_at.desc&limit=1'
