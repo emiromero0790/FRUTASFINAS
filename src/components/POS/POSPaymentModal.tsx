@@ -1704,70 +1704,73 @@ SISTEMA ERP DURAN
           {/* Pagos Unificados - Todas las opciones visibles a la vez */}
           {(
             <div className="bg-gray-50 rounded-xl p-3 sm:p-4 border border-gray-200">
-              <div className="grid grid-cols-1 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 {/* EFECTIVO */}
-                <div className="flex items-center gap-3 bg-white rounded-lg p-3 border border-gray-200">
-                  <div className="flex items-center gap-2 min-w-[100px]">
-                    <div className="w-8 h-8 rounded-full bg-green-100 flex items-center justify-center">
-                      <DollarSign size={16} className="text-green-600" />
-                    </div>
-                    <span className="font-semibold text-gray-700 text-sm">EFECTIVO</span>
+                <div className="flex items-center gap-2 bg-white rounded-lg p-2 border border-green-200">
+                  <div className="w-7 h-7 rounded-full bg-green-100 flex items-center justify-center flex-shrink-0">
+                    <DollarSign size={14} className="text-green-600" />
                   </div>
-                  <input
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    value={unifiedPayments.efectivo || ''}
-                    onChange={(e) => {
-                      const val = parseFloat(e.target.value) || 0;
-                      setUnifiedPayments(prev => ({ ...prev, efectivo: val }));
-                      setCashReceived(val);
-                      // Update payment method based on amounts
-                      const total = val + unifiedPayments.tarjeta + unifiedPayments.transferencia + unifiedPayments.credito;
-                      const hasMultiple = [val, unifiedPayments.tarjeta, unifiedPayments.transferencia, unifiedPayments.credito].filter(v => v > 0).length > 1;
-                      if (hasMultiple) setPaymentMethod('mixed');
-                      else if (val > 0) setPaymentMethod('cash');
-                    }}
-                    className="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-right font-mono text-lg focus:outline-none focus:ring-2 focus:ring-green-400"
-                    placeholder="0.00"
-                  />
-                  <span className="text-xs text-green-600 font-medium w-16 text-center">Afecta caja</span>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center justify-between mb-1">
+                      <span className="font-semibold text-gray-700 text-xs">EFECTIVO</span>
+                      <span className="text-[10px] text-green-600 font-medium">Afecta caja</span>
+                    </div>
+                    <input
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      value={unifiedPayments.efectivo || ''}
+                      onChange={(e) => {
+                        const val = parseFloat(e.target.value) || 0;
+                        setUnifiedPayments(prev => ({ ...prev, efectivo: val }));
+                        setCashReceived(val);
+                        const hasMultiple = [val, unifiedPayments.tarjeta, unifiedPayments.transferencia, unifiedPayments.credito].filter(v => v > 0).length > 1;
+                        if (hasMultiple) setPaymentMethod('mixed');
+                        else if (val > 0) setPaymentMethod('cash');
+                      }}
+                      className="w-full border border-gray-300 rounded px-2 py-1.5 text-right font-mono text-sm focus:outline-none focus:ring-2 focus:ring-green-400"
+                      placeholder="0.00"
+                    />
+                  </div>
                 </div>
 
                 {/* TARJETA */}
-                <div className="flex items-center gap-3 bg-white rounded-lg p-3 border border-gray-200">
-                  <div className="flex items-center gap-2 min-w-[100px]">
-                    <div className="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center">
-                      <CreditCard size={16} className="text-blue-600" />
-                    </div>
-                    <span className="font-semibold text-gray-700 text-sm">TARJETA</span>
+                <div className="flex items-center gap-2 bg-white rounded-lg p-2 border border-blue-200">
+                  <div className="w-7 h-7 rounded-full bg-blue-100 flex items-center justify-center flex-shrink-0">
+                    <CreditCard size={14} className="text-blue-600" />
                   </div>
-                  <input
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    value={unifiedPayments.tarjeta || ''}
-                    onChange={(e) => {
-                      const val = parseFloat(e.target.value) || 0;
-                      setUnifiedPayments(prev => ({ ...prev, tarjeta: val }));
-                      const hasMultiple = [unifiedPayments.efectivo, val, unifiedPayments.transferencia, unifiedPayments.credito].filter(v => v > 0).length > 1;
-                      if (hasMultiple) setPaymentMethod('mixed');
-                      else if (val > 0) setPaymentMethod('card');
-                    }}
-                    className="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-right font-mono text-lg focus:outline-none focus:ring-2 focus:ring-blue-400"
-                    placeholder="0.00"
-                  />
-                  <span className="text-xs text-blue-600 font-medium w-16 text-center">No caja</span>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center justify-between mb-1">
+                      <span className="font-semibold text-gray-700 text-xs">TARJETA</span>
+                      <span className="text-[10px] text-blue-600 font-medium">No caja</span>
+                    </div>
+                    <input
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      value={unifiedPayments.tarjeta || ''}
+                      onChange={(e) => {
+                        const val = parseFloat(e.target.value) || 0;
+                        setUnifiedPayments(prev => ({ ...prev, tarjeta: val }));
+                        const hasMultiple = [unifiedPayments.efectivo, val, unifiedPayments.transferencia, unifiedPayments.credito].filter(v => v > 0).length > 1;
+                        if (hasMultiple) setPaymentMethod('mixed');
+                        else if (val > 0) setPaymentMethod('card');
+                      }}
+                      className="w-full border border-gray-300 rounded px-2 py-1.5 text-right font-mono text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
+                      placeholder="0.00"
+                    />
+                  </div>
                 </div>
 
                 {/* TRANSFERENCIA */}
-                <div className="bg-white rounded-lg p-3 border border-gray-200">
-                  <div className="flex items-center gap-3 mb-2">
-                    <div className="flex items-center gap-2 min-w-[100px]">
-                      <div className="w-8 h-8 rounded-full bg-purple-100 flex items-center justify-center">
-                        <Smartphone size={16} className="text-purple-600" />
-                      </div>
-                      <span className="font-semibold text-gray-700 text-sm">TRANSFER</span>
+                <div className="flex items-center gap-2 bg-white rounded-lg p-2 border border-purple-200">
+                  <div className="w-7 h-7 rounded-full bg-purple-100 flex items-center justify-center flex-shrink-0">
+                    <Smartphone size={14} className="text-purple-600" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center justify-between mb-1">
+                      <span className="font-semibold text-gray-700 text-xs">TRANSFER</span>
+                      <span className="text-[10px] text-purple-600 font-medium">No caja</span>
                     </div>
                     <input
                       type="number"
@@ -1781,80 +1784,84 @@ SISTEMA ERP DURAN
                         if (hasMultiple) setPaymentMethod('mixed');
                         else if (val > 0) setPaymentMethod('transfer');
                       }}
-                      className="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-right font-mono text-lg focus:outline-none focus:ring-2 focus:ring-purple-400"
+                      className="w-full border border-gray-300 rounded px-2 py-1.5 text-right font-mono text-sm focus:outline-none focus:ring-2 focus:ring-purple-400"
                       placeholder="0.00"
                     />
-                    <span className="text-xs text-purple-600 font-medium w-16 text-center">No caja</span>
+                    {unifiedPayments.transferencia > 0 && (
+                      <div className="grid grid-cols-2 gap-1 mt-1">
+                        <select
+                          value={selectedBankAccount?.id || ''}
+                          onChange={(e) => {
+                            const account = bankAccounts.find(a => a.id === e.target.value);
+                            setSelectedBankAccount(account || null);
+                          }}
+                          className="border border-purple-200 rounded px-1 py-0.5 text-[10px] focus:ring-1 focus:ring-purple-400"
+                        >
+                          <option value="">Cuenta...</option>
+                          {bankAccounts.map(acc => (
+                            <option key={acc.id} value={acc.id}>{acc.banco} ****{acc.numero_cuenta.slice(-4)}</option>
+                          ))}
+                        </select>
+                        <select
+                          value={bancoEmisor}
+                          onChange={(e) => setBancoEmisor(e.target.value)}
+                          className="border border-purple-200 rounded px-1 py-0.5 text-[10px] focus:ring-1 focus:ring-purple-400"
+                        >
+                          <option value="">Banco...</option>
+                          <option value="BBVA">BBVA</option>
+                          <option value="Banorte">Banorte</option>
+                          <option value="Santander">Santander</option>
+                          <option value="Banamex">Banamex</option>
+                          <option value="HSBC">HSBC</option>
+                          <option value="Scotiabank">Scotiabank</option>
+                          <option value="Banregio">Banregio</option>
+                          <option value="Otros">Otros</option>
+                        </select>
+                      </div>
+                    )}
                   </div>
-                  {unifiedPayments.transferencia > 0 && (
-                    <div className="grid grid-cols-2 gap-2 mt-2">
-                      <select
-                        value={selectedBankAccount?.id || ''}
-                        onChange={(e) => {
-                          const account = bankAccounts.find(a => a.id === e.target.value);
-                          setSelectedBankAccount(account || null);
-                        }}
-                        className="border border-purple-200 rounded px-2 py-1 text-xs focus:ring-2 focus:ring-purple-400"
-                      >
-                        <option value="">Cuenta receptora...</option>
-                        {bankAccounts.map(acc => (
-                          <option key={acc.id} value={acc.id}>{acc.banco} ****{acc.numero_cuenta.slice(-4)}</option>
-                        ))}
-                      </select>
-                      <select
-                        value={bancoEmisor}
-                        onChange={(e) => setBancoEmisor(e.target.value)}
-                        className="border border-purple-200 rounded px-2 py-1 text-xs focus:ring-2 focus:ring-purple-400"
-                      >
-                        <option value="">Banco emisor...</option>
-                        <option value="BBVA">BBVA</option>
-                        <option value="Banorte">Banorte</option>
-                        <option value="Santander">Santander</option>
-                        <option value="Banamex">Banamex</option>
-                        <option value="HSBC">HSBC</option>
-                        <option value="Scotiabank">Scotiabank</option>
-                        <option value="Banregio">Banregio</option>
-                        <option value="Otros">Otros</option>
-                      </select>
-                    </div>
-                  )}
                 </div>
 
                 {/* CRÉDITO - Siempre visible */}
-                <div className={`flex items-center gap-3 bg-white rounded-lg p-3 border ${client && client.name !== 'Cliente General' ? 'border-yellow-200' : 'border-gray-200'}`}>
-                  <div className="flex items-center gap-2 min-w-[100px]">
-                    <div className={`w-8 h-8 rounded-full flex items-center justify-center ${client && client.name !== 'Cliente General' ? 'bg-yellow-100' : 'bg-gray-100'}`}>
-                      <CreditCard size={16} className={client && client.name !== 'Cliente General' ? 'text-yellow-600' : 'text-gray-400'} />
-                    </div>
-                    <span className={`font-semibold text-sm ${client && client.name !== 'Cliente General' ? 'text-gray-700' : 'text-gray-400'}`}>CRÉDITO</span>
+                <div className={`flex items-center gap-2 bg-white rounded-lg p-2 border ${client && client.name !== 'Cliente General' ? 'border-yellow-200' : 'border-gray-200'}`}>
+                  <div className={`w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 ${client && client.name !== 'Cliente General' ? 'bg-yellow-100' : 'bg-gray-100'}`}>
+                    <CreditCard size={14} className={client && client.name !== 'Cliente General' ? 'text-yellow-600' : 'text-gray-400'} />
                   </div>
-                  <input
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    value={unifiedPayments.credito || ''}
-                    onChange={(e) => {
-                      const val = parseFloat(e.target.value) || 0;
-                      setUnifiedPayments(prev => ({ ...prev, credito: val }));
-                      const hasMultiple = [unifiedPayments.efectivo, unifiedPayments.tarjeta, unifiedPayments.transferencia, val].filter(v => v > 0).length > 1;
-                      if (hasMultiple) setPaymentMethod('mixed');
-                      else if (val > 0) setPaymentMethod('credit');
-                    }}
-                    disabled={!client || client.name === 'Cliente General' || !hasPermission('permiso_ventas_credito')}
-                    className="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-right font-mono text-lg focus:outline-none focus:ring-2 focus:ring-yellow-400 disabled:bg-gray-100 disabled:cursor-not-allowed"
-                    placeholder={client && client.name !== 'Cliente General' ? '0.00' : 'Solo con cliente'}
-                  />
-                  <span className={`text-xs font-medium w-16 text-center ${client && client.name !== 'Cliente General' ? 'text-yellow-600' : 'text-gray-400'}`}>Deuda</span>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center justify-between mb-1">
+                      <span className={`font-semibold text-xs ${client && client.name !== 'Cliente General' ? 'text-gray-700' : 'text-gray-400'}`}>CRÉDITO</span>
+                      <span className={`text-[10px] font-medium ${client && client.name !== 'Cliente General' ? 'text-yellow-600' : 'text-gray-400'}`}>Deuda</span>
+                    </div>
+                    <input
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      value={unifiedPayments.credito || ''}
+                      onChange={(e) => {
+                        const val = parseFloat(e.target.value) || 0;
+                        setUnifiedPayments(prev => ({ ...prev, credito: val }));
+                        const hasMultiple = [unifiedPayments.efectivo, unifiedPayments.tarjeta, unifiedPayments.transferencia, val].filter(v => v > 0).length > 1;
+                        if (hasMultiple) setPaymentMethod('mixed');
+                        else if (val > 0) setPaymentMethod('credit');
+                      }}
+                      disabled={!client || client.name === 'Cliente General' || !hasPermission('permiso_ventas_credito')}
+                      className="w-full border border-gray-300 rounded px-2 py-1.5 text-right font-mono text-sm focus:outline-none focus:ring-2 focus:ring-yellow-400 disabled:bg-gray-100 disabled:cursor-not-allowed"
+                      placeholder={client && client.name !== 'Cliente General' ? '0.00' : 'Solo cliente'}
+                    />
+                  </div>
                 </div>
 
                 {/* VALES - Siempre visible */}
-                <div className={`bg-white rounded-lg p-3 border ${clientVales.length > 0 ? 'border-pink-200' : 'border-gray-200'}`}>
-                  <div className="flex items-center gap-3">
-                    <div className="flex items-center gap-2 min-w-[100px]">
-                      <div className={`w-8 h-8 rounded-full flex items-center justify-center ${clientVales.length > 0 ? 'bg-pink-100' : 'bg-gray-100'}`}>
-                        <FileText size={16} className={clientVales.length > 0 ? 'text-pink-600' : 'text-gray-400'} />
-                      </div>
-                      <span className={`font-semibold text-sm ${clientVales.length > 0 ? 'text-gray-700' : 'text-gray-400'}`}>VALE</span>
+                <div className={`flex items-center gap-2 bg-white rounded-lg p-2 border ${clientVales.length > 0 ? 'border-pink-200' : 'border-gray-200'}`}>
+                  <div className={`w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 ${clientVales.length > 0 ? 'bg-pink-100' : 'bg-gray-100'}`}>
+                    <FileText size={14} className={clientVales.length > 0 ? 'text-pink-600' : 'text-gray-400'} />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center justify-between mb-1">
+                      <span className={`font-semibold text-xs ${clientVales.length > 0 ? 'text-gray-700' : 'text-gray-400'}`}>VALE</span>
+                      {selectedVales.length > 0 && (
+                        <span className="text-[10px] font-mono text-pink-600 font-bold">${totalValesAmount.toFixed(2)}</span>
+                      )}
                     </div>
                     {clientVales.length > 0 ? (
                       <select
@@ -1868,9 +1875,9 @@ SISTEMA ERP DURAN
                             setSelectedVales([]);
                           }
                         }}
-                        className="flex-1 border border-pink-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-pink-400"
+                        className="w-full border border-pink-300 rounded px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-pink-400"
                       >
-                        <option value="">Seleccionar vale...</option>
+                        <option value="">Seleccionar...</option>
                         {clientVales.map(vale => (
                           <option key={vale.id} value={vale.id}>{vale.folio_vale} - ${vale.disponible.toFixed(2)}</option>
                         ))}
@@ -1879,24 +1886,24 @@ SISTEMA ERP DURAN
                       <input
                         type="text"
                         disabled
-                        placeholder="Sin vales disponibles"
-                        className="flex-1 border border-gray-200 rounded-lg px-3 py-2 text-sm bg-gray-50 text-gray-400 cursor-not-allowed"
+                        placeholder="Sin vales"
+                        className="w-full border border-gray-200 rounded px-2 py-1.5 text-sm bg-gray-50 text-gray-400 cursor-not-allowed"
                       />
-                    )}
-                    {selectedVales.length > 0 && (
-                      <span className="text-sm font-mono text-pink-600 font-bold">${totalValesAmount.toFixed(2)}</span>
                     )}
                   </div>
                 </div>
 
                 {/* ANTICIPOS - Siempre visible */}
-                <div className={`bg-white rounded-lg p-3 border ${clientAnticipos.length > 0 ? 'border-teal-200' : 'border-gray-200'}`}>
-                  <div className="flex items-center gap-3">
-                    <div className="flex items-center gap-2 min-w-[100px]">
-                      <div className={`w-8 h-8 rounded-full flex items-center justify-center ${clientAnticipos.length > 0 ? 'bg-teal-100' : 'bg-gray-100'}`}>
-                        <DollarSign size={16} className={clientAnticipos.length > 0 ? 'text-teal-600' : 'text-gray-400'} />
-                      </div>
-                      <span className={`font-semibold text-sm ${clientAnticipos.length > 0 ? 'text-gray-700' : 'text-gray-400'}`}>ANTICIPO</span>
+                <div className={`flex items-center gap-2 bg-white rounded-lg p-2 border ${clientAnticipos.length > 0 ? 'border-teal-200' : 'border-gray-200'}`}>
+                  <div className={`w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 ${clientAnticipos.length > 0 ? 'bg-teal-100' : 'bg-gray-100'}`}>
+                    <DollarSign size={14} className={clientAnticipos.length > 0 ? 'text-teal-600' : 'text-gray-400'} />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center justify-between mb-1">
+                      <span className={`font-semibold text-xs ${clientAnticipos.length > 0 ? 'text-gray-700' : 'text-gray-400'}`}>ANTICIPO</span>
+                      {selectedAnticipos.length > 0 && (
+                        <span className="text-[10px] font-mono text-teal-600 font-bold">${totalAnticiposAmount.toFixed(2)}</span>
+                      )}
                     </div>
                     {clientAnticipos.length > 0 ? (
                       <select
@@ -1910,9 +1917,9 @@ SISTEMA ERP DURAN
                             setSelectedAnticipos([]);
                           }
                         }}
-                        className="flex-1 border border-teal-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400"
+                        className="w-full border border-teal-300 rounded px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400"
                       >
-                        <option value="">Seleccionar anticipo...</option>
+                        <option value="">Seleccionar...</option>
                         {clientAnticipos.map(anticipo => (
                           <option key={anticipo.id} value={anticipo.id}>{anticipo.ticket_number} - ${anticipo.remaining_amount.toFixed(2)}</option>
                         ))}
@@ -1921,18 +1928,15 @@ SISTEMA ERP DURAN
                       <input
                         type="text"
                         disabled
-                        placeholder="Sin anticipos disponibles"
-                        className="flex-1 border border-gray-200 rounded-lg px-3 py-2 text-sm bg-gray-50 text-gray-400 cursor-not-allowed"
+                        placeholder="Sin anticipos"
+                        className="w-full border border-gray-200 rounded px-2 py-1.5 text-sm bg-gray-50 text-gray-400 cursor-not-allowed"
                       />
-                    )}
-                    {selectedAnticipos.length > 0 && (
-                      <span className="text-sm font-mono text-teal-600 font-bold">${totalAnticiposAmount.toFixed(2)}</span>
                     )}
                   </div>
                 </div>
 
-                {/* RESUMEN DE PAGO */}
-                <div className="bg-gradient-to-r from-orange-50 to-red-50 rounded-lg p-3 border border-orange-200">
+                {/* RESUMEN DE PAGO - Ocupa toda la fila */}
+                <div className="sm:col-span-2 lg:col-span-3 bg-gradient-to-r from-orange-50 to-red-50 rounded-lg p-3 border border-orange-200">
                   {(() => {
                     const totalPagos = unifiedPayments.efectivo + unifiedPayments.tarjeta + unifiedPayments.transferencia + unifiedPayments.credito + totalValesAmount + totalAnticiposAmount;
                     const isComplete = totalPagos >= amountToPay - 0.01;
