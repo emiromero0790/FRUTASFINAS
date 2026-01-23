@@ -467,11 +467,14 @@ export function usePOS() {
   const updateCashRegisterTotals = async (paymentMethod: string, amount: number, breakdown?: { cash: number; card: number; transfer: number; credit: number }) => {
     if (!cashRegister) return;
     
+    // Debug: capture stack trace to find duplicate calls
+    const stackTrace = new Error().stack;
     console.log('🔍 updateCashRegisterTotals CALLED with:', {
       paymentMethod,
       amount,
       breakdown,
-      hasBreakdown: !!breakdown
+      hasBreakdown: !!breakdown,
+      callStack: stackTrace?.split('\n').slice(1, 4).join(' <- ')
     });
     
     try {
