@@ -522,14 +522,17 @@ export function POSLayout() {
 
         if (paymentData.method === 'vales' && paymentData.selectedVale) {
           const valeAmount = Math.min(paymentData.selectedVale.disponible, currentOrder.total);
-          const cashAmount = Math.max(0, currentOrder.total - valeAmount);
+          const cashAmount = paymentData.cashAmount || 0;
           
           processPaymentData = {
             ...processPaymentData,
             selectedVale: paymentData.selectedVale,
             valeAmount: valeAmount,
             cashAmount: cashAmount,
-            transferAmount: paymentData.transferAmount,
+            cardAmount: paymentData.cardAmount || 0,
+            transferAmount: paymentData.transferAmount || 0,
+            creditAmount: paymentData.creditAmount || 0, // CRITICAL: Pass credit amount
+            chequeAmount: paymentData.chequeAmount || 0,
             valeComplementMethod: paymentData.valeComplementMethod
           };
         }
@@ -596,8 +599,11 @@ export function POSLayout() {
             selectedVale: paymentData.selectedVale,
             valeAmount: actualValeAmount,
             cashAmount: actualCashAmount,
+            cardAmount: paymentData.cardAmount || 0,
             transferAmount: paymentData.transferAmount || 0,
-            valeComplementMethod: actualCashAmount > 0 ? 'cash' : (paymentData.transferAmount > 0 ? 'transfer' : undefined),
+            creditAmount: paymentData.creditAmount || 0, // CRITICAL: Pass credit amount for vale+credit payments
+            chequeAmount: paymentData.chequeAmount || 0,
+            valeComplementMethod: actualCashAmount > 0 ? 'cash' : (paymentData.transferAmount > 0 ? 'transfer' : (paymentData.creditAmount > 0 ? 'credit' : undefined)),
             bankAccount: paymentData.bankAccount,
             cashReceived: paymentData.cashReceived,
             change: paymentData.change,
