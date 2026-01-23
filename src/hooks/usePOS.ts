@@ -730,6 +730,19 @@ export function usePOS() {
         const valeAmount = paymentData.valeAmount || Math.min(paymentData.selectedVale.disponible, paymentData.amount);
         // Use explicit check for cashAmount to allow 0 as valid value (when user pays with cheque instead of cash)
         const cashAmount = typeof paymentData.cashAmount === 'number' ? paymentData.cashAmount : Math.max(0, paymentData.amount - valeAmount);
+        const cardAmount = paymentData.cardAmount || 0;
+        const transferAmount = paymentData.transferAmount || 0;
+        const chequeAmount = paymentData.chequeAmount || 0;
+        const creditAmount = paymentData.creditAmount || 0;
+        
+        // Calculate total non-vale amount (cash + card + transfer + cheque + credit)
+        const nonValeAmount = cashAmount + cardAmount + transferAmount + chequeAmount + creditAmount;
+        const paidNonCreditAmount = cashAmount + cardAmount + transferAmount + chequeAmount;
+        
+        console.log('🔍 DEBUG Vale new order - payment amounts:', {
+          valeAmount, cashAmount, cardAmount, transferAmount, chequeAmount, creditAmount,
+          nonValeAmount, paidNonCreditAmount
+        });
         
         const newValeBalance = paymentData.selectedVale.disponible - valeAmount;
         const newValeStatus = newValeBalance <= 0 ? 'USADO' : 'HABILITADO';
@@ -747,9 +760,11 @@ export function usePOS() {
           throw new Error('Error al actualizar el vale de devolución');
         }
         
-        // If there's cash amount, create a minimal sale record
-        if (cashAmount > 0) {
-          console.log('💰 Creating sale record for cash portion only:', cashAmount);
+        // If there's any non-vale amount (cash, card, transfer, cheque, OR credit), create sale record
+        if (nonValeAmount > 0) {
+          console.log('💰 Creating sale record for non-vale portion:', nonValeAmount);
+          
+          const saleStatus = creditAmount > 0 ? 'pending' : 'paid';
           
           const { data: newSale, error: createError } = await supabase
             .from('sales')
@@ -757,29 +772,29 @@ export function usePOS() {
               client_id: currentOrderItems[0]?.client_id || null,
               client_name: currentOrderItems[0]?.client_name || 'Cliente General',
               date: new Date().toISOString().split('T')[0],
-              total: cashAmount, // Only cash amount
-              amount_paid: cashAmount,
-              remaining_balance: 0,
-              status: 'paid',
+              total: nonValeAmount, // All non-vale amounts
+              amount_paid: paidNonCreditAmount, // Cash + card + transfer + cheque
+              remaining_balance: creditAmount, // Credit goes to remaining balance
+              status: saleStatus,
               created_by: user?.id
             })
             .select()
             .single();
 
           if (createError) {
-            console.error('Error creating sale with cash amount:', createError);
-            throw new Error('Error al crear la venta con el monto en efectivo');
+            console.error('Error creating sale with non-vale amount:', createError);
+            throw new Error('Error al crear la venta');
           }
           
-           // Create sale items proportionally for the cash amount
-           const cashRatio = cashAmount / (paymentData.valeAmount + cashAmount);
+           // Create sale items proportionally for the non-vale amount
+           const nonValeRatio = nonValeAmount / (valeAmount + nonValeAmount);
            const saleItems = currentOrderItems.map((item: any) => ({
              sale_id: newSale.id,
              product_id: item.product_id,
              product_name: item.product_name,
-             quantity: item.quantity * cashRatio, // Proportional quantity
+             quantity: item.quantity * nonValeRatio, // Proportional quantity
              price: item.unit_price,
-             total: item.total * cashRatio // Proportional total
+             total: item.total * nonValeRatio // Proportional total
            }));
 
            if (saleItems.length > 0) {
@@ -792,34 +807,38 @@ export function usePOS() {
              }
            }
            
-          // Create cash movement for vale+cash payment (NEW ORDERS)
-          const { error: cashMovementError } = await supabase
-            .from('cash_movements')
-            .insert({
-              tipo: 'otros',
-              cargo: 'Pago Vale + Efectivo',
-              monto: cashAmount,
-              descripcion: `${currentOrderItems[0]?.client_name || 'Cliente'} - Efectivo adicional en pago con vale`,
-              usuario: user?.name || user?.email || 'POS User',
-              numero_caja: 'CAJA-01',
-              fecha: new Date().toISOString().split('T')[0],
-              created_by: user?.id
-            });
+           // Update client balance if there's credit
+           if (creditAmount > 0 && currentOrderItems[0]?.client_id) {
+             const { data: clientData } = await supabase
+               .from('clients')
+               .select('balance')
+               .eq('id', currentOrderItems[0].client_id)
+               .single();
 
-          if (cashMovementError) {
-            console.error('Error creating cash movement for vale+cash (new order):', cashMovementError);
-          } else {
-            console.log(`💵 Cash movement created for vale+cash (new order): $${cashAmount}`);
-          }
-          
-          // NOTE: Tickets are now stored in Supabase Storage bucket "Tickets" instead of payment_details table
+             if (clientData) {
+               const newBalance = (clientData.balance || 0) + creditAmount;
+               await supabase
+                 .from('clients')
+                 .update({ balance: newBalance })
+                 .eq('id', currentOrderItems[0].client_id);
+               console.log(`💳 Client balance updated: +$${creditAmount} (new balance: $${newBalance})`);
+             }
+           }
            
-          console.log(`✅ Sale created with cash amount only: ${cashAmount}`);
+           // Update cash register with all non-vale payment types
+           if (cashAmount > 0 || cardAmount > 0 || transferAmount > 0) {
+             await updateCashRegisterTotals('mixed', 0, {
+               cash: cashAmount,
+               card: cardAmount,
+               transfer: transferAmount,
+               credit: 0
+             });
+             console.log(`💰 Cash register updated: cash=$${cashAmount}, card=$${cardAmount}, transfer=$${transferAmount}`);
+           }
+           
+          console.log(`✅ Sale created with non-vale amount: ${nonValeAmount}`);
           
-          // Update cash register with cash amount from vale+cash payment
-          await updateCashRegisterTotals('cash', cashAmount);
-          
-          return { newAmountPaid: cashAmount, newRemainingBalance: 0, newStatus: 'paid', saleId: newSale.id };
+          return { newAmountPaid: paidNonCreditAmount, newRemainingBalance: creditAmount, newStatus: saleStatus, saleId: newSale.id };
         } else {
           console.log('🚫 Vale covers full amount - NO sale record created');
           return { newAmountPaid: 0, newRemainingBalance: 0, newStatus: 'paid', saleId: null };
