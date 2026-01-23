@@ -1567,6 +1567,20 @@ export function usePOS() {
         const cardAmount = paymentData.cardAmount || 0;
         const transferAmount = paymentData.transferAmount || 0;
         const chequeAmount = paymentData.chequeAmount || 0;
+        
+        console.log('🔍 DEBUG Vale payment amounts received:', {
+          paymentDataCashAmount: paymentData.cashAmount,
+          paymentDataCardAmount: paymentData.cardAmount,
+          paymentDataTransferAmount: paymentData.transferAmount,
+          paymentDataChequeAmount: paymentData.chequeAmount,
+          paymentDataCreditAmount: paymentData.creditAmount,
+          calculatedCashAmount: cashAmount,
+          calculatedCardAmount: cardAmount,
+          calculatedTransferAmount: transferAmount,
+          calculatedChequeAmount: chequeAmount,
+          calculatedCreditAmount: creditAmount
+        });
+        
         const nonValeAmount = cashAmount + cardAmount + transferAmount + chequeAmount + creditAmount;
         const paidNonCreditAmount = cashAmount + cardAmount + transferAmount + chequeAmount;
         
