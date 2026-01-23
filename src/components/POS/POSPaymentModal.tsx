@@ -1181,17 +1181,29 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
                       ? 'card' 
                       : 'cash';
       
-      // Build unified breakdown
+      // Calculate change based on unified payments
+      const totalUnifiedPayment = unifiedPayments.efectivo + unifiedPayments.tarjeta + unifiedPayments.transferencia + unifiedPayments.credito + unifiedPayments.cheque;
+      const unifiedChange = Math.max(0, totalUnifiedPayment - amountToPay);
+      
+      // Calculate NET cash (cash received minus change) - this is what actually stays in the register
+      // Change only comes from cash, so subtract it from cash amount
+      const netCashAmount = Math.max(0, unifiedPayments.efectivo - unifiedChange);
+      
+      console.log('🔍 DEBUG Cash calculation:', {
+        cashReceived: unifiedPayments.efectivo,
+        totalPayment: totalUnifiedPayment,
+        amountToPay,
+        change: unifiedChange,
+        netCash: netCashAmount
+      });
+      
+      // Build unified breakdown with NET cash amount (not received amount)
       const unifiedBreakdown = {
-        cash: unifiedPayments.efectivo,
+        cash: netCashAmount,  // Use NET cash, not received amount
         card: unifiedPayments.tarjeta,
         transfer: unifiedPayments.transferencia,
         credit: unifiedPayments.credito
       };
-      
-      // Calculate change based on unified payments
-      const totalUnifiedPayment = unifiedPayments.efectivo + unifiedPayments.tarjeta + unifiedPayments.transferencia + unifiedPayments.credito + unifiedPayments.cheque;
-      const unifiedChange = Math.max(0, totalUnifiedPayment - amountToPay);
       
       console.log('🔍 DEBUG POSPaymentModal - Building paymentData:', {
         actualMethod,
@@ -1214,7 +1226,7 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
         valeAmount: selectedVales.length > 0 && selectedVale ? Math.min(totalValesAmount, amountToPay) : undefined,
         totalValesAmount: totalValesAmount > 0 ? totalValesAmount : undefined,
         selectedVales: selectedVales.length > 0 ? selectedVales : undefined,
-        cashAmount: unifiedPayments.efectivo,
+        cashAmount: netCashAmount,  // Use NET cash (received - change)
         transferAmount: unifiedPayments.transferencia,
         cardAmount: unifiedPayments.tarjeta,
         creditAmount: unifiedPayments.credito,
@@ -1222,7 +1234,7 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
         valeComplementMethod: selectedVales.length > 0 && totalValesAmount < amountToPay ? 'mixed' : undefined,
         selectedAnticipo: selectedAnticipo ? selectedAnticipo : undefined,
         anticipoAmount: selectedAnticipo ? Math.min(selectedAnticipo.remaining_amount, amountToPay) : undefined,
-        anticipoCashAmount: selectedAnticipo && unifiedPayments.efectivo > 0 ? unifiedPayments.efectivo : (anticipoCashAmountLegacy > 0 ? anticipoCashAmountLegacy : undefined),
+        anticipoCashAmount: selectedAnticipo && netCashAmount > 0 ? netCashAmount : (anticipoCashAmountLegacy > 0 ? anticipoCashAmountLegacy : undefined),
         anticipoCardAmount: selectedAnticipo && unifiedPayments.tarjeta > 0 ? unifiedPayments.tarjeta : undefined,
         anticipoTransferAmount: selectedAnticipo && unifiedPayments.transferencia > 0 ? unifiedPayments.transferencia : (anticipoTransferAmountFinal > 0 ? anticipoTransferAmountFinal : undefined),
         anticipoChequeAmount: selectedAnticipo && unifiedPayments.cheque > 0 ? unifiedPayments.cheque : undefined,
