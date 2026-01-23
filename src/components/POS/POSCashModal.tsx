@@ -147,10 +147,10 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
     
     setLoadingSales(true);
     try {
-      // Fetch fresh cash register data to get updated total_cash
+      // Fetch fresh cash register data to get updated totals
       const { data: freshRegister } = await supabase
         .from('cash_registers')
-        .select('total_cash')
+        .select('total_cash, total_sales')
         .eq('id', cashRegister.id)
         .single();
       
@@ -173,11 +173,17 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
       
       if (error) throw error;
       
-      const total = data?.reduce((sum, sale) => sum + sale.total, 0) || 0;
+      const salesTotal = data?.reduce((sum, sale) => sum + sale.total, 0) || 0;
+      
+      // Use the total_sales from cash register (includes anticipos and other entries)
+      // Only add sales total if it's not already reflected in total_sales
+      // Fresh register already has anticipos, so we use the max of both
+      const registerTotalSales = freshRegister?.total_sales || cashRegister.total_sales || 0;
+      const total = Math.max(salesTotal, registerTotalSales);
       setTotalSales(total);
 
-      // Update the cash register with the calculated total_sales
-      if (total !== cashRegister.total_sales) {
+      // Update the cash register with the calculated total_sales only if it's higher
+      if (total > (cashRegister.total_sales || 0)) {
         await supabase
           .from('cash_registers')
           .update({ total_sales: total })
