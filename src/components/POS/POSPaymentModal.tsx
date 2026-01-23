@@ -2073,33 +2073,42 @@ SISTEMA ERP DURAN
                   </div>
                 </div>
 
-                {/* CRÉDITO - Siempre visible y habilitado */}
-                <div className="flex items-center gap-2 bg-white rounded-lg p-2 border border-yellow-200">
+                {/* CRÉDITO - Checkbox para pagar TODO a crédito */}
+                <div className={`flex items-center gap-2 bg-white rounded-lg p-2 border ${unifiedPayments.credito > 0 ? 'border-yellow-400 bg-yellow-50' : 'border-yellow-200'}`}>
                   <div className="w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 bg-yellow-100">
                     <CreditCard size={14} className="text-yellow-600" />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <div className="flex items-center justify-between mb-1">
-                      <span className="font-semibold text-xs text-gray-700">CRÉDITO</span>
-                      <span className="text-[10px] font-medium text-yellow-600">
-                        {client && client.name !== 'Cliente General' ? 'Deuda' : 'Req. admin'}
-                      </span>
-                    </div>
-                    <input
-                      type="number"
-                      step="0.01"
-                      min="0"
-                      value={unifiedPayments.credito || ''}
-                      onChange={(e) => {
-                        const val = parseFloat(e.target.value) || 0;
-                        setUnifiedPayments(prev => ({ ...prev, credito: val }));
-                        const hasMultiple = [unifiedPayments.efectivo, unifiedPayments.tarjeta, unifiedPayments.transferencia, val].filter(v => v > 0).length > 1;
-                        if (hasMultiple) setPaymentMethod('mixed');
-                        else if (val > 0) setPaymentMethod('credit');
-                      }}
-                      className="w-full border border-gray-300 rounded px-2 py-1.5 text-right font-mono text-sm focus:outline-none focus:ring-2 focus:ring-yellow-400"
-                      placeholder="0.00"
-                    />
+                    <label className="flex items-center justify-between cursor-pointer">
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="checkbox"
+                          checked={unifiedPayments.credito > 0}
+                          onChange={(e) => {
+                            if (e.target.checked) {
+                              // Put ENTIRE remaining amount to credit
+                              const otherPayments = unifiedPayments.efectivo + unifiedPayments.tarjeta + unifiedPayments.transferencia + unifiedPayments.cheque + totalValesAmount + totalAnticiposAmount;
+                              const remainingForCredit = Math.max(0, actualAmountToPay - otherPayments);
+                              setUnifiedPayments(prev => ({ ...prev, credito: remainingForCredit }));
+                              setPaymentMethod('credit');
+                            } else {
+                              setUnifiedPayments(prev => ({ ...prev, credito: 0 }));
+                            }
+                          }}
+                          className="w-5 h-5 text-yellow-600 border-gray-300 rounded focus:ring-yellow-500"
+                        />
+                        <span className="font-semibold text-sm text-gray-700">CRÉDITO</span>
+                      </div>
+                      <div className="text-right">
+                        {unifiedPayments.credito > 0 ? (
+                          <span className="text-sm font-mono font-bold text-yellow-700">${unifiedPayments.credito.toFixed(2)}</span>
+                        ) : (
+                          <span className="text-[10px] font-medium text-yellow-600">
+                            {client && client.name !== 'Cliente General' ? 'Deuda' : 'Req. admin'}
+                          </span>
+                        )}
+                      </div>
+                    </label>
                   </div>
                 </div>
 
