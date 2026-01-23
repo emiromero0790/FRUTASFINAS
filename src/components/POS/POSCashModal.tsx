@@ -238,8 +238,10 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
     }
   };
 
-  // Efectivo esperado = Apertura + Ventas en efectivo (incluye anticipos) + Abonos crédito - Salidas
-  const expectedCash = cashRegister ? cashRegister.opening_amount + freshTotalCash + totalCreditPayments - totalCashMovements : 0;
+  // Efectivo esperado = Apertura + Ventas en efectivo (ya incluye todo en freshTotalCash) - Salidas
+  // NOTE: totalCreditPayments is NOT added because freshTotalCash already includes all cash payments
+  // Adding totalCreditPayments would cause double-counting
+  const expectedCash = cashRegister ? cashRegister.opening_amount + freshTotalCash - totalCashMovements : 0;
   const difference = closingAmount - expectedCash;
 
   return (
