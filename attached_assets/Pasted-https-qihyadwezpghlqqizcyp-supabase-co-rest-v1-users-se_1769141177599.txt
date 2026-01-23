@@ -1,0 +1,64 @@
+https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1'
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=updated_at&order=updated_at.desc&limit=1'
+POSPaymentModal.tsx:853 🎫 Updating vale balance: {valeId: 'e9d14fb1-ada5-4916-9519-5297fd36f0f9', folio: 'VAL-096310', originalBalance: 200, amountToDeduct: 200, newBalance: 0, …}
+POSPaymentModal.tsx:878 ✅ All vales balances updated successfully
+POSPaymentModal.tsx:1151 🔍 DEBUG anticipo values before sending: {anticipoComplementMethod: 'cash', anticipoCashReceived: 0, anticipoTransferAmount: 0, anticipoCashAmountLegacy: 0, anticipoTransferAmountFinal: 0, …}
+POSPaymentModal.tsx:1195 🔍 DEBUG Cash calculation: {cashReceived: 500, valesApplied: 200, anticiposApplied: 0, totalPayment: 700, amountToPay: 600, …}
+POSPaymentModal.tsx:1213 🔍 DEBUG POSPaymentModal - Building paymentData: {actualMethod: 'vales', unifiedBreakdown: {…}, unifiedPayments: {…}, hasMultipleMethods: false, anticipoCreditAmount: 'NOT SET', …}
+usePOS.ts:594 🔵 processPayment called with: {orderId: 'temp-1769141085880', method: 'vales', breakdown: undefined, hasBreakdown: false, anticipoCashAmount: undefined, …}
+usePOS.ts:609 Processing payment with warehouse distribution: {acf1e7ef-bde4-4d2f-847a-653a1a05d16c: Array(1)}
+usePOS.ts:618 🎫 Processing new vale payment without database lookup
+usePOS.ts:626 📦 Processing inventory for vale payment with items: [{…}]
+usePOS.ts:627 📦 Using warehouse distribution: {acf1e7ef-bde4-4d2f-847a-653a1a05d16c: Array(1)}
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/stock_almacenes?select=stock&almacen_id=eq.0815fe63-8f42-4962-9c93-24eb291edc8b&product_id=eq.acf1e7ef-bde4-4d2f-847a-653a1a05d16c
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/stock_almacenes?select=stock&almacen_id=eq.0815fe63-8f42-4962-9c93-24eb291edc8b&product_id=eq.acf1e7ef-bde4-4d2f-847a-653a1a05d16c'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=stock&id=eq.acf1e7ef-bde4-4d2f-847a-653a1a05d16c
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=stock&id=eq.acf1e7ef-bde4-4d2f-847a-653a1a05d16c'
+usePOS.ts:697 📦 Stock updated for ARANDANO SECO NATURAL: 245.137 → 241.137
+usePOS.ts:746 🔍 DEBUG Vale new order - payment amounts: {valeAmount: 200, cashAmount: 400, cardAmount: 0, transferAmount: 0, chequeAmount: 0, …}
+usePOS.ts:771 💰 Creating sale record for non-vale portion: 400
+POSLayout.tsx:147 Active client data: {id: 'a9c244b3-1578-4bae-9180-58b16c731337', name: 'ABARROTES EMILIA', rfc: 'RFC010101000', credit_limit: 2500, balance: 2370, …}
+POSLayout.tsx:147 Active client data: {id: 'a9c244b3-1578-4bae-9180-58b16c731337', name: 'ABARROTES EMILIA', rfc: 'RFC010101000', credit_limit: 2500, balance: 2370, …}
+POSOrderPanel.tsx:110 Client credit info: {client: 'ABARROTES EMILIA', credit_limit: 2500, balance: 2370, creditUsed: 2370, creditAvailable: 130, …}
+POSOrderPanel.tsx:110 Client credit info: {client: 'ABARROTES EMILIA', credit_limit: 2500, balance: 2370, creditUsed: 2370, creditAvailable: 130, …}
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1
+usePOS.ts:472 🔍 updateCashRegisterTotals CALLED with: {paymentMethod: 'mixed', amount: 0, breakdown: {…}, hasBreakdown: true, callStack: '    at updateCashRegisterTotals (https://559d78c8-…plit.dev/src/components/POS/POSLayout.tsx:487:26)'}
+usePOS.ts:481 🔍 updateCashRegisterTotals: Fetching current register values...
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/cash_registers?select=total_cash%2Ctotal_card%2Ctotal_transfer&id=eq.9694a973-18ea-415a-880a-d8edbe4235f4
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/cash_registers?select=total_cash%2Ctotal_card%2Ctotal_transfer&id=eq.9694a973-18ea-415a-880a-d8edbe4235f4'
+usePOS.ts:489 🔍 updateCashRegisterTotals: Fetch result: {currentRegister: {…}, fetchError: null}
+usePOS.ts:496 🔍 updateCashRegisterTotals: Current values: {total_cash: 10050, total_card: 0, total_transfer: 4270}
+usePOS.ts:514 🔍 Using BREAKDOWN values: {cashToAdd: 400, cardToAdd: 0, transferToAdd: 0}
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1'
+usePOS.ts:101 Fetching clients for POS...
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=id%2Cname%2Ccode%2Cline%2Csubline%2Cunit%2Cstock%2Cprice1%2Cprice2%2Cprice3%2Cprice4%2Cprice5%2Ctara%2Cstatus&status=eq.active&order=name.asc
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=*&order=name.asc
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=*%2Csale_items%28id%2Cproduct_id%2Cproduct_name%2Cquantity%2Cprice%2Ctotal%29%2Cpayments%28id%2Camount%2Cpayment_method%2Creference%2Cdate%2Ccreated_at%29%2Cusers%3Acreated_by%28id%2Cname%2Cemail%29&order=created_at.desc
+usePOS.ts:547 💰 Cash register updated: +$400 cash, +$0 card, +$0 transfer
+usePOS.ts:842 💰 Cash register updated: cash=$400, card=$0, transfer=$0
+usePOS.ts:845 ✅ Sale created with non-vale amount: 400
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=id%2Cname%2Ccode%2Cline%2Csubline%2Cunit%2Cstock%2Cprice1%2Cprice2%2Cprice3%2Cprice4%2Cprice5%2Ctara%2Cstatus&status=eq.active&order=name.asc'
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=*&order=name.asc'
