@@ -1,6 +1,15 @@
 import { useState, useEffect, useRef } from 'react';
 import { X, Search, DollarSign, Calendar, User, Plus, Trash2, Filter, History, CheckCircle, Download, Eye, Users } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { useAuth } from '../../context/AuthContext';
+
+interface CuentaBancaria {
+  id: string;
+  banco: string;
+  numero_cuenta: string;
+  tipo: string;
+  activa: boolean;
+}
 
 interface AdvanceUsage {
   saleId: string;
@@ -32,13 +41,23 @@ type TabType = 'historial' | 'nuevo';
 type DateFilterType = 'today' | 'week' | 'month' | 'all' | 'custom';
 
 export function POSAdvancesModal({ onClose, cashRegisterId, isCashRegisterOpen = false }: POSAdvancesModalProps) {
+  const { user } = useAuth();
   const [advances, setAdvances] = useState<Advance[]>([]);
   const [clients, setClients] = useState<any[]>([]);
+  const [bankAccounts, setBankAccounts] = useState<CuentaBancaria[]>([]);
   const [activeTab, setActiveTab] = useState<TabType>('historial');
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  
+  // Payment modal states
+  const [showPaymentModal, setShowPaymentModal] = useState(false);
+  const [paymentData, setPaymentData] = useState({
+    efectivo: 0,
+    cheque: { monto: 0, banco_emisor: '', numero_cuenta_pago: '', cuenta_receptora_id: '' },
+    transferencia: { monto: 0, banco_emisor: '', cuenta_receptora_id: '' }
+  });
   
   const [dateFilter, setDateFilter] = useState<DateFilterType>('all');
   const [showDatePicker, setShowDatePicker] = useState(false);
@@ -63,7 +82,23 @@ export function POSAdvancesModal({ onClose, cashRegisterId, isCashRegisterOpen =
   useEffect(() => {
     fetchAdvances();
     fetchClients();
+    fetchBankAccounts();
   }, []);
+
+  const fetchBankAccounts = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('bank_accounts')
+        .select('*')
+        .eq('activa', true)
+        .order('banco');
+
+      if (error) throw error;
+      setBankAccounts(data || []);
+    } catch (err) {
+      console.error('Error fetching bank accounts:', err);
+    }
+  };
 
   const parseUsages = (description: string): AdvanceUsage[] => {
     const usages: AdvanceUsage[] = [];
@@ -170,7 +205,7 @@ export function POSAdvancesModal({ onClose, cashRegisterId, isCashRegisterOpen =
     return `ANT-${year}${month}${day}-${random}`;
   };
 
-  const handleCreateAdvance = async () => {
+  const handleOpenPaymentModal = () => {
     if (!newAdvance.client_id || newAdvance.amount <= 0) {
       alert('Por favor seleccione un cliente y ingrese un monto válido');
       return;
@@ -187,9 +222,59 @@ export function POSAdvancesModal({ onClose, cashRegisterId, isCashRegisterOpen =
       return;
     }
 
+    // Reset payment data and open modal
+    setPaymentData({
+      efectivo: 0,
+      cheque: { monto: 0, banco_emisor: '', numero_cuenta_pago: '', cuenta_receptora_id: '' },
+      transferencia: { monto: 0, banco_emisor: '', cuenta_receptora_id: '' }
+    });
+    setShowPaymentModal(true);
+  };
+
+  // Calculate payment totals
+  const calculatePaymentTotal = () => {
+    return paymentData.efectivo + 
+           paymentData.cheque.monto + 
+           paymentData.transferencia.monto;
+  };
+
+  const paymentTotal = calculatePaymentTotal();
+  const porPagar = Math.max(0, newAdvance.amount - paymentTotal);
+  const cambio = Math.max(0, paymentTotal - newAdvance.amount);
+
+  const handleProcessAnticipo = async () => {
+    if (paymentTotal < newAdvance.amount) {
+      alert('El monto total de pago es menor al monto del anticipo');
+      return;
+    }
+
+    // Validate transfer has bank account selected
+    if (paymentData.transferencia.monto > 0 && !paymentData.transferencia.cuenta_receptora_id) {
+      alert('Por favor seleccione la cuenta receptora para la transferencia');
+      return;
+    }
+
+    // Validate check has bank account selected
+    if (paymentData.cheque.monto > 0 && !paymentData.cheque.cuenta_receptora_id) {
+      alert('Por favor seleccione la cuenta receptora para el cheque');
+      return;
+    }
+
+    const client = clients.find(c => c.id === newAdvance.client_id);
+    if (!client) {
+      alert('Cliente no encontrado');
+      return;
+    }
+
     setSaving(true);
     try {
       const ticketNumber = generateTicketNumber();
+      
+      // Determine payment method description
+      let paymentMethodDesc = '';
+      if (paymentData.efectivo > 0) paymentMethodDesc += `Efectivo: $${paymentData.efectivo.toFixed(2)} `;
+      if (paymentData.cheque.monto > 0) paymentMethodDesc += `Cheque: $${paymentData.cheque.monto.toFixed(2)} `;
+      if (paymentData.transferencia.monto > 0) paymentMethodDesc += `Transferencia: $${paymentData.transferencia.monto.toFixed(2)} `;
       
       const { data: movement, error } = await supabase
         .from('cash_movements')
@@ -197,8 +282,8 @@ export function POSAdvancesModal({ onClose, cashRegisterId, isCashRegisterOpen =
           tipo: 'otros',
           monto: newAdvance.amount,
           cargo: 'Anticipo de Cliente',
-          descripcion: `${client.name} - ${newAdvance.description || 'Anticipo recibido'}`,
-          usuario: 'Sistema',
+          descripcion: `${client.name} - ${newAdvance.description || 'Anticipo recibido'} [${paymentMethodDesc.trim()}]`,
+          usuario: user?.name || 'Sistema',
           numero_caja: 'CAJA-01',
           fecha: new Date().toISOString().split('T')[0]
         })
@@ -207,20 +292,33 @@ export function POSAdvancesModal({ onClose, cashRegisterId, isCashRegisterOpen =
 
       if (error) throw error;
 
-      // Update cash register total_cash to include this anticipo as cash received
-      // This ensures the anticipo is counted in expected cash even if used later
-      console.log('💰 Anticipo creado, actualizando cash register:', { cashRegisterId, amount: newAdvance.amount });
-      if (cashRegisterId) {
+      // ONLY update cash register with CASH amount (efectivo), NOT transfers or checks
+      // Net cash = efectivo minus any change that must be returned
+      const netCashReceived = Math.max(0, paymentData.efectivo - cambio);
+      const transferAmount = paymentData.transferencia.monto || 0;
+      const chequeAmount = paymentData.cheque.monto || 0;
+      
+      console.log('💰 Anticipo creado:', { 
+        total: newAdvance.amount, 
+        efectivo: paymentData.efectivo,
+        netCash: netCashReceived,
+        transferencia: transferAmount,
+        cheque: chequeAmount,
+        cambio 
+      });
+      
+      if (cashRegisterId && netCashReceived > 0) {
         const { data: currentRegister, error: fetchError } = await supabase
           .from('cash_registers')
-          .select('total_cash')
+          .select('total_cash, total_transfer')
           .eq('id', cashRegisterId)
           .single();
 
         console.log('📋 Cash register actual:', currentRegister, 'Error:', fetchError);
 
         if (currentRegister) {
-          const newTotalCash = (currentRegister.total_cash || 0) + newAdvance.amount;
+          // Only add net cash to total_cash (after returning change)
+          const newTotalCash = (currentRegister.total_cash || 0) + netCashReceived;
           console.log('📊 Actualizando total_cash:', { anterior: currentRegister.total_cash, nuevo: newTotalCash });
           
           const { error: updateError } = await supabase
@@ -233,11 +331,41 @@ export function POSAdvancesModal({ onClose, cashRegisterId, isCashRegisterOpen =
           if (updateError) {
             console.error('❌ Error actualizando cash register:', updateError);
           } else {
-            console.log('✅ Cash register actualizado exitosamente con anticipo');
+            console.log('✅ Cash register actualizado exitosamente con anticipo (solo efectivo)');
           }
         }
+      } else if (netCashReceived === 0) {
+        console.log('ℹ️ Anticipo sin efectivo - no afecta la caja');
       } else {
         console.warn('⚠️ No hay cashRegisterId, no se puede actualizar el cash register');
+      }
+
+      // Record bank transaction for transfers (doesn't affect cash register)
+      if (transferAmount > 0) {
+        await supabase
+          .from('bank_transactions')
+          .insert({
+            bank_account_id: paymentData.transferencia.cuenta_receptora_id,
+            type: 'income',
+            amount: transferAmount,
+            description: `Anticipo de ${client.name} - Transferencia`,
+            reference: `ANT-TRANS-${Date.now().toString().slice(-6)}`,
+            created_by: user?.id
+          });
+      }
+
+      // Record bank transaction for checks (doesn't affect cash register)
+      if (chequeAmount > 0) {
+        await supabase
+          .from('bank_transactions')
+          .insert({
+            bank_account_id: paymentData.cheque.cuenta_receptora_id,
+            type: 'income',
+            amount: chequeAmount,
+            description: `Anticipo de ${client.name} - Cheque ${paymentData.cheque.numero_cuenta_pago}`,
+            reference: `ANT-CHK-${Date.now().toString().slice(-6)}`,
+            created_by: user?.id
+          });
       }
 
       const createdAdvance: Advance = {
@@ -249,7 +377,7 @@ export function POSAdvancesModal({ onClose, cashRegisterId, isCashRegisterOpen =
         date: new Date().toISOString(),
         description: newAdvance.description || 'Anticipo de cliente',
         status: 'active',
-        created_by: 'Sistema',
+        created_by: user?.name || 'Sistema',
         ticket_number: ticketNumber,
         usages: []
       };
@@ -265,6 +393,7 @@ export function POSAdvancesModal({ onClose, cashRegisterId, isCashRegisterOpen =
       setSelectedClientName('');
       setClientSearchTerm('');
       setShowClientDropdown(false);
+      setShowPaymentModal(false);
       
       setShowTicket(true);
     } catch (err) {
@@ -879,21 +1008,12 @@ ${separator}
                   </div>
 
                   <button
-                    onClick={handleCreateAdvance}
+                    onClick={handleOpenPaymentModal}
                     disabled={saving || !isCashRegisterOpen || !newAdvance.client_id || newAdvance.amount <= 0}
                     className="w-full px-4 py-3 bg-gradient-to-r from-green-500 to-emerald-500 text-white rounded-lg hover:from-green-600 hover:to-emerald-600 disabled:from-gray-300 disabled:to-gray-400 disabled:cursor-not-allowed transition font-semibold text-lg flex items-center justify-center"
                   >
-                    {saving ? (
-                      <>
-                        <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white mr-2"></div>
-                        Procesando...
-                      </>
-                    ) : (
-                      <>
-                        <DollarSign className="mr-2" size={20} />
-                        Registrar Anticipo
-                      </>
-                    )}
+                    <DollarSign className="mr-2" size={20} />
+                    Registrar Anticipo
                   </button>
                 </div>
               </div>
@@ -1013,6 +1133,212 @@ ${separator}
             >
               Cerrar
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* PAYMENT MODAL - Similar to Cobrar Abono */}
+      {showPaymentModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[60] p-4">
+          <div className="bg-white rounded-lg shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-hidden">
+            {/* Payment Modal Header */}
+            <div className="bg-gradient-to-r from-green-500 to-green-600 p-4">
+              <div className="flex justify-between items-center">
+                <h3 className="text-white font-bold text-lg">Cobrar Anticipo</h3>
+                <button onClick={() => setShowPaymentModal(false)} className="text-white hover:bg-white/20 rounded-full p-1">
+                  <X size={20} />
+                </button>
+              </div>
+            </div>
+
+            <div className="p-4 overflow-y-auto max-h-[calc(90vh-200px)]">
+              {/* Total Display */}
+              <div className="text-right mb-4">
+                <span className="text-gray-600">TOTAL ANTICIPO:</span>
+                <span className="ml-2 text-2xl font-bold text-gray-900">${newAdvance.amount.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</span>
+              </div>
+
+              <div className="space-y-4">
+                {/* EFECTIVO */}
+                <div className="flex items-center justify-between bg-gray-50 p-3 rounded-lg">
+                  <label className="font-medium text-gray-700 w-32">EFECTIVO</label>
+                  <input
+                    type="number"
+                    value={paymentData.efectivo || ''}
+                    onChange={(e) => setPaymentData(prev => ({ ...prev, efectivo: parseFloat(e.target.value) || 0 }))}
+                    className="w-32 px-2 py-1 border border-gray-300 rounded text-right"
+                    placeholder="0.00"
+                  />
+                  <span className="text-xs text-green-600 w-24 text-right">Afecta caja</span>
+                </div>
+
+                {/* CHEQUE */}
+                <div className="bg-gray-50 p-3 rounded-lg">
+                  <div className="flex items-center justify-between mb-2">
+                    <label className="font-medium text-gray-700">CHEQUE</label>
+                  </div>
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+                    <div>
+                      <label className="block text-xs text-gray-600 mb-1">Monto</label>
+                      <input
+                        type="number"
+                        value={paymentData.cheque.monto || ''}
+                        onChange={(e) => setPaymentData(prev => ({
+                          ...prev,
+                          cheque: { ...prev.cheque, monto: parseFloat(e.target.value) || 0 }
+                        }))}
+                        className="w-full px-2 py-1 border border-gray-300 rounded text-right text-sm"
+                        placeholder="0.00"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs text-gray-600 mb-1">Banco Emisor</label>
+                      <input
+                        type="text"
+                        value={paymentData.cheque.banco_emisor}
+                        onChange={(e) => setPaymentData(prev => ({
+                          ...prev,
+                          cheque: { ...prev.cheque, banco_emisor: e.target.value }
+                        }))}
+                        className="w-full px-2 py-1 border border-gray-300 rounded text-sm"
+                        placeholder="Ej: BBVA"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs text-gray-600 mb-1">No. Cuenta Pago</label>
+                      <input
+                        type="text"
+                        value={paymentData.cheque.numero_cuenta_pago}
+                        onChange={(e) => setPaymentData(prev => ({
+                          ...prev,
+                          cheque: { ...prev.cheque, numero_cuenta_pago: e.target.value }
+                        }))}
+                        className="w-full px-2 py-1 border border-gray-300 rounded text-sm"
+                        placeholder="Número del cheque"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs text-gray-600 mb-1">Cuenta Receptora</label>
+                      <select
+                        value={paymentData.cheque.cuenta_receptora_id}
+                        onChange={(e) => setPaymentData(prev => ({
+                          ...prev,
+                          cheque: { ...prev.cheque, cuenta_receptora_id: e.target.value }
+                        }))}
+                        className="w-full px-2 py-1 border border-gray-300 rounded text-sm"
+                      >
+                        <option value="">Elija cuenta</option>
+                        {bankAccounts.map(acc => (
+                          <option key={acc.id} value={acc.id}>
+                            {acc.banco} - {acc.numero_cuenta}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                  <div className="text-xs text-gray-500 mt-1">No afecta efectivo en caja</div>
+                </div>
+
+                {/* TRANSFERENCIA */}
+                <div className="bg-gray-50 p-3 rounded-lg">
+                  <div className="flex items-center justify-between mb-2">
+                    <label className="font-medium text-gray-700">TRANSFERENCIA</label>
+                  </div>
+                  <div className="grid grid-cols-3 gap-2">
+                    <div>
+                      <label className="block text-xs text-gray-600 mb-1">Monto</label>
+                      <input
+                        type="number"
+                        value={paymentData.transferencia.monto || ''}
+                        onChange={(e) => setPaymentData(prev => ({
+                          ...prev,
+                          transferencia: { ...prev.transferencia, monto: parseFloat(e.target.value) || 0 }
+                        }))}
+                        className="w-full px-2 py-1 border border-gray-300 rounded text-right text-sm"
+                        placeholder="0.00"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs text-gray-600 mb-1">Banco Emisor</label>
+                      <select
+                        value={paymentData.transferencia.banco_emisor}
+                        onChange={(e) => setPaymentData(prev => ({
+                          ...prev,
+                          transferencia: { ...prev.transferencia, banco_emisor: e.target.value }
+                        }))}
+                        className="w-full px-2 py-1 border border-gray-300 rounded text-sm"
+                      >
+                        <option value="">Seleccione banco</option>
+                        <option value="BBVA">BBVA</option>
+                        <option value="Santander">Santander</option>
+                        <option value="Banorte">Banorte</option>
+                        <option value="HSBC">HSBC</option>
+                        <option value="Banamex">Banamex</option>
+                        <option value="Scotiabank">Scotiabank</option>
+                        <option value="Otro">Otro</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-xs text-gray-600 mb-1">Cuenta Receptora</label>
+                      <select
+                        value={paymentData.transferencia.cuenta_receptora_id}
+                        onChange={(e) => setPaymentData(prev => ({
+                          ...prev,
+                          transferencia: { ...prev.transferencia, cuenta_receptora_id: e.target.value }
+                        }))}
+                        className="w-full px-2 py-1 border border-gray-300 rounded text-sm"
+                      >
+                        <option value="">Elija cuenta</option>
+                        {bankAccounts.map(acc => (
+                          <option key={acc.id} value={acc.id}>
+                            {acc.banco} - {acc.numero_cuenta}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                  <div className="text-xs text-gray-500 mt-1">No afecta efectivo en caja</div>
+                </div>
+              </div>
+            </div>
+
+            {/* Payment Modal Footer */}
+            <div className="border-t border-gray-200 p-4 bg-gray-50">
+              <div className="flex justify-between items-center mb-3">
+                <span className="text-gray-700">POR PAGAR:</span>
+                <span className={`text-xl font-bold ${porPagar > 0 ? 'text-red-600' : 'text-green-600'}`}>
+                  ${porPagar.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                </span>
+              </div>
+              <div className="flex justify-between items-center mb-4">
+                <span className="text-gray-700">CAMBIO:</span>
+                <span className="text-xl font-bold text-green-600">
+                  ${cambio.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                </span>
+              </div>
+              <div className="flex gap-3">
+                <button
+                  onClick={() => setShowPaymentModal(false)}
+                  className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-100 transition"
+                >
+                  Cancelar
+                </button>
+                <button
+                  onClick={handleProcessAnticipo}
+                  disabled={porPagar > 0 || saving}
+                  className="flex-1 px-4 py-2 bg-green-500 hover:bg-green-600 disabled:bg-gray-400 text-white rounded-lg font-medium transition flex items-center justify-center"
+                >
+                  {saving ? (
+                    <>
+                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                      Procesando...
+                    </>
+                  ) : (
+                    'Aceptar'
+                  )}
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}
