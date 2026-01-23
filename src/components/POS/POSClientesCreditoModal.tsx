@@ -147,7 +147,6 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
 
       // Build the new format: Folio, Fecha, Total, Abonos, Saldo
       const ventasRows: VentaCreditoRow[] = [];
-      let saldoAcumulado = 0;
 
       // Sort sales by date
       ventasCreditoData.sort((a: { date: string }, b: { date: string }) => 
@@ -157,7 +156,8 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
       ventasCreditoData.forEach((venta: { id: string; date: string; total: number }) => {
         const totalVenta = venta.total;
         const abonosVenta = abonosBySale.get(venta.id) || 0;
-        saldoAcumulado += totalVenta - abonosVenta;
+        // Saldo = remaining balance for THIS specific sale (Total - Abonos)
+        const saldoVenta = totalVenta - abonosVenta;
         
         // Format folio as R + last 6 digits
         const folio = `R${venta.id.slice(-6).toUpperCase()}`;
@@ -171,7 +171,7 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
           fecha: fechaFormatted,
           total: totalVenta,
           abonos: abonosVenta,
-          saldo: saldoAcumulado
+          saldo: saldoVenta
         });
       });
 
@@ -221,7 +221,7 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
     
     const totalVentas = ventasCredito.reduce((sum, v) => sum + v.total, 0);
     const totalAbonos = ventasCredito.reduce((sum, v) => sum + v.abonos, 0);
-    const totalSaldo = ventasCredito.length > 0 ? ventasCredito[ventasCredito.length - 1].saldo : 0;
+    const totalSaldo = ventasCredito.reduce((sum, v) => sum + v.saldo, 0);
 
     const htmlContent = `
       <!DOCTYPE html>
@@ -296,7 +296,7 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
     
     const totalVentas = ventasCredito.reduce((sum, v) => sum + v.total, 0);
     const totalAbonos = ventasCredito.reduce((sum, v) => sum + v.abonos, 0);
-    const totalSaldo = ventasCredito.length > 0 ? ventasCredito[ventasCredito.length - 1].saldo : 0;
+    const totalSaldo = ventasCredito.reduce((sum, v) => sum + v.saldo, 0);
     
     let csvContent = 'data:text/csv;charset=utf-8,';
     csvContent += `SUCURSAL: BODEGA - Caja: POS\n`;
@@ -719,7 +719,7 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
                 <div className="flex justify-between text-sm py-1 border-t border-gray-300 pt-2 mt-1">
                   <span className="font-semibold">Total saldo:</span>
                   <span className="font-mono text-red-600 font-bold">
-                    ${(ventasCredito.length > 0 ? ventasCredito[ventasCredito.length - 1].saldo : 0).toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                    ${ventasCredito.reduce((sum, v) => sum + v.saldo, 0).toLocaleString('es-MX', { minimumFractionDigits: 2 })}
                   </span>
                 </div>
               </div>
