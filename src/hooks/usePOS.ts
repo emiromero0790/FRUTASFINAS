@@ -1738,8 +1738,19 @@ export function usePOS() {
               });
           }
           
+          // Update cash register with cash, card, and transfer amounts (NOT credit or vale amounts)
+          if (cashAmount > 0 || cardAmount > 0 || transferAmount > 0) {
+            await updateCashRegisterTotals('mixed', 0, {
+              cash: cashAmount,
+              card: cardAmount,
+              transfer: transferAmount,
+              credit: 0
+            });
+            console.log(`💰 Cash register updated for vale payment: cash=$${cashAmount}, card=$${cardAmount}, transfer=$${transferAmount}`);
+          }
+          
           console.log(`✅ Sale processed: paid=${paidNonCreditAmount}, credit=${creditAmount}. Vale amount (${valeAmount}) not counted as revenue.`);
-          return { newAmountPaid: paidNonCreditAmount, newRemainingBalance: creditAmount, newStatus: saleStatus };
+          return { newAmountPaid: paidNonCreditAmount, newRemainingBalance: creditAmount, newStatus: saleStatus, saleId: createdSaleId };
         } else {
           // If vale covers everything, DON'T CREATE any sale record
           console.log('🚫 Vale covers full amount - NO sale record will be created to prevent double counting...');
