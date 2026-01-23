@@ -732,6 +732,7 @@ export function usePOS() {
         // Update vale balance
         const valeAmount = paymentData.valeAmount || Math.min(paymentData.selectedVale.disponible, paymentData.amount);
         // Use explicit check for cashAmount to allow 0 as valid value (when user pays with cheque instead of cash)
+        // IMPORTANT: paymentData.cashAmount should already be NET cash (received - change)
         const cashAmount = typeof paymentData.cashAmount === 'number' ? paymentData.cashAmount : Math.max(0, paymentData.amount - valeAmount);
         const cardAmount = paymentData.cardAmount || 0;
         const transferAmount = paymentData.transferAmount || 0;
@@ -744,7 +745,9 @@ export function usePOS() {
         
         console.log('🔍 DEBUG Vale new order - payment amounts:', {
           valeAmount, cashAmount, cardAmount, transferAmount, chequeAmount, creditAmount,
-          nonValeAmount, paidNonCreditAmount
+          nonValeAmount, paidNonCreditAmount,
+          paymentDataCashAmount: paymentData.cashAmount,
+          paymentDataBreakdownCash: paymentData.breakdown?.cash
         });
         
         const newValeBalance = paymentData.selectedVale.disponible - valeAmount;
