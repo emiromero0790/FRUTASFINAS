@@ -1181,8 +1181,11 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
                       ? 'card' 
                       : 'cash';
       
-      // Calculate change based on unified payments
-      const totalUnifiedPayment = unifiedPayments.efectivo + unifiedPayments.tarjeta + unifiedPayments.transferencia + unifiedPayments.credito + unifiedPayments.cheque;
+      // Calculate change based on unified payments INCLUDING vales and anticipos
+      // When using vales/anticipos, the total payment is: cash + card + transfer + cheque + credit + vales + anticipos
+      const valesApplied = selectedVales.length > 0 ? Math.min(totalValesAmount, amountToPay) : 0;
+      const anticiposApplied = selectedAnticipos.length > 0 ? Math.min(totalAnticiposAmount, Math.max(0, amountToPay - valesApplied)) : 0;
+      const totalUnifiedPayment = unifiedPayments.efectivo + unifiedPayments.tarjeta + unifiedPayments.transferencia + unifiedPayments.credito + unifiedPayments.cheque + valesApplied + anticiposApplied;
       const unifiedChange = Math.max(0, totalUnifiedPayment - amountToPay);
       
       // Calculate NET cash (cash received minus change) - this is what actually stays in the register
@@ -1191,6 +1194,8 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
       
       console.log('🔍 DEBUG Cash calculation:', {
         cashReceived: unifiedPayments.efectivo,
+        valesApplied,
+        anticiposApplied,
         totalPayment: totalUnifiedPayment,
         amountToPay,
         change: unifiedChange,
