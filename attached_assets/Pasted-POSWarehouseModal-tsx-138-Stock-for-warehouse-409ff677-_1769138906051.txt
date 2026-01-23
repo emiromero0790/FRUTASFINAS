@@ -1,0 +1,94 @@
+POSWarehouseModal.tsx:138 📈 Stock for warehouse 409ff677-8f6b-40ee-9b01-7b6018d8b9d9 (FRIJOL) for product ARANDANO SECO NATURAL: 0
+POSWarehouseModal.tsx:138 📈 Stock for warehouse 0815fe63-8f42-4962-9c93-24eb291edc8b (BODEGA) for product ARANDANO SECO NATURAL: 285.137
+POSWarehouseModal.tsx:138 📈 Stock for warehouse 409ff677-8f6b-40ee-9b01-7b6018d8b9d9 (FRIJOL) for product ARANDANO SECO NATURAL: 0
+POSWarehouseModal.tsx:138 📈 Stock for warehouse 0815fe63-8f42-4962-9c93-24eb291edc8b (BODEGA) for product ARANDANO SECO NATURAL: 285.137
+POSWarehouseModal.tsx:138 📈 Stock for warehouse 409ff677-8f6b-40ee-9b01-7b6018d8b9d9 (FRIJOL) for product ARANDANO SECO NATURAL: 0
+POSWarehouseModal.tsx:138 📈 Stock for warehouse 0815fe63-8f42-4962-9c93-24eb291edc8b (BODEGA) for product ARANDANO SECO NATURAL: 285.137
+POSWarehouseModal.tsx:138 📈 Stock for warehouse 409ff677-8f6b-40ee-9b01-7b6018d8b9d9 (FRIJOL) for product ARANDANO SECO NATURAL: 0
+POSWarehouseModal.tsx:138 📈 Stock for warehouse 0815fe63-8f42-4962-9c93-24eb291edc8b (BODEGA) for product ARANDANO SECO NATURAL: 285.137
+POSWarehouseModal.tsx:138 📈 Stock for warehouse 409ff677-8f6b-40ee-9b01-7b6018d8b9d9 (FRIJOL) for product ARANDANO SECO NATURAL: 0
+POSWarehouseModal.tsx:138 📈 Stock for warehouse 0815fe63-8f42-4962-9c93-24eb291edc8b (BODEGA) for product ARANDANO SECO NATURAL: 285.137
+POSWarehouseModal.tsx:138 📈 Stock for warehouse 409ff677-8f6b-40ee-9b01-7b6018d8b9d9 (FRIJOL) for product ARANDANO SECO NATURAL: 0
+POSWarehouseModal.tsx:138 📈 Stock for warehouse 0815fe63-8f42-4962-9c93-24eb291edc8b (BODEGA) for product ARANDANO SECO NATURAL: 285.137
+POSWarehouseModal.tsx:138 📈 Stock for warehouse 409ff677-8f6b-40ee-9b01-7b6018d8b9d9 (FRIJOL) for product ARANDANO SECO NATURAL: 0
+POSWarehouseModal.tsx:138 📈 Stock for warehouse 0815fe63-8f42-4962-9c93-24eb291edc8b (BODEGA) for product ARANDANO SECO NATURAL: 285.137
+POSWarehouseModal.tsx:138 📈 Stock for warehouse 409ff677-8f6b-40ee-9b01-7b6018d8b9d9 (FRIJOL) for product ARANDANO SECO NATURAL: 0
+POSWarehouseModal.tsx:138 📈 Stock for warehouse 0815fe63-8f42-4962-9c93-24eb291edc8b (BODEGA) for product ARANDANO SECO NATURAL: 285.137
+POSWarehouseModal.tsx:138 📈 Stock for warehouse 409ff677-8f6b-40ee-9b01-7b6018d8b9d9 (FRIJOL) for product ARANDANO SECO NATURAL: 0
+POSWarehouseModal.tsx:138 📈 Stock for warehouse 0815fe63-8f42-4962-9c93-24eb291edc8b (BODEGA) for product ARANDANO SECO NATURAL: 285.137
+POSWarehouseModal.tsx:138 📈 Stock for warehouse 409ff677-8f6b-40ee-9b01-7b6018d8b9d9 (FRIJOL) for product ARANDANO SECO NATURAL: 0
+POSWarehouseModal.tsx:459 🚀 Auto-distribute and confirm for product ARANDANO SECO NATURAL : Array(1)
+POSLayout.tsx:1417 Stored warehouse distribution: Object
+POSOrderPanel.tsx:110 Client credit info: Object
+POSOrderPanel.tsx:110 Client credit info: Object
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=stock&id=eq.acf1e7ef-bde4-4d2f-847a-653a1a05d16c'
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=*&order=name.asc'
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1'
+usePOS.ts:109 Raw client data from database: (562) [{…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, …]
+usePOS.ts:121 Formatted POS clients: (562) [{…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, …]
+POSOrderPanel.tsx:110 Client credit info: {client: 'Cliente General', credit_limit: 0, balance: 0, creditUsed: 0, creditAvailable: 0, …}
+POSOrderPanel.tsx:110 Client credit info: {client: 'Cliente General', credit_limit: 0, balance: 0, creditUsed: 0, creditAvailable: 0, …}
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=*%2Csale_items%28id%2Cproduct_id%2Cproduct_name%2Cquantity%2Cprice%2Ctotal%29%2Cpayments%28id%2Camount%2Cpayment_method%2Creference%2Cdate%2Ccreated_at%29%2Cusers%3Acreated_by%28id%2Cname%2Cemail%29&order=created_at.desc'
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1'
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1
+usePOS.ts:1977 🔍 DEBUG ELSE BRANCH - updateCashRegisterTotals called with: {method: 'cash', amount: 150, breakdown: {…}, ALERT: 'THIS IS THE ELSE BRANCH - might be wrong route!'}
+usePOS.ts:472 🔍 updateCashRegisterTotals CALLED with: {paymentMethod: 'cash', amount: 150, breakdown: {…}, hasBreakdown: true, callStack: '    at updateCashRegisterTotals (https://559d78c8-…plit.dev/src/components/POS/POSLayout.tsx:598:26)'}
+usePOS.ts:481 🔍 updateCashRegisterTotals: Fetching current register values...
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/cash_registers?select=total_cash%2Ctotal_card%2Ctotal_transfer&id=eq.9694a973-18ea-415a-880a-d8edbe4235f4
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=id%2Cname%2Ccode%2Cline%2Csubline%2Cunit%2Cstock%2Cprice1%2Cprice2%2Cprice3%2Cprice4%2Cprice5%2Ctara%2Cstatus&status=eq.active&order=name.asc
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=*&order=name.asc
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1'
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/order_locks?select=*&order=locked_at.desc'
+POSOrderPanel.tsx:110 Client credit info: {client: 'Cliente General', credit_limit: 0, balance: 0, creditUsed: 0, creditAvailable: 0, …}
+POSOrderPanel.tsx:110 Client credit info: {client: 'Cliente General', credit_limit: 0, balance: 0, creditUsed: 0, creditAvailable: 0, …}
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1'
