@@ -292,8 +292,8 @@ export function POSAdvancesModal({ onClose, cashRegisterId, isCashRegisterOpen =
 
       if (error) throw error;
 
-      // ONLY update cash register with CASH amount (efectivo), NOT transfers or checks
-      // Net cash = efectivo minus any change that must be returned
+      // Calculate amounts
+      // Net cash = efectivo minus any change that must be returned (affects expected cash)
       const netCashReceived = Math.max(0, paymentData.efectivo - cambio);
       const transferAmount = paymentData.transferencia.monto || 0;
       const chequeAmount = paymentData.cheque.monto || 0;
@@ -307,35 +307,46 @@ export function POSAdvancesModal({ onClose, cashRegisterId, isCashRegisterOpen =
         cambio 
       });
       
-      if (cashRegisterId && netCashReceived > 0) {
+      // ALWAYS update total_sales with the full advance amount (regardless of payment method)
+      // Only update total_cash with the net cash received (efectivo - cambio)
+      if (cashRegisterId) {
         const { data: currentRegister, error: fetchError } = await supabase
           .from('cash_registers')
-          .select('total_cash, total_transfer')
+          .select('total_cash, total_transfer, total_sales')
           .eq('id', cashRegisterId)
           .single();
 
         console.log('📋 Cash register actual:', currentRegister, 'Error:', fetchError);
 
         if (currentRegister) {
+          // Always add full advance amount to total_sales
+          const newTotalSales = (currentRegister.total_sales || 0) + newAdvance.amount;
           // Only add net cash to total_cash (after returning change)
           const newTotalCash = (currentRegister.total_cash || 0) + netCashReceived;
-          console.log('📊 Actualizando total_cash:', { anterior: currentRegister.total_cash, nuevo: newTotalCash });
+          // Add transfer amount to total_transfer
+          const newTotalTransfer = (currentRegister.total_transfer || 0) + transferAmount;
+          
+          console.log('📊 Actualizando cash register:', { 
+            total_sales: { anterior: currentRegister.total_sales, nuevo: newTotalSales },
+            total_cash: { anterior: currentRegister.total_cash, nuevo: newTotalCash },
+            total_transfer: { anterior: currentRegister.total_transfer, nuevo: newTotalTransfer }
+          });
           
           const { error: updateError } = await supabase
             .from('cash_registers')
             .update({
-              total_cash: newTotalCash
+              total_sales: newTotalSales,
+              total_cash: newTotalCash,
+              total_transfer: newTotalTransfer
             })
             .eq('id', cashRegisterId);
           
           if (updateError) {
             console.error('❌ Error actualizando cash register:', updateError);
           } else {
-            console.log('✅ Cash register actualizado exitosamente con anticipo (solo efectivo)');
+            console.log('✅ Cash register actualizado: ventas +' + newAdvance.amount + ', efectivo +' + netCashReceived + ', transferencia +' + transferAmount);
           }
         }
-      } else if (netCashReceived === 0) {
-        console.log('ℹ️ Anticipo sin efectivo - no afecta la caja');
       } else {
         console.warn('⚠️ No hay cashRegisterId, no se puede actualizar el cash register');
       }
