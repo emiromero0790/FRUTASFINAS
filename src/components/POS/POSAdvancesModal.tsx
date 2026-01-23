@@ -17,6 +17,22 @@ interface AdvanceUsage {
   amount: number;
 }
 
+interface PaymentInfo {
+  efectivo: number;
+  cambio: number;
+  cheque: {
+    monto: number;
+    banco_emisor: string;
+    numero_cuenta_pago: string;
+    banco_receptor: string;
+  };
+  transferencia: {
+    monto: number;
+    banco_emisor: string;
+    banco_receptor: string;
+  };
+}
+
 interface Advance {
   id: string;
   client_id: string;
@@ -29,6 +45,7 @@ interface Advance {
   created_by: string;
   ticket_number: string;
   usages: AdvanceUsage[];
+  payment_info?: PaymentInfo;
 }
 
 interface POSAdvancesModalProps {
@@ -379,6 +396,10 @@ export function POSAdvancesModal({ onClose, cashRegisterId, isCashRegisterOpen =
           });
       }
 
+      // Get bank account names for ticket
+      const chequeAccount = bankAccounts.find(acc => acc.id === paymentData.cheque.cuenta_receptora_id);
+      const transferAccount = bankAccounts.find(acc => acc.id === paymentData.transferencia.cuenta_receptora_id);
+
       const createdAdvance: Advance = {
         id: movement.id,
         client_id: newAdvance.client_id,
@@ -390,7 +411,22 @@ export function POSAdvancesModal({ onClose, cashRegisterId, isCashRegisterOpen =
         status: 'active',
         created_by: user?.name || 'Sistema',
         ticket_number: ticketNumber,
-        usages: []
+        usages: [],
+        payment_info: {
+          efectivo: paymentData.efectivo,
+          cambio: cambio,
+          cheque: {
+            monto: paymentData.cheque.monto,
+            banco_emisor: paymentData.cheque.banco_emisor,
+            numero_cuenta_pago: paymentData.cheque.numero_cuenta_pago,
+            banco_receptor: chequeAccount ? `${chequeAccount.banco} - ${chequeAccount.numero_cuenta}` : ''
+          },
+          transferencia: {
+            monto: paymentData.transferencia.monto,
+            banco_emisor: paymentData.transferencia.banco_emisor,
+            banco_receptor: transferAccount ? `${transferAccount.banco} - ${transferAccount.numero_cuenta}` : ''
+          }
+        }
       };
 
       setLastCreatedAdvance(createdAdvance);
@@ -473,6 +509,43 @@ ${separator}
              $${advance.original_amount.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
 ${separator}
 `;
+
+    // Add payment details if available
+    if (advance.payment_info) {
+      const pi = advance.payment_info;
+      ticketContent += `
+${separatorThin}
+           DETALLE DE PAGO
+${separatorThin}
+`;
+      if (pi.efectivo > 0) {
+        ticketContent += `EFECTIVO:              $${pi.efectivo.toLocaleString('es-MX', { minimumFractionDigits: 2 })}\n`;
+        if (pi.cambio > 0) {
+          ticketContent += `CAMBIO:                $${pi.cambio.toLocaleString('es-MX', { minimumFractionDigits: 2 })}\n`;
+        }
+      }
+      if (pi.transferencia.monto > 0) {
+        ticketContent += `TRANSFERENCIA:         $${pi.transferencia.monto.toLocaleString('es-MX', { minimumFractionDigits: 2 })}\n`;
+        if (pi.transferencia.banco_emisor) {
+          ticketContent += `  Banco Emisor:        ${pi.transferencia.banco_emisor}\n`;
+        }
+        if (pi.transferencia.banco_receptor) {
+          ticketContent += `  Cuenta Destino:      ${pi.transferencia.banco_receptor}\n`;
+        }
+      }
+      if (pi.cheque.monto > 0) {
+        ticketContent += `CHEQUE:                $${pi.cheque.monto.toLocaleString('es-MX', { minimumFractionDigits: 2 })}\n`;
+        if (pi.cheque.banco_emisor) {
+          ticketContent += `  Banco Emisor:        ${pi.cheque.banco_emisor}\n`;
+        }
+        if (pi.cheque.numero_cuenta_pago) {
+          ticketContent += `  No. Cheque:          ${pi.cheque.numero_cuenta_pago}\n`;
+        }
+        if (pi.cheque.banco_receptor) {
+          ticketContent += `  Cuenta Destino:      ${pi.cheque.banco_receptor}\n`;
+        }
+      }
+    }
 
     if (salesUsed && salesUsed.length > 0) {
       ticketContent += `
