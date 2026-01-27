@@ -1,10 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { X, Search, Eye, Trash2, CreditCard, Edit, FileText, Save, List, Printer, Loader2 } from 'lucide-react';
+import { X, Search, Eye, Trash2, CreditCard, Edit, FileText, Save, List, Printer, Loader2, Calendar } from 'lucide-react';
 import { POSOrder } from '../../types/pos';
 import { useAuth } from '../../context/AuthContext';
 import { supabase } from '../../lib/supabase';
 import { POSEditSaleModal } from './POSEditSaleModal';
 import { getTicketDataForSale, ParsedTicketData } from '../../utils/ticketParser';
+
+type DateFilter = 'hoy' | 'semana' | 'mes' | 'todo' | 'rango';
 
 interface POSOrdersModalProps {
   orders: POSOrder[];
@@ -29,6 +31,43 @@ export function POSOrdersModal({ orders, onClose, onSelectOrder, onEditOrder, on
   const [viewMode, setViewMode] = useState<ViewMode>('guardados');
   const [showEditSaleModal, setShowEditSaleModal] = useState(false);
   const [orderToEdit, setOrderToEdit] = useState<POSOrder | null>(null);
+  
+  // Date filter states for "TODOS" view
+  const [dateFilter, setDateFilter] = useState<DateFilter>('todo');
+  const [startDate, setStartDate] = useState<string>(new Date().toISOString().split('T')[0]);
+  const [endDate, setEndDate] = useState<string>(new Date().toISOString().split('T')[0]);
+  
+  // Helper function to get date range based on filter
+  const getDateRange = (filter: DateFilter): { start: Date; end: Date } | null => {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const endOfToday = new Date();
+    endOfToday.setHours(23, 59, 59, 999);
+    
+    switch (filter) {
+      case 'hoy':
+        return { start: today, end: endOfToday };
+      case 'semana': {
+        const startOfWeek = new Date(today);
+        startOfWeek.setDate(today.getDate() - today.getDay()); // Sunday
+        return { start: startOfWeek, end: endOfToday };
+      }
+      case 'mes': {
+        const startOfMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+        return { start: startOfMonth, end: endOfToday };
+      }
+      case 'rango': {
+        const start = new Date(startDate);
+        start.setHours(0, 0, 0, 0);
+        const end = new Date(endDate);
+        end.setHours(23, 59, 59, 999);
+        return { start, end };
+      }
+      case 'todo':
+      default:
+        return null; // No date filter
+    }
+  };
 
   useEffect(() => {
     if (selectedOrderDetail && showDetailModal) {
@@ -240,7 +279,16 @@ export function POSOrdersModal({ orders, onClose, onSelectOrder, onEditOrder, on
         return false;
       }
     }
-    // 'todos' mode shows all orders
+    // 'todos' mode - apply date filter
+    if (viewMode === 'todos') {
+      const dateRange = getDateRange(dateFilter);
+      if (dateRange) {
+        const orderDate = new Date(order.date || order.created_at);
+        if (orderDate < dateRange.start || orderDate > dateRange.end) {
+          return false;
+        }
+      }
+    }
     
     return matchesSearch && matchesStatus;
   });
@@ -375,22 +423,80 @@ return (
           </button>
         </div>
 
-        {/* Filters */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-4">
-          <div>
-            <label className="block text-gray-600 text-xs sm:text-sm mb-1">Buscar</label>
-            <div className="relative">
-              <Search className="absolute left-2 top-1.5 sm:top-2.5 h-3 w-3 sm:h-4 sm:w-4 text-gray-400" />
-              <input
-                type="text"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full bg-gray-100 text-gray-900 pl-6 sm:pl-8 pr-2 sm:pr-3 py-1 sm:py-2 rounded text-xs sm:text-sm"
-                placeholder="Folio o cliente..."
-              />
-            </div>
-          </div>
+        {/* Search Bar - Always visible */}
+        <div className="relative mb-3">
+          <Search className="absolute left-3 top-2.5 h-4 w-4 text-gray-400" />
+          <input
+            type="text"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="w-full bg-gray-100 text-gray-900 pl-10 pr-4 py-2 rounded-lg text-sm border border-gray-200 focus:border-blue-400 focus:ring-1 focus:ring-blue-400 outline-none"
+            placeholder="Buscar pedido por cliente o folio..."
+          />
+        </div>
 
+        {/* Date Filters - Only visible in "TODOS" mode */}
+        {viewMode === 'todos' && (
+          <div className="mb-3">
+            <div className="flex flex-wrap items-center gap-2 mb-2">
+              <span className="text-gray-500 text-sm flex items-center">
+                <Calendar size={14} className="mr-1" />
+                Filtrar:
+              </span>
+              {(['hoy', 'semana', 'mes', 'todo'] as DateFilter[]).map((filter) => (
+                <button
+                  key={filter}
+                  onClick={() => setDateFilter(filter)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                    dateFilter === filter
+                      ? 'bg-gray-700 text-white'
+                      : 'bg-gray-100 text-gray-600 hover:bg-gray-200 border border-gray-300'
+                  }`}
+                >
+                  {filter === 'hoy' ? 'Hoy' : filter === 'semana' ? 'Semana' : filter === 'mes' ? 'Mes' : 'Todo'}
+                </button>
+              ))}
+              <button
+                onClick={() => setDateFilter('rango')}
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors flex items-center ${
+                  dateFilter === 'rango'
+                    ? 'bg-blue-500 text-white'
+                    : 'bg-gray-100 text-gray-600 hover:bg-gray-200 border border-gray-300'
+                }`}
+              >
+                <Calendar size={12} className="mr-1" />
+                Rango
+              </button>
+            </div>
+            
+            {/* Date Range Picker - Only visible when "Rango" is selected */}
+            {dateFilter === 'rango' && (
+              <div className="flex flex-wrap items-center gap-2 p-3 bg-gray-50 rounded-lg border border-gray-200">
+                <div className="flex items-center gap-2">
+                  <span className="text-gray-600 text-xs font-medium">Inicio</span>
+                  <input
+                    type="date"
+                    value={startDate}
+                    onChange={(e) => setStartDate(e.target.value)}
+                    className="px-2 py-1.5 rounded border border-gray-300 text-sm bg-white focus:border-blue-400 focus:ring-1 focus:ring-blue-400 outline-none"
+                  />
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="text-gray-600 text-xs font-medium">Fin</span>
+                  <input
+                    type="date"
+                    value={endDate}
+                    onChange={(e) => setEndDate(e.target.value)}
+                    className="px-2 py-1.5 rounded border border-gray-300 text-sm bg-white focus:border-blue-400 focus:ring-1 focus:ring-blue-400 outline-none"
+                  />
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Additional Filters */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-4">
           <div>
             <label className="block text-gray-600 text-xs sm:text-sm mb-1">Estatus</label>
             <select
