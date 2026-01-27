@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { X, Search, DollarSign, Calendar, User, Plus, Trash2, Filter, History, CheckCircle, Download, Eye, Users } from 'lucide-react';
+import { X, Search, DollarSign, Calendar, User, Plus, Trash2, Filter, History, CheckCircle, Download, Eye, Users, Banknote } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../context/AuthContext';
 
@@ -95,6 +95,10 @@ export function POSAdvancesModal({ onClose, cashRegisterId, isCashRegisterOpen =
   const [showClientDropdown, setShowClientDropdown] = useState(false);
   const [selectedClientName, setSelectedClientName] = useState('');
   const clientDropdownRef = useRef<HTMLDivElement>(null);
+  
+  const [showLiquidateModal, setShowLiquidateModal] = useState(false);
+  const [advanceToLiquidate, setAdvanceToLiquidate] = useState<Advance | null>(null);
+  const [liquidating, setLiquidating] = useState(false);
 
   useEffect(() => {
     fetchAdvances();
