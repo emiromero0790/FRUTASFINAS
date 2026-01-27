@@ -273,7 +273,7 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
             ${dataToExport.map(v => `
               <tr>
                 <td>${v.folio}</td>
-                <td>${v.fecha}</td>
+                <td>${v.fecha.split(' ')[0]}</td>
                 <td class="text-right">$${v.total.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</td>
                 <td class="text-right">${v.abonos > 0 ? `$${v.abonos.toLocaleString('es-MX', { minimumFractionDigits: 2 })}` : '$ -'}</td>
                 <td class="text-right">$${v.saldo.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</td>
@@ -319,7 +319,7 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
     csvContent += `Folio,Fecha,Total,Abonos,Saldo\n`;
     
     dataToExport.forEach(v => {
-      csvContent += `${v.folio},${v.fecha},$${v.total.toFixed(2)},${v.abonos > 0 ? `$${v.abonos.toFixed(2)}` : '$ -'},$${v.saldo.toFixed(2)}\n`;
+      csvContent += `${v.folio},${v.fecha.split(' ')[0]},$${v.total.toFixed(2)},${v.abonos > 0 ? `$${v.abonos.toFixed(2)}` : '$ -'},$${v.saldo.toFixed(2)}\n`;
     });
     
     csvContent += `\nTotal ventas:,$${totalVentas.toFixed(2)}\n`;
