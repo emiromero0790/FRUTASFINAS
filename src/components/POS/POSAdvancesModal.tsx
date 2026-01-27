@@ -477,6 +477,127 @@ export function POSAdvancesModal({ onClose, cashRegisterId, isCashRegisterOpen =
     }
   };
 
+  const openLiquidateModal = (advance: Advance) => {
+    if (advance.remaining_amount <= 0) {
+      alert('Este anticipo no tiene saldo disponible para liquidar');
+      return;
+    }
+    
+    if (!isCashRegisterOpen) {
+      alert('La caja debe estar abierta para liquidar anticipos');
+      return;
+    }
+    
+    setAdvanceToLiquidate(advance);
+    setShowLiquidateModal(true);
+  };
+
+  const handleLiquidateAdvance = async () => {
+    if (!advanceToLiquidate || advanceToLiquidate.remaining_amount <= 0) {
+      return;
+    }
+
+    setLiquidating(true);
+    try {
+      const liquidateAmount = advanceToLiquidate.remaining_amount;
+      const clientName = advanceToLiquidate.client_name;
+      const now = new Date();
+      const dateStr = now.toISOString().split('T')[0];
+      
+      console.log('💸 Liquidando anticipo:', {
+        id: advanceToLiquidate.id,
+        cliente: clientName,
+        monto: liquidateAmount
+      });
+
+      // 1. Create expense in ERP (expenses table)
+      const { error: expenseError } = await supabase
+        .from('expenses')
+        .insert({
+          description: `Liquidación de anticipo - ${clientName} (${advanceToLiquidate.ticket_number})`,
+          amount: liquidateAmount,
+          expense_date: dateStr,
+          category: 'Liquidación Anticipo',
+          created_by: user?.id,
+          status: 'approved'
+        });
+
+      if (expenseError) {
+        console.error('Error creating expense:', expenseError);
+        throw new Error('Error al crear el gasto en ERP');
+      }
+
+      // 2. Update cash register to reduce expected cash
+      if (cashRegisterId) {
+        const { data: currentRegister, error: fetchError } = await supabase
+          .from('cash_registers')
+          .select('total_cash, total_sales')
+          .eq('id', cashRegisterId)
+          .single();
+
+        if (fetchError) {
+          console.error('Error fetching cash register:', fetchError);
+        } else if (currentRegister) {
+          // Reduce total_cash by the liquidated amount (this reduces expected cash)
+          const newTotalCash = Math.max(0, (currentRegister.total_cash || 0) - liquidateAmount);
+          
+          console.log('📊 Actualizando cash register:', {
+            total_cash_anterior: currentRegister.total_cash,
+            reduccion: liquidateAmount,
+            total_cash_nuevo: newTotalCash
+          });
+
+          const { error: updateError } = await supabase
+            .from('cash_registers')
+            .update({ total_cash: newTotalCash })
+            .eq('id', cashRegisterId);
+
+          if (updateError) {
+            console.error('Error updating cash register:', updateError);
+          } else {
+            console.log('✅ Cash register actualizado: efectivo -' + liquidateAmount);
+          }
+        }
+      }
+
+      // 3. Update the cash_movement to mark as liquidated by adding |LIQUIDADO marker
+      const updatedDescription = advanceToLiquidate.description + `|LIQUIDADO:${dateStr}:${liquidateAmount}`;
+      
+      const { error: updateAdvanceError } = await supabase
+        .from('cash_movements')
+        .update({ descripcion: updatedDescription })
+        .eq('id', advanceToLiquidate.id);
+
+      if (updateAdvanceError) {
+        console.error('Error updating advance:', updateAdvanceError);
+      }
+
+      // 4. Update local state to reflect the change
+      setAdvances(prev => prev.map(adv => {
+        if (adv.id === advanceToLiquidate.id) {
+          return {
+            ...adv,
+            remaining_amount: 0,
+            status: 'applied' as const,
+            description: updatedDescription
+          };
+        }
+        return adv;
+      }));
+
+      setShowLiquidateModal(false);
+      setAdvanceToLiquidate(null);
+      
+      alert(`Anticipo liquidado correctamente. Se entregaron $${liquidateAmount.toLocaleString('es-MX', { minimumFractionDigits: 2 })} en efectivo.`);
+      
+    } catch (err) {
+      console.error('Error liquidating advance:', err);
+      alert('Error al liquidar el anticipo');
+    } finally {
+      setLiquidating(false);
+    }
+  };
+
   const downloadAdvanceTicket = (advance: Advance) => {
     const salesUsed = advance.usages || [];
     const advanceDate = new Date(advance.date);
