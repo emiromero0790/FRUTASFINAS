@@ -1560,6 +1560,99 @@ ${separator}
           </div>
         </div>
       )}
+
+      {/* Liquidate Confirmation Modal */}
+      {showLiquidateModal && advanceToLiquidate && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[70] p-4">
+          <div className="bg-white rounded-lg shadow-xl max-w-md w-full p-6">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-bold text-gray-900 flex items-center">
+                <Banknote className="mr-2 text-orange-600" size={24} />
+                Liquidar Anticipo
+              </h3>
+              <button
+                onClick={() => {
+                  setShowLiquidateModal(false);
+                  setAdvanceToLiquidate(null);
+                }}
+                className="text-gray-500 hover:text-gray-700"
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <div className="bg-orange-50 border border-orange-200 rounded-lg p-4 mb-4">
+              <p className="text-orange-800 text-sm">
+                <strong>Atención:</strong> Al liquidar este anticipo, se entregará el saldo disponible en efectivo al cliente. 
+                Este monto se restará del efectivo esperado en caja y se registrará como gasto en el ERP.
+              </p>
+            </div>
+
+            <div className="bg-gray-50 rounded-lg p-4 mb-4 space-y-2">
+              <div className="flex justify-between">
+                <span className="text-gray-600">Ticket:</span>
+                <span className="font-mono font-bold text-green-600">{advanceToLiquidate.ticket_number}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-gray-600">Cliente:</span>
+                <span className="font-medium">{advanceToLiquidate.client_name}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-gray-600">Monto Original:</span>
+                <span className="font-mono">${advanceToLiquidate.original_amount.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</span>
+              </div>
+              <div className="border-t border-gray-200 pt-2 mt-2">
+                <div className="flex justify-between">
+                  <span className="text-gray-700 font-medium">Saldo a Liquidar:</span>
+                  <span className="font-mono font-bold text-orange-600 text-lg">
+                    ${advanceToLiquidate.remaining_amount.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3 mb-4">
+              <p className="text-yellow-800 text-sm">
+                <strong>Resultado de esta operación:</strong>
+              </p>
+              <ul className="text-yellow-700 text-sm mt-1 list-disc list-inside">
+                <li>Efectivo esperado: <span className="font-bold">-${advanceToLiquidate.remaining_amount.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</span></li>
+                <li>Gasto en ERP: <span className="font-bold">+${advanceToLiquidate.remaining_amount.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</span></li>
+              </ul>
+            </div>
+
+            <div className="flex gap-3">
+              <button
+                onClick={() => {
+                  setShowLiquidateModal(false);
+                  setAdvanceToLiquidate(null);
+                }}
+                disabled={liquidating}
+                className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-100 transition disabled:opacity-50"
+              >
+                Cancelar
+              </button>
+              <button
+                onClick={handleLiquidateAdvance}
+                disabled={liquidating}
+                className="flex-1 px-4 py-2 bg-orange-500 hover:bg-orange-600 disabled:bg-gray-400 text-white rounded-lg font-medium transition flex items-center justify-center"
+              >
+                {liquidating ? (
+                  <>
+                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                    Procesando...
+                  </>
+                ) : (
+                  <>
+                    <Banknote size={18} className="mr-2" />
+                    Liquidar Anticipo
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
