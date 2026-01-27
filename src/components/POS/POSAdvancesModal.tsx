@@ -1074,6 +1074,15 @@ ${separator}
                                 >
                                   <Download size={16} />
                                 </button>
+                                {advance.remaining_amount > 0 && (
+                                  <button
+                                    onClick={() => openLiquidateModal(advance)}
+                                    className="p-1.5 text-orange-600 hover:text-orange-800 hover:bg-orange-100 rounded transition"
+                                    title="Liquidar anticipo (entregar efectivo)"
+                                  >
+                                    <Banknote size={16} />
+                                  </button>
+                                )}
                                 {(advance.status === 'active' || advance.status === 'partial') && (
                                   <button
                                     onClick={() => handleDeleteAdvance(advance.id)}
