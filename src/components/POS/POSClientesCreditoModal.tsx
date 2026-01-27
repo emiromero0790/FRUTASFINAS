@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react';
-import { X, Users, DollarSign, Eye, Download, FileSpreadsheet, Calendar, FileText } from 'lucide-react';
+import { X, Users, DollarSign, Eye, Download, FileSpreadsheet, Calendar, FileText, Filter } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useClients } from '../../hooks/useClients';
 import { getMexicoCityDate, getMexicoCityDateString } from '../../utils/timezone';
@@ -42,6 +42,13 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
   const [ventasCredito, setVentasCredito] = useState<VentaCreditoRow[]>([]);
   const [loadingMovimientos, setLoadingMovimientos] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
+  const [showOnlyPendingSaldo, setShowOnlyPendingSaldo] = useState(false);
+  
+  // Filtered sales based on showOnlyPendingSaldo toggle
+  const ventasCreditoFiltradas = useMemo(() => {
+    if (!showOnlyPendingSaldo) return ventasCredito;
+    return ventasCredito.filter(v => v.saldo > 0);
+  }, [ventasCredito, showOnlyPendingSaldo]);
 
   const getMexicoFirstDayOfMonth = () => {
     const mexicoDate = getMexicoCityDate();
@@ -219,16 +226,19 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
     const today = getMexicoCityDateString();
     const now = new Date().toLocaleString('es-MX', { timeZone: 'America/Mexico_City' });
     
-    const totalVentas = ventasCredito.reduce((sum, v) => sum + v.total, 0);
-    const totalAbonos = ventasCredito.reduce((sum, v) => sum + v.abonos, 0);
-    const totalSaldo = ventasCredito.reduce((sum, v) => sum + v.saldo, 0);
+    // Use filtered data for export
+    const dataToExport = ventasCreditoFiltradas;
+    const totalVentas = dataToExport.reduce((sum, v) => sum + v.total, 0);
+    const totalAbonos = dataToExport.reduce((sum, v) => sum + v.abonos, 0);
+    const totalSaldo = dataToExport.reduce((sum, v) => sum + v.saldo, 0);
+    const filterLabel = showOnlyPendingSaldo ? ' (Solo con saldo pendiente)' : '';
 
     const htmlContent = `
       <!DOCTYPE html>
       <html>
       <head>
         <meta charset="UTF-8">
-        <title>Estado de Cuenta - ${cliente.nombre}</title>
+        <title>Estado de Cuenta - ${cliente.nombre}${filterLabel}</title>
         <style>
           body { font-family: Arial, sans-serif; margin: 20px; font-size: 12px; }
           .header { margin-bottom: 15px; }
@@ -260,7 +270,7 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
             </tr>
           </thead>
           <tbody>
-            ${ventasCredito.map(v => `
+            ${dataToExport.map(v => `
               <tr>
                 <td>${v.folio}</td>
                 <td>${v.fecha}</td>
@@ -294,9 +304,12 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
     const today = getMexicoCityDateString();
     const now = new Date().toLocaleString('es-MX', { timeZone: 'America/Mexico_City' });
     
-    const totalVentas = ventasCredito.reduce((sum, v) => sum + v.total, 0);
-    const totalAbonos = ventasCredito.reduce((sum, v) => sum + v.abonos, 0);
-    const totalSaldo = ventasCredito.reduce((sum, v) => sum + v.saldo, 0);
+    // Use filtered data for export
+    const dataToExport = ventasCreditoFiltradas;
+    const totalVentas = dataToExport.reduce((sum, v) => sum + v.total, 0);
+    const totalAbonos = dataToExport.reduce((sum, v) => sum + v.abonos, 0);
+    const totalSaldo = dataToExport.reduce((sum, v) => sum + v.saldo, 0);
+    const filterSuffix = showOnlyPendingSaldo ? '_pendientes' : '';
     
     let csvContent = 'data:text/csv;charset=utf-8,';
     csvContent += `SUCURSAL: BODEGA - Caja: POS\n`;
@@ -305,7 +318,7 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
     csvContent += `PERIODO: ${firstDayOfMonth} - ${today}\n\n`;
     csvContent += `Folio,Fecha,Total,Abonos,Saldo\n`;
     
-    ventasCredito.forEach(v => {
+    dataToExport.forEach(v => {
       csvContent += `${v.folio},${v.fecha},$${v.total.toFixed(2)},${v.abonos > 0 ? `$${v.abonos.toFixed(2)}` : '$ -'},$${v.saldo.toFixed(2)}\n`;
     });
     
@@ -316,7 +329,7 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement('a');
     link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `estado_cuenta_${cliente.nombre.replace(/\s+/g, '_')}_${today}.csv`);
+    link.setAttribute('download', `estado_cuenta_${cliente.nombre.replace(/\s+/g, '_')}${filterSuffix}_${today}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -638,7 +651,10 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
                   <FileSpreadsheet size={18} />
                 </button>
                 <button
-                  onClick={() => setShowDetailModal(false)}
+                  onClick={() => {
+                    setShowDetailModal(false);
+                    setShowOnlyPendingSaldo(false); // Reset filter when closing
+                  }}
                   className="p-2 hover:bg-blue-800 rounded-lg transition"
                 >
                   <X size={20} />
@@ -666,14 +682,30 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
                 </div>
               </div>
 
-              <h4 className="font-semibold text-gray-700 mb-2">Movimientos del Mes</h4>
+              <div className="flex items-center justify-between mb-2">
+                <h4 className="font-semibold text-gray-700">Movimientos del Mes</h4>
+                <button
+                  onClick={() => setShowOnlyPendingSaldo(!showOnlyPendingSaldo)}
+                  className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                    showOnlyPendingSaldo
+                      ? 'bg-orange-500 text-white'
+                      : 'bg-gray-100 text-gray-600 hover:bg-gray-200 border border-gray-300'
+                  }`}
+                  title={showOnlyPendingSaldo ? 'Mostrar todos los movimientos' : 'Mostrar solo con saldo pendiente'}
+                >
+                  <Filter size={14} />
+                  {showOnlyPendingSaldo ? 'Solo Pendientes' : 'Todos'}
+                </button>
+              </div>
               
               {loadingMovimientos ? (
                 <div className="flex items-center justify-center py-8">
                   <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500"></div>
                 </div>
-              ) : ventasCredito.length === 0 ? (
-                <p className="text-gray-500 text-center py-8">Sin movimientos en este periodo</p>
+              ) : ventasCreditoFiltradas.length === 0 ? (
+                <p className="text-gray-500 text-center py-8">
+                  {showOnlyPendingSaldo ? 'No hay ventas con saldo pendiente' : 'Sin movimientos en este periodo'}
+                </p>
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm border border-gray-300">
@@ -687,7 +719,7 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
                       </tr>
                     </thead>
                     <tbody>
-                      {ventasCredito.map((venta, index) => (
+                      {ventasCreditoFiltradas.map((venta, index) => (
                         <tr key={index} className={`border-b border-gray-200 ${index % 2 === 0 ? 'bg-white' : 'bg-gray-50'}`}>
                           <td className="p-2 font-mono text-sm">{venta.folio}</td>
                           <td className="p-2 text-sm">{venta.fecha}</td>
