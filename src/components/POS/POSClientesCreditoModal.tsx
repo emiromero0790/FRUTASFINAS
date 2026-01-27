@@ -705,21 +705,21 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
               
               <div className="mt-4 p-3 bg-gray-100 rounded-lg border border-gray-300">
                 <div className="flex justify-between text-sm py-1">
-                  <span className="font-semibold">Total ventas:</span>
+                  <span className="font-semibold">Total ventas{showOnlyPendingSaldo ? ' (pendientes)' : ''}:</span>
                   <span className="font-mono font-bold">
-                    ${ventasCredito.reduce((sum, v) => sum + v.total, 0).toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                    ${ventasCreditoFiltradas.reduce((sum, v) => sum + v.total, 0).toLocaleString('es-MX', { minimumFractionDigits: 2 })}
                   </span>
                 </div>
                 <div className="flex justify-between text-sm py-1">
-                  <span className="font-semibold">Total abonos:</span>
+                  <span className="font-semibold">Total abonos{showOnlyPendingSaldo ? ' (pendientes)' : ''}:</span>
                   <span className="font-mono text-green-600 font-bold">
-                    ${ventasCredito.reduce((sum, v) => sum + v.abonos, 0).toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                    ${ventasCreditoFiltradas.reduce((sum, v) => sum + v.abonos, 0).toLocaleString('es-MX', { minimumFractionDigits: 2 })}
                   </span>
                 </div>
                 <div className="flex justify-between text-sm py-1 border-t border-gray-300 pt-2 mt-1">
-                  <span className="font-semibold">Total saldo:</span>
+                  <span className="font-semibold">Total saldo{showOnlyPendingSaldo ? ' (pendientes)' : ''}:</span>
                   <span className="font-mono text-red-600 font-bold">
-                    ${ventasCredito.reduce((sum, v) => sum + v.saldo, 0).toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                    ${ventasCreditoFiltradas.reduce((sum, v) => sum + v.saldo, 0).toLocaleString('es-MX', { minimumFractionDigits: 2 })}
                   </span>
                 </div>
               </div>
