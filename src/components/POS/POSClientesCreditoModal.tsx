@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react';
-import { X, Users, DollarSign, Eye, Download, FileSpreadsheet, Calendar, FileText, Filter } from 'lucide-react';
+import { X, Users, DollarSign, Eye, Download, FileSpreadsheet, Calendar, Filter } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useClients } from '../../hooks/useClients';
 import { getMexicoCityDate, getMexicoCityDateString } from '../../utils/timezone';
@@ -456,22 +456,6 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
     document.body.removeChild(link);
   };
 
-  const handleGenerateClientePDF = async (cliente: ClienteCreditoData, e: React.MouseEvent) => {
-    e.stopPropagation();
-    await handleViewDetail(cliente);
-    setTimeout(() => {
-      generateClientePDF(cliente);
-    }, 500);
-  };
-
-  const handleGenerateClienteExcel = async (cliente: ClienteCreditoData, e: React.MouseEvent) => {
-    e.stopPropagation();
-    await handleViewDetail(cliente);
-    setTimeout(() => {
-      generateClienteExcel(cliente);
-    }, 500);
-  };
-
   const totalCredito = clientesCreditoData.reduce((sum, c) => sum + c.credito_limite, 0);
   const totalUsado = clientesCreditoData.reduce((sum, c) => sum + c.credito_usado, 0);
 
@@ -593,29 +577,13 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
                           ${cliente.saldo_adeudo.toLocaleString('es-MX')}
                         </td>
                         <td className="p-3 text-center">
-                          <div className="flex items-center justify-center gap-1">
-                            <button
-                              onClick={() => handleViewDetail(cliente)}
-                              className="p-2 text-blue-600 hover:bg-blue-100 rounded-lg transition"
-                              title="Ver detalle"
-                            >
-                              <Eye size={16} />
-                            </button>
-                            <button
-                              onClick={(e) => handleGenerateClientePDF(cliente, e)}
-                              className="p-2 text-red-600 hover:bg-red-100 rounded-lg transition"
-                              title="Generar PDF"
-                            >
-                              <FileText size={16} />
-                            </button>
-                            <button
-                              onClick={(e) => handleGenerateClienteExcel(cliente, e)}
-                              className="p-2 text-green-600 hover:bg-green-100 rounded-lg transition"
-                              title="Generar Excel"
-                            >
-                              <FileSpreadsheet size={16} />
-                            </button>
-                          </div>
+                          <button
+                            onClick={() => handleViewDetail(cliente)}
+                            className="p-2 text-blue-600 hover:bg-blue-100 rounded-lg transition"
+                            title="Ver detalle"
+                          >
+                            <Eye size={16} />
+                          </button>
                         </td>
                       </tr>
                     ))
