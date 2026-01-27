@@ -44,11 +44,44 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
   const [searchTerm, setSearchTerm] = useState('');
   const [showOnlyPendingSaldo, setShowOnlyPendingSaldo] = useState(false);
   
-  // Filtered sales based on showOnlyPendingSaldo toggle
+  // Date filter states
+  const [fechaInicio, setFechaInicio] = useState<string>('');
+  const [fechaFin, setFechaFin] = useState<string>('');
+  
+  // Filtered sales based on date range and showOnlyPendingSaldo toggle
   const ventasCreditoFiltradas = useMemo(() => {
-    if (!showOnlyPendingSaldo) return ventasCredito;
-    return ventasCredito.filter(v => v.saldo > 0);
-  }, [ventasCredito, showOnlyPendingSaldo]);
+    let filtered = ventasCredito;
+    
+    // Apply date filter if set
+    if (fechaInicio || fechaFin) {
+      filtered = filtered.filter(v => {
+        // Parse the date from DD/MM/YY HH:MM format
+        const parts = v.fecha.split(' ')[0].split('/');
+        const day = parseInt(parts[0]);
+        const month = parseInt(parts[1]) - 1;
+        const year = 2000 + parseInt(parts[2]);
+        const ventaDate = new Date(year, month, day);
+        
+        if (fechaInicio) {
+          const startDate = new Date(fechaInicio);
+          if (ventaDate < startDate) return false;
+        }
+        if (fechaFin) {
+          const endDate = new Date(fechaFin);
+          endDate.setHours(23, 59, 59);
+          if (ventaDate > endDate) return false;
+        }
+        return true;
+      });
+    }
+    
+    // Apply pending filter
+    if (showOnlyPendingSaldo) {
+      filtered = filtered.filter(v => v.saldo > 0);
+    }
+    
+    return filtered;
+  }, [ventasCredito, showOnlyPendingSaldo, fechaInicio, fechaFin]);
 
   const getMexicoFirstDayOfMonth = () => {
     const mexicoDate = getMexicoCityDate();
@@ -82,21 +115,18 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
     setSelectedCliente(cliente);
     setShowDetailModal(true);
     setLoadingMovimientos(true);
+    // Reset filters when opening
+    setFechaInicio('');
+    setFechaFin('');
+    setShowOnlyPendingSaldo(false);
 
     try {
-      const firstDayOfMonth = getMexicoFirstDayOfMonth();
-      const mexicoDate = getMexicoCityDate();
-      const lastDayOfMonth = new Date(mexicoDate.getFullYear(), mexicoDate.getMonth() + 1, 0);
-      const endOfMonth = `${lastDayOfMonth.getFullYear()}-${String(lastDayOfMonth.getMonth() + 1).padStart(2, '0')}-${String(lastDayOfMonth.getDate()).padStart(2, '0')}`;
-
-      // Fetch ALL credit sales for the month
+      // Fetch ALL credit sales for this client (no date filter)
       const { data: pendingSales, error: pendingError } = await supabase
         .from('sales')
         .select('id, date, total, remaining_balance, amount_paid, status')
         .eq('client_id', cliente.id)
         .eq('status', 'pending')
-        .gte('date', firstDayOfMonth)
-        .lte('date', endOfMonth + 'T23:59:59')
         .order('date', { ascending: true });
 
       if (pendingError) throw pendingError;
@@ -107,8 +137,6 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
         .eq('client_id', cliente.id)
         .eq('status', 'paid')
         .gt('amount_paid', 0)
-        .gte('date', firstDayOfMonth)
-        .lte('date', endOfMonth + 'T23:59:59')
         .order('date', { ascending: true });
 
       if (paidError) throw paidError;
@@ -222,7 +250,6 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
   };
 
   const generateClientePDF = (cliente: ClienteCreditoData) => {
-    const firstDayOfMonth = getMexicoFirstDayOfMonth();
     const today = getMexicoCityDateString();
     const now = new Date().toLocaleString('es-MX', { timeZone: 'America/Mexico_City' });
     
@@ -232,6 +259,16 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
     const totalAbonos = dataToExport.reduce((sum, v) => sum + v.abonos, 0);
     const totalSaldo = dataToExport.reduce((sum, v) => sum + v.saldo, 0);
     const filterLabel = showOnlyPendingSaldo ? ' (Solo con saldo pendiente)' : '';
+    
+    // Build period label based on date filters
+    let periodoLabel = 'Todos los movimientos';
+    if (fechaInicio && fechaFin) {
+      periodoLabel = `${fechaInicio} - ${fechaFin}`;
+    } else if (fechaInicio) {
+      periodoLabel = `Desde ${fechaInicio}`;
+    } else if (fechaFin) {
+      periodoLabel = `Hasta ${fechaFin}`;
+    }
 
     const htmlContent = `
       <!DOCTYPE html>
@@ -256,7 +293,7 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
           <div class="header-row">SUCURSAL: BODEGA - Caja: POS</div>
           <div class="header-row">FECHA: ${now}</div>
           <div class="header-row">CLIENTE: ${cliente.nombre}</div>
-          <div class="header-row">PERIODO: ${firstDayOfMonth} - ${today}</div>
+          <div class="header-row">PERIODO: ${periodoLabel}${filterLabel}</div>
         </div>
         
         <table>
@@ -300,7 +337,6 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
   };
 
   const generateClienteExcel = (cliente: ClienteCreditoData) => {
-    const firstDayOfMonth = getMexicoFirstDayOfMonth();
     const today = getMexicoCityDateString();
     const now = new Date().toLocaleString('es-MX', { timeZone: 'America/Mexico_City' });
     
@@ -311,11 +347,21 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
     const totalSaldo = dataToExport.reduce((sum, v) => sum + v.saldo, 0);
     const filterSuffix = showOnlyPendingSaldo ? '_pendientes' : '';
     
+    // Build period label based on date filters
+    let periodoLabel = 'Todos los movimientos';
+    if (fechaInicio && fechaFin) {
+      periodoLabel = `${fechaInicio} - ${fechaFin}`;
+    } else if (fechaInicio) {
+      periodoLabel = `Desde ${fechaInicio}`;
+    } else if (fechaFin) {
+      periodoLabel = `Hasta ${fechaFin}`;
+    }
+    
     let csvContent = 'data:text/csv;charset=utf-8,';
     csvContent += `SUCURSAL: BODEGA - Caja: POS\n`;
     csvContent += `FECHA: ${now}\n`;
     csvContent += `CLIENTE: ${cliente.nombre}\n`;
-    csvContent += `PERIODO: ${firstDayOfMonth} - ${today}\n\n`;
+    csvContent += `PERIODO: ${periodoLabel}${showOnlyPendingSaldo ? ' (Solo pendientes)' : ''}\n\n`;
     csvContent += `Folio,Fecha,Total,Abonos,Saldo\n`;
     
     dataToExport.forEach(v => {
@@ -601,7 +647,7 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
             <div className="p-4 border-b bg-gradient-to-r from-blue-600 to-blue-700 text-white flex justify-between items-center">
               <div>
                 <h3 className="text-lg font-bold">{selectedCliente.nombre}</h3>
-                <p className="text-blue-100 text-sm">Movimientos del mes actual</p>
+                <p className="text-blue-100 text-sm">Estado de cuenta</p>
               </div>
               <div className="flex items-center gap-2">
                 <button
@@ -650,20 +696,53 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
                 </div>
               </div>
 
-              <div className="flex items-center justify-between mb-2">
-                <h4 className="font-semibold text-gray-700">Movimientos del Mes</h4>
-                <button
-                  onClick={() => setShowOnlyPendingSaldo(!showOnlyPendingSaldo)}
-                  className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-                    showOnlyPendingSaldo
-                      ? 'bg-orange-500 text-white'
-                      : 'bg-gray-100 text-gray-600 hover:bg-gray-200 border border-gray-300'
-                  }`}
-                  title={showOnlyPendingSaldo ? 'Mostrar todos los movimientos' : 'Mostrar solo con saldo pendiente'}
-                >
-                  <Filter size={14} />
-                  {showOnlyPendingSaldo ? 'Solo Pendientes' : 'Todos'}
-                </button>
+              <div className="flex flex-col gap-2 mb-3">
+                <div className="flex items-center justify-between">
+                  <h4 className="font-semibold text-gray-700">Movimientos de Crédito</h4>
+                  <button
+                    onClick={() => setShowOnlyPendingSaldo(!showOnlyPendingSaldo)}
+                    className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                      showOnlyPendingSaldo
+                        ? 'bg-orange-500 text-white'
+                        : 'bg-gray-100 text-gray-600 hover:bg-gray-200 border border-gray-300'
+                    }`}
+                    title={showOnlyPendingSaldo ? 'Mostrar todos los movimientos' : 'Mostrar solo con saldo pendiente'}
+                  >
+                    <Filter size={14} />
+                    {showOnlyPendingSaldo ? 'Solo Pendientes' : 'Todos'}
+                  </button>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="flex items-center gap-1">
+                    <label className="text-xs text-gray-600">Desde:</label>
+                    <input
+                      type="date"
+                      value={fechaInicio}
+                      onChange={(e) => setFechaInicio(e.target.value)}
+                      className="px-2 py-1 text-xs border border-gray-300 rounded-lg focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                    />
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <label className="text-xs text-gray-600">Hasta:</label>
+                    <input
+                      type="date"
+                      value={fechaFin}
+                      onChange={(e) => setFechaFin(e.target.value)}
+                      className="px-2 py-1 text-xs border border-gray-300 rounded-lg focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                    />
+                  </div>
+                  {(fechaInicio || fechaFin) && (
+                    <button
+                      onClick={() => { setFechaInicio(''); setFechaFin(''); }}
+                      className="px-2 py-1 text-xs bg-gray-200 hover:bg-gray-300 rounded-lg transition-colors"
+                    >
+                      Limpiar
+                    </button>
+                  )}
+                  <span className="text-xs text-gray-500 ml-auto">
+                    {ventasCreditoFiltradas.length} de {ventasCredito.length} movimientos
+                  </span>
+                </div>
               </div>
               
               {loadingMovimientos ? (
