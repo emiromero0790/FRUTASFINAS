@@ -510,20 +510,21 @@ export function POSAdvancesModal({ onClose, cashRegisterId, isCashRegisterOpen =
         monto: liquidateAmount
       });
 
-      // 1. Create expense in ERP (expenses table)
+      // 1. Create expense as cash movement (tipo: 'gasto')
       const { error: expenseError } = await supabase
-        .from('expenses')
+        .from('cash_movements')
         .insert({
-          description: `Liquidación de anticipo - ${clientName} (${advanceToLiquidate.ticket_number})`,
-          amount: liquidateAmount,
-          expense_date: dateStr,
-          category: 'Liquidación Anticipo',
-          created_by: user?.id,
-          status: 'approved'
+          tipo: 'gasto',
+          monto: liquidateAmount,
+          cargo: 'Liquidación Anticipo',
+          descripcion: `Liquidación de anticipo - ${clientName} (${advanceToLiquidate.ticket_number})`,
+          usuario: user?.name || 'Sistema',
+          numero_caja: 'CAJA-01',
+          fecha: dateStr
         });
 
       if (expenseError) {
-        console.error('Error creating expense:', expenseError);
+        console.error('Error creating expense movement:', expenseError);
         throw new Error('Error al crear el gasto en ERP');
       }
 
