@@ -149,15 +149,22 @@ export function POSAdvancesModal({ onClose, cashRegisterId, isCashRegisterOpen =
       if (error) throw error;
 
       const formattedAdvances: Advance[] = (cashMovements || []).map((mov: any) => {
-        const usages = parseUsages(mov.descripcion || '');
+        const description = mov.descripcion || '';
+        const usages = parseUsages(description);
         const totalUsed = usages.reduce((sum, u) => sum + u.amount, 0);
         // monto is the original amount and never changes
         const originalAmount = Math.abs(mov.monto);
-        // Calculate remaining by subtracting usages from original
-        const remainingAmount = Math.max(0, originalAmount - totalUsed);
+        
+        // Check if this advance has been liquidated
+        const liquidadoMatch = description.match(/\|LIQUIDADO:([^:]+):([^|]+)/);
+        const liquidadoAmount = liquidadoMatch ? parseFloat(liquidadoMatch[2]) || 0 : 0;
+        const isLiquidated = liquidadoAmount > 0;
+        
+        // Calculate remaining by subtracting usages AND liquidated amount from original
+        const remainingAmount = Math.max(0, originalAmount - totalUsed - liquidadoAmount);
         
         let status: 'active' | 'partial' | 'applied' | 'cancelled' = 'active';
-        if (remainingAmount <= 0) {
+        if (remainingAmount <= 0 || isLiquidated) {
           status = 'applied';
         } else if (usages.length > 0) {
           status = 'partial';
@@ -549,6 +556,22 @@ export function POSAdvancesModal({ onClose, cashRegisterId, isCashRegisterOpen =
         monto: liquidateAmount
       });
 
+      // Get the correct cash register key
+      let cashRegisterKey = 'CAJA-01';
+      if (cashRegisterId) {
+        const { data: register } = await supabase
+          .from('cash_registers')
+          .select('id')
+          .eq('id', cashRegisterId)
+          .single();
+        
+        if (register) {
+          cashRegisterKey = `CAJA-${register.id.toString().padStart(2, '0')}`;
+        }
+      }
+      
+      console.log('📝 Insertando gasto en caja:', cashRegisterKey);
+      
       // 1. Create expense as cash movement (tipo: 'gasto')
       const { error: expenseError } = await supabase
         .from('cash_movements')
@@ -558,7 +581,7 @@ export function POSAdvancesModal({ onClose, cashRegisterId, isCashRegisterOpen =
           cargo: 'Liquidación Anticipo',
           descripcion: `Liquidación de anticipo - ${clientName} (${advanceToLiquidate.ticket_number})`,
           usuario: user?.name || 'Sistema',
-          numero_caja: 'CAJA-01',
+          numero_caja: cashRegisterKey,
           fecha: dateStr
         });
 
