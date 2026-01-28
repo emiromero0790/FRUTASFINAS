@@ -343,14 +343,36 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
           }
           return usages;
         };
+        
+        // Parse liquidations - support both old |LIQUIDADO and new |LIQ formats
+        const parseLiquidations = (description: string): number => {
+          let totalLiquidated = 0;
+          
+          // Old format: |LIQUIDADO:date:amount
+          const oldLiqMatch = description.match(/\|LIQUIDADO:([^:]+):([^|]+)/);
+          if (oldLiqMatch) {
+            totalLiquidated += parseFloat(oldLiqMatch[2]) || 0;
+          }
+          
+          // New format: |LIQ:date:amount (can be multiple)
+          const liqPattern = /\|LIQ:([^:]+):([^|]+)/g;
+          let liqMatch;
+          while ((liqMatch = liqPattern.exec(description)) !== null) {
+            totalLiquidated += parseFloat(liqMatch[2]) || 0;
+          }
+          
+          return totalLiquidated;
+        };
 
         // Process - EXACTLY same as POSAdvancesModal
         const allAnticipos = (cashMovements || []).map((mov: any) => {
-          const usages = parseUsages(mov.descripcion || '');
+          const description = mov.descripcion || '';
+          const usages = parseUsages(description);
           const totalUsed = usages.reduce((sum, u) => sum + u.amount, 0);
+          const totalLiquidated = parseLiquidations(description);
           const originalAmount = Math.abs(mov.monto);
-          const remainingAmount = Math.max(0, originalAmount - totalUsed);
-          const clientName = mov.descripcion?.split(' - ')[0] || 'Cliente General';
+          const remainingAmount = Math.max(0, originalAmount - totalUsed - totalLiquidated);
+          const clientName = description.split(' - ')[0] || 'Cliente General';
           
           return {
             id: mov.id,
