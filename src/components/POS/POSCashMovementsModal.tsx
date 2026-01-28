@@ -306,9 +306,11 @@ ${new Date().toLocaleString('es-MX')}
       tipoMovimiento = 'caja_mayor';
       cargoFinal = newMovement.cargo;
     } else if (activeTab === 'ingreso') {
-      tipoMovimiento = 'ingreso';
+      // Use 'otros' as the DB tipo since 'ingreso' is not in the DB constraint
+      // But prefix cargo with "INGRESO:" to identify it as an income entry
+      tipoMovimiento = 'otros';
       const tipoLabel = TIPOS_INGRESO.find(t => t.value === newMovement.tipo_ingreso)?.label || 'Ingreso';
-      cargoFinal = `Ingreso - ${tipoLabel}` + (newMovement.descripcion ? ` - ${newMovement.descripcion}` : '');
+      cargoFinal = `INGRESO: ${tipoLabel}` + (newMovement.descripcion ? ` - ${newMovement.descripcion}` : '');
       montoFinal = -newMovement.monto; // Negative because it INCREASES expected cash (opposite of expenses)
     } else {
       tipoMovimiento = newMovement.tipo_movimiento || 'gasto';
@@ -393,7 +395,9 @@ ${new Date().toLocaleString('es-MX')}
     }
   };
 
-  const getTipoLabel = (tipo: string) => {
+  const getTipoLabel = (tipo: string, cargo?: string) => {
+    // Check if it's an income entry first
+    if (cargo?.startsWith('INGRESO:')) return 'Ingreso';
     switch (tipo) {
       case 'caja_mayor': return 'Bóveda';
       case 'deposito_bancario': return 'Depósito Bancario';
@@ -402,12 +406,13 @@ ${new Date().toLocaleString('es-MX')}
       case 'prestamo': return 'Préstamo';
       case 'traspaso_caja': return 'Traspaso Caja';
       case 'otros': return 'Otros';
-      case 'ingreso': return 'Ingreso';
       default: return tipo;
     }
   };
 
-  const getTipoColor = (tipo: string) => {
+  const getTipoColor = (tipo: string, cargo?: string) => {
+    // Check if it's an income entry first
+    if (cargo?.startsWith('INGRESO:')) return 'bg-green-100 text-green-800';
     switch (tipo) {
       case 'caja_mayor': return 'bg-indigo-100 text-indigo-800';
       case 'deposito_bancario': return 'bg-green-100 text-green-800';
@@ -415,7 +420,6 @@ ${new Date().toLocaleString('es-MX')}
       case 'pago_proveedor': return 'bg-orange-100 text-orange-800';
       case 'prestamo': return 'bg-purple-100 text-purple-800';
       case 'traspaso_caja': return 'bg-yellow-100 text-yellow-800';
-      case 'ingreso': return 'bg-green-100 text-green-800';
       default: return 'bg-gray-100 text-gray-800';
     }
   };
@@ -433,19 +437,22 @@ ${new Date().toLocaleString('es-MX')}
       })
     : movements;
   
+  // Helper to check if movement is an income entry (identified by INGRESO: prefix in cargo)
+  const isIncome = (m: CashMovement) => m.cargo?.startsWith('INGRESO:') || m.monto < 0;
+  
   // Then apply tab filter
   const filteredMovements = dateFilteredMovements.filter(m => {
     if (activeTab === 'boveda') return m.tipo === 'caja_mayor';
-    if (activeTab === 'ingreso') return m.tipo === 'ingreso';
-    // gastos tab includes all movement types except caja_mayor and ingreso
-    return m.tipo !== 'caja_mayor' && m.tipo !== 'ingreso';
+    if (activeTab === 'ingreso') return isIncome(m) && m.tipo !== 'caja_mayor';
+    // gastos tab includes all movement types except caja_mayor and ingresos
+    return m.tipo !== 'caja_mayor' && !isIncome(m);
   });
 
   // Calculate totals from date-filtered movements
   const totalMovements = dateFilteredMovements.reduce((sum, m) => sum + Math.abs(m.monto), 0);
-  const gastos = dateFilteredMovements.filter(m => m.tipo !== 'caja_mayor' && m.tipo !== 'traspaso_caja' && m.tipo !== 'ingreso' && m.monto > 0).reduce((sum, m) => sum + m.monto, 0);
+  const gastos = dateFilteredMovements.filter(m => m.tipo !== 'caja_mayor' && m.tipo !== 'traspaso_caja' && !isIncome(m) && m.monto > 0).reduce((sum, m) => sum + m.monto, 0);
   const boveda = dateFilteredMovements.filter(m => m.tipo === 'caja_mayor').reduce((sum, m) => sum + m.monto, 0);
-  const ingresos = dateFilteredMovements.filter(m => m.tipo === 'ingreso').reduce((sum, m) => sum + Math.abs(m.monto), 0);
+  const ingresos = dateFilteredMovements.filter(m => isIncome(m) && m.tipo !== 'caja_mayor').reduce((sum, m) => sum + Math.abs(m.monto), 0);
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-2 sm:p-4">
@@ -700,7 +707,7 @@ ${new Date().toLocaleString('es-MX')}
               <span className={`text-xs px-2 py-0.5 rounded-full ${
                 activeTab === 'gastos' ? 'bg-red-100 text-red-700' : 'bg-gray-200 text-gray-600'
               }`}>
-                {dateFilteredMovements.filter(m => m.tipo === 'gasto').length}
+                {dateFilteredMovements.filter(m => m.tipo !== 'caja_mayor' && !isIncome(m)).length}
               </span>
             </button>
             <button
@@ -732,7 +739,7 @@ ${new Date().toLocaleString('es-MX')}
               <span className={`text-xs px-2 py-0.5 rounded-full ${
                 activeTab === 'ingreso' ? 'bg-green-100 text-green-700' : 'bg-gray-200 text-gray-600'
               }`}>
-                {dateFilteredMovements.filter(m => m.tipo === 'ingreso').length}
+                {dateFilteredMovements.filter(m => isIncome(m) && m.tipo !== 'caja_mayor').length}
               </span>
             </button>
           </div>
@@ -805,11 +812,11 @@ ${new Date().toLocaleString('es-MX')}
                         {movement.fecha}
                       </td>
                       <td className="p-3">
-                        <span className={`px-2 py-1 rounded-full text-xs font-medium ${getTipoColor(movement.tipo)}`}>
-                          {getTipoLabel(movement.tipo)}
+                        <span className={`px-2 py-1 rounded-full text-xs font-medium ${getTipoColor(movement.tipo, movement.cargo)}`}>
+                          {getTipoLabel(movement.tipo, movement.cargo)}
                         </span>
                       </td>
-                      <td className={`p-3 text-right font-mono font-bold ${movement.tipo === 'ingreso' ? 'text-green-600' : 'text-red-600'}`}>
+                      <td className={`p-3 text-right font-mono font-bold ${movement.cargo?.startsWith('INGRESO:') || movement.monto < 0 ? 'text-green-600' : 'text-red-600'}`}>
                         ${Math.abs(movement.monto).toLocaleString('es-MX')}
                       </td>
                       <td className="p-3 text-gray-900 font-medium">{movement.cargo}</td>
