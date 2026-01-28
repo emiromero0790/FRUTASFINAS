@@ -621,9 +621,29 @@ export function POSAdvancesModal({ onClose, cashRegisterId, isCashRegisterOpen =
         throw new Error('Error al crear el gasto en ERP');
       }
 
-      // NOTE: We do NOT modify cash_register.total_cash because the expense 
-      // (cash_movements tipo='gasto') is automatically counted in totalCashMovements
-      // which reduces the expected cash calculation: opening_amount + total_cash - totalCashMovements
+      // Update total_expenses in cash_registers so it reflects in the ERP Dashboard
+      if (cashRegisterId) {
+        const { data: registerData } = await supabase
+          .from('cash_registers')
+          .select('total_expenses')
+          .eq('id', cashRegisterId)
+          .single();
+        
+        const currentExpenses = registerData?.total_expenses || 0;
+        const newExpenses = currentExpenses + amountToLiquidate;
+        
+        console.log('📊 Updating total_expenses for liquidation:', {
+          currentExpenses,
+          amountToLiquidate,
+          newExpenses
+        });
+        
+        await supabase
+          .from('cash_registers')
+          .update({ total_expenses: newExpenses })
+          .eq('id', cashRegisterId);
+      }
+
       console.log('✅ Gasto registrado - el efectivo esperado se reducirá automáticamente');
 
       // 2. Update the cash_movement to mark as liquidated by adding |LIQUIDADO marker
