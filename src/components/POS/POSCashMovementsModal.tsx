@@ -355,7 +355,9 @@ ${new Date().toLocaleString('es-MX')}
 
       // Actualizar total_expenses en cash_registers
       const gastoTipos = ['gasto', 'deposito_bancario', 'pago_proveedor', 'prestamo', 'otros'];
-      if ((gastoTipos.includes(tipoMovimiento) || tipoMovimiento === 'ingreso') && currentCashRegisterId) {
+      const isIncomeEntry = activeTab === 'ingreso'; // Check if we're in the income tab
+      
+      if (gastoTipos.includes(tipoMovimiento) && currentCashRegisterId) {
         // Obtener el valor actual de total_expenses
         const { data: registerData } = await supabase
           .from('cash_registers')
@@ -365,10 +367,18 @@ ${new Date().toLocaleString('es-MX')}
         
         const currentExpenses = registerData?.total_expenses || 0;
         
-        // For expenses: add to total_expenses
-        // For income (ingreso): subtract from total_expenses (reduces expenses in ERP)
-        const expenseChange = tipoMovimiento === 'ingreso' ? -newMovement.monto : newMovement.monto;
+        // For expenses: add to total_expenses (positive amount)
+        // For income: subtract from total_expenses (reduces ERP expenses)
+        // Income entries have negative monto, so we add the negative value which subtracts
+        const expenseChange = isIncomeEntry ? -newMovement.monto : newMovement.monto;
         const newExpenses = Math.max(0, currentExpenses + expenseChange);
+        
+        console.log('📊 Updating total_expenses:', {
+          isIncome: isIncomeEntry,
+          currentExpenses,
+          expenseChange,
+          newExpenses
+        });
         
         await supabase
           .from('cash_registers')
