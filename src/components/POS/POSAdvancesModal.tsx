@@ -101,6 +101,7 @@ export function POSAdvancesModal({ onClose, cashRegisterId, isCashRegisterOpen =
   const [liquidating, setLiquidating] = useState(false);
   const [expectedCashAmount, setExpectedCashAmount] = useState(0);
   const [showInsufficientFundsWarning, setShowInsufficientFundsWarning] = useState(false);
+  const [liquidateAmount, setLiquidateAmount] = useState(0);
 
   useEffect(() => {
     fetchAdvances();
@@ -155,18 +156,32 @@ export function POSAdvancesModal({ onClose, cashRegisterId, isCashRegisterOpen =
         // monto is the original amount and never changes
         const originalAmount = Math.abs(mov.monto);
         
-        // Check if this advance has been liquidated
-        const liquidadoMatch = description.match(/\|LIQUIDADO:([^:]+):([^|]+)/);
-        const liquidadoAmount = liquidadoMatch ? parseFloat(liquidadoMatch[2]) || 0 : 0;
-        const isLiquidated = liquidadoAmount > 0;
+        // Check for liquidations - support both old |LIQUIDADO and new |LIQ formats
+        // Sum all liquidation amounts (for partial liquidations)
+        let totalLiquidated = 0;
+        
+        // Old format: |LIQUIDADO:date:amount
+        const oldLiqMatch = description.match(/\|LIQUIDADO:([^:]+):([^|]+)/);
+        if (oldLiqMatch) {
+          totalLiquidated += parseFloat(oldLiqMatch[2]) || 0;
+        }
+        
+        // New format: |LIQ:date:amount (can be multiple)
+        const liqPattern = /\|LIQ:([^:]+):([^|]+)/g;
+        let liqMatch;
+        while ((liqMatch = liqPattern.exec(description)) !== null) {
+          totalLiquidated += parseFloat(liqMatch[2]) || 0;
+        }
+        
+        const isLiquidated = totalLiquidated > 0;
         
         // Calculate remaining by subtracting usages AND liquidated amount from original
-        const remainingAmount = Math.max(0, originalAmount - totalUsed - liquidadoAmount);
+        const remainingAmount = Math.max(0, originalAmount - totalUsed - totalLiquidated);
         
         let status: 'active' | 'partial' | 'applied' | 'cancelled' = 'active';
-        if (remainingAmount <= 0 || isLiquidated) {
+        if (remainingAmount <= 0) {
           status = 'applied';
-        } else if (usages.length > 0) {
+        } else if (usages.length > 0 || isLiquidated) {
           status = 'partial';
         }
         
@@ -533,27 +548,43 @@ export function POSAdvancesModal({ onClose, cashRegisterId, isCashRegisterOpen =
     }
     
     setExpectedCashAmount(calculatedExpectedCash);
+    setLiquidateAmount(advance.remaining_amount); // Initialize with full remaining amount
     setShowInsufficientFundsWarning(calculatedExpectedCash < advance.remaining_amount);
     setAdvanceToLiquidate(advance);
     setShowLiquidateModal(true);
   };
+  
+  // Update warning when liquidate amount changes
+  const handleLiquidateAmountChange = (value: number) => {
+    const maxAmount = advanceToLiquidate?.remaining_amount || 0;
+    const validAmount = Math.min(Math.max(0, value), maxAmount);
+    setLiquidateAmount(validAmount);
+    setShowInsufficientFundsWarning(expectedCashAmount < validAmount);
+  };
 
   const handleLiquidateAdvance = async () => {
-    if (!advanceToLiquidate || advanceToLiquidate.remaining_amount <= 0) {
+    if (!advanceToLiquidate || advanceToLiquidate.remaining_amount <= 0 || liquidateAmount <= 0) {
+      return;
+    }
+    
+    if (liquidateAmount > advanceToLiquidate.remaining_amount) {
+      alert('El monto a liquidar no puede ser mayor al saldo disponible');
       return;
     }
 
     setLiquidating(true);
     try {
-      const liquidateAmount = advanceToLiquidate.remaining_amount;
+      const amountToLiquidate = liquidateAmount;
       const clientName = advanceToLiquidate.client_name;
       const now = new Date();
       const dateStr = now.toISOString().split('T')[0];
+      const isPartialLiquidation = amountToLiquidate < advanceToLiquidate.remaining_amount;
       
       console.log('💸 Liquidando anticipo:', {
         id: advanceToLiquidate.id,
         cliente: clientName,
-        monto: liquidateAmount
+        monto: amountToLiquidate,
+        parcial: isPartialLiquidation
       });
 
       // Get the correct cash register key
@@ -577,9 +608,9 @@ export function POSAdvancesModal({ onClose, cashRegisterId, isCashRegisterOpen =
         .from('cash_movements')
         .insert({
           tipo: 'gasto',
-          monto: liquidateAmount,
+          monto: amountToLiquidate,
           cargo: 'Liquidación Anticipo',
-          descripcion: `Liquidación de anticipo - ${clientName} (${advanceToLiquidate.ticket_number})`,
+          descripcion: `Liquidación ${isPartialLiquidation ? 'parcial ' : ''}de anticipo - ${clientName} (${advanceToLiquidate.ticket_number})`,
           usuario: user?.name || 'Sistema',
           numero_caja: cashRegisterKey,
           fecha: dateStr
@@ -596,7 +627,8 @@ export function POSAdvancesModal({ onClose, cashRegisterId, isCashRegisterOpen =
       console.log('✅ Gasto registrado - el efectivo esperado se reducirá automáticamente');
 
       // 2. Update the cash_movement to mark as liquidated by adding |LIQUIDADO marker
-      const updatedDescription = advanceToLiquidate.description + `|LIQUIDADO:${dateStr}:${liquidateAmount}`;
+      // Use |LIQ: format to allow multiple partial liquidations
+      const updatedDescription = advanceToLiquidate.description + `|LIQ:${dateStr}:${amountToLiquidate}`;
       
       const { error: updateAdvanceError } = await supabase
         .from('cash_movements')
@@ -608,12 +640,13 @@ export function POSAdvancesModal({ onClose, cashRegisterId, isCashRegisterOpen =
       }
 
       // 4. Update local state to reflect the change
+      const newRemainingAmount = advanceToLiquidate.remaining_amount - amountToLiquidate;
       setAdvances(prev => prev.map(adv => {
         if (adv.id === advanceToLiquidate.id) {
           return {
             ...adv,
-            remaining_amount: 0,
-            status: 'applied' as const,
+            remaining_amount: newRemainingAmount,
+            status: newRemainingAmount <= 0 ? 'applied' as const : 'partial' as const,
             description: updatedDescription
           };
         }
@@ -622,8 +655,12 @@ export function POSAdvancesModal({ onClose, cashRegisterId, isCashRegisterOpen =
 
       setShowLiquidateModal(false);
       setAdvanceToLiquidate(null);
+      setLiquidateAmount(0);
       
-      alert(`Anticipo liquidado correctamente. Se entregaron $${liquidateAmount.toLocaleString('es-MX', { minimumFractionDigits: 2 })} en efectivo.`);
+      const message = isPartialLiquidation 
+        ? `Liquidación parcial exitosa. Se entregaron $${amountToLiquidate.toLocaleString('es-MX', { minimumFractionDigits: 2 })} en efectivo. Saldo restante: $${newRemainingAmount.toLocaleString('es-MX', { minimumFractionDigits: 2 })}`
+        : `Anticipo liquidado correctamente. Se entregaron $${amountToLiquidate.toLocaleString('es-MX', { minimumFractionDigits: 2 })} en efectivo.`;
+      alert(message);
       
     } catch (err) {
       console.error('Error liquidating advance:', err);
@@ -1651,13 +1688,37 @@ ${separator}
                 <span className="text-gray-600">Monto Original:</span>
                 <span className="font-mono">${advanceToLiquidate.original_amount.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</span>
               </div>
-              <div className="border-t border-gray-200 pt-2 mt-2">
-                <div className="flex justify-between">
-                  <span className="text-gray-700 font-medium">Saldo a Liquidar:</span>
-                  <span className="font-mono font-bold text-orange-600 text-lg">
-                    ${advanceToLiquidate.remaining_amount.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
-                  </span>
+              <div className="flex justify-between">
+                <span className="text-gray-600">Saldo Disponible:</span>
+                <span className="font-mono font-bold text-green-600">
+                  ${advanceToLiquidate.remaining_amount.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                </span>
+              </div>
+              <div className="border-t border-gray-200 pt-3 mt-2">
+                <label className="block text-gray-700 font-medium mb-2">Monto a Liquidar:</label>
+                <div className="flex items-center gap-2">
+                  <span className="text-xl font-bold text-gray-600">$</span>
+                  <input
+                    type="number"
+                    value={liquidateAmount || ''}
+                    onChange={(e) => handleLiquidateAmountChange(parseFloat(e.target.value) || 0)}
+                    max={advanceToLiquidate.remaining_amount}
+                    min={0}
+                    step="0.01"
+                    className="flex-1 px-3 py-2 border-2 border-orange-300 rounded-lg text-right text-lg font-mono font-bold focus:border-orange-500 focus:ring-2 focus:ring-orange-200 outline-none"
+                    placeholder="0.00"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => handleLiquidateAmountChange(advanceToLiquidate.remaining_amount)}
+                    className="px-3 py-2 bg-gray-200 hover:bg-gray-300 text-gray-700 text-sm rounded-lg transition"
+                  >
+                    Todo
+                  </button>
                 </div>
+                <p className="text-xs text-gray-500 mt-1">
+                  Ingrese el monto que desea liquidar (máximo: ${advanceToLiquidate.remaining_amount.toLocaleString('es-MX', { minimumFractionDigits: 2 })})
+                </p>
               </div>
             </div>
 
@@ -1666,8 +1727,11 @@ ${separator}
                 <strong>Resultado de esta operación:</strong>
               </p>
               <ul className="text-yellow-700 text-sm mt-1 list-disc list-inside">
-                <li>Efectivo esperado: <span className="font-bold">-${advanceToLiquidate.remaining_amount.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</span></li>
-                <li>Gasto en ERP: <span className="font-bold">+${advanceToLiquidate.remaining_amount.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</span></li>
+                <li>Efectivo esperado: <span className="font-bold">-${liquidateAmount.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</span></li>
+                <li>Gasto en ERP: <span className="font-bold">+${liquidateAmount.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</span></li>
+                {liquidateAmount < advanceToLiquidate.remaining_amount && liquidateAmount > 0 && (
+                  <li>Saldo restante: <span className="font-bold text-green-600">${(advanceToLiquidate.remaining_amount - liquidateAmount).toLocaleString('es-MX', { minimumFractionDigits: 2 })}</span></li>
+                )}
               </ul>
             </div>
 
@@ -1684,7 +1748,7 @@ ${separator}
               </button>
               <button
                 onClick={handleLiquidateAdvance}
-                disabled={liquidating}
+                disabled={liquidating || liquidateAmount <= 0}
                 className="flex-1 px-4 py-2 bg-orange-500 hover:bg-orange-600 disabled:bg-gray-400 text-white rounded-lg font-medium transition flex items-center justify-center"
               >
                 {liquidating ? (
@@ -1695,7 +1759,7 @@ ${separator}
                 ) : (
                   <>
                     <Banknote size={18} className="mr-2" />
-                    Liquidar Anticipo
+                    Liquidar ${liquidateAmount.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
                   </>
                 )}
               </button>
