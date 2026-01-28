@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, DollarSign, Plus, Calendar, Building2, Vault, Receipt, ChevronLeft, ChevronRight, Filter } from 'lucide-react';
+import { X, DollarSign, Plus, Calendar, Building2, Vault, Receipt, ChevronLeft, ChevronRight, Filter, TrendingUp } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../context/AuthContext';
 import { getMexicoCityDate, getMexicoCityDateString } from '../../utils/timezone';
@@ -9,7 +9,7 @@ type DateFilterType = 'today' | 'week' | 'month' | 'custom' | 'all';
 interface CashMovement {
   id: string;
   fecha: string;
-  tipo: 'caja_mayor' | 'deposito_bancario' | 'gasto' | 'pago_proveedor' | 'prestamo' | 'traspaso_caja' | 'otros';
+  tipo: 'caja_mayor' | 'deposito_bancario' | 'gasto' | 'pago_proveedor' | 'prestamo' | 'traspaso_caja' | 'otros' | 'ingreso';
   monto: number;
   cargo: string;
   numero_caja: string;
@@ -22,9 +22,10 @@ interface POSCashMovementsModalProps {
   onClose: () => void;
 }
 
-type TabType = 'gastos' | 'boveda';
+type TabType = 'gastos' | 'boveda' | 'ingreso';
 
 type TipoMovimiento = 'deposito_bancario' | 'gasto' | 'otros' | 'pago_proveedor' | 'prestamo' | 'traspaso_caja';
+type TipoIngreso = 'otros_ingreso' | 'pago_prestamo' | 'traspaso_caja_ingreso';
 
 const TIPOS_MOVIMIENTO: { value: TipoMovimiento; label: string }[] = [
   { value: 'deposito_bancario', label: 'Depósito Bancario' },
@@ -33,6 +34,12 @@ const TIPOS_MOVIMIENTO: { value: TipoMovimiento; label: string }[] = [
   { value: 'pago_proveedor', label: 'Pago Proveedor' },
   { value: 'prestamo', label: 'Préstamo' },
   { value: 'traspaso_caja', label: 'Traspaso Caja' }
+];
+
+const TIPOS_INGRESO: { value: TipoIngreso; label: string }[] = [
+  { value: 'otros_ingreso', label: 'Otros' },
+  { value: 'pago_prestamo', label: 'Pago Préstamo' },
+  { value: 'traspaso_caja_ingreso', label: 'Traspaso Caja' }
 ];
 
 const CATEGORIAS_GASTO: string[] = [
@@ -90,6 +97,7 @@ export function POSCashMovementsModal({ onClose }: POSCashMovementsModalProps) {
   const [newMovement, setNewMovement] = useState({
     monto: 0,
     tipo_movimiento: '' as TipoMovimiento | '',
+    tipo_ingreso: '' as TipoIngreso | '',
     categoria_gasto: '',
     cargo: '',
     descripcion: '',
@@ -273,6 +281,15 @@ ${new Date().toLocaleString('es-MX')}
         alert('Por favor ingrese un monto válido');
         return;
       }
+    } else if (activeTab === 'ingreso') {
+      if (!newMovement.tipo_ingreso) {
+        alert('Por favor seleccione el tipo de ingreso');
+        return;
+      }
+      if (newMovement.monto <= 0) {
+        alert('Por favor ingrese un monto válido');
+        return;
+      }
     } else {
       if (!newMovement.cargo.trim() || newMovement.monto <= 0) {
         alert('Por favor complete todos los campos requeridos');
@@ -283,10 +300,16 @@ ${new Date().toLocaleString('es-MX')}
     // Determine tipo and cargo based on form
     let tipoMovimiento: string;
     let cargoFinal: string;
+    let montoFinal: number = newMovement.monto;
     
     if (activeTab === 'boveda') {
       tipoMovimiento = 'caja_mayor';
       cargoFinal = newMovement.cargo;
+    } else if (activeTab === 'ingreso') {
+      tipoMovimiento = 'ingreso';
+      const tipoLabel = TIPOS_INGRESO.find(t => t.value === newMovement.tipo_ingreso)?.label || 'Ingreso';
+      cargoFinal = `Ingreso - ${tipoLabel}` + (newMovement.descripcion ? ` - ${newMovement.descripcion}` : '');
+      montoFinal = -newMovement.monto; // Negative because it INCREASES expected cash (opposite of expenses)
     } else {
       tipoMovimiento = newMovement.tipo_movimiento || 'gasto';
       // For gastos, use categoria as cargo; for others use tipo label + descripcion
@@ -304,7 +327,7 @@ ${new Date().toLocaleString('es-MX')}
         .insert({
           fecha: getMexicoCityDateString(),
           tipo: tipoMovimiento,
-          monto: newMovement.monto,
+          monto: montoFinal,
           cargo: cargoFinal,
           numero_caja: currentCashRegister,
           descripcion: newMovement.descripcion,
@@ -328,9 +351,9 @@ ${new Date().toLocaleString('es-MX')}
         created_at: data.created_at
       };
 
-      // Actualizar total_expenses en cash_registers si es un gasto (no traspaso ni bóveda)
+      // Actualizar total_expenses en cash_registers
       const gastoTipos = ['gasto', 'deposito_bancario', 'pago_proveedor', 'prestamo', 'otros'];
-      if (gastoTipos.includes(tipoMovimiento) && currentCashRegisterId) {
+      if ((gastoTipos.includes(tipoMovimiento) || tipoMovimiento === 'ingreso') && currentCashRegisterId) {
         // Obtener el valor actual de total_expenses
         const { data: registerData } = await supabase
           .from('cash_registers')
@@ -340,10 +363,14 @@ ${new Date().toLocaleString('es-MX')}
         
         const currentExpenses = registerData?.total_expenses || 0;
         
-        // Actualizar sumando el nuevo gasto
+        // For expenses: add to total_expenses
+        // For income (ingreso): subtract from total_expenses (reduces expenses in ERP)
+        const expenseChange = tipoMovimiento === 'ingreso' ? -newMovement.monto : newMovement.monto;
+        const newExpenses = Math.max(0, currentExpenses + expenseChange);
+        
         await supabase
           .from('cash_registers')
-          .update({ total_expenses: currentExpenses + newMovement.monto })
+          .update({ total_expenses: newExpenses })
           .eq('id', currentCashRegisterId);
       }
 
@@ -353,6 +380,7 @@ ${new Date().toLocaleString('es-MX')}
       setNewMovement({
         monto: 0,
         tipo_movimiento: '',
+        tipo_ingreso: '',
         categoria_gasto: '',
         cargo: '',
         descripcion: '',
@@ -374,6 +402,7 @@ ${new Date().toLocaleString('es-MX')}
       case 'prestamo': return 'Préstamo';
       case 'traspaso_caja': return 'Traspaso Caja';
       case 'otros': return 'Otros';
+      case 'ingreso': return 'Ingreso';
       default: return tipo;
     }
   };
@@ -386,6 +415,7 @@ ${new Date().toLocaleString('es-MX')}
       case 'pago_proveedor': return 'bg-orange-100 text-orange-800';
       case 'prestamo': return 'bg-purple-100 text-purple-800';
       case 'traspaso_caja': return 'bg-yellow-100 text-yellow-800';
+      case 'ingreso': return 'bg-green-100 text-green-800';
       default: return 'bg-gray-100 text-gray-800';
     }
   };
@@ -403,17 +433,19 @@ ${new Date().toLocaleString('es-MX')}
       })
     : movements;
   
-  // Then apply tab filter - gastos includes all movement types except caja_mayor
-  const filteredMovements = dateFilteredMovements.filter(m => 
-    activeTab === 'boveda' 
-      ? m.tipo === 'caja_mayor' 
-      : m.tipo !== 'caja_mayor' // All other types go to gastos tab
-  );
+  // Then apply tab filter
+  const filteredMovements = dateFilteredMovements.filter(m => {
+    if (activeTab === 'boveda') return m.tipo === 'caja_mayor';
+    if (activeTab === 'ingreso') return m.tipo === 'ingreso';
+    // gastos tab includes all movement types except caja_mayor and ingreso
+    return m.tipo !== 'caja_mayor' && m.tipo !== 'ingreso';
+  });
 
   // Calculate totals from date-filtered movements
-  const totalMovements = dateFilteredMovements.reduce((sum, m) => sum + m.monto, 0);
-  const gastos = dateFilteredMovements.filter(m => m.tipo !== 'caja_mayor' && m.tipo !== 'traspaso_caja').reduce((sum, m) => sum + m.monto, 0);
+  const totalMovements = dateFilteredMovements.reduce((sum, m) => sum + Math.abs(m.monto), 0);
+  const gastos = dateFilteredMovements.filter(m => m.tipo !== 'caja_mayor' && m.tipo !== 'traspaso_caja' && m.tipo !== 'ingreso' && m.monto > 0).reduce((sum, m) => sum + m.monto, 0);
   const boveda = dateFilteredMovements.filter(m => m.tipo === 'caja_mayor').reduce((sum, m) => sum + m.monto, 0);
+  const ingresos = dateFilteredMovements.filter(m => m.tipo === 'ingreso').reduce((sum, m) => sum + Math.abs(m.monto), 0);
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-2 sm:p-4">
@@ -593,7 +625,7 @@ ${new Date().toLocaleString('es-MX')}
           </div>
           
           {/* Summary Cards */}
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+          <div className="grid grid-cols-1 md:grid-cols-5 gap-4 mb-6">
             <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
               <div className="flex items-center">
                 <DollarSign className="h-8 w-8 text-blue-600 mr-3" />
@@ -626,6 +658,18 @@ ${new Date().toLocaleString('es-MX')}
                     ${boveda.toLocaleString('es-MX')}
                   </div>
                   <div className="text-sm text-indigo-700">Bóveda</div>
+                </div>
+              </div>
+            </div>
+
+            <div className="bg-green-50 border border-green-200 rounded-lg p-4">
+              <div className="flex items-center">
+                <TrendingUp className="h-8 w-8 text-green-600 mr-3" />
+                <div>
+                  <div className="text-2xl font-bold text-green-600">
+                    ${ingresos.toLocaleString('es-MX')}
+                  </div>
+                  <div className="text-sm text-green-700">Ingresos</div>
                 </div>
               </div>
             </div>
@@ -675,30 +719,48 @@ ${new Date().toLocaleString('es-MX')}
                 {dateFilteredMovements.filter(m => m.tipo === 'caja_mayor').length}
               </span>
             </button>
+            <button
+              onClick={() => setActiveTab('ingreso')}
+              className={`flex items-center space-x-2 px-6 py-3 rounded-lg font-medium transition ${
+                activeTab === 'ingreso'
+                  ? 'bg-white text-green-600 shadow-sm'
+                  : 'text-gray-600 hover:text-gray-800'
+              }`}
+            >
+              <TrendingUp size={18} />
+              <span>Ingreso</span>
+              <span className={`text-xs px-2 py-0.5 rounded-full ${
+                activeTab === 'ingreso' ? 'bg-green-100 text-green-700' : 'bg-gray-200 text-gray-600'
+              }`}>
+                {dateFilteredMovements.filter(m => m.tipo === 'ingreso').length}
+              </span>
+            </button>
           </div>
 
           {/* Controls */}
           <div className="flex items-center justify-between mb-6">
             <h3 className="text-lg font-semibold text-gray-900">
-              {activeTab === 'gastos' ? 'Historial de Gastos' : 'Movimientos a Bóveda'}
+              {activeTab === 'gastos' ? 'Historial de Gastos' : activeTab === 'boveda' ? 'Movimientos a Bóveda' : 'Historial de Ingresos'}
             </h3>
             <button
               onClick={() => setShowForm(true)}
               className={`flex items-center space-x-2 px-4 py-2 text-white rounded-lg hover:opacity-90 transition ${
                 activeTab === 'boveda' 
                   ? 'bg-gradient-to-r from-indigo-500 to-purple-500' 
-                  : 'bg-gradient-to-r from-orange-500 to-red-500'
+                  : activeTab === 'ingreso'
+                    ? 'bg-gradient-to-r from-green-500 to-emerald-500'
+                    : 'bg-gradient-to-r from-orange-500 to-red-500'
               }`}
             >
               <Plus size={16} />
-              <span>{activeTab === 'boveda' ? 'Nuevo Movimiento a Bóveda' : 'Nuevo Gasto'}</span>
+              <span>{activeTab === 'boveda' ? 'Nuevo Movimiento a Bóveda' : activeTab === 'ingreso' ? 'Nuevo Ingreso' : 'Nuevo Gasto'}</span>
             </button>
           </div>
 
           {/* Movements Table */}
           <div className="bg-white border border-gray-200 rounded-lg overflow-hidden shadow">
             <table className="w-full text-sm">
-              <thead className={activeTab === 'boveda' ? 'bg-indigo-50' : 'bg-gray-50'}>
+              <thead className={activeTab === 'boveda' ? 'bg-indigo-50' : activeTab === 'ingreso' ? 'bg-green-50' : 'bg-gray-50'}>
                 <tr>
                   <th className="text-left p-3 text-gray-700 font-semibold">Fecha</th>
                   <th className="text-left p-3 text-gray-700 font-semibold">Tipo</th>
@@ -722,10 +784,12 @@ ${new Date().toLocaleString('es-MX')}
                       <div className="flex flex-col items-center">
                         {activeTab === 'boveda' ? (
                           <Vault className="h-12 w-12 text-gray-300 mb-2" />
+                        ) : activeTab === 'ingreso' ? (
+                          <TrendingUp className="h-12 w-12 text-gray-300 mb-2" />
                         ) : (
                           <Receipt className="h-12 w-12 text-gray-300 mb-2" />
                         )}
-                        <span>No hay {activeTab === 'boveda' ? 'movimientos a bóveda' : 'gastos'} registrados</span>
+                        <span>No hay {activeTab === 'boveda' ? 'movimientos a bóveda' : activeTab === 'ingreso' ? 'ingresos' : 'gastos'} registrados</span>
                       </div>
                     </td>
                   </tr>
@@ -745,8 +809,8 @@ ${new Date().toLocaleString('es-MX')}
                           {getTipoLabel(movement.tipo)}
                         </span>
                       </td>
-                      <td className="p-3 text-right font-mono font-bold text-green-600">
-                        ${movement.monto.toLocaleString('es-MX')}
+                      <td className={`p-3 text-right font-mono font-bold ${movement.tipo === 'ingreso' ? 'text-green-600' : 'text-red-600'}`}>
+                        ${Math.abs(movement.monto).toLocaleString('es-MX')}
                       </td>
                       <td className="p-3 text-gray-900 font-medium">{movement.cargo}</td>
                       <td className="p-3 text-center font-mono text-blue-600">{movement.numero_caja}</td>
@@ -772,17 +836,21 @@ ${new Date().toLocaleString('es-MX')}
               <div className={`p-4 rounded-t-lg ${
                 activeTab === 'boveda' 
                   ? 'bg-gradient-to-r from-indigo-600 to-purple-600' 
-                  : 'bg-gradient-to-r from-orange-600 to-red-600'
+                  : activeTab === 'ingreso'
+                    ? 'bg-gradient-to-r from-green-600 to-emerald-600'
+                    : 'bg-gradient-to-r from-orange-600 to-red-600'
               }`}>
                 <div className="flex items-center justify-between">
                   <div className="flex items-center space-x-2">
                     {activeTab === 'boveda' ? (
                       <Vault className="h-5 w-5 text-white" />
+                    ) : activeTab === 'ingreso' ? (
+                      <TrendingUp className="h-5 w-5 text-white" />
                     ) : (
                       <Receipt className="h-5 w-5 text-white" />
                     )}
                     <h3 className="text-white font-bold">
-                      {activeTab === 'boveda' ? 'Registrar Movimiento a Bóveda' : 'Registrar Gasto de Efectivo'}
+                      {activeTab === 'boveda' ? 'Registrar Movimiento a Bóveda' : activeTab === 'ingreso' ? 'Registrar Ingreso de Efectivo' : 'Registrar Gasto de Efectivo'}
                     </h3>
                   </div>
                   <button
@@ -798,24 +866,30 @@ ${new Date().toLocaleString('es-MX')}
                 <div className={`border rounded-lg p-3 mb-4 ${
                   activeTab === 'boveda' 
                     ? 'bg-indigo-50 border-indigo-200' 
-                    : 'bg-yellow-50 border-yellow-200'
+                    : activeTab === 'ingreso'
+                      ? 'bg-green-50 border-green-200'
+                      : 'bg-yellow-50 border-yellow-200'
                 }`}>
                   <div className="flex items-center">
                     {activeTab === 'boveda' ? (
-                      <Vault className={`h-5 w-5 mr-2 text-indigo-600`} />
+                      <Vault className="h-5 w-5 mr-2 text-indigo-600" />
+                    ) : activeTab === 'ingreso' ? (
+                      <TrendingUp className="h-5 w-5 mr-2 text-green-600" />
                     ) : (
                       <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-yellow-600 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                       </svg>
                     )}
                     <span className={`text-sm font-medium ${
-                      activeTab === 'boveda' ? 'text-indigo-800' : 'text-yellow-800'
+                      activeTab === 'boveda' ? 'text-indigo-800' : activeTab === 'ingreso' ? 'text-green-800' : 'text-yellow-800'
                     }`}>
                       {activeTab === 'boveda' 
                         ? `Este movimiento se registrará como salida de ${currentCashRegister} hacia la bóveda.`
-                        : newMovement.tipo_movimiento === 'traspaso_caja'
-                          ? 'Este traspaso NO se registra como gasto en el sistema contable.'
-                          : 'Este movimiento se registra como gasto en el sistema contable.'
+                        : activeTab === 'ingreso'
+                          ? 'Este ingreso aumentará el efectivo esperado en caja y reducirá los gastos en ERP.'
+                          : newMovement.tipo_movimiento === 'traspaso_caja'
+                            ? 'Este traspaso NO se registra como gasto en el sistema contable.'
+                            : 'Este movimiento se registra como gasto en el sistema contable.'
                       }
                     </span>
                   </div>
@@ -867,6 +941,29 @@ ${new Date().toLocaleString('es-MX')}
                   </>
                 )}
 
+                {/* For ingreso tab - show tipo de ingreso selector */}
+                {activeTab === 'ingreso' && (
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Tipo de Movimiento
+                    </label>
+                    <select
+                      value={newMovement.tipo_ingreso}
+                      onChange={(e) => setNewMovement(prev => ({ 
+                        ...prev, 
+                        tipo_ingreso: e.target.value as TipoIngreso
+                      }))}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
+                      required
+                    >
+                      <option value="">Seleccione Tipo</option>
+                      {TIPOS_INGRESO.map(tipo => (
+                        <option key={tipo.value} value={tipo.value}>{tipo.label}</option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">
                     Monto
@@ -877,7 +974,7 @@ ${new Date().toLocaleString('es-MX')}
                     value={newMovement.monto}
                     onChange={(e) => setNewMovement(prev => ({ ...prev, monto: parseFloat(e.target.value) || 0 }))}
                     className={`w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 ${
-                      activeTab === 'boveda' ? 'focus:ring-indigo-500' : 'focus:ring-orange-500'
+                      activeTab === 'boveda' ? 'focus:ring-indigo-500' : activeTab === 'ingreso' ? 'focus:ring-green-500' : 'focus:ring-orange-500'
                     }`}
                     placeholder="0.00"
                     min="0"
@@ -910,7 +1007,7 @@ ${new Date().toLocaleString('es-MX')}
                     value={newMovement.descripcion}
                     onChange={(e) => setNewMovement(prev => ({ ...prev, descripcion: e.target.value }))}
                     className={`w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 ${
-                      activeTab === 'boveda' ? 'focus:ring-indigo-500' : 'focus:ring-orange-500'
+                      activeTab === 'boveda' ? 'focus:ring-indigo-500' : activeTab === 'ingreso' ? 'focus:ring-green-500' : 'focus:ring-orange-500'
                     }`}
                     rows={2}
                     placeholder="Descripción adicional del movimiento..."
@@ -938,10 +1035,12 @@ ${new Date().toLocaleString('es-MX')}
                     className={`flex-1 px-4 py-2 text-white rounded-lg hover:opacity-90 ${
                       activeTab === 'boveda' 
                         ? 'bg-gradient-to-r from-indigo-500 to-purple-500' 
-                        : 'bg-gradient-to-r from-orange-500 to-red-500'
+                        : activeTab === 'ingreso'
+                          ? 'bg-gradient-to-r from-green-500 to-emerald-500'
+                          : 'bg-gradient-to-r from-orange-500 to-red-500'
                     }`}
                   >
-                    {activeTab === 'boveda' ? 'Registrar en Bóveda' : 'Registrar Gasto'}
+                    {activeTab === 'boveda' ? 'Registrar en Bóveda' : activeTab === 'ingreso' ? 'Registrar Ingreso' : 'Registrar Gasto'}
                   </button>
                   <button
                     onClick={() => setShowForm(false)}
