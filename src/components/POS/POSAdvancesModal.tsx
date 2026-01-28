@@ -99,6 +99,8 @@ export function POSAdvancesModal({ onClose, cashRegisterId, isCashRegisterOpen =
   const [showLiquidateModal, setShowLiquidateModal] = useState(false);
   const [advanceToLiquidate, setAdvanceToLiquidate] = useState<Advance | null>(null);
   const [liquidating, setLiquidating] = useState(false);
+  const [expectedCashAmount, setExpectedCashAmount] = useState(0);
+  const [showInsufficientFundsWarning, setShowInsufficientFundsWarning] = useState(false);
 
   useEffect(() => {
     fetchAdvances();
@@ -477,7 +479,7 @@ export function POSAdvancesModal({ onClose, cashRegisterId, isCashRegisterOpen =
     }
   };
 
-  const openLiquidateModal = (advance: Advance) => {
+  const openLiquidateModal = async (advance: Advance) => {
     if (advance.remaining_amount <= 0) {
       alert('Este anticipo no tiene saldo disponible para liquidar');
       return;
@@ -488,6 +490,43 @@ export function POSAdvancesModal({ onClose, cashRegisterId, isCashRegisterOpen =
       return;
     }
     
+    // Calculate expected cash to check if sufficient
+    let calculatedExpectedCash = 0;
+    if (cashRegisterId) {
+      try {
+        // Get cash register info
+        const { data: register } = await supabase
+          .from('cash_registers')
+          .select('opening_amount, total_cash, opened_at, id')
+          .eq('id', cashRegisterId)
+          .single();
+        
+        if (register) {
+          // Get cash movements (expenses)
+          const cashRegisterKey = `CAJA-${register.id.toString().padStart(2, '0')}`;
+          const { data: movements } = await supabase
+            .from('cash_movements')
+            .select('monto, cargo')
+            .eq('numero_caja', cashRegisterKey)
+            .in('tipo', ['gasto', 'deposito_bancario', 'pago_proveedor', 'prestamo', 'otros', 'traspaso_caja', 'caja_mayor'])
+            .gte('created_at', register.opened_at);
+          
+          // Filter out income entries
+          const filteredMovements = movements?.filter(mov => 
+            mov.cargo !== 'Pago Vale + Efectivo' && 
+            mov.cargo !== 'Anticipo de Cliente'
+          ) || [];
+          
+          const totalMovements = filteredMovements.reduce((sum, mov) => sum + mov.monto, 0);
+          calculatedExpectedCash = register.opening_amount + (register.total_cash || 0) - totalMovements;
+        }
+      } catch (err) {
+        console.error('Error calculating expected cash:', err);
+      }
+    }
+    
+    setExpectedCashAmount(calculatedExpectedCash);
+    setShowInsufficientFundsWarning(calculatedExpectedCash < advance.remaining_amount);
     setAdvanceToLiquidate(advance);
     setShowLiquidateModal(true);
   };
@@ -528,40 +567,12 @@ export function POSAdvancesModal({ onClose, cashRegisterId, isCashRegisterOpen =
         throw new Error('Error al crear el gasto en ERP');
       }
 
-      // 2. Update cash register to reduce expected cash
-      if (cashRegisterId) {
-        const { data: currentRegister, error: fetchError } = await supabase
-          .from('cash_registers')
-          .select('total_cash, total_sales')
-          .eq('id', cashRegisterId)
-          .single();
+      // NOTE: We do NOT modify cash_register.total_cash because the expense 
+      // (cash_movements tipo='gasto') is automatically counted in totalCashMovements
+      // which reduces the expected cash calculation: opening_amount + total_cash - totalCashMovements
+      console.log('✅ Gasto registrado - el efectivo esperado se reducirá automáticamente');
 
-        if (fetchError) {
-          console.error('Error fetching cash register:', fetchError);
-        } else if (currentRegister) {
-          // Reduce total_cash by the liquidated amount (this reduces expected cash)
-          const newTotalCash = Math.max(0, (currentRegister.total_cash || 0) - liquidateAmount);
-          
-          console.log('📊 Actualizando cash register:', {
-            total_cash_anterior: currentRegister.total_cash,
-            reduccion: liquidateAmount,
-            total_cash_nuevo: newTotalCash
-          });
-
-          const { error: updateError } = await supabase
-            .from('cash_registers')
-            .update({ total_cash: newTotalCash })
-            .eq('id', cashRegisterId);
-
-          if (updateError) {
-            console.error('Error updating cash register:', updateError);
-          } else {
-            console.log('✅ Cash register actualizado: efectivo -' + liquidateAmount);
-          }
-        }
-      }
-
-      // 3. Update the cash_movement to mark as liquidated by adding |LIQUIDADO marker
+      // 2. Update the cash_movement to mark as liquidated by adding |LIQUIDADO marker
       const updatedDescription = advanceToLiquidate.description + `|LIQUIDADO:${dateStr}:${liquidateAmount}`;
       
       const { error: updateAdvanceError } = await supabase
@@ -1588,6 +1599,21 @@ ${separator}
                 Este monto se restará del efectivo esperado en caja y se registrará como gasto en el ERP.
               </p>
             </div>
+
+            {showInsufficientFundsWarning && (
+              <div className="bg-red-50 border-2 border-red-300 rounded-lg p-4 mb-4">
+                <p className="text-red-800 text-sm font-bold mb-2">
+                  ⚠️ ADVERTENCIA: Fondos Insuficientes
+                </p>
+                <p className="text-red-700 text-sm">
+                  El efectivo esperado en caja (<span className="font-bold">${expectedCashAmount.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</span>) 
+                  es menor que el monto a liquidar (<span className="font-bold">${advanceToLiquidate.remaining_amount.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</span>).
+                </p>
+                <p className="text-red-600 text-xs mt-2">
+                  Puede continuar si está seguro, pero el efectivo esperado quedará en negativo.
+                </p>
+              </div>
+            )}
 
             <div className="bg-gray-50 rounded-lg p-4 mb-4 space-y-2">
               <div className="flex justify-between">
