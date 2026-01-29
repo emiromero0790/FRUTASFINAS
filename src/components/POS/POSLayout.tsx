@@ -73,7 +73,6 @@ export function POSLayout() {
     removeItemFromOrder,
     updateItemQuantity,
     updateItemPrice,
-    applyDiscount,
     saveOrder,
     openCashRegister,
     closeCashRegister,
@@ -389,13 +388,6 @@ export function POSLayout() {
       }
     }
   };
-  const handleApplyDiscount = (discountAmount: number) => {
-    if (currentOrder) {
-      const updatedOrder = applyDiscount(currentOrder, discountAmount);
-      updateActiveOrder(updatedOrder);
-    }
-  };
-
   const handlePayOrder = async (paymentData: any) => {
     if (!currentOrder) return;
 
@@ -1244,7 +1236,6 @@ export function POSLayout() {
             onRemoveItem={handleRemoveItem}
             onUpdateQuantity={handleUpdateQuantity}
             onUpdateItemPrice={handleUpdateItemPrice}
-            onApplyDiscount={handleApplyDiscount}
             onSelectClient={handleSelectClient}
             onPay={() => setShowPaymentModal(true)}
             saveOrder={saveOrder}

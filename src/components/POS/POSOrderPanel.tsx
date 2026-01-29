@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Plus, Edit, Trash2, User, CreditCard, AlertTriangle, X } from 'lucide-react';
+import { Plus, Edit, Trash2, User, AlertTriangle, X } from 'lucide-react';
 import { POSOrder, POSOrderItem, POSClient } from '../../types/pos';
 import { POSEditItemModal } from './POSEditItemModal';
 import { PermissionModal } from '../Common/PermissionModal';
@@ -12,7 +12,6 @@ interface POSOrderPanelProps {
   onRemoveItem: (itemId: string) => void;
   onUpdateQuantity: (itemId: string, quantity: number) => void;
   onUpdateItemPrice: (itemId: string, priceLevel: 1 | 2 | 3 | 4 | 5, customPrice?: number) => void;
-  onApplyDiscount: (discountAmount: number) => void;
   onSelectClient: (client: POSClient) => void;
   onPay: () => void;
   saveOrder: (order: POSOrder, stockOverride?: boolean) => Promise<any>;
@@ -33,7 +32,6 @@ export function POSOrderPanel({
   onRemoveItem,
   onUpdateQuantity,
   onUpdateItemPrice,
-  onApplyDiscount,
   onSelectClient,
   onPay,
   saveOrder,
@@ -47,7 +45,7 @@ export function POSOrderPanel({
   onUpdateOrder,
   isOnline = true
 }: POSOrderPanelProps) {
-  const { hasPermission } = useAuth();
+  const { } = useAuth();
   const { empleados } = useEmpleados();
   const [showClientModal, setShowClientModal] = useState(false);
   const [searchClient, setSearchClient] = useState('');
@@ -55,12 +53,8 @@ export function POSOrderPanel({
   const [driver, setDriver] = useState('');
   const [seller, setSeller] = useState('');
   const [route, setRoute] = useState('');
-  const [isCredit, setIsCredit] = useState(false);
-  const [isInvoice, setIsInvoice] = useState(false);
-  const [isQuote, setIsQuote] = useState(false);
-  const [isExternal, setIsExternal] = useState(false);
-  const [discountAmount, setDiscountAmount] = useState(0);
-  const [showObservations, setShowObservations] = useState(false);
+  const [isCredit] = useState(false);
+    const [showObservations, setShowObservations] = useState(false);
   const [showEditItemModal, setShowEditItemModal] = useState(false);
   const [editingItem, setEditingItem] = useState<POSOrderItem | null>(null);
   const [showCreditAuthModal, setShowCreditAuthModal] = useState(false);
@@ -68,7 +62,7 @@ export function POSOrderPanel({
   const [pendingAction, setPendingAction] = useState<'save' | 'pay' | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [showPermissionModal, setShowPermissionModal] = useState(false);
-  const [permissionMessage, setPermissionMessage] = useState('');
+  const [permissionMessage] = useState('');
   const [isRecalculatingPrices, setIsRecalculatingPrices] = useState(false);
   const [showPriceRecalculationMessage, setShowPriceRecalculationMessage] = useState(false);
   const [showOfflineWarningModal, setShowOfflineWarningModal] = useState(false);
@@ -118,28 +112,7 @@ export function POSOrderPanel({
   
   const creditExceeded = client && (isCredit || order?.is_credit) && (creditUsed + orderTotal) > client.credit_limit;
 
-  const handleApplyDiscount = () => {
-    // Check discount permission
-    if (!hasPermission('permiso_ventas_especiales')) {
-      setPermissionMessage('No tienes el permiso para aplicar descuentos. El administrador debe asignártelo desde el ERS.');
-      setShowPermissionModal(true);
-      return;
-    }
-    
-    if (discountAmount > (order?.subtotal || 0)) {
-      alert('El descuento no puede ser mayor al subtotal del pedido');
-      return;
-    }
-    
-    if (order) {
-      onApplyDiscount(discountAmount);
-    }
-    // Trigger parent update for last order
-    if (onRefreshData) {
-      onRefreshData();
-    }
-  };
-
+  
   const validateAdminPassword = (password: string) => {
     return password === 'admin123'; // En producción, validar contra la base de datos
   };
@@ -616,51 +589,7 @@ export function POSOrderPanel({
     </div>
   )}
 
-  {/* Opciones de Venta - Siempre visibles */}
-  <div className="px-2 sm:px-3 py-1 sm:py-2 border-t border-orange-200">
-    {/*
-    <div className="grid grid-cols-2 sm:grid-cols-4 gap-0.5 sm:gap-1 mb-1 sm:mb-2">
-    {[
-      { label: 'Crédito', checked: isCredit, set: setIsCredit },
-      { label: 'Factura', checked: isInvoice, set: setIsInvoice },
-      { label: 'Cotización', checked: isQuote, set: setIsQuote },
-      { label: 'Vender en Ext.', checked: isExternal, set: setIsExternal },
-    ].map((opt, idx) => (
-      <label key={idx} className="flex items-center space-x-0.5 sm:space-x-1 text-[10px] sm:text-xs">
-        <input
-          type="checkbox"
-          checked={opt.checked}
-          onChange={(e) => opt.set(e.target.checked)}
-          className="rounded text-orange-600 focus:ring-orange-500 border-orange-300 w-2.5 h-2.5 sm:w-3 sm:h-3"
-        />
-        <span className="text-gray-700 text-[10px] sm:text-xs lg:text-sm">{opt.label}</span>
-      </label>
-    ))}
-    </div>
-    */}
-    
-
-    {/* Descuento */}
-    <div className="flex items-center space-x-1 sm:space-x-2">
-      <label className="text-gray-600 text-[10px] sm:text-xs font-medium">Desc:</label>
-      <input
-        type="number"
-        step="0.01"
-        value={discountAmount}
-        onChange={(e) => setDiscountAmount(parseFloat(e.target.value) || 0)}
-        max={order?.subtotal || 0}
-        className="bg-white border border-orange-200 text-gray-900 px-1 py-0.5 sm:py-1 rounded-md text-[10px] sm:text-xs w-12 sm:w-16 lg:w-20 focus:outline-none focus:ring-1 focus:ring-orange-500"
-        placeholder="0.00"
-      />
-      <button
-        onClick={handleApplyDiscount}
-        className="bg-gradient-to-r from-orange-100 to-red-100 hover:from-orange-200 hover:to-red-200 text-orange-700 px-1 sm:px-2 py-0.5 sm:py-1 rounded-md text-[10px] sm:text-xs font-medium border border-orange-300 shadow-sm"
-      >
-        Aplicar
-      </button>
-    </div>
   </div>
-</div>
 
 <div className="bg-gradient-to-br from-orange-400 via-red-500 to-red-400 py-0.5 sm:py-1 lg:py-2 px-1 sm:px-2 lg:px-4">
   {/* Total */}

@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { X, Search, Printer, Package, DollarSign } from 'lucide-react';
+import { useState, useMemo } from 'react';
+import { X, Search, Printer, Package, DollarSign, Eye, EyeOff } from 'lucide-react';
 import { useProducts } from '../../hooks/useProducts';
 
 interface POSPrintPricesModalProps {
@@ -10,18 +10,28 @@ export function POSPrintPricesModal({ onClose }: POSPrintPricesModalProps) {
   const { products } = useProducts();
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedPriceLevel, setSelectedPriceLevel] = useState<1 | 2 | 3 | 4 | 5>(1);
+  const [showOutOfStock, setShowOutOfStock] = useState(false);
 
-  const filteredProducts = products.filter(product =>
-    product.status === 'active' && (
-      product.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      product.code.toLowerCase().includes(searchTerm.toLowerCase())
-    )
-  );
+  const filteredProducts = useMemo(() => {
+    return products.filter(product => {
+      if (product.status !== 'active') return false;
+      
+      // Filter by stock if not showing out of stock
+      if (!showOutOfStock && product.stock <= 0) return false;
+      
+      // Filter by search term
+      if (searchTerm) {
+        return product.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+               product.code.toLowerCase().includes(searchTerm.toLowerCase());
+      }
+      
+      return true;
+    });
+  }, [products, searchTerm, showOutOfStock]);
 
   const handlePrintPrices = () => {
     const selectedPriceKey = `price${selectedPriceLevel}` as keyof typeof filteredProducts[0];
-    const activeProducts = filteredProducts.filter(p => p.status === 'active');
-    const priceList = activeProducts.map(product => {
+    const priceList = filteredProducts.map(product => {
       const price = product[`price${selectedPriceLevel}` as keyof typeof product] || 0;
       return `$${(price as number).toFixed(2)} - ${product.name.toUpperCase()}`;
     }).join('\n');
@@ -31,7 +41,7 @@ PRECIO PRODUCTO
 ================
 ${priceList}
 ================
-Total productos: ${activeProducts.length}
+Total productos: ${filteredProducts.length}
 Generado: ${new Date().toLocaleString('es-MX')}
     `;
 
@@ -66,11 +76,11 @@ Generado: ${new Date().toLocaleString('es-MX')}
           </div>
           <div class="header">PRECIO PRODUCTO</div>
           <div class="header">================</div>
-          ${activeProducts.map(product => 
-            `<div class="price-line">$${(product[selectedPriceKey] || 0).toFixed(2)} - ${product.name.toUpperCase()}</div>`
+          ${filteredProducts.map(product => 
+            `<div class="price-line">$${(Number(product[selectedPriceKey]) || 0).toFixed(2)} - ${product.name.toUpperCase()}</div>`
           ).join('')}
           <div class="footer">================</div>
-          <div class="footer">Total productos: ${activeProducts.length}</div>
+          <div class="footer">Total productos: ${filteredProducts.length}</div>
           <div class="footer">Generado: ${new Date().toLocaleString('es-MX')}</div>
         </body>
         </html>
@@ -103,8 +113,9 @@ Generado: ${new Date().toLocaleString('es-MX')}
         </div>
 
         <div className="p-6 overflow-y-auto max-h-[calc(95vh-120px)]">
-          {/* Search */}
+          {/* Controls Section - Moved to top */}
           <div className="mb-6 space-y-4">
+            {/* Search */}
             <div className="relative">
               <Search className="absolute left-3 top-2.5 h-5 w-5 text-gray-400" />
               <input
@@ -116,16 +127,16 @@ Generado: ${new Date().toLocaleString('es-MX')}
               />
             </div>
             
-            {/* Price Level Selector */}
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Nivel de Precio a Imprimir
-              </label>
-              <div className="flex items-center space-x-4">
+            {/* Price Level Selector and Show Out of Stock Toggle */}
+            <div className="flex flex-wrap items-center gap-4">
+              <div className="flex-1 min-w-[200px]">
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Nivel de Precio a Imprimir
+                </label>
                 <select
                   value={selectedPriceLevel}
                   onChange={(e) => setSelectedPriceLevel(parseInt(e.target.value) as 1 | 2 | 3 | 4 | 5)}
-                  className="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500 text-sm"
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500 text-sm"
                 >
                   <option value={1}>Precio 1 - General</option>
                   <option value={2}>Precio 2 - Mayoreo</option>
@@ -133,21 +144,49 @@ Generado: ${new Date().toLocaleString('es-MX')}
                   <option value={4}>Precio 4 - VIP</option>
                   <option value={5}>Precio 5 - Especial</option>
                 </select>
-                <div className="flex items-center space-x-2 bg-orange-50 border border-orange-200 rounded-lg px-3 py-2">
-                  <DollarSign className="h-4 w-4 text-orange-600" />
-                  <span className="text-orange-700 font-medium text-sm">
-                    Precio seleccionado: Nivel {selectedPriceLevel}
-                  </span>
-                </div>
               </div>
-              <p className="text-xs text-gray-600 mt-2">
-                Solo se imprimirá el precio del nivel seleccionado para mantener la confidencialidad
+              
+              {/* Show Out of Stock Toggle */}
+              <div className="flex items-center">
+                <button
+                  onClick={() => setShowOutOfStock(!showOutOfStock)}
+                  className={`flex items-center space-x-2 px-4 py-2 rounded-lg border transition font-medium ${
+                    showOutOfStock 
+                      ? 'bg-orange-100 border-orange-400 text-orange-700' 
+                      : 'bg-gray-100 border-gray-300 text-gray-600 hover:bg-gray-200'
+                  }`}
+                >
+                  {showOutOfStock ? <Eye size={18} /> : <EyeOff size={18} />}
+                  <span>{showOutOfStock ? 'Mostrando sin existencia' : 'Mostrar sin existencia'}</span>
+                </button>
+              </div>
+              
+              {/* Print Button */}
+              <button
+                onClick={handlePrintPrices}
+                disabled={filteredProducts.length === 0}
+                className="flex items-center space-x-2 px-6 py-2 bg-gradient-to-r from-orange-500 to-red-500 text-white rounded-lg hover:opacity-90 disabled:bg-gray-400 disabled:cursor-not-allowed font-bold shadow-lg"
+              >
+                <Printer size={20} />
+                <span>Imprimir ({filteredProducts.length})</span>
+              </button>
+            </div>
+            
+            <div className="flex items-center justify-between">
+              <div className="flex items-center space-x-2 bg-orange-50 border border-orange-200 rounded-lg px-3 py-2">
+                <DollarSign className="h-4 w-4 text-orange-600" />
+                <span className="text-orange-700 font-medium text-sm">
+                  Precio seleccionado: Nivel {selectedPriceLevel}
+                </span>
+              </div>
+              <p className="text-xs text-gray-600">
+                {showOutOfStock ? 'Mostrando todos los productos activos' : 'Mostrando solo productos con existencia > 0'}
               </p>
             </div>
           </div>
 
           {/* Products Table */}
-          <div className="bg-white border border-gray-200 rounded-lg overflow-hidden shadow overflow-x-auto mb-6">
+          <div className="bg-white border border-gray-200 rounded-lg overflow-hidden shadow overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="bg-gradient-to-r from-orange-100 to-red-100">
                 <tr>
@@ -211,6 +250,7 @@ Generado: ${new Date().toLocaleString('es-MX')}
                         <span className={`px-2 py-1 rounded-full text-xs font-medium ${
                           product.stock > 50 ? 'bg-green-100 text-green-800' :
                           product.stock > 10 ? 'bg-yellow-100 text-yellow-800' :
+                          product.stock > 0 ? 'bg-orange-100 text-orange-800' :
                           'bg-red-100 text-red-800'
                         }`}>
                           {product.stock}
@@ -221,18 +261,6 @@ Generado: ${new Date().toLocaleString('es-MX')}
                 )}
               </tbody>
             </table>
-          </div>
-
-          {/* Print Button */}
-          <div className="flex items-center justify-center">
-            <button
-              onClick={handlePrintPrices}
-              disabled={filteredProducts.filter(p => p.status === 'active').length === 0}
-              className="flex items-center space-x-2 px-6 py-3 bg-gradient-to-r from-orange-500 to-red-500 text-white rounded-lg hover:opacity-90 disabled:bg-gray-400 disabled:cursor-not-allowed font-bold shadow-lg"
-            >
-              <Printer size={20} />
-              <span>Imprimir Precio Nivel {selectedPriceLevel} ({filteredProducts.filter(p => p.status === 'active').length} productos)</span>
-            </button>
           </div>
         </div>
       </div>
