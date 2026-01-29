@@ -2254,7 +2254,7 @@ SISTEMA ERP DURAN
                   </div>
                 </div>
 
-                {/* DESCUENTO */}
+                {/* DESCUENTO 
                 <div className="flex items-center gap-2 bg-white rounded-lg p-2 border border-red-200">
                   <div className="w-7 h-7 rounded-full bg-red-100 flex items-center justify-center flex-shrink-0">
                     <span className="text-red-600 font-bold text-xs">%</span>
@@ -2277,7 +2277,7 @@ SISTEMA ERP DURAN
                       placeholder="0.00"
                     />
                   </div>
-                </div>
+                </div> */}
 
                 {/* RESUMEN DE PAGO - Ocupa toda la fila */}
                 <div className="sm:col-span-2 lg:col-span-3 bg-gradient-to-r from-orange-50 to-red-50 rounded-lg p-3 border border-orange-200">

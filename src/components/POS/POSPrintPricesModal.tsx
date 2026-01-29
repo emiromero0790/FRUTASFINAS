@@ -30,7 +30,6 @@ export function POSPrintPricesModal({ onClose }: POSPrintPricesModalProps) {
   }, [products, searchTerm, showOutOfStock]);
 
   const handlePrintPrices = () => {
-    const selectedPriceKey = `price${selectedPriceLevel}` as keyof typeof filteredProducts[0];
     const priceList = filteredProducts.map(product => {
       const price = product[`price${selectedPriceLevel}` as keyof typeof product] || 0;
       return `$${(price as number).toFixed(2)} - ${product.name.toUpperCase()}`;
@@ -54,45 +53,7 @@ Generado: ${new Date().toLocaleString('es-MX')}
     a.click();
     window.URL.revokeObjectURL(url);
 
-    // Also show print dialog
-    const printWindow = window.open('', '_blank');
-    if (printWindow) {
-      printWindow.document.write(`
-        <html>
-        <head>
-          <title>Precio_Producto_ffd.txt</title>
-          <style>
-            body { font-family: 'Courier New', monospace; font-size: 12px; margin: 20px; }
-            .logo { text-align: left; margin-bottom: 10px; }
-            .logo img { max-width: 80px; height: auto; }
-            .header { text-align: left; font-weight: bold; margin-bottom: 20px; }
-            .price-line { margin: 2px 0; }
-            .footer { text-align: center; margin-top: 20px; font-size: 10px; }
-          </style>
-        </head>
-        <body>
-          <div class="logo">
-            <img src="${window.location.origin}/logoduran2.png" alt="DURAN" />
-          </div>
-          <div class="header">PRECIO PRODUCTO</div>
-          <div class="header">================</div>
-          ${filteredProducts.map(product => 
-            `<div class="price-line">$${(Number(product[selectedPriceKey]) || 0).toFixed(2)} - ${product.name.toUpperCase()}</div>`
-          ).join('')}
-          <div class="footer">================</div>
-          <div class="footer">Total productos: ${filteredProducts.length}</div>
-          <div class="footer">Generado: ${new Date().toLocaleString('es-MX')}</div>
-        </body>
-        </html>
-      `);
-      printWindow.document.close();
-      setTimeout(() => {
-        printWindow.print();
-        printWindow.close();
-      }, 250);
-    }
-
-    alert(`Precios de nivel ${selectedPriceLevel} enviados a impresión`);
+    alert(`Lista de precios nivel ${selectedPriceLevel} descargada (${filteredProducts.length} productos)`);
   };
 
   return (
