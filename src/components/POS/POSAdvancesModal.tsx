@@ -803,15 +803,29 @@ ${separator}
 ${separator}
 `;
 
-    const blob = new Blob([ticketContent.trim()], { type: 'text/plain' });
+    const ticketFinal = ticketContent.trim() + '\n\x0C';
+    const blob = new Blob([ticketFinal], { type: 'text/plain' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `anticipo_${advance.ticket_number}_ffd.txt`;
+    const storageFileName = `anticipo_${advance.ticket_number}_ffd.txt`;
+    a.download = storageFileName;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
+
+    try {
+      const ticketBlob = new Blob([ticketFinal], { type: 'text/plain;charset=utf-8' });
+      await supabase.storage
+        .from('Tickets')
+        .upload(storageFileName, ticketBlob, {
+          contentType: 'text/plain;charset=utf-8',
+          upsert: true
+        });
+    } catch (e) {
+      console.error('Error al subir ticket de anticipo:', e);
+    }
   };
 
   const printTicket = () => {

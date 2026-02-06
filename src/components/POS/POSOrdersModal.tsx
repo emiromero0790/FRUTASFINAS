@@ -333,7 +333,8 @@ export function POSOrdersModal({ orders, onClose, onSelectOrder, onEditOrder, on
           const url = window.URL.createObjectURL(blob);
           const a = document.createElement('a');
           a.href = url;
-          a.download = `Reimpresion_${fileName}`;
+          const reprintName = fileName.endsWith('_ffd.txt') ? `Reimpresion_${fileName}` : `Reimpresion_${fileName.replace('.txt', '_ffd.txt')}`;
+          a.download = reprintName;
           document.body.appendChild(a);
           a.click();
           document.body.removeChild(a);
@@ -898,6 +899,10 @@ return (
                 ) : ticketData ? (
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-2">
+                      <div className="flex justify-between">
+                        <span className="text-gray-600">Monto Original:</span>
+                        <span className="font-bold text-green-700 text-lg">${selectedOrderDetail!.total.toFixed(2)}</span>
+                      </div>
                       <div className="flex justify-between">
                         <span className="text-gray-600">Método de Pago:</span>
                         <span className="font-semibold text-blue-600">{ticketData.paymentMethod}</span>
