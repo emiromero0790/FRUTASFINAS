@@ -1525,11 +1525,11 @@ PRODUCTOS:
 --------------------------
 CANT. PRODUCTO            P. UNITARIO     TOTAL
 ${order.items.map(item =>
-  `${item.quantity.toString().padEnd(4)} ${item.product_name.length > 20 ? item.product_name.substring(0, 20) : item.product_name.padEnd(20)} $${(item.total / item.quantity).toFixed(2).padStart(8)} $${item.total.toFixed(2).padStart(8)}`
+  `${item.quantity.toFixed(3).padEnd(7)} ${item.product_name.length > 17 ? item.product_name.substring(0, 17) : item.product_name.padEnd(17)} $${item.unit_price.toFixed(2).padStart(8)} $${item.total.toFixed(2).padStart(8)}`
 ).join('\n')}
 --------------------------
 
-SUBTOTAL: $${order.subtotal.toFixed(2)}
+SUBTOTAL: $${order.items.reduce((sum, item) => sum + item.total, 0).toFixed(2)}
 ${order.discount_total > 0 ? `DESCUENTO: -$${order.discount_total.toFixed(2)}\n` : ''}TOTAL: $${amountToPay.toFixed(2)}
 
 METODO DE PAGO: ${getPaymentMethodText()}
@@ -1552,12 +1552,12 @@ SISTEMA ERP DURAN
     `;
 
     // Create and download .txt file automatically
-    const blob = new Blob([ticketContent], { type: 'text/plain;charset=utf-8' });
+    const ticketFinal = ticketContent.trim() + '\n\x0C';
+    const blob = new Blob([ticketFinal], { type: 'text/plain;charset=utf-8' });
     const url = window.URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    // Use a temporary filename for download - will be uploaded with real ID in POSLayout
-    a.download = `Ticket_${order.id.slice(-6).toUpperCase()}.txt`;
+    a.download = `Ticket_${order.id.slice(-6).toUpperCase()}_ffd.txt`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -1652,11 +1652,11 @@ PRODUCTOS:
 --------------------------
 CANT. PRODUCTO            P. UNITARIO     TOTAL
 ${order.items.map(item =>
-  `${item.quantity.toString().padEnd(4)} ${item.product_name.length > 20 ? item.product_name.substring(0, 20) : item.product_name.padEnd(20)} $${(item.total / item.quantity).toFixed(2).padStart(8)} $${item.total.toFixed(2).padStart(8)}`
+  `${item.quantity.toFixed(3).padEnd(7)} ${item.product_name.length > 17 ? item.product_name.substring(0, 17) : item.product_name.padEnd(17)} $${item.unit_price.toFixed(2).padStart(8)} $${item.total.toFixed(2).padStart(8)}`
 ).join('\n')}
 --------------------------
 
-SUBTOTAL: $${order.subtotal.toFixed(2)}
+SUBTOTAL: $${order.items.reduce((sum, item) => sum + item.total, 0).toFixed(2)}
 ${order.discount_total > 0 ? `DESCUENTO: -$${order.discount_total.toFixed(2)}\n` : ''}TOTAL: $${amountToPay.toFixed(2)}
 
 METODO DE PAGO: CREDITO
@@ -1716,11 +1716,11 @@ PRODUCTOS:
 --------------------------
 CANT. PRODUCTO            P. UNITARIO     TOTAL
 ${order.items.map(item =>
-  `${item.quantity.toString().padEnd(4)} ${item.product_name.length > 20 ? item.product_name.substring(0, 20) : item.product_name.padEnd(20)} $${(item.total / item.quantity).toFixed(2).padStart(8)} $${item.total.toFixed(2).padStart(8)}`
+  `${item.quantity.toFixed(3).padEnd(7)} ${item.product_name.length > 17 ? item.product_name.substring(0, 17) : item.product_name.padEnd(17)} $${item.unit_price.toFixed(2).padStart(8)} $${item.total.toFixed(2).padStart(8)}`
 ).join('\n')}
 --------------------------
 
-SUBTOTAL: $${order.subtotal.toFixed(2)}
+SUBTOTAL: $${order.items.reduce((sum, item) => sum + item.total, 0).toFixed(2)}
 ${order.discount_total > 0 ? `DESCUENTO: -$${order.discount_total.toFixed(2)}\n` : ''}TOTAL: $${amountToPay.toFixed(2)}
 
 METODO DE PAGO: CREDITO
@@ -1741,11 +1741,12 @@ SISTEMA ERP DURAN
     `;
 
     // Download client ticket
-    const clientBlob = new Blob([clientTicketContent], { type: 'text/plain;charset=utf-8' });
+    const clientFinal = clientTicketContent.trim() + '\n\x0C';
+    const clientBlob = new Blob([clientFinal], { type: 'text/plain;charset=utf-8' });
     const clientUrl = window.URL.createObjectURL(clientBlob);
     const clientA = document.createElement('a');
     clientA.href = clientUrl;
-    clientA.download = `Ticket_Credito_Cliente_${order.id.slice(-6).toUpperCase()}.txt`;
+    clientA.download = `Ticket_Credito_Cliente_${order.id.slice(-6).toUpperCase()}_ffd.txt`;
     document.body.appendChild(clientA);
     clientA.click();
     document.body.removeChild(clientA);
@@ -1753,11 +1754,12 @@ SISTEMA ERP DURAN
 
     // Download caja ticket after 2 seconds
     setTimeout(() => {
-      const cajaBlob = new Blob([cajaTicketContent], { type: 'text/plain;charset=utf-8' });
+      const cajaFinal = cajaTicketContent.trim() + '\n\x0C';
+      const cajaBlob = new Blob([cajaFinal], { type: 'text/plain;charset=utf-8' });
       const cajaUrl = window.URL.createObjectURL(cajaBlob);
       const cajaA = document.createElement('a');
       cajaA.href = cajaUrl;
-      cajaA.download = `Ticket_Credito_Caja_${order.id.slice(-6).toUpperCase()}.txt`;
+      cajaA.download = `Ticket_Credito_Caja_${order.id.slice(-6).toUpperCase()}_ffd.txt`;
       document.body.appendChild(cajaA);
       cajaA.click();
       document.body.removeChild(cajaA);
