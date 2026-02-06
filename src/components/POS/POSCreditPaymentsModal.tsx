@@ -802,7 +802,7 @@ Atendio: ${user?.name || 'Usuario POS'}
     a.href = url;
     const clientNameClean = selectedClient?.client_name.replace(/\s+/g, '_') || 'Cliente';
     const timestamp = Date.now();
-    const fileName = `Ticket_Abono_${clientNameClean}_${refNumber}_${timestamp}.txt`;
+    const fileName = `Ticket_Abono_${clientNameClean}_${refNumber}_${timestamp}_ffd.txt`;
     a.download = fileName;
     document.body.appendChild(a);
     a.click();
