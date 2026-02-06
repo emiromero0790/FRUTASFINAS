@@ -1,8 +1,13 @@
 import { useState, useMemo } from 'react';
-import { X, Users, DollarSign, Eye, Download, FileSpreadsheet, Calendar, Filter } from 'lucide-react';
+import { X, Users, DollarSign, Eye, Download, FileSpreadsheet, Calendar, Filter, Printer } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useClients } from '../../hooks/useClients';
 import { getMexicoCityDate, getMexicoCityDateString } from '../../utils/timezone';
+
+interface AbonoTicketFile {
+  name: string;
+  created_at: string;
+}
 
 interface ClienteCreditoData {
   id: string;
@@ -43,6 +48,12 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
   const [loadingMovimientos, setLoadingMovimientos] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [showOnlyPendingSaldo, setShowOnlyPendingSaldo] = useState(false);
+  
+  // Abono tickets modal states
+  const [showTicketsModal, setShowTicketsModal] = useState(false);
+  const [ticketsCliente, setTicketsCliente] = useState<ClienteCreditoData | null>(null);
+  const [abonoTickets, setAbonoTickets] = useState<AbonoTicketFile[]>([]);
+  const [loadingTickets, setLoadingTickets] = useState(false);
   
   // Date filter states
   const [fechaInicio, setFechaInicio] = useState<string>('');
@@ -247,6 +258,69 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
     } finally {
       setLoadingMovimientos(false);
     }
+  };
+
+  const handleViewAbonoTickets = async (cliente: ClienteCreditoData) => {
+    setTicketsCliente(cliente);
+    setShowTicketsModal(true);
+    setLoadingTickets(true);
+    setAbonoTickets([]);
+    
+    try {
+      const prefix = `Ticket_Abono_${cliente.nombre.replace(/\s+/g, '_')}`;
+      const { data, error } = await supabase.storage
+        .from('Tickets')
+        .list('', {
+          search: prefix,
+          sortBy: { column: 'created_at', order: 'desc' }
+        });
+      
+      if (error) {
+        console.error('Error listing abono tickets:', error);
+        return;
+      }
+      
+      const filtered = (data || []).filter(f => f.name.startsWith(prefix));
+      setAbonoTickets(filtered.map(f => ({ name: f.name, created_at: f.created_at || '' })));
+    } catch (err) {
+      console.error('Error fetching abono tickets:', err);
+    } finally {
+      setLoadingTickets(false);
+    }
+  };
+
+  const handleDownloadAbonoTicket = async (fileName: string) => {
+    try {
+      const { data, error } = await supabase.storage
+        .from('Tickets')
+        .download(fileName);
+      
+      if (error || !data) {
+        alert('No se pudo descargar el ticket');
+        return;
+      }
+      
+      const url = window.URL.createObjectURL(data);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      window.URL.revokeObjectURL(url);
+    } catch (err) {
+      console.error('Error downloading abono ticket:', err);
+      alert('Error al descargar el ticket');
+    }
+  };
+
+  const formatTicketDate = (fileName: string) => {
+    const match = fileName.match(/_(\d{13})\.txt$/);
+    if (match) {
+      const ts = parseInt(match[1]);
+      return new Date(ts).toLocaleString('es-MX', { timeZone: 'America/Mexico_City' });
+    }
+    return 'Fecha desconocida';
   };
 
   const generateClientePDF = (cliente: ClienteCreditoData) => {
@@ -623,13 +697,22 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
                           ${cliente.saldo_adeudo.toLocaleString('es-MX')}
                         </td>
                         <td className="p-3 text-center">
-                          <button
-                            onClick={() => handleViewDetail(cliente)}
-                            className="p-2 text-blue-600 hover:bg-blue-100 rounded-lg transition"
-                            title="Ver detalle"
-                          >
-                            <Eye size={16} />
-                          </button>
+                          <div className="flex items-center justify-center gap-1">
+                            <button
+                              onClick={() => handleViewDetail(cliente)}
+                              className="p-2 text-blue-600 hover:bg-blue-100 rounded-lg transition"
+                              title="Ver detalle"
+                            >
+                              <Eye size={16} />
+                            </button>
+                            <button
+                              onClick={() => handleViewAbonoTickets(cliente)}
+                              className="p-2 text-orange-600 hover:bg-orange-100 rounded-lg transition"
+                              title="Tickets de abonos"
+                            >
+                              <Printer size={16} />
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     ))
@@ -802,6 +885,67 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
                   </span>
                 </div>
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showTicketsModal && ticketsCliente && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[60] p-4">
+          <div className="bg-white rounded-xl shadow-2xl w-full max-w-md max-h-[80vh] overflow-hidden">
+            <div className="p-4 border-b bg-gradient-to-r from-orange-500 to-orange-600 text-white flex justify-between items-center">
+              <div>
+                <h3 className="text-lg font-bold">Tickets de Abonos</h3>
+                <p className="text-orange-100 text-sm">{ticketsCliente.nombre}</p>
+              </div>
+              <button
+                onClick={() => {
+                  setShowTicketsModal(false);
+                  setTicketsCliente(null);
+                  setAbonoTickets([]);
+                }}
+                className="p-2 hover:bg-orange-700 rounded-lg transition"
+              >
+                <X size={20} />
+              </button>
+            </div>
+            <div className="p-4 overflow-y-auto max-h-[60vh]">
+              {loadingTickets ? (
+                <div className="flex items-center justify-center py-8">
+                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-orange-500"></div>
+                  <span className="ml-3 text-gray-500">Buscando tickets...</span>
+                </div>
+              ) : abonoTickets.length === 0 ? (
+                <div className="text-center py-8 text-gray-500">
+                  <Printer size={40} className="mx-auto mb-3 text-gray-300" />
+                  <p>No hay tickets de abono para este cliente</p>
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  {abonoTickets.map((ticket, index) => (
+                    <div
+                      key={ticket.name}
+                      className="flex items-center justify-between p-3 bg-gray-50 rounded-lg hover:bg-orange-50 border border-gray-200 transition"
+                    >
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-medium text-gray-800 truncate">
+                          Abono #{abonoTickets.length - index}
+                        </p>
+                        <p className="text-xs text-gray-500">
+                          {formatTicketDate(ticket.name)}
+                        </p>
+                      </div>
+                      <button
+                        onClick={() => handleDownloadAbonoTicket(ticket.name)}
+                        className="ml-3 p-2 bg-orange-500 hover:bg-orange-600 text-white rounded-lg transition flex-shrink-0"
+                        title="Descargar ticket"
+                      >
+                        <Download size={16} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         </div>
