@@ -690,7 +690,7 @@ export function POSAdvancesModal({ onClose, cashRegisterId, isCashRegisterOpen =
     }
   };
 
-  const downloadAdvanceTicket = (advance: Advance) => {
+  const downloadAdvanceTicket = async (advance: Advance) => {
     const salesUsed = advance.usages || [];
     const advanceDate = new Date(advance.date);
     const dateStr = advanceDate.toLocaleDateString('es-MX', { day: '2-digit', month: '2-digit', year: 'numeric' });
