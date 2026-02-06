@@ -217,17 +217,28 @@ export function POSCreditPaymentsModal({ onClose, onPaymentProcessed }: POSCredi
 
       if (error) throw error;
 
-      // Calculate remaining amount by parsing usage history from description
-      // Description format: "Client - Anticipo | METODO: efectivo|USO:xxx:fecha:monto_usado|USO:..."
       const calculateRemainingAmount = (monto: number, descripcion: string): number => {
         const originalAmount = Math.abs(monto);
-        const usagePattern = /\|USO:[^:]+:[^:]+:(\d+\.?\d*)/g;
         let totalUsed = 0;
+
+        const usagePattern = /\|USO:[^:]+:[^:]+:(\d+\.?\d*)/g;
         let match;
         while ((match = usagePattern.exec(descripcion)) !== null) {
           totalUsed += parseFloat(match[1]) || 0;
         }
-        return Math.max(0, originalAmount - totalUsed);
+
+        let totalLiquidated = 0;
+        const oldLiqMatch = descripcion.match(/\|LIQUIDADO:([^:]+):([^|]+)/);
+        if (oldLiqMatch) {
+          totalLiquidated += parseFloat(oldLiqMatch[2]) || 0;
+        }
+        const liqPattern = /\|LIQ:([^:]+):([^|]+)/g;
+        let liqMatch;
+        while ((liqMatch = liqPattern.exec(descripcion)) !== null) {
+          totalLiquidated += parseFloat(liqMatch[2]) || 0;
+        }
+
+        return Math.max(0, originalAmount - totalUsed - totalLiquidated);
       };
 
       const formattedAnticipos: Anticipo[] = (data || [])
