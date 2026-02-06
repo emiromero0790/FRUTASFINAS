@@ -317,7 +317,7 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
   };
 
   const getTicketTimestamp = (fileName: string): number => {
-    const match = fileName.match(/_(\d{13})\.txt$/);
+    const match = fileName.match(/_(\d{13})(?:_ffd)?\.txt$/);
     return match ? parseInt(match[1]) : 0;
   };
 
