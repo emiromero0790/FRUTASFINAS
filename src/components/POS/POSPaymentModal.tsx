@@ -1529,7 +1529,7 @@ ${order.items.map(item =>
 ).join('\n')}
 --------------------------
 
-SUBTOTAL: $${order.items.reduce((sum, item) => sum + item.total, 0).toFixed(2)}
+SUBTOTAL: $${order.items.reduce((s, i) => s + i.total, 0).toFixed(2)}
 ${order.discount_total > 0 ? `DESCUENTO: -$${order.discount_total.toFixed(2)}\n` : ''}TOTAL: $${amountToPay.toFixed(2)}
 
 METODO DE PAGO: ${getPaymentMethodText()}
@@ -1656,7 +1656,7 @@ ${order.items.map(item =>
 ).join('\n')}
 --------------------------
 
-SUBTOTAL: $${order.items.reduce((sum, item) => sum + item.total, 0).toFixed(2)}
+SUBTOTAL: $${order.items.reduce((s, i) => s + i.total, 0).toFixed(2)}
 ${order.discount_total > 0 ? `DESCUENTO: -$${order.discount_total.toFixed(2)}\n` : ''}TOTAL: $${amountToPay.toFixed(2)}
 
 METODO DE PAGO: CREDITO
@@ -1720,7 +1720,7 @@ ${order.items.map(item =>
 ).join('\n')}
 --------------------------
 
-SUBTOTAL: $${order.items.reduce((sum, item) => sum + item.total, 0).toFixed(2)}
+SUBTOTAL: $${order.items.reduce((s, i) => s + i.total, 0).toFixed(2)}
 ${order.discount_total > 0 ? `DESCUENTO: -$${order.discount_total.toFixed(2)}\n` : ''}TOTAL: $${amountToPay.toFixed(2)}
 
 METODO DE PAGO: CREDITO

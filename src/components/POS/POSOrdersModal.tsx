@@ -899,10 +899,12 @@ return (
                 ) : ticketData ? (
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-2">
-                      <div className="flex justify-between">
-                        <span className="text-gray-600">Monto Original:</span>
-                        <span className="font-bold text-green-700 text-lg">${selectedOrderDetail!.items.reduce((sum, item) => sum + item.total, 0).toFixed(2)}</span>
-                      </div>
+                      {ticketData.subtotal && ticketData.subtotal > 0 && (
+                        <div className="flex justify-between">
+                          <span className="text-gray-600">Monto Original:</span>
+                          <span className="font-bold text-green-700 text-lg">${ticketData.subtotal.toFixed(2)}</span>
+                        </div>
+                      )}
                       <div className="flex justify-between">
                         <span className="text-gray-600">Método de Pago:</span>
                         <span className="font-semibold text-blue-600">{ticketData.paymentMethod}</span>
