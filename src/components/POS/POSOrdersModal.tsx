@@ -901,7 +901,7 @@ return (
                     <div className="space-y-2">
                       <div className="flex justify-between">
                         <span className="text-gray-600">Monto Original:</span>
-                        <span className="font-bold text-green-700 text-lg">${selectedOrderDetail!.total.toFixed(2)}</span>
+                        <span className="font-bold text-green-700 text-lg">${selectedOrderDetail!.items.reduce((sum, item) => sum + item.total, 0).toFixed(2)}</span>
                       </div>
                       <div className="flex justify-between">
                         <span className="text-gray-600">Método de Pago:</span>
