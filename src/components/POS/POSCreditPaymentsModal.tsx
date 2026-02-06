@@ -731,10 +731,22 @@ export function POSCreditPaymentsModal({ onClose, onPaymentProcessed }: POSCredi
     const unpaidSales = saleSelections.filter(s => !s.selected || s.amount_to_pay === 0);
     const remainingBalance = selectedClient ? Math.max(0, selectedClient.total_debt - totalToPay) : 0;
     
+    // Generate reference number
+    const refNumber = `ABN-${Date.now().toString().slice(-8)}`;
+    
+    // Get bank account names for transfer/cheque
+    const transferAccount = paymentData.transferencia.cuenta_receptora_id 
+      ? bankAccounts.find(b => b.id === paymentData.transferencia.cuenta_receptora_id)
+      : null;
+    const chequeAccount = paymentData.cheque.cuenta_receptora_id
+      ? bankAccounts.find(b => b.id === paymentData.cheque.cuenta_receptora_id)
+      : null;
+
     // Generate ticket content
     const ticketContent = `
 COMPROBANTE DE ABONO A CREDITO
 ================================================
+Ref: ${refNumber}
 Fecha: ${new Date().toLocaleDateString('es-MX')}
 Hora: ${new Date().toLocaleTimeString('es-MX')}
 ================================================
@@ -756,8 +768,13 @@ TOTAL ABONADO: $${totalToPay.toFixed(2)}
 DESGLOSE DE PAGO:
 ${paymentData.efectivo > 0 ? `  Efectivo: $${paymentData.efectivo.toFixed(2)}` : ''}
 ${tarjetasTotal > 0 ? `  Tarjeta: $${tarjetasTotal.toFixed(2)}` : ''}
-${paymentData.cheque.monto > 0 ? `  Cheque: $${paymentData.cheque.monto.toFixed(2)}` : ''}
-${paymentData.transferencia.monto > 0 ? `  Transferencia: $${paymentData.transferencia.monto.toFixed(2)}` : ''}
+${paymentData.cheque.monto > 0 ? `  Cheque: $${paymentData.cheque.monto.toFixed(2)}
+     Banco Emisor: ${paymentData.cheque.banco_emisor || 'N/A'}
+     Cta. Pago: ${paymentData.cheque.numero_cuenta_pago || 'N/A'}
+     Cta. Receptora: ${chequeAccount ? `${chequeAccount.banco} - ${chequeAccount.numero_cuenta}` : 'N/A'}` : ''}
+${paymentData.transferencia.monto > 0 ? `  Transferencia: $${paymentData.transferencia.monto.toFixed(2)}
+     Banco Emisor: ${paymentData.transferencia.banco_emisor || 'N/A'}
+     Cta. Receptora: ${transferAccount ? `${transferAccount.banco} - ${transferAccount.numero_cuenta}` : 'N/A'}` : ''}
 ${totalValesSeleccionados > 0 ? `  Vales (${selectedVales.length}): $${totalValesSeleccionados.toFixed(2)}` : ''}
 ${totalAnticiposSeleccionados > 0 ? `  Anticipos (${selectedAnticipos.length}): $${totalAnticiposSeleccionados.toFixed(2)}` : ''}
 ${cambio > 0 ? `  Cambio: $${cambio.toFixed(2)}` : ''}
@@ -785,7 +802,7 @@ Atendio: ${user?.name || 'Usuario POS'}
     a.href = url;
     const clientNameClean = selectedClient?.client_name.replace(/\s+/g, '_') || 'Cliente';
     const timestamp = Date.now();
-    const fileName = `Ticket_Abono_${clientNameClean}_${timestamp}.txt`;
+    const fileName = `Ticket_Abono_${clientNameClean}_${refNumber}_${timestamp}.txt`;
     a.download = fileName;
     document.body.appendChild(a);
     a.click();

@@ -54,6 +54,8 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
   const [ticketsCliente, setTicketsCliente] = useState<ClienteCreditoData | null>(null);
   const [abonoTickets, setAbonoTickets] = useState<AbonoTicketFile[]>([]);
   const [loadingTickets, setLoadingTickets] = useState(false);
+  const [ticketFechaInicio, setTicketFechaInicio] = useState<string>('');
+  const [ticketFechaFin, setTicketFechaFin] = useState<string>('');
   
   // Date filter states
   const [fechaInicio, setFechaInicio] = useState<string>('');
@@ -314,14 +316,38 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
     }
   };
 
-  const formatTicketDate = (fileName: string) => {
+  const getTicketTimestamp = (fileName: string): number => {
     const match = fileName.match(/_(\d{13})\.txt$/);
-    if (match) {
-      const ts = parseInt(match[1]);
+    return match ? parseInt(match[1]) : 0;
+  };
+
+  const formatTicketDate = (fileName: string) => {
+    const ts = getTicketTimestamp(fileName);
+    if (ts > 0) {
       return new Date(ts).toLocaleString('es-MX', { timeZone: 'America/Mexico_City' });
     }
     return 'Fecha desconocida';
   };
+
+  const getTicketRef = (fileName: string) => {
+    const match = fileName.match(/(ABN-\d+)/);
+    return match ? match[1] : '';
+  };
+
+  const filteredAbonoTickets = useMemo(() => {
+    if (!ticketFechaInicio && !ticketFechaFin) return abonoTickets;
+    
+    return abonoTickets.filter(ticket => {
+      const ts = getTicketTimestamp(ticket.name);
+      if (ts === 0) return true;
+      const ticketDate = new Date(ts);
+      const dateStr = ticketDate.toISOString().split('T')[0];
+      
+      if (ticketFechaInicio && dateStr < ticketFechaInicio) return false;
+      if (ticketFechaFin && dateStr > ticketFechaFin) return false;
+      return true;
+    });
+  }, [abonoTickets, ticketFechaInicio, ticketFechaFin]);
 
   const generateClientePDF = (cliente: ClienteCreditoData) => {
     const today = getMexicoCityDateString();
@@ -903,47 +929,89 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
                   setShowTicketsModal(false);
                   setTicketsCliente(null);
                   setAbonoTickets([]);
+                  setTicketFechaInicio('');
+                  setTicketFechaFin('');
                 }}
                 className="p-2 hover:bg-orange-700 rounded-lg transition"
               >
                 <X size={20} />
               </button>
             </div>
-            <div className="p-4 overflow-y-auto max-h-[60vh]">
+            
+            <div className="p-3 border-b bg-gray-50">
+              <div className="flex items-center gap-2">
+                <div className="flex-1">
+                  <label className="text-xs text-gray-500">Desde</label>
+                  <input
+                    type="date"
+                    value={ticketFechaInicio}
+                    onChange={(e) => setTicketFechaInicio(e.target.value)}
+                    className="w-full border rounded px-2 py-1 text-sm"
+                  />
+                </div>
+                <div className="flex-1">
+                  <label className="text-xs text-gray-500">Hasta</label>
+                  <input
+                    type="date"
+                    value={ticketFechaFin}
+                    onChange={(e) => setTicketFechaFin(e.target.value)}
+                    className="w-full border rounded px-2 py-1 text-sm"
+                  />
+                </div>
+                {(ticketFechaInicio || ticketFechaFin) && (
+                  <button
+                    onClick={() => { setTicketFechaInicio(''); setTicketFechaFin(''); }}
+                    className="mt-4 p-1 text-gray-400 hover:text-red-500 transition"
+                    title="Limpiar filtro"
+                  >
+                    <X size={16} />
+                  </button>
+                )}
+              </div>
+              <p className="text-xs text-gray-400 mt-1">
+                {filteredAbonoTickets.length} de {abonoTickets.length} ticket(s)
+              </p>
+            </div>
+
+            <div className="p-4 overflow-y-auto max-h-[55vh]">
               {loadingTickets ? (
                 <div className="flex items-center justify-center py-8">
                   <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-orange-500"></div>
                   <span className="ml-3 text-gray-500">Buscando tickets...</span>
                 </div>
-              ) : abonoTickets.length === 0 ? (
+              ) : filteredAbonoTickets.length === 0 ? (
                 <div className="text-center py-8 text-gray-500">
                   <Printer size={40} className="mx-auto mb-3 text-gray-300" />
-                  <p>No hay tickets de abono para este cliente</p>
+                  <p>{abonoTickets.length === 0 ? 'No hay tickets de abono para este cliente' : 'No hay tickets en el rango seleccionado'}</p>
                 </div>
               ) : (
                 <div className="space-y-2">
-                  {abonoTickets.map((ticket, index) => (
-                    <div
-                      key={ticket.name}
-                      className="flex items-center justify-between p-3 bg-gray-50 rounded-lg hover:bg-orange-50 border border-gray-200 transition"
-                    >
-                      <div className="flex-1 min-w-0">
-                        <p className="text-sm font-medium text-gray-800 truncate">
-                          Abono #{abonoTickets.length - index}
-                        </p>
-                        <p className="text-xs text-gray-500">
-                          {formatTicketDate(ticket.name)}
-                        </p>
-                      </div>
-                      <button
-                        onClick={() => handleDownloadAbonoTicket(ticket.name)}
-                        className="ml-3 p-2 bg-orange-500 hover:bg-orange-600 text-white rounded-lg transition flex-shrink-0"
-                        title="Descargar ticket"
+                  {filteredAbonoTickets.map((ticket) => {
+                    const ref = getTicketRef(ticket.name);
+                    const dateStr = formatTicketDate(ticket.name);
+                    return (
+                      <div
+                        key={ticket.name}
+                        className="flex items-center justify-between p-3 bg-gray-50 rounded-lg hover:bg-orange-50 border border-gray-200 transition"
                       >
-                        <Download size={16} />
-                      </button>
-                    </div>
-                  ))}
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm font-medium text-gray-800">
+                            {ref ? `Ref: ${ref}` : 'Abono'}
+                          </p>
+                          <p className="text-xs text-gray-500">
+                            {dateStr}
+                          </p>
+                        </div>
+                        <button
+                          onClick={() => handleDownloadAbonoTicket(ticket.name)}
+                          className="ml-3 p-2 bg-orange-500 hover:bg-orange-600 text-white rounded-lg transition flex-shrink-0"
+                          title="Descargar ticket"
+                        >
+                          <Download size={16} />
+                        </button>
+                      </div>
+                    );
+                  })}
                 </div>
               )}
             </div>
