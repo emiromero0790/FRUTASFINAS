@@ -700,7 +700,7 @@ export function POSCreditPaymentsModal({ onClose, onPaymentProcessed }: POSCredi
       }
 
       // Print receipt
-      printCreditPaymentReceipt();
+      await printCreditPaymentReceipt();
 
       alert('Pago procesado exitosamente');
       setShowPaymentModal(false);
@@ -723,7 +723,7 @@ export function POSCreditPaymentsModal({ onClose, onPaymentProcessed }: POSCredi
     }
   };
 
-  const printCreditPaymentReceipt = () => {
+  const printCreditPaymentReceipt = async () => {
     const tarjetasTotal = paymentData.tarjetas.reduce((sum, t) => sum + t.importe, 0);
     
     // Get paid sales and remaining sales
@@ -783,31 +783,31 @@ Atendio: ${user?.name || 'Usuario POS'}
     const url = window.URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `abono_credito_${selectedClient?.client_name.replace(/\s+/g, '_')}_${Date.now()}_ffd.txt`;
+    const clientNameClean = selectedClient?.client_name.replace(/\s+/g, '_') || 'Cliente';
+    const timestamp = Date.now();
+    const fileName = `Ticket_Abono_${clientNameClean}_${timestamp}.txt`;
+    a.download = fileName;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
     window.URL.revokeObjectURL(url);
     
-    // Also open print window
-    const printWindow = window.open('', '_blank');
-    if (printWindow) {
-      printWindow.document.write(`
-        <html>
-        <head>
-          <title>Recibo de Abono</title>
-          <style>
-            body { font-family: 'Courier New', monospace; font-size: 12px; margin: 20px; max-width: 350px; white-space: pre-wrap; }
-          </style>
-        </head>
-        <body>${ticketContent}</body>
-        </html>
-      `);
-      printWindow.document.close();
-      setTimeout(() => {
-        printWindow.print();
-        printWindow.close();
-      }, 250);
+    // Upload ticket to Supabase Storage for reprint
+    try {
+      const ticketBlob = new Blob([ticketContent + '\n\x0C'], { type: 'text/plain;charset=utf-8' });
+      const { error: uploadError } = await supabase.storage
+        .from('Tickets')
+        .upload(fileName, ticketBlob, {
+          contentType: 'text/plain;charset=utf-8',
+          upsert: true
+        });
+      if (uploadError) {
+        console.error('Error uploading abono ticket:', uploadError);
+      } else {
+        console.log('Abono ticket uploaded to Storage:', fileName);
+      }
+    } catch (err) {
+      console.error('Error uploading abono ticket to storage:', err);
     }
   };
 
