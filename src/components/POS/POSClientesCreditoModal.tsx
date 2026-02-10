@@ -57,6 +57,8 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
   const [loadingTickets, setLoadingTickets] = useState(false);
   const [ticketFechaInicio, setTicketFechaInicio] = useState<string>('');
   const [ticketFechaFin, setTicketFechaFin] = useState<string>('');
+  const [previewTicketContent, setPreviewTicketContent] = useState<string | null>(null);
+  const [loadingPreview, setLoadingPreview] = useState(false);
   
   // Date filter states
   const [fechaInicio, setFechaInicio] = useState<string>('');
@@ -333,6 +335,26 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
     } catch (err) {
       console.error('Error downloading abono ticket:', err);
       alert('Error al descargar el ticket');
+    }
+  };
+
+  const handlePreviewAbonoTicket = async (fileName: string) => {
+    setLoadingPreview(true);
+    setPreviewTicketContent(null);
+    try {
+      const { data, error } = await supabase.storage.from('Tickets').download(fileName);
+      if (error || !data) {
+        alert('No se pudo cargar el ticket');
+        return;
+      }
+      const text = await data.text();
+      const cleaned = text.replace(/\x0C/g, '').trim();
+      setPreviewTicketContent(cleaned);
+    } catch (err) {
+      console.error('Error previewing abono ticket:', err);
+      alert('Error al visualizar el ticket');
+    } finally {
+      setLoadingPreview(false);
     }
   };
 
@@ -936,6 +958,32 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
         </div>
       )}
 
+      {previewTicketContent !== null && (
+        <div className="fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center z-[70] p-4">
+          <div className="bg-white rounded-xl shadow-2xl w-full max-w-sm max-h-[85vh] overflow-hidden">
+            <div className="p-3 border-b bg-gradient-to-r from-blue-500 to-blue-600 text-white flex justify-between items-center">
+              <h3 className="text-base font-bold">Vista Previa del Ticket</h3>
+              <button
+                onClick={() => setPreviewTicketContent(null)}
+                className="p-1 hover:bg-blue-700 rounded-lg transition"
+              >
+                <X size={18} />
+              </button>
+            </div>
+            <div className="p-4 overflow-y-auto max-h-[70vh]">
+              {loadingPreview ? (
+                <div className="flex items-center justify-center py-8">
+                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500"></div>
+                  <span className="ml-3 text-gray-500">Cargando...</span>
+                </div>
+              ) : (
+                <pre className="text-xs font-mono whitespace-pre-wrap bg-gray-50 p-3 rounded-lg border border-gray-200 leading-relaxed">{previewTicketContent}</pre>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
       {showTicketsModal && ticketsCliente && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[60] p-4">
           <div className="bg-white rounded-xl shadow-2xl w-full max-w-md max-h-[80vh] overflow-hidden">
@@ -1027,13 +1075,22 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
                             {dateStr}
                           </p>
                         </div>
-                        <button
-                          onClick={() => handleDownloadAbonoTicket(ticket.name)}
-                          className="ml-3 p-2 bg-orange-500 hover:bg-orange-600 text-white rounded-lg transition flex-shrink-0"
-                          title="Descargar ticket"
-                        >
-                          <Download size={16} />
-                        </button>
+                        <div className="ml-3 flex items-center gap-1 flex-shrink-0">
+                          <button
+                            onClick={() => handlePreviewAbonoTicket(ticket.name)}
+                            className="p-2 bg-blue-500 hover:bg-blue-600 text-white rounded-lg transition"
+                            title="Ver ticket"
+                          >
+                            <Eye size={16} />
+                          </button>
+                          <button
+                            onClick={() => handleDownloadAbonoTicket(ticket.name)}
+                            className="p-2 bg-orange-500 hover:bg-orange-600 text-white rounded-lg transition"
+                            title="Descargar ticket"
+                          >
+                            <Download size={16} />
+                          </button>
+                        </div>
                       </div>
                     );
                   })}
