@@ -7,6 +7,7 @@ import { getMexicoCityDate, getMexicoCityDateString } from '../../utils/timezone
 interface AbonoTicketFile {
   name: string;
   created_at: string;
+  monto?: number;
 }
 
 interface ClienteCreditoData {
@@ -283,7 +284,26 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
       }
       
       const filtered = (data || []).filter(f => f.name.startsWith(prefix));
-      setAbonoTickets(filtered.map(f => ({ name: f.name, created_at: f.created_at || '' })));
+      const ticketFiles: AbonoTicketFile[] = filtered.map(f => ({ name: f.name, created_at: f.created_at || '' }));
+      setAbonoTickets(ticketFiles);
+      
+      const montoPromises = ticketFiles.map(async (ticket) => {
+        try {
+          const { data: fileData } = await supabase.storage.from('Tickets').download(ticket.name);
+          if (fileData) {
+            const text = await fileData.text();
+            const match = text.match(/TOTAL ABONADO:\s*\$?([\d,]+\.?\d*)/);
+            if (match) return { name: ticket.name, monto: parseFloat(match[1].replace(',', '')) };
+          }
+        } catch {}
+        return { name: ticket.name, monto: undefined };
+      });
+      
+      const results = await Promise.all(montoPromises);
+      setAbonoTickets(prev => prev.map(t => {
+        const found = results.find(r => r.name === t.name);
+        return found?.monto !== undefined ? { ...t, monto: found.monto } : t;
+      }));
     } catch (err) {
       console.error('Error fetching abono tickets:', err);
     } finally {
@@ -995,9 +1015,14 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
                         className="flex items-center justify-between p-3 bg-gray-50 rounded-lg hover:bg-orange-50 border border-gray-200 transition"
                       >
                         <div className="flex-1 min-w-0">
-                          <p className="text-sm font-medium text-gray-800">
-                            {ref ? `Ref: ${ref}` : 'Abono'}
-                          </p>
+                          <div className="flex items-center justify-between">
+                            <p className="text-sm font-medium text-gray-800">
+                              {ref ? `Ref: ${ref}` : 'Abono'}
+                            </p>
+                            {ticket.monto !== undefined && (
+                              <span className="text-sm font-bold text-green-700">${ticket.monto.toFixed(2)}</span>
+                            )}
+                          </div>
                           <p className="text-xs text-gray-500">
                             {dateStr}
                           </p>
