@@ -61,6 +61,7 @@ export function POSValesModal({ onClose }: POSValesModalProps) {
   const [saleItems, setSaleItems] = useState<SaleItem[]>([]);
   const [loadingSaleItems, setLoadingSaleItems] = useState(false);
   const [returnType, setReturnType] = useState<'vale' | 'efectivo'>('vale');
+  const [currentCashRegister, setCurrentCashRegister] = useState<string | null>(null);
   const [newVale, setNewVale] = useState({
     folio_remision: '',
     cliente_id: '',
@@ -73,7 +74,27 @@ export function POSValesModal({ onClose }: POSValesModalProps) {
   useEffect(() => {
     fetchVales();
     fetchClients();
+    fetchCurrentCashRegister();
   }, []);
+
+  const fetchCurrentCashRegister = async () => {
+    if (!user?.id) return;
+    try {
+      const { data } = await supabase
+        .from('cash_registers')
+        .select('id')
+        .eq('user_id', user.id)
+        .eq('status', 'open')
+        .order('opened_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (data) {
+        setCurrentCashRegister(`CAJA-${data.id.toString().padStart(2, '0')}`);
+      }
+    } catch (err) {
+      console.error('Error fetching cash register:', err);
+    }
+  };
 
   useEffect(() => {
     if (showForm) {
@@ -252,7 +273,7 @@ export function POSValesModal({ onClose }: POSValesModalProps) {
             tipo: 'otros',
             monto: returnTotal,
             cargo: `DEVOLUCION EFECTIVO: ${selectedClient.name} - ${returnDescription}`,
-            numero_caja: null,
+            numero_caja: currentCashRegister || 'CAJA-01',
             descripcion: `Devolución en efectivo. Venta: ${selectedSale?.id.slice(-8).toUpperCase() || 'N/A'}. Productos: ${returnDescription}`,
             usuario: user?.name || 'Usuario POS',
             created_at: new Date().toISOString()
