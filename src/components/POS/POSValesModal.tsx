@@ -27,6 +27,16 @@ interface SaleResult {
   created_at: string;
 }
 
+interface SaleItem {
+  id: string;
+  product_id: string;
+  product_name: string;
+  quantity: number;
+  price: number;
+  total: number;
+  return_quantity: number;
+}
+
 interface POSValesModalProps {
   onClose: () => void;
 }
@@ -48,6 +58,9 @@ export function POSValesModal({ onClose }: POSValesModalProps) {
   const [loadingSales, setLoadingSales] = useState(false);
   const [selectedSale, setSelectedSale] = useState<SaleResult | null>(null);
   const [showSalesDropdown, setShowSalesDropdown] = useState(false);
+  const [saleItems, setSaleItems] = useState<SaleItem[]>([]);
+  const [loadingSaleItems, setLoadingSaleItems] = useState(false);
+  const [returnType, setReturnType] = useState<'vale' | 'efectivo'>('vale');
   const [newVale, setNewVale] = useState({
     folio_remision: '',
     cliente_id: '',
@@ -165,7 +178,7 @@ export function POSValesModal({ onClose }: POSValesModalProps) {
     }
   };
 
-  const handleSelectSale = (sale: SaleResult) => {
+  const handleSelectSale = async (sale: SaleResult) => {
     setSelectedSale(sale);
     const selectedClient = clients.find(c => c.name === sale.client_name);
     setNewVale(prev => ({
@@ -176,6 +189,22 @@ export function POSValesModal({ onClose }: POSValesModalProps) {
     }));
     setSalesSearchTerm('');
     setShowSalesDropdown(false);
+
+    setLoadingSaleItems(true);
+    try {
+      const { data: items, error } = await supabase
+        .from('sale_items')
+        .select('id, product_id, product_name, quantity, price, total')
+        .eq('sale_id', sale.id);
+
+      if (!error && items) {
+        setSaleItems(items.map(item => ({ ...item, return_quantity: 0 })));
+      }
+    } catch (err) {
+      console.error('Error fetching sale items:', err);
+    } finally {
+      setLoadingSaleItems(false);
+    }
   };
 
   const handleClearSale = () => {
@@ -185,18 +214,26 @@ export function POSValesModal({ onClose }: POSValesModalProps) {
       venta_id: '',
       folio_remision: '',
     }));
+    setSaleItems([]);
     setShowSalesDropdown(true);
     fetchInitialSales();
   };
 
+  const returnTotal = saleItems.reduce((sum, item) => sum + (item.return_quantity * item.price), 0);
+  const hasReturnItems = saleItems.some(item => item.return_quantity > 0);
+  const returnDescription = saleItems
+    .filter(item => item.return_quantity > 0)
+    .map(item => `${item.return_quantity} x ${item.product_name}`)
+    .join(', ');
+
   const handleCreateVale = async () => {
-    if (!newVale.cliente_id.trim() || newVale.importe <= 0) {
-      alert('Por favor complete todos los campos requeridos');
+    if (!newVale.cliente_id.trim()) {
+      alert('Por favor seleccione un cliente');
       return;
     }
 
-    if (!newVale.descripcion_devolucion.trim()) {
-      alert('Por favor ingrese la descripción de lo que se devuelve');
+    if (!hasReturnItems) {
+      alert('Por favor seleccione al menos un producto para devolver');
       return;
     }
 
@@ -207,46 +244,70 @@ export function POSValesModal({ onClose }: POSValesModalProps) {
     }
 
     try {
-      const folio = `VAL-${Date.now().toString().slice(-6)}`;
+      if (returnType === 'efectivo') {
+        const { error: movError } = await supabase
+          .from('cash_movements')
+          .insert({
+            fecha: new Date().toISOString().split('T')[0],
+            tipo: 'otros',
+            monto: returnTotal,
+            cargo: `DEVOLUCION EFECTIVO: ${selectedClient.name} - ${returnDescription}`,
+            numero_caja: null,
+            descripcion: `Devolución en efectivo. Venta: ${selectedSale?.id.slice(-8).toUpperCase() || 'N/A'}. Productos: ${returnDescription}`,
+            usuario: user?.name || 'Usuario POS',
+            created_at: new Date().toISOString()
+          });
 
-      const insertData: any = {
-        folio_vale: folio,
-        folio_remision: newVale.folio_remision || selectedSale?.id.slice(-8).toUpperCase() || 'N/A',
-        fecha_expedicion: new Date().toISOString().split('T')[0],
-        cliente: selectedClient.name,
-        importe: newVale.importe,
-        disponible: newVale.importe,
-        estatus: 'HABILITADO',
-        tipo: 'Devolución',
-        factura: newVale.factura || ''
-      };
+        if (movError) throw movError;
 
-      const { data, error } = await supabase
-        .from('vales_devolucion')
-        .insert(insertData)
-        .select()
-        .single();
+        const refundTicket = generateRefundTicket(selectedClient.name, returnTotal, returnDescription);
+        downloadTicket(refundTicket, `Devolucion_Efectivo_${selectedClient.name.replace(/\s+/g, '_')}_${Date.now()}_ffd.txt`);
 
-      if (error) throw error;
+        alert(`Devolución en efectivo registrada: $${returnTotal.toFixed(2)}`);
+      } else {
+        const folio = `VAL-${Date.now().toString().slice(-6)}`;
 
-      const formattedVale: Vale = {
-        id: data.id,
-        folio_vale: data.folio_vale,
-        folio_remision: data.folio_remision,
-        fecha_expedicion: data.fecha_expedicion,
-        cliente: data.cliente,
-        importe: data.importe,
-        disponible: data.disponible,
-        estatus: data.estatus,
-        tipo: data.tipo,
-        factura: data.factura,
-        descripcion_devolucion: newVale.descripcion_devolucion,
-        venta_id: selectedSale?.id
-      };
+        const insertData: any = {
+          folio_vale: folio,
+          folio_remision: newVale.folio_remision || selectedSale?.id.slice(-8).toUpperCase() || 'N/A',
+          fecha_expedicion: new Date().toISOString().split('T')[0],
+          cliente: selectedClient.name,
+          importe: returnTotal,
+          disponible: returnTotal,
+          estatus: 'HABILITADO',
+          tipo: 'Devolución',
+          factura: newVale.factura || ''
+        };
 
-      downloadValeTicket(formattedVale);
+        const { data, error } = await supabase
+          .from('vales_devolucion')
+          .insert(insertData)
+          .select()
+          .single();
 
-      setVales(prev => [formattedVale, ...prev]);
+        if (error) throw error;
+
+        const formattedVale: Vale = {
+          id: data.id,
+          folio_vale: data.folio_vale,
+          folio_remision: data.folio_remision,
+          fecha_expedicion: data.fecha_expedicion,
+          cliente: data.cliente,
+          importe: data.importe,
+          disponible: data.disponible,
+          estatus: data.estatus,
+          tipo: data.tipo,
+          factura: data.factura,
+          descripcion_devolucion: returnDescription,
+          venta_id: selectedSale?.id
+        };
+
+        downloadValeTicket(formattedVale);
+
+        setVales(prev => [formattedVale, ...prev]);
+        alert('Vale registrado exitosamente');
+      }
+
       setNewVale({
         folio_remision: '',
         cliente_id: '',
@@ -257,11 +318,12 @@ export function POSValesModal({ onClose }: POSValesModalProps) {
       });
       setSelectedSale(null);
       setSalesSearchTerm('');
+      setSaleItems([]);
+      setReturnType('vale');
       setShowForm(false);
-      alert('Vale registrado exitosamente');
     } catch (err) {
-      console.error('Error creating vale:', err);
-      alert('Error al registrar el vale');
+      console.error('Error creating vale/refund:', err);
+      alert('Error al procesar la devolución');
     }
   };
 
@@ -299,8 +361,12 @@ CLIENTE: ${vale.cliente}
 
     ticketContent += `
 ${separatorThin}
-DESCRIPCION DE LA DEVOLUCION:
-${vale.descripcion_devolucion || 'Sin descripción'}
+PRODUCTOS DEVUELTOS:
+${saleItems.filter(i => i.return_quantity > 0).length > 0 
+  ? saleItems.filter(i => i.return_quantity > 0).map(i => 
+      `  ${i.return_quantity} x ${i.product_name} @ $${i.price.toFixed(2)} = $${(i.return_quantity * i.price).toFixed(2)}`
+    ).join('\n')
+  : vale.descripcion_devolucion || 'Sin descripción'}
 ${separatorThin}
 
 ${separator}
@@ -332,6 +398,76 @@ ${separator}
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
+  };
+
+  const generateRefundTicket = (clientName: string, amount: number, description: string): string => {
+    const separator = '================================================';
+    const separatorThin = '------------------------------------------------';
+    const dateStr = new Date().toLocaleDateString('es-MX');
+    const timeStr = new Date().toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
+    const refNumber = `DEV-${Date.now().toString().slice(-8)}`;
+
+    return `
+${separator}
+               FRUTAS FINAS DURAN
+${separator}
+      DEVOLUCION EN EFECTIVO
+${separator}
+
+ESTABLECIMIENTO: BODEGA PRINCIPAL
+DIRECCION: PEPINO 18-19, CENTRAL DE ABASTOS
+           MORELIA, MICHOACAN CP 58118
+
+TELEFONOS: 443-333-6812 / 443-427-0991
+WHATSAPP:  443-733-4131
+
+${separatorThin}
+FECHA: ${dateStr}                    HORA: ${timeStr}
+REF: ${refNumber}
+VENTA ORIGEN: ${selectedSale?.id.slice(-8).toUpperCase() || 'N/A'}
+${separatorThin}
+
+CLIENTE: ${clientName}
+
+PRODUCTOS DEVUELTOS:
+${saleItems.filter(i => i.return_quantity > 0).map(i => 
+  `  ${i.return_quantity} x ${i.product_name} @ $${i.price.toFixed(2)} = $${(i.return_quantity * i.price).toFixed(2)}`
+).join('\n')}
+
+${separator}
+          TOTAL DEVUELTO EN EFECTIVO
+             $${amount.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+${separator}
+
+Atendio: ${user?.name || 'Usuario POS'}
+
+${separator}
+      Documento sin valor fiscal
+      Fecha de impresion: ${dateStr}
+${separator}
+`.trim();
+  };
+
+  const downloadTicket = (content: string, fileName: string) => {
+    const blob = new Blob([content + '\n\x0C'], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+
+    supabase.storage
+      .from('Tickets')
+      .upload(fileName, new Blob([content + '\n\x0C'], { type: 'text/plain;charset=utf-8' }), {
+        contentType: 'text/plain;charset=utf-8',
+        upsert: true
+      })
+      .then(({ error }) => {
+        if (error) console.error('Error uploading ticket:', error);
+      });
   };
 
   const handleMarkAsUsed = async (valeId: string) => {
@@ -760,35 +896,128 @@ ${separator}
                   </select>
                 </div>
 
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Descripción de lo que se devuelve *
-                  </label>
-                  <textarea
-                    value={newVale.descripcion_devolucion}
-                    onChange={(e) => setNewVale(prev => ({ ...prev, descripcion_devolucion: e.target.value }))}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500"
-                    placeholder="Ej: 2 cajas de manzana en mal estado, 1 caja de naranja..."
-                    rows={3}
-                    required
-                  />
-                </div>
+                {selectedSale && (
+                  <div>
+                    <div className="flex items-center justify-between mb-2">
+                      <label className="block text-sm font-medium text-gray-700">
+                        Productos a Devolver
+                      </label>
+                      <button
+                        onClick={() => {
+                          setSaleItems(prev => prev.map(item => ({ ...item, return_quantity: item.quantity })));
+                        }}
+                        className="text-xs px-3 py-1 bg-red-100 text-red-700 rounded-full hover:bg-red-200 transition font-medium"
+                      >
+                        Devolver Todo
+                      </button>
+                    </div>
 
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Importe del Vale *
-                  </label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    value={newVale.importe}
-                    onChange={(e) => setNewVale(prev => ({ ...prev, importe: parseFloat(e.target.value) || 0 }))}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500"
-                    placeholder="0.00"
-                    min="0"
-                    required
-                  />
-                </div>
+                    {loadingSaleItems ? (
+                      <div className="flex items-center justify-center py-4">
+                        <div className="animate-spin h-5 w-5 border-2 border-orange-500 border-t-transparent rounded-full"></div>
+                        <span className="ml-2 text-sm text-gray-500">Cargando productos...</span>
+                      </div>
+                    ) : saleItems.length === 0 ? (
+                      <p className="text-sm text-gray-500 py-2">No se encontraron productos en esta venta</p>
+                    ) : (
+                      <div className="space-y-2 max-h-48 overflow-y-auto">
+                        {saleItems.map((item, index) => (
+                          <div key={item.id} className="flex items-center gap-2 p-2 bg-gray-50 rounded-lg border border-gray-200">
+                            <div className="flex-1 min-w-0">
+                              <p className="text-sm font-medium text-gray-800 truncate">{item.product_name}</p>
+                              <p className="text-xs text-gray-500">
+                                Comprados: {item.quantity} | Precio: ${item.price.toFixed(2)}
+                              </p>
+                            </div>
+                            <div className="flex items-center gap-1">
+                              <button
+                                onClick={() => {
+                                  setSaleItems(prev => prev.map((si, i) => 
+                                    i === index ? { ...si, return_quantity: Math.max(0, si.return_quantity - 1) } : si
+                                  ));
+                                }}
+                                className="w-7 h-7 flex items-center justify-center bg-gray-200 hover:bg-gray-300 rounded text-gray-700 font-bold text-sm"
+                              >
+                                -
+                              </button>
+                              <input
+                                type="number"
+                                min="0"
+                                max={item.quantity}
+                                step="any"
+                                value={item.return_quantity}
+                                onChange={(e) => {
+                                  const val = Math.min(Math.max(0, parseFloat(e.target.value) || 0), item.quantity);
+                                  setSaleItems(prev => prev.map((si, i) => 
+                                    i === index ? { ...si, return_quantity: val } : si
+                                  ));
+                                }}
+                                className="w-16 text-center border border-gray-300 rounded py-1 text-sm"
+                              />
+                              <button
+                                onClick={() => {
+                                  setSaleItems(prev => prev.map((si, i) => 
+                                    i === index ? { ...si, return_quantity: Math.min(si.quantity, si.return_quantity + 1) } : si
+                                  ));
+                                }}
+                                className="w-7 h-7 flex items-center justify-center bg-orange-200 hover:bg-orange-300 rounded text-orange-700 font-bold text-sm"
+                              >
+                                +
+                              </button>
+                            </div>
+                            {item.return_quantity > 0 && (
+                              <span className="text-sm font-bold text-red-600 min-w-[70px] text-right">
+                                -${(item.return_quantity * item.price).toFixed(2)}
+                              </span>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {returnTotal > 0 && (
+                      <div className="mt-3 p-3 bg-red-50 border border-red-200 rounded-lg">
+                        <div className="flex justify-between items-center">
+                          <span className="text-sm font-medium text-red-700">Total Devolución:</span>
+                          <span className="text-lg font-bold text-red-700">${returnTotal.toFixed(2)}</span>
+                        </div>
+                        <p className="text-xs text-red-500 mt-1">{returnDescription}</p>
+                      </div>
+                    )}
+
+                    {returnTotal > 0 && (
+                      <div className="mt-3">
+                        <label className="block text-sm font-medium text-gray-700 mb-2">Tipo de Devolución</label>
+                        <div className="grid grid-cols-2 gap-2">
+                          <button
+                            onClick={() => setReturnType('vale')}
+                            className={`p-3 rounded-lg border-2 text-center transition ${
+                              returnType === 'vale' 
+                                ? 'border-orange-500 bg-orange-50 text-orange-700' 
+                                : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300'
+                            }`}
+                          >
+                            <FileText size={20} className="mx-auto mb-1" />
+                            <span className="text-sm font-medium block">Vale de Devolución</span>
+                            <span className="text-xs opacity-75">Para usar en compra futura</span>
+                          </button>
+                          <button
+                            onClick={() => setReturnType('efectivo')}
+                            className={`p-3 rounded-lg border-2 text-center transition ${
+                              returnType === 'efectivo' 
+                                ? 'border-green-500 bg-green-50 text-green-700' 
+                                : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300'
+                            }`}
+                          >
+                            <DollarSign size={20} className="mx-auto mb-1" />
+                            <span className="text-sm font-medium block">Efectivo</span>
+                            <span className="text-xs opacity-75">Devolver dinero al cliente</span>
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
 
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -806,9 +1035,16 @@ ${separator}
                 <div className="flex space-x-3">
                   <button
                     onClick={handleCreateVale}
-                    className="flex-1 px-4 py-2 bg-gradient-to-r from-orange-500 to-red-500 text-white rounded-lg hover:opacity-90"
+                    disabled={!hasReturnItems || !newVale.cliente_id}
+                    className={`flex-1 px-4 py-3 text-white rounded-lg font-medium transition ${
+                      !hasReturnItems || !newVale.cliente_id 
+                        ? 'bg-gray-300 cursor-not-allowed' 
+                        : returnType === 'efectivo'
+                          ? 'bg-gradient-to-r from-green-500 to-green-600 hover:opacity-90'
+                          : 'bg-gradient-to-r from-orange-500 to-red-500 hover:opacity-90'
+                    }`}
                   >
-                    Crear Vale
+                    {returnType === 'efectivo' ? 'Devolver en Efectivo' : 'Crear Vale de Devolución'}
                   </button>
                   <button
                     onClick={() => setShowForm(false)}
