@@ -46,7 +46,7 @@ export function POSOrderPanel({
   onUpdateOrder,
   isOnline = true
 }: POSOrderPanelProps) {
-  const { } = useAuth();
+  const { user } = useAuth();
   const { empleados } = useEmpleados();
   const [showClientModal, setShowClientModal] = useState(false);
   const [searchClient, setSearchClient] = useState('');
