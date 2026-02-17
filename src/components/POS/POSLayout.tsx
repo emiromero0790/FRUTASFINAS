@@ -30,7 +30,7 @@ import { v4 as uuidv4 } from 'uuid';
 import { useAuth } from '../../context/AuthContext';
 
 // Helper function to upload ticket to Supabase Storage
-const uploadTicketToStorage = async (saleId: string, ticketContent: string, ticketType: 'regular' | 'credit_client' | 'credit_caja' = 'regular') => {
+const uploadTicketToStorage = async (saleId: string, ticketContent: string, ticketType: 'regular' | 'credit_client' | 'credit_caja' | 'pre' = 'regular') => {
   try {
     let fileName: string;
     switch (ticketType) {
@@ -39,6 +39,9 @@ const uploadTicketToStorage = async (saleId: string, ticketContent: string, tick
         break;
       case 'credit_caja':
         fileName = `Ticket_Credito_Caja_${saleId}.txt`;
+        break;
+      case 'pre':
+        fileName = `PreTicket_${saleId}.txt`;
         break;
       default:
         fileName = `Ticket_${saleId}.txt`;
@@ -970,17 +973,14 @@ export function POSLayout() {
   const handleSaveOrder = async () => {
     if (currentOrder) {
       try {
-        // Ensure we pass all warehouse distributions for this order
         const orderDistributions = Object.keys(warehouseDistributions).length > 0 
           ? warehouseDistributions 
           : (window as any).currentWarehouseDistributions || {};
         
         console.log('Saving order with distributions:', orderDistributions);
         const savedOrder = await saveOrder({ ...currentOrder, status: 'saved' }, false, orderDistributions);
-        // Update the active order with the new database ID
         updateActiveOrder(savedOrder);
         
-        // Clear warehouse distributions for the temp ID after successful save
         if (currentOrder.id.startsWith('temp-')) {
           setWarehouseDistributions(prev => {
             const updated = { ...prev };
@@ -989,8 +989,46 @@ export function POSLayout() {
           });
         }
         
+        const preTicketContent = `
+DURAN ERP - PUNTO DE VENTA
+==========================
+
+PRE-TICKET (PEDIDO GUARDADO)
+
+ID VENTA: ${savedOrder.id}
+FOLIO: ${savedOrder.id.slice(-6).toUpperCase()}
+FECHA: ${new Date().toLocaleDateString('es-MX')}
+HORA: ${new Date().toLocaleTimeString('es-MX')}
+
+CLIENTE: ${savedOrder.client_name}
+
+PRODUCTOS:
+--------------------------
+CANT. PRODUCTO            P. UNITARIO     TOTAL
+${savedOrder.items.map((item: any) =>
+  `${item.quantity.toFixed(3).padEnd(7)} ${item.product_name.length > 17 ? item.product_name.substring(0, 17) : item.product_name.padEnd(17)} $${item.unit_price.toFixed(2).padStart(8)} $${item.total.toFixed(2).padStart(8)}`
+).join('\n')}
+--------------------------
+
+SUBTOTAL: $${savedOrder.items.reduce((s: number, i: any) => s + i.total, 0).toFixed(2)}
+${savedOrder.discount_total > 0 ? `DESCUENTO: -$${savedOrder.discount_total.toFixed(2)}\n` : ''}TOTAL: $${savedOrder.total.toFixed(2)}
+
+METODO DE PAGO: Pendiente (Guardado)
+
+OBSERVACIONES: ${savedOrder.observations || 'ninguna'}
+
+LE ATENDIO: ${user?.name || 'Usuario'}
+
+PEDIDO GUARDADO - PENDIENTE DE COBRO
+==========================
+${new Date().toLocaleString('es-MX')}
+SISTEMA ERP DURAN
+        `;
+        
+        uploadTicketToStorage(savedOrder.id, preTicketContent, 'pre');
+        
         markTabAsSaved(activeTabId);
-        closeTab(activeTabId); // Close the tab after saving
+        closeTab(activeTabId);
         alert('Pedido guardado');
       } catch (err) {
         console.error('Error saving order:', err);

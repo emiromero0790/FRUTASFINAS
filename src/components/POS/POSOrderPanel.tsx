@@ -5,6 +5,7 @@ import { POSEditItemModal } from './POSEditItemModal';
 import { PermissionModal } from '../Common/PermissionModal';
 import { useAuth } from '../../context/AuthContext';
 import { useEmpleados } from '../../hooks/useEmpleados';
+import { supabase } from '../../lib/supabase';
 
 interface POSOrderPanelProps {
   order: POSOrder | null;
@@ -143,8 +144,76 @@ export function POSOrderPanel({
     setPendingAction(null);
   };
 
+  const generatePreTicketContent = (order: POSOrder): string => {
+    const ticketContent = `
+DURAN ERP - PUNTO DE VENTA
+==========================
+
+PRE-TICKET (PEDIDO GUARDADO)
+
+ID VENTA: ${order.id}
+FOLIO: ${order.id.slice(-6).toUpperCase()}
+FECHA: ${new Date().toLocaleDateString('es-MX')}
+HORA: ${new Date().toLocaleTimeString('es-MX')}
+
+CLIENTE: ${order.client_name}
+
+PRODUCTOS:
+--------------------------
+CANT. PRODUCTO            P. UNITARIO     TOTAL
+${order.items.map(item =>
+  `${item.quantity.toFixed(3).padEnd(7)} ${item.product_name.length > 17 ? item.product_name.substring(0, 17) : item.product_name.padEnd(17)} $${item.unit_price.toFixed(2).padStart(8)} $${item.total.toFixed(2).padStart(8)}`
+).join('\n')}
+--------------------------
+
+SUBTOTAL: $${order.items.reduce((s, i) => s + i.total, 0).toFixed(2)}
+${order.discount_total > 0 ? `DESCUENTO: -$${order.discount_total.toFixed(2)}\n` : ''}TOTAL: $${order.total.toFixed(2)}
+
+METODO DE PAGO: Pendiente (Guardado)
+
+OBSERVACIONES: ${order.observations || 'ninguna'}
+
+LE ATENDIO: ${user?.name || 'Usuario'}
+
+PEDIDO GUARDADO - PENDIENTE DE COBRO
+==========================
+${new Date().toLocaleString('es-MX')}
+SISTEMA ERP DURAN
+
+    `;
+    return ticketContent;
+  };
+
+  const uploadPreTicketToStorage = async (saleId: string, ticketContent: string) => {
+    try {
+      const fileName = `PreTicket_${saleId}.txt`;
+      const ticketBlob = new Blob([ticketContent], { type: 'text/plain;charset=utf-8' });
+      await supabase.storage
+        .from('Tickets')
+        .upload(fileName, ticketBlob, {
+          contentType: 'text/plain;charset=utf-8',
+          upsert: true
+        });
+    } catch (err) {
+      console.error('Error uploading pre-ticket:', err);
+    }
+  };
+
+  const downloadPreTicket = (ticketContent: string, orderId: string) => {
+    const ticketFinal = ticketContent.trim() + '\n\x0C';
+    const blob = new Blob([ticketFinal], { type: 'text/plain;charset=utf-8' });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `PreTicket_${orderId.slice(-6).toUpperCase()}_ffd.txt`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    window.URL.revokeObjectURL(url);
+  };
+
   const handleSaveClick = async () => {
-    if (isSaving) return; // Prevent multiple saves
+    if (isSaving) return;
     
     if (!isOnline) {
       setShowOfflineWarningModal(true);
@@ -154,13 +223,20 @@ export function POSOrderPanel({
     setIsSaving(true);
     try {
         const savedOrder = await saveOrder({ ...order, status: 'saved' }, false);
+        
+        const preTicketContent = generatePreTicketContent(savedOrder);
+        uploadPreTicketToStorage(savedOrder.id, preTicketContent);
+        
+        const wantsDownload = confirm('Pedido guardado exitosamente.\n\n¿Desea descargar el pre-ticket?');
+        if (wantsDownload) {
+          downloadPreTicket(preTicketContent, savedOrder.id);
+        }
+        
         markTabAsSaved(activeTabId);
-        closeTab(activeTabId); // Close the tab after saving
-        alert('Pedido guardado');
+        closeTab(activeTabId);
     } catch (err) {
       console.error('Error saving order:', err);
       if (err instanceof Error && err.message.includes('stock')) {
-        // Extract product names from error message or check order items
         const stockIssues = order?.items.filter(item => {
           const product = products?.find(p => p.id === item.product_id);
           return product && item.quantity > product.stock;

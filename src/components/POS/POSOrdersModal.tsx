@@ -313,7 +313,8 @@ export function POSOrdersModal({ orders, onClose, onSelectOrder, onEditOrder, on
       const possibleFileNames = [
         `Ticket_${order.id}.txt`,
         `Ticket_Credito_Cliente_${order.id}.txt`,
-        `Ticket_Credito_Caja_${order.id}.txt`
+        `Ticket_Credito_Caja_${order.id}.txt`,
+        `PreTicket_${order.id}.txt`
       ];
 
       let ticketFound = false;

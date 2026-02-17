@@ -34,7 +34,8 @@ export async function fetchTicketContent(saleId: string): Promise<string | null>
   const possibleFileNames = [
     `Ticket_${saleId}.txt`,
     `Ticket_Credito_Cliente_${saleId}.txt`,
-    `Ticket_Credito_Caja_${saleId}.txt`
+    `Ticket_Credito_Caja_${saleId}.txt`,
+    `PreTicket_${saleId}.txt`
   ];
 
   for (const fileName of possibleFileNames) {
