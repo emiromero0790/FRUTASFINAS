@@ -25,6 +25,9 @@ interface SaleResult {
   client_name: string;
   total: number;
   created_at: string;
+  status: string;
+  remaining_balance: number;
+  amount_paid: number;
 }
 
 interface SaleItem {
@@ -157,8 +160,8 @@ export function POSValesModal({ onClose }: POSValesModalProps) {
     try {
       const { data, error } = await supabase
         .from('sales')
-        .select('id, client_name, total, created_at')
-        .eq('status', 'paid')
+        .select('id, client_name, total, created_at, status, remaining_balance, amount_paid')
+        .in('status', ['paid', 'pending'])
         .order('created_at', { ascending: false })
         .limit(15);
 
@@ -182,8 +185,8 @@ export function POSValesModal({ onClose }: POSValesModalProps) {
     try {
       const { data, error } = await supabase
         .from('sales')
-        .select('id, client_name, total, created_at')
-        .eq('status', 'paid')
+        .select('id, client_name, total, created_at, status, remaining_balance, amount_paid')
+        .in('status', ['paid', 'pending'])
         .ilike('client_name', `%${term}%`)
         .order('created_at', { ascending: false })
         .limit(15);
@@ -281,10 +284,50 @@ export function POSValesModal({ onClose }: POSValesModalProps) {
 
         if (movError) throw movError;
 
+        // If credit sale, also apply as abono to reduce the debt
+        if (selectedSale && selectedSale.status === 'pending' && selectedSale.remaining_balance > 0) {
+          const abonoAmount = Math.min(returnTotal, selectedSale.remaining_balance);
+          const newAmountPaid = (selectedSale.amount_paid || 0) + abonoAmount;
+          const newRemainingBalance = Math.max(0, selectedSale.remaining_balance - abonoAmount);
+          const newStatus = newRemainingBalance <= 0 ? 'paid' : 'pending';
+
+          await supabase
+            .from('sales')
+            .update({
+              amount_paid: newAmountPaid,
+              remaining_balance: newRemainingBalance,
+              status: newStatus
+            })
+            .eq('id', selectedSale.id);
+
+          await supabase
+            .from('payments')
+            .insert({
+              sale_id: selectedSale.id,
+              amount: abonoAmount,
+              payment_method: 'devolucion_efectivo',
+              reference: `DEV-${Date.now().toString().slice(-8)}`,
+              created_by: user?.id
+            });
+
+          const { data: latestClient } = await supabase
+            .from('clients')
+            .select('balance')
+            .eq('id', selectedClient.id)
+            .single();
+          if (latestClient) {
+            const newClientBalance = Math.max(0, latestClient.balance - abonoAmount);
+            await supabase
+              .from('clients')
+              .update({ balance: newClientBalance })
+              .eq('id', selectedClient.id);
+          }
+        }
+
         const refundTicket = generateRefundTicket(selectedClient.name, returnTotal, returnDescription);
         downloadTicket(refundTicket, `Devolucion_Efectivo_${selectedClient.name.replace(/\s+/g, '_')}_${Date.now()}_ffd.txt`);
 
-        alert(`Devolución en efectivo registrada: $${returnTotal.toFixed(2)}`);
+        alert(`Devolución en efectivo registrada: $${returnTotal.toFixed(2)}${selectedSale?.status === 'pending' ? '. Se aplicó como abono a la venta a crédito.' : ''}`);
       } else {
         const folio = `VAL-${Date.now().toString().slice(-6)}`;
 
@@ -326,7 +369,60 @@ export function POSValesModal({ onClose }: POSValesModalProps) {
         downloadValeTicket(formattedVale);
 
         setVales(prev => [formattedVale, ...prev]);
-        alert('Vale registrado exitosamente');
+
+        // If credit sale, apply vale amount as abono
+        if (selectedSale && selectedSale.status === 'pending' && selectedSale.remaining_balance > 0) {
+          const abonoAmount = Math.min(returnTotal, selectedSale.remaining_balance);
+          const newAmountPaid = (selectedSale.amount_paid || 0) + abonoAmount;
+          const newRemainingBalance = Math.max(0, selectedSale.remaining_balance - abonoAmount);
+          const newStatus = newRemainingBalance <= 0 ? 'paid' : 'pending';
+
+          await supabase
+            .from('sales')
+            .update({
+              amount_paid: newAmountPaid,
+              remaining_balance: newRemainingBalance,
+              status: newStatus
+            })
+            .eq('id', selectedSale.id);
+
+          await supabase
+            .from('payments')
+            .insert({
+              sale_id: selectedSale.id,
+              amount: abonoAmount,
+              payment_method: 'vale_devolucion',
+              reference: folio,
+              created_by: user?.id
+            });
+
+          const clientRecord = clients.find(c => c.id === newVale.cliente_id);
+          if (clientRecord) {
+            const { data: latestClient } = await supabase
+              .from('clients')
+              .select('balance')
+              .eq('id', clientRecord.id)
+              .single();
+            if (latestClient) {
+              const newClientBalance = Math.max(0, latestClient.balance - abonoAmount);
+              await supabase
+                .from('clients')
+                .update({ balance: newClientBalance })
+                .eq('id', clientRecord.id);
+            }
+          }
+
+          formattedVale.disponible = 0;
+          formattedVale.estatus = 'USADO';
+          await supabase
+            .from('vales_devolucion')
+            .update({ disponible: 0, estatus: 'USADO' })
+            .eq('id', formattedVale.id);
+
+          alert(`Vale registrado y aplicado como abono de $${abonoAmount.toFixed(2)} a la venta a crédito. Saldo restante: $${newRemainingBalance.toFixed(2)}`);
+        } else {
+          alert('Vale registrado exitosamente');
+        }
       }
 
       setNewVale({
@@ -856,6 +952,7 @@ ${separator}
                               <th className="text-left px-3 py-2 text-gray-600 font-medium">Fecha</th>
                               <th className="text-right px-3 py-2 text-gray-600 font-medium">Importe</th>
                               <th className="text-left px-3 py-2 text-gray-600 font-medium">Cliente</th>
+                              <th className="text-center px-3 py-2 text-gray-600 font-medium">Estado</th>
                             </tr>
                           </thead>
                           <tbody>
@@ -869,6 +966,13 @@ ${separator}
                                 <td className="px-3 py-2 text-gray-700">{new Date(sale.created_at).toLocaleDateString('es-MX')}</td>
                                 <td className="px-3 py-2 text-right text-green-600 font-medium">${sale.total.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</td>
                                 <td className="px-3 py-2 text-gray-800">{sale.client_name}</td>
+                                <td className="px-3 py-2 text-center">
+                                  {sale.status === 'pending' ? (
+                                    <span className="px-2 py-0.5 bg-yellow-100 text-yellow-700 rounded-full text-xs font-medium">Crédito</span>
+                                  ) : (
+                                    <span className="px-2 py-0.5 bg-green-100 text-green-700 rounded-full text-xs font-medium">Pagada</span>
+                                  )}
+                                </td>
                               </tr>
                             ))}
                           </tbody>
@@ -877,12 +981,19 @@ ${separator}
                     </div>
                   )}
                   {selectedSale && (
-                    <div className="mt-2 p-2 bg-green-50 border border-green-200 rounded-lg">
+                    <div className={`mt-2 p-2 rounded-lg border ${selectedSale.status === 'pending' ? 'bg-yellow-50 border-yellow-200' : 'bg-green-50 border-green-200'}`}>
                       <div className="flex justify-between items-start">
                         <div>
-                          <div className="text-xs text-green-600 font-medium">Venta seleccionada:</div>
-                          <div className="text-sm text-green-800 font-medium">{selectedSale.id.slice(-8).toUpperCase()}</div>
-                          <div className="text-sm text-green-700">{selectedSale.client_name} - ${selectedSale.total.toFixed(2)}</div>
+                          <div className={`text-xs font-medium ${selectedSale.status === 'pending' ? 'text-yellow-600' : 'text-green-600'}`}>
+                            Venta seleccionada {selectedSale.status === 'pending' ? '(Crédito)' : '(Pagada)'}:
+                          </div>
+                          <div className={`text-sm font-medium ${selectedSale.status === 'pending' ? 'text-yellow-800' : 'text-green-800'}`}>{selectedSale.id.slice(-8).toUpperCase()}</div>
+                          <div className={`text-sm ${selectedSale.status === 'pending' ? 'text-yellow-700' : 'text-green-700'}`}>
+                            {selectedSale.client_name} - Total: ${selectedSale.total.toFixed(2)}
+                            {selectedSale.status === 'pending' && selectedSale.remaining_balance > 0 && (
+                              <span className="ml-1">(Adeudo: ${selectedSale.remaining_balance.toFixed(2)})</span>
+                            )}
+                          </div>
                         </div>
                         <button
                           onClick={handleClearSale}
