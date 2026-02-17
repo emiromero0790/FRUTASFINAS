@@ -991,22 +991,28 @@ ${separator}
                           <div className={`text-sm ${selectedSale.status === 'pending' ? 'text-yellow-700' : 'text-green-700'}`}>
                             {selectedSale.client_name}
                           </div>
-                          <div className="text-xs mt-1 space-y-0.5">
-                            <div className="flex justify-between">
-                              <span className="text-gray-500">Monto Original:</span>
-                              <span className="font-medium">${selectedSale.total.toFixed(2)}</span>
-                            </div>
-                            <div className="flex justify-between">
-                              <span className="text-gray-500">Abonado:</span>
-                              <span className="font-medium text-green-600">${(selectedSale.amount_paid || 0).toFixed(2)}</span>
-                            </div>
-                            <div className="flex justify-between">
-                              <span className="text-gray-500">Restante por pagar:</span>
-                              <span className={`font-bold ${selectedSale.remaining_balance > 0 ? 'text-red-600' : 'text-green-600'}`}>
-                                ${(selectedSale.remaining_balance || 0).toFixed(2)}
-                              </span>
-                            </div>
-                          </div>
+                          {(() => {
+                            const paid = selectedSale.amount_paid || 0;
+                            const remaining = Math.max(0, selectedSale.total - paid);
+                            return (
+                              <div className="text-xs mt-1 space-y-0.5">
+                                <div className="flex justify-between">
+                                  <span className="text-gray-500">Monto Original:</span>
+                                  <span className="font-medium">${selectedSale.total.toFixed(2)}</span>
+                                </div>
+                                <div className="flex justify-between">
+                                  <span className="text-gray-500">Abonado:</span>
+                                  <span className="font-medium text-green-600">${paid.toFixed(2)}</span>
+                                </div>
+                                <div className="flex justify-between">
+                                  <span className="text-gray-500">Restante por pagar:</span>
+                                  <span className={`font-bold ${remaining > 0 ? 'text-red-600' : 'text-green-600'}`}>
+                                    ${remaining.toFixed(2)}
+                                  </span>
+                                </div>
+                              </div>
+                            );
+                          })()}
                         </div>
                         <button
                           onClick={handleClearSale}
