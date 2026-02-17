@@ -989,10 +989,23 @@ ${separator}
                           </div>
                           <div className={`text-sm font-medium ${selectedSale.status === 'pending' ? 'text-yellow-800' : 'text-green-800'}`}>{selectedSale.id.slice(-8).toUpperCase()}</div>
                           <div className={`text-sm ${selectedSale.status === 'pending' ? 'text-yellow-700' : 'text-green-700'}`}>
-                            {selectedSale.client_name} - Total: ${selectedSale.total.toFixed(2)}
-                            {selectedSale.status === 'pending' && selectedSale.remaining_balance > 0 && (
-                              <span className="ml-1">(Adeudo: ${selectedSale.remaining_balance.toFixed(2)})</span>
-                            )}
+                            {selectedSale.client_name}
+                          </div>
+                          <div className="text-xs mt-1 space-y-0.5">
+                            <div className="flex justify-between">
+                              <span className="text-gray-500">Monto Original:</span>
+                              <span className="font-medium">${selectedSale.total.toFixed(2)}</span>
+                            </div>
+                            <div className="flex justify-between">
+                              <span className="text-gray-500">Abonado:</span>
+                              <span className="font-medium text-green-600">${(selectedSale.amount_paid || 0).toFixed(2)}</span>
+                            </div>
+                            <div className="flex justify-between">
+                              <span className="text-gray-500">Restante por pagar:</span>
+                              <span className={`font-bold ${selectedSale.remaining_balance > 0 ? 'text-red-600' : 'text-green-600'}`}>
+                                ${(selectedSale.remaining_balance || 0).toFixed(2)}
+                              </span>
+                            </div>
                           </div>
                         </div>
                         <button
