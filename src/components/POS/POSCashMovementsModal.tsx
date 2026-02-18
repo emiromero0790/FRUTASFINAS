@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, DollarSign, Plus, Calendar, Building2, Vault, Receipt, ChevronLeft, ChevronRight, Filter, TrendingUp } from 'lucide-react';
+import { X, DollarSign, Plus, Calendar, Building2, Vault, Receipt, ChevronLeft, ChevronRight, Filter, TrendingUp, Ban } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../context/AuthContext';
 import { getMexicoCityDate, getMexicoCityDateString } from '../../utils/timezone';
@@ -434,6 +434,51 @@ ${new Date().toLocaleString('es-MX')}
     }
   };
 
+  const handleCancelMovement = async (movement: CashMovement) => {
+    const isIncomeEntry = movement.cargo?.startsWith('INGRESO:') || movement.monto < 0;
+    const isBoveda = movement.tipo === 'caja_mayor';
+    const tipoTexto = isBoveda ? 'bóveda' : isIncomeEntry ? 'ingreso' : 'gasto';
+    
+    if (!confirm(`¿Está seguro de cancelar este movimiento de ${tipoTexto} por $${Math.abs(movement.monto).toLocaleString('es-MX')}?\n\nEsto revertirá el monto correspondiente.`)) {
+      return;
+    }
+
+    try {
+      const { error: deleteError } = await supabase
+        .from('cash_movements')
+        .delete()
+        .eq('id', movement.id);
+
+      if (deleteError) throw deleteError;
+
+      const gastoTipos = ['gasto', 'deposito_bancario', 'pago_proveedor', 'prestamo', 'otros'];
+      if (gastoTipos.includes(movement.tipo) && currentCashRegisterId) {
+        const { data: registerData } = await supabase
+          .from('cash_registers')
+          .select('total_expenses')
+          .eq('id', currentCashRegisterId)
+          .single();
+
+        if (registerData) {
+          const currentExpenses = registerData.total_expenses || 0;
+          const revertAmount = isIncomeEntry ? Math.abs(movement.monto) : -Math.abs(movement.monto);
+          const newExpenses = Math.max(0, currentExpenses + revertAmount);
+
+          await supabase
+            .from('cash_registers')
+            .update({ total_expenses: newExpenses })
+            .eq('id', currentCashRegisterId);
+        }
+      }
+
+      setMovements(prev => prev.filter(m => m.id !== movement.id));
+      alert(`Movimiento de ${tipoTexto} cancelado y revertido exitosamente.`);
+    } catch (err) {
+      console.error('Error cancelling movement:', err);
+      alert('Error al cancelar el movimiento');
+    }
+  };
+
   // Apply date filter first - compare dates as strings (YYYY-MM-DD format) to avoid timezone issues
   const dateRange = getDateRange(dateFilter);
   const dateFilteredMovements = dateRange 
@@ -786,18 +831,19 @@ ${new Date().toLocaleString('es-MX')}
                   <th className="text-center p-3 text-gray-700 font-semibold">Caja</th>
                   <th className="text-left p-3 text-gray-700 font-semibold">Usuario</th>
                   <th className="text-center p-3 text-gray-700 font-semibold">Hora</th>
+                  <th className="text-center p-3 text-gray-700 font-semibold">Acciones</th>
                 </tr>
               </thead>
               <tbody>
                 {loading ? (
                   <tr>
-                    <td colSpan={7} className="p-8 text-center text-gray-500">
+                    <td colSpan={8} className="p-8 text-center text-gray-500">
                       <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-orange-500 mx-auto"></div>
                     </td>
                   </tr>
                 ) : filteredMovements.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="p-8 text-center text-gray-500">
+                    <td colSpan={8} className="p-8 text-center text-gray-500">
                       <div className="flex flex-col items-center">
                         {activeTab === 'boveda' ? (
                           <Vault className="h-12 w-12 text-gray-300 mb-2" />
@@ -837,6 +883,15 @@ ${new Date().toLocaleString('es-MX')}
                           hour: '2-digit', 
                           minute: '2-digit' 
                         })}
+                      </td>
+                      <td className="p-3 text-center">
+                        <button
+                          onClick={() => handleCancelMovement(movement)}
+                          className="p-1.5 text-red-500 hover:text-red-700 hover:bg-red-50 rounded-lg transition"
+                          title="Cancelar movimiento"
+                        >
+                          <Ban className="h-4 w-4" />
+                        </button>
                       </td>
                     </tr>
                   ))
