@@ -30,10 +30,13 @@ export function DataTable({
   const [sortConfig, setSortConfig] = useState<{ key: string; direction: 'asc' | 'desc' } | null>(null);
 
   // Filter data based on search term
-  const filteredData = data.filter(item =>
-    Object.values(item).some(value =>
-      value?.toString().toLowerCase().includes(searchTerm.toLowerCase())
-    )
+  const lowerSearch = searchTerm.toLowerCase();
+  const filteredData = searchTerm.trim() === '' ? data : data.filter(item =>
+    Object.values(item).some(value => {
+      if (value === null || value === undefined) return false;
+      if (typeof value === 'object') return false;
+      return String(value).toLowerCase().includes(lowerSearch);
+    })
   );
 
   // Sort data
@@ -189,7 +192,7 @@ export function DataTable({
                 <input
                   type="text"
                   value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
+                  onChange={(e) => { setSearchTerm(e.target.value); setCurrentPage(1); }}
                   className="w-32 lg:w-auto pl-10 pr-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                   placeholder="Buscar..."
                 />

@@ -19,11 +19,11 @@ export function useProducts() {
 
       const formattedProducts: Product[] = data.map(item => ({
         id: item.id,
-        name: item.name,
-        code: item.code,
-        line: item.line,
-        subline: item.subline,
-        unit: item.unit,
+        name: item.name || '',
+        code: item.code || '',
+        line: item.line || '',
+        subline: item.subline || '',
+        unit: item.unit || '',
         stock: Number(item.stock) || 0,
         cost: Number(item.cost) || 0,
         price1: Number(item.price1) || Number(item.price) || 0,
@@ -32,7 +32,7 @@ export function useProducts() {
         price4: Number(item.price4) || Number(item.price1) || 0,
         price5: Number(item.price5) || Number(item.price1) || 0,
         tara: item.tara || false,
-        status: item.status
+        status: item.status || ''
       }));
 
       setProducts(formattedProducts);
