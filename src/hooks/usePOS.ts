@@ -66,7 +66,8 @@ export function usePOS() {
         .from('products')
         .select('id, name, code, line, subline, unit, stock, price1, price2, price3, price4, price5, tara, status')
         .eq('status', 'active')
-        .order('name');
+        .order('name')
+        .limit(10000);
 
       if (error) throw error;
 

@@ -10,12 +10,21 @@ export function useProducts() {
   const fetchProducts = async () => {
     try {
       setLoading(true);
-      const { data, error } = await supabase
+      const { data, error, count } = await supabase
         .from('products')
-        .select('*')
-        .order('name', { ascending: true });
+        .select('*', { count: 'exact' })
+        .order('name', { ascending: true })
+        .limit(10000);
 
       if (error) throw error;
+
+      console.log(`[useProducts] Total en BD: ${count}, recibidos: ${data?.length}`);
+      const pera = data.filter(p => p.name?.toLowerCase().includes('pera'));
+      if (pera.length > 0) {
+        console.log('[useProducts] Productos PERA encontrados:', pera.map(p => p.name));
+      } else {
+        console.warn('[useProducts] ⚠️ No se encontró ningún producto PERA en los datos de Supabase');
+      }
 
       const formattedProducts: Product[] = data.map(item => ({
         id: item.id,
