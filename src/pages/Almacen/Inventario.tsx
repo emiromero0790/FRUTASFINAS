@@ -5,7 +5,7 @@ import { ProductForm } from '../../components/Almacen/ProductosForm';
 import { useProducts } from '../../hooks/useProducts';
 import { useSublineas } from '../../hooks/useSublineas';
 import { Product } from '../../types';
-import { Plus, Edit, Trash2, Eye, X, FileSpreadsheet, FileText, Filter } from 'lucide-react';
+import { Plus, Edit, Trash2, Eye, X, FileSpreadsheet, FileText, Filter, Search } from 'lucide-react';
 
 export function Inventario() {
   const { products, loading, error, createProduct, updateProduct, deleteProduct } = useProducts();
@@ -15,13 +15,25 @@ export function Inventario() {
   const [viewingProduct, setViewingProduct] = useState<Product | null>(null);
   const [showViewModal, setShowViewModal] = useState(false);
   const [filterStockPositive, setFilterStockPositive] = useState(false);
+  const [searchTerm, setSearchTerm] = useState('');
 
   const filteredProducts = useMemo(() => {
+    let result = products;
     if (filterStockPositive) {
-      return products.filter(p => p.stock > 0);
+      result = result.filter(p => p.stock > 0);
     }
-    return products;
-  }, [products, filterStockPositive]);
+    if (searchTerm.trim()) {
+      const lower = searchTerm.trim().toLowerCase();
+      result = result.filter(p =>
+        (p.name || '').toLowerCase().includes(lower) ||
+        (p.code || '').toLowerCase().includes(lower) ||
+        (p.line || '').toLowerCase().includes(lower) ||
+        (p.subline || '').toLowerCase().includes(lower) ||
+        (p.unit || '').toLowerCase().includes(lower)
+      );
+    }
+    return result;
+  }, [products, filterStockPositive, searchTerm]);
 
   const exportToExcel = () => {
     const dataToExport = filteredProducts.map(p => ({
@@ -307,10 +319,28 @@ export function Inventario() {
       )}
 
       <Card title="Inventario de Productos">
+        <div className="px-4 pt-4 pb-2 flex items-center justify-between gap-3">
+          <div className="relative flex-1 max-w-sm">
+            <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+            <input
+              type="text"
+              value={searchTerm}
+              onChange={e => setSearchTerm(e.target.value)}
+              placeholder="Buscar por nombre, código, línea..."
+              className="w-full pl-9 pr-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            />
+          </div>
+          {searchTerm && (
+            <span className="text-sm text-gray-500">
+              {filteredProducts.length} resultado{filteredProducts.length !== 1 ? 's' : ''}
+            </span>
+          )}
+        </div>
         <DataTable
           data={filteredProducts}
           columns={columns}
           title="Lista de Productos"
+          searchable={false}
         />
       </Card>
 
