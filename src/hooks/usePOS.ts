@@ -62,15 +62,27 @@ export function usePOS() {
   // Fetch products with 5 price levels
   const fetchProducts = async () => {
     try {
-      const { data, error } = await supabase
-        .from('products')
-        .select('id, name, code, line, subline, unit, stock, price1, price2, price3, price4, price5, tara, status')
-        .eq('status', 'active')
-        .order('name')
-        .limit(10000);
+      const PAGE_SIZE = 1000;
+      let allPosRaw: any[] = [];
+      let posPage = 0;
+      let posHasMore = true;
 
-      if (error) throw error;
+      while (posHasMore) {
+        const from = posPage * PAGE_SIZE;
+        const to = from + PAGE_SIZE - 1;
+        const { data: pageData, error: pageError } = await supabase
+          .from('products')
+          .select('id, name, code, line, subline, unit, stock, price1, price2, price3, price4, price5, tara, status')
+          .eq('status', 'active')
+          .order('name')
+          .range(from, to);
+        if (pageError) throw pageError;
+        allPosRaw = allPosRaw.concat(pageData || []);
+        posHasMore = (pageData?.length ?? 0) === PAGE_SIZE;
+        posPage++;
+      }
 
+      const data = allPosRaw;
       const posProducts: POSProduct[] = data.map(product => ({
         id: product.id,
         name: product.name,

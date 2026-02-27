@@ -1,0 +1,4790 @@
+[
+  {
+    "name": "ZARZAMORA"
+  },
+  {
+    "name": "ZARZAMORA"
+  },
+  {
+    "name": "ZAPOTE CAJA GRANDE"
+  },
+  {
+    "name": "ZAPOTE CAJA CHICA"
+  },
+  {
+    "name": "UVA TIMCO CATALINA"
+  },
+  {
+    "name": "UVA THOMPSON DOLE"
+  },
+  {
+    "name": "UVA THOMPSOM CARTON GESEX"
+  },
+  {
+    "name": "UVA SWEET CELEBRATION MV"
+  },
+  {
+    "name": "UVA SWEET CELEBRATION JASMINE"
+  },
+  {
+    "name": "UVA SWEET CELEBRATION GRANEL"
+  },
+  {
+    "name": "UVA SWEET CELEBRATION GOLDEN HORSE"
+  },
+  {
+    "name": "UVA SUPERIR DON ELIAS"
+  },
+  {
+    "name": "UVA SUPERIOR XL3 ENJOY"
+  },
+  {
+    "name": "UVA SUPERIOR XL VANGUARD "
+  },
+  {
+    "name": "UVA SUPERIOR XL GOLDEN OX"
+  },
+  {
+    "name": "UVA SUPERIOR XL GOLDEN HORSE"
+  },
+  {
+    "name": "UVA SUPERIOR XL CARTON ECOSAC"
+  },
+  {
+    "name": "UVA SUPERIOR WUDANG"
+  },
+  {
+    "name": "UVA SUPERIOR WILD FLOWER"
+  },
+  {
+    "name": "UVA SUPERIOR VIVA"
+  },
+  {
+    "name": "UVA SUPERIOR VISTA DEL SOL"
+  },
+  {
+    "name": "UVA SUPERIOR VINMAR"
+  },
+  {
+    "name": "UVA SUPERIOR VIKING"
+  },
+  {
+    "name": "UVA SUPERIOR VIDAEXPORT"
+  },
+  {
+    "name": "UVA SUPERIOR VESTAL"
+  },
+  {
+    "name": "UVA SUPERIOR VERT FRUT"
+  },
+  {
+    "name": "UVA SUPERIOR VAQUERO"
+  },
+  {
+    "name": "UVA SUPERIOR VALLEY GRAPE "
+  },
+  {
+    "name": "UVA SUPERIOR VALERIANA"
+  },
+  {
+    "name": "UVA SUPERIOR UNICEL MV"
+  },
+  {
+    "name": "UVA SUPERIOR TWO DRAGON"
+  },
+  {
+    "name": "UVA SUPERIOR TUKU"
+  },
+  {
+    "name": "UVA SUPERIOR TOUCHE PREMIUM"
+  },
+  {
+    "name": "UVA SUPERIOR TOP BRAS UNICEL"
+  },
+  {
+    "name": "UVA SUPERIOR TOP BRAS CARTON"
+  },
+  {
+    "name": "UVA SUPERIOR TIGER"
+  },
+  {
+    "name": "UVA SUPERIOR TENTATION"
+  },
+  {
+    "name": "UVA SUPERIOR TARAHUMARA"
+  },
+  {
+    "name": "UVA SUPERIOR TABLE GRAPE"
+  },
+  {
+    "name": "UVA SUPERIOR SYMPHONY"
+  },
+  {
+    "name": "UVA SUPERIOR SWANKY"
+  },
+  {
+    "name": "UVA SUPERIOR SUPER SWEET"
+  },
+  {
+    "name": "UVA SUPERIOR SUNVIEW"
+  },
+  {
+    "name": "UVA SUPERIOR SUNILAND"
+  },
+  {
+    "name": "UVA SUPERIOR SUNFIRE"
+  },
+  {
+    "name": "UVA SUPERIOR SUNDALE"
+  },
+  {
+    "name": "UVA SUPERIOR SUN RIDGE"
+  },
+  {
+    "name": "UVA SUPERIOR SUN POWER"
+  },
+  {
+    "name": "UVA SUPERIOR SUN LIGHT"
+  },
+  {
+    "name": "UVA SUPERIOR SUN FRUITS"
+  },
+  {
+    "name": "UVA SUPERIOR SUBSOLE"
+  },
+  {
+    "name": "UVA SUPERIOR STATE VINEYARDS"
+  },
+  {
+    "name": "UVA SUPERIOR STARR RANCH"
+  },
+  {
+    "name": "UVA SUPERIOR SORBET"
+  },
+  {
+    "name": "UVA SUPERIOR SOL PRODUCE"
+  },
+  {
+    "name": "UVA SUPERIOR SKY KING"
+  },
+  {
+    "name": "UVA SUPERIOR SILVER HAWK"
+  },
+  {
+    "name": "UVA SUPERIOR SHOW TIME"
+  },
+  {
+    "name": "UVA SUPERIOR SELECTED FLAVOR"
+  },
+  {
+    "name": "UVA SUPERIOR SAN MIGUEL"
+  },
+  {
+    "name": "UVA SUPERIOR SAN CLEMENTE"
+  },
+  {
+    "name": "UVA SUPERIOR SAM SONS"
+  },
+  {
+    "name": "UVA SUPERIOR RVR AGRO"
+  },
+  {
+    "name": "UVA SUPERIOR ROYAL"
+  },
+  {
+    "name": "UVA SUPERIOR ROKKO"
+  },
+  {
+    "name": "UVA SUPERIOR RIO BCO"
+  },
+  {
+    "name": "UVA SUPERIOR RED FIRE JUMBO"
+  },
+  {
+    "name": "UVA SUPERIOR RED  DRAGON "
+  },
+  {
+    "name": "UVA SUPERIOR PRISTINE"
+  },
+  {
+    "name": "UVA SUPERIOR PRIME 1"
+  },
+  {
+    "name": "UVA SUPERIOR PRETTY LADY"
+  },
+  {
+    "name": "UVA SUPERIOR PREMIER"
+  },
+  {
+    "name": "UVA SUPERIOR POLAR"
+  },
+  {
+    "name": "UVA SUPERIOR PLAST IFG ELEVEN"
+  },
+  {
+    "name": "UVA SUPERIOR PERUVIAN INCA"
+  },
+  {
+    "name": "UVA SUPERIOR PATRICIA"
+  },
+  {
+    "name": "UVA SUPERIOR PANDOL"
+  },
+  {
+    "name": "UVA SUPERIOR PANDA"
+  },
+  {
+    "name": "UVA SUPERIOR PACIFIC GOLD"
+  },
+  {
+    "name": "UVA SUPERIOR OXXY"
+  },
+  {
+    "name": "UVA SUPERIOR OROUI"
+  },
+  {
+    "name": "UVA SUPERIOR ORNELAS"
+  },
+  {
+    "name": "UVA SUPERIOR OPPY"
+  },
+  {
+    "name": "UVA SUPERIOR NUNA"
+  },
+  {
+    "name": "UVA SUPERIOR NORTHERN SUN"
+  },
+  {
+    "name": "UVA SUPERIOR NATURES PARTNER"
+  },
+  {
+    "name": "UVA SUPERIOR NATURA"
+  },
+  {
+    "name": "UVA SUPERIOR NATIVE SON"
+  },
+  {
+    "name": "UVA SUPERIOR MULTIFRESH"
+  },
+  {
+    "name": "UVA SUPERIOR MR LEON"
+  },
+  {
+    "name": "UVA SUPERIOR MR GLOBE"
+  },
+  {
+    "name": "UVA SUPERIOR MOLINA"
+  },
+  {
+    "name": "UVA SUPERIOR MISTI"
+  },
+  {
+    "name": "UVA SUPERIOR MIRANDA TABLE GRAPES"
+  },
+  {
+    "name": "UVA SUPERIOR MELO"
+  },
+  {
+    "name": "UVA SUPERIOR MASTER TOUCH"
+  },
+  {
+    "name": "UVA SUPERIOR MARILYN"
+  },
+  {
+    "name": "UVA SUPERIOR MARCELA"
+  },
+  {
+    "name": "UVA SUPERIOR MALLKI"
+  },
+  {
+    "name": "UVA SUPERIOR MAJESTIC"
+  },
+  {
+    "name": "UVA SUPERIOR MAIKI"
+  },
+  {
+    "name": "UVA SUPERIOR MADERA GESEX"
+  },
+  {
+    "name": "UVA SUPERIOR LUGO"
+  },
+  {
+    "name": "UVA SUPERIOR LUCY"
+  },
+  {
+    "name": "UVA SUPERIOR LL GREEN SEEDLESS"
+  },
+  {
+    "name": "UVA SUPERIOR LE MANS"
+  },
+  {
+    "name": "UVA SUPERIOR LA VENTA"
+  },
+  {
+    "name": "UVA SUPERIOR KRAFT"
+  },
+  {
+    "name": "UVA SUPERIOR KING WHEELER"
+  },
+  {
+    "name": "UVA SUPERIOR KING CROWN"
+  },
+  {
+    "name": "UVA SUPERIOR KING B"
+  },
+  {
+    "name": "UVA SUPERIOR KAMUK"
+  },
+  {
+    "name": "UVA SUPERIOR JUST BETTER"
+  },
+  {
+    "name": "UVA SUPERIOR JUMBO VERFRUT"
+  },
+  {
+    "name": "UVA SUPERIOR JUMBO INTI FRESH"
+  },
+  {
+    "name": "UVA SUPERIOR JUMBO  RIACHUELO"
+  },
+  {
+    "name": "UVA SUPERIOR JR VALLEY"
+  },
+  {
+    "name": "UVA SUPERIOR JR PRODUCE"
+  },
+  {
+    "name": "UVA SUPERIOR JOY FRESH"
+  },
+  {
+    "name": "UVA SUPERIOR JJJ PURAFRUT"
+  },
+  {
+    "name": "UVA SUPERIOR JJJ PROVEX"
+  },
+  {
+    "name": "UVA SUPERIOR JJJ MADERA ECOSAC "
+  },
+  {
+    "name": "UVA SUPERIOR JJ DON OSCAR"
+  },
+  {
+    "name": "UVA SUPERIOR JJ DOBLE JUMBO GOLDEN HORSE"
+  },
+  {
+    "name": "UVA SUPERIOR JJ CAMPOSOL CAJA MADERA"
+  },
+  {
+    "name": "UVA SUPERIOR JJ  VANGUARD"
+  },
+  {
+    "name": "UVA SUPERIOR JASVINE"
+  },
+  {
+    "name": "UVA SUPERIOR INKAVID"
+  },
+  {
+    "name": "UVA SUPERIOR ILLUMINE"
+  },
+  {
+    "name": "UVA SUPERIOR IDOL 3 JUMBO CJ PLASTICO"
+  },
+  {
+    "name": "UVA SUPERIOR IDOL  2 JUMBO CJ MADERA"
+  },
+  {
+    "name": "UVA SUPERIOR HOLY MOLY"
+  },
+  {
+    "name": "UVA SUPERIOR HMC"
+  },
+  {
+    "name": "UVA SUPERIOR GREEN SEEDLESS JUMBO"
+  },
+  {
+    "name": "UVA SUPERIOR GRAPE MAN"
+  },
+  {
+    "name": "UVA SUPERIOR GRAPE KING"
+  },
+  {
+    "name": "UVA SUPERIOR GRAPE CO"
+  },
+  {
+    "name": "UVA SUPERIOR GRANEL PLAST "
+  },
+  {
+    "name": "UVA SUPERIOR GRANEL GRANDE PLAST"
+  },
+  {
+    "name": "UVA SUPERIOR GRANDEZZA"
+  },
+  {
+    "name": "UVA SUPERIOR GOMEZ FRESH"
+  },
+  {
+    "name": "UVA SUPERIOR GOLDEN BOY"
+  },
+  {
+    "name": "UVA SUPERIOR GOLD CUP"
+  },
+  {
+    "name": "UVA SUPERIOR GINI"
+  },
+  {
+    "name": "UVA SUPERIOR GENERICA"
+  },
+  {
+    "name": "UVA SUPERIOR GABY"
+  },
+  {
+    "name": "UVA SUPERIOR FULL MOON"
+  },
+  {
+    "name": "UVA SUPERIOR FRUSAN"
+  },
+  {
+    "name": "UVA SUPERIOR FRESHFARM"
+  },
+  {
+    "name": "UVA SUPERIOR FOUR STAR"
+  },
+  {
+    "name": "UVA SUPERIOR FAMILY GRAPE"
+  },
+  {
+    "name": "UVA SUPERIOR FAITH"
+  },
+  {
+    "name": "UVA SUPERIOR EMERALD"
+  },
+  {
+    "name": "UVA SUPERIOR EL MEJOR SABOR"
+  },
+  {
+    "name": "UVA SUPERIOR EAGLE"
+  },
+  {
+    "name": "UVA SUPERIOR DULCINEA"
+  },
+  {
+    "name": "UVA SUPERIOR DULCET"
+  },
+  {
+    "name": "UVA SUPERIOR DO�A NORMA"
+  },
+  {
+    "name": "UVA SUPERIOR DOUBLE JAY"
+  },
+  {
+    "name": "UVA SUPERIOR DON PANCHO"
+  },
+  {
+    "name": "UVA SUPERIOR DOLE"
+  },
+  {
+    "name": "UVA SUPERIOR DOBLE JUMBO INTI FRESH"
+  },
+  {
+    "name": "UVA SUPERIOR DOBLE JAY"
+  },
+  {
+    "name": "UVA SUPERIOR DIVINE"
+  },
+  {
+    "name": "UVA SUPERIOR DIVA"
+  },
+  {
+    "name": "UVA SUPERIOR DIRECT SOURCE"
+  },
+  {
+    "name": "UVA SUPERIOR DESERT PRIDE"
+  },
+  {
+    "name": "UVA SUPERIOR DELANO"
+  },
+  {
+    "name": "UVA SUPERIOR DANIA"
+  },
+  {
+    "name": "UVA SUPERIOR COUNTY LINE"
+  },
+  {
+    "name": "UVA SUPERIOR COLUMBINE"
+  },
+  {
+    "name": "UVA SUPERIOR CHICHA"
+  },
+  {
+    "name": "UVA SUPERIOR CHELAN"
+  },
+  {
+    "name": "UVA SUPERIOR CFN"
+  },
+  {
+    "name": "UVA SUPERIOR CATALINA"
+  },
+  {
+    "name": "UVA SUPERIOR CASTLE ROCK"
+  },
+  {
+    "name": "UVA SUPERIOR CASTELLANA"
+  },
+  {
+    "name": "UVA SUPERIOR CASCADA"
+  },
+  {
+    "name": "UVA SUPERIOR CARTON MV"
+  },
+  {
+    "name": "UVA SUPERIOR CARTON FLAVOR "
+  },
+  {
+    "name": "UVA SUPERIOR CARNIVAL"
+  },
+  {
+    "name": "UVA SUPERIOR CANGURO"
+  },
+  {
+    "name": "UVA SUPERIOR CAMPOSOL CAJA CART�N "
+  },
+  {
+    "name": "UVA SUPERIOR CAMPO BORQUEZ"
+  },
+  {
+    "name": "UVA SUPERIOR CALIFORNIA"
+  },
+  {
+    "name": "UVA SUPERIOR CALI SWEET"
+  },
+  {
+    "name": "UVA SUPERIOR CALERA"
+  },
+  {
+    "name": "UVA SUPERIOR CAJA NEGRA"
+  },
+  {
+    "name": "UVA SUPERIOR CADIME"
+  },
+  {
+    "name": "UVA SUPERIOR BULL EYES"
+  },
+  {
+    "name": "UVA SUPERIOR BUENA VISTA"
+  },
+  {
+    "name": "UVA SUPERIOR BRAVO"
+  },
+  {
+    "name": "UVA SUPERIOR BRAVANTE"
+  },
+  {
+    "name": "UVA SUPERIOR BIOSON"
+  },
+  {
+    "name": "UVA SUPERIOR BELLA FRUTA"
+  },
+  {
+    "name": "UVA SUPERIOR BAY ORGANIC"
+  },
+  {
+    "name": "UVA SUPERIOR BARI"
+  },
+  {
+    "name": "UVA SUPERIOR AMERICA"
+  },
+  {
+    "name": "UVA SUPERIOR ALIS"
+  },
+  {
+    "name": "UVA SUPERIOR ALICE"
+  },
+  {
+    "name": "UVA SUPERIOR AIR CHIEF"
+  },
+  {
+    "name": "UVA SUPERIOR AGROVICTORIA"
+  },
+  {
+    "name": "UVA SUPERIOR AGROLATINA"
+  },
+  {
+    "name": "UVA SUPERIOR AGRICOM"
+  },
+  {
+    "name": "UVA SUPERIOR AGRICOLA GUAYABO"
+  },
+  {
+    "name": "UVA SUPERIOR 4 JUMBO RIACHUELO"
+  },
+  {
+    "name": "UVA SUPERIOR 4 JUMBO IDOL"
+  },
+  {
+    "name": "UVA SUPERIOR 3J ENJOY"
+  },
+  {
+    "name": "UVA SUPERIOR 3 JUMBO DON LUIS"
+  },
+  {
+    "name": "UVA SUPERIOR 3 JUMBO AMANDELLA"
+  },
+  {
+    "name": "UVA SUPERIOR 3 BROTHERS"
+  },
+  {
+    "name": "UVA SUPERIOR 16KG MISS GRAPE"
+  },
+  {
+    "name": "UVA SUPERIOR 16KG GOLDEN BOY"
+  },
+  {
+    "name": "UVA SUPERIOR 16KG FAMILI GRAPE"
+  },
+  {
+    "name": "UVA SUPERIOR 16KG BIG CITY"
+  },
+  {
+    "name": "UVA SUPERIOR 16KG AMERICA"
+  },
+  {
+    "name": "UVA SUPERIOR 16 KG SDA"
+  },
+  {
+    "name": "UVA SUPERIOR  SOL HORSE"
+  },
+  {
+    "name": "UVA SUPERIOR  L VERFRUT"
+  },
+  {
+    "name": "UVA SUPERIOR  JUMBO GOLDEN HORSE"
+  },
+  {
+    "name": "UVA SUPERIOR  JUMBO AGRICOLA LA GUERRERO SUNFRUITS"
+  },
+  {
+    "name": "UVA STELLA BELLA SUNVIEW"
+  },
+  {
+    "name": "UVA SCARLET MV"
+  },
+  {
+    "name": "UVA SCARLET JOSEPH"
+  },
+  {
+    "name": "UVA SCARLET DRAGON"
+  },
+  {
+    "name": "UVA RED VINTAGE MV"
+  },
+  {
+    "name": "UVA PASA JUMBO"
+  },
+  {
+    "name": "UVA PASA JUMBO"
+  },
+  {
+    "name": "UVA NEGRA WARRY"
+  },
+  {
+    "name": "UVA NEGRA TIGER"
+  },
+  {
+    "name": "UVA NEGRA SUN RIDGE"
+  },
+  {
+    "name": "UVA NEGRA SUBSOLE"
+  },
+  {
+    "name": "UVA NEGRA SILVER HAWK"
+  },
+  {
+    "name": "UVA NEGRA SANTA MONICA"
+  },
+  {
+    "name": "UVA NEGRA SAM SONS"
+  },
+  {
+    "name": "UVA NEGRA ROYAL"
+  },
+  {
+    "name": "UVA NEGRA RIACHUELO"
+  },
+  {
+    "name": "UVA NEGRA PIKET"
+  },
+  {
+    "name": "UVA NEGRA PANDOL"
+  },
+  {
+    "name": "UVA NEGRA NEW WOLD"
+  },
+  {
+    "name": "UVA NEGRA MV"
+  },
+  {
+    "name": "UVA NEGRA MIRABELLA"
+  },
+  {
+    "name": "UVA NEGRA JASVINE"
+  },
+  {
+    "name": "UVA NEGRA IRON HORSE"
+  },
+  {
+    "name": "UVA NEGRA ILLUMINE"
+  },
+  {
+    "name": "UVA NEGRA HARVEN"
+  },
+  {
+    "name": "UVA NEGRA GRUPO CARTER"
+  },
+  {
+    "name": "UVA NEGRA GRAPE GUYS"
+  },
+  {
+    "name": "UVA NEGRA GRANEL"
+  },
+  {
+    "name": "UVA NEGRA GOLD CUP"
+  },
+  {
+    "name": "UVA NEGRA DRAGON"
+  },
+  {
+    "name": "UVA NEGRA DOLE"
+  },
+  {
+    "name": "UVA NEGRA DIVINE"
+  },
+  {
+    "name": "UVA NEGRA COUNTYLINE"
+  },
+  {
+    "name": "UVA NEGRA CFN"
+  },
+  {
+    "name": "UVA NEGRA CASTLE ROCK"
+  },
+  {
+    "name": "UVA NEGRA CALIFORNIA"
+  },
+  {
+    "name": "UVA NEGRA BRAVO"
+  },
+  {
+    "name": "UVA NEGRA BIG CITY"
+  },
+  {
+    "name": "UVA NEGRA AIR CHIEF"
+  },
+  {
+    "name": "UVA NEGRA AGROFRUTA"
+  },
+  {
+    "name": "UVA NEGRA 888"
+  },
+  {
+    "name": "UVA NEGRA 3 BROTHERS"
+  },
+  {
+    "name": "UVA KRISSY BEAUTY GRAPES"
+  },
+  {
+    "name": "UVA JASVINE SWETT CELEBRATION"
+  },
+  {
+    "name": "UVA GLOBO YET"
+  },
+  {
+    "name": "UVA GLOBO VICONTO"
+  },
+  {
+    "name": "UVA GLOBO VERFRUT"
+  },
+  {
+    "name": "UVA GLOBO VBZ"
+  },
+  {
+    "name": "UVA GLOBO UNIFRTTI"
+  },
+  {
+    "name": "UVA GLOBO TOUCH"
+  },
+  {
+    "name": "UVA GLOBO TARAHUMARA"
+  },
+  {
+    "name": "UVA GLOBO SUNVIEW"
+  },
+  {
+    "name": "UVA GLOBO SUN RIDGE"
+  },
+  {
+    "name": "UVA GLOBO SUN KING"
+  },
+  {
+    "name": "UVA GLOBO SUGAR BABY"
+  },
+  {
+    "name": "UVA GLOBO SUBSOLE"
+  },
+  {
+    "name": "UVA GLOBO SAN EMILIO"
+  },
+  {
+    "name": "UVA GLOBO SACRAMENTO"
+  },
+  {
+    "name": "UVA GLOBO RIO BLANCO"
+  },
+  {
+    "name": "UVA GLOBO REGAL"
+  },
+  {
+    "name": "UVA GLOBO RED ROOSTER"
+  },
+  {
+    "name": "UVA GLOBO PLAST"
+  },
+  {
+    "name": "UVA GLOBO PAMPITA"
+  },
+  {
+    "name": "UVA GLOBO MULTIFRESH"
+  },
+  {
+    "name": "UVA GLOBO MR KK"
+  },
+  {
+    "name": "UVA GLOBO MISK"
+  },
+  {
+    "name": "UVA GLOBO MAYORAL"
+  },
+  {
+    "name": "UVA GLOBO MARQUEZ"
+  },
+  {
+    "name": "UVA GLOBO MARILYN"
+  },
+  {
+    "name": "UVA GLOBO MANUELITA"
+  },
+  {
+    "name": "UVA GLOBO MALKI"
+  },
+  {
+    "name": "UVA GLOBO MALINCHITA"
+  },
+  {
+    "name": "UVA GLOBO LUCKY DRAGON"
+  },
+  {
+    "name": "UVA GLOBO LION"
+  },
+  {
+    "name": "UVA GLOBO LG"
+  },
+  {
+    "name": "UVA GLOBO LA JOYA"
+  },
+  {
+    "name": "UVA GLOBO KING"
+  },
+  {
+    "name": "UVA GLOBO KANTU"
+  },
+  {
+    "name": "UVA GLOBO JOY PRODUCE"
+  },
+  {
+    "name": "UVA GLOBO ILLUMINE"
+  },
+  {
+    "name": "UVA GLOBO GRAPERY"
+  },
+  {
+    "name": "UVA GLOBO GRANEL"
+  },
+  {
+    "name": "UVA GLOBO GOLDEN GLOBE"
+  },
+  {
+    "name": "UVA GLOBO GOLD CUP"
+  },
+  {
+    "name": "UVA GLOBO FRUSAN"
+  },
+  {
+    "name": "UVA GLOBO FRESH"
+  },
+  {
+    "name": "UVA GLOBO FOURTUNE"
+  },
+  {
+    "name": "UVA GLOBO EXSER"
+  },
+  {
+    "name": "UVA GLOBO EMERALD VALLEY"
+  },
+  {
+    "name": "UVA GLOBO DON LUPE"
+  },
+  {
+    "name": "UVA GLOBO DOLE"
+  },
+  {
+    "name": "UVA GLOBO DJ"
+  },
+  {
+    "name": "UVA GLOBO DIVINE"
+  },
+  {
+    "name": "UVA GLOBO DIONE"
+  },
+  {
+    "name": "UVA GLOBO CTN"
+  },
+  {
+    "name": "UVA GLOBO CLASICA"
+  },
+  {
+    "name": "UVA GLOBO CHICHA"
+  },
+  {
+    "name": "UVA GLOBO CFN"
+  },
+  {
+    "name": "UVA GLOBO CASTELLANA"
+  },
+  {
+    "name": "UVA GLOBO CASCADIAN"
+  },
+  {
+    "name": "UVA GLOBO CANTARITO"
+  },
+  {
+    "name": "UVA GLOBO BRAVANTE"
+  },
+  {
+    "name": "UVA GLOBO BLACK"
+  },
+  {
+    "name": "UVA GLOBO BIG BRAND"
+  },
+  {
+    "name": "UVA GLOBO BAUZA"
+  },
+  {
+    "name": "UVA GLOBO BAJA VID"
+  },
+  {
+    "name": "UVA GLOBO AGRO RVR"
+  },
+  {
+    "name": "UVA GLOBO AGRICOM"
+  },
+  {
+    "name": "UVA GLOBO 3 BROTHERS"
+  },
+  {
+    "name": "UVA FLAME XXL 3 BROTHERS"
+  },
+  {
+    "name": "UVA FLAME WHITE BUNNY"
+  },
+  {
+    "name": "UVA FLAME WHEELER"
+  },
+  {
+    "name": "UVA FLAME WELCH"
+  },
+  {
+    "name": "UVA FLAME WAYNEK"
+  },
+  {
+    "name": "UVA FLAME VIVA"
+  },
+  {
+    "name": "UVA FLAME VINMAR"
+  },
+  {
+    "name": "UVA FLAME VIKING"
+  },
+  {
+    "name": "UVA FLAME VESTAL"
+  },
+  {
+    "name": "UVA FLAME VERFRUT"
+  },
+  {
+    "name": "UVA FLAME VANGUARD"
+  },
+  {
+    "name": "UVA FLAME VALERIANA"
+  },
+  {
+    "name": "UVA FLAME UNIFRUTI"
+  },
+  {
+    "name": "UVA FLAME UNICEL SUN RIDGE"
+  },
+  {
+    "name": "UVA FLAME TOP BRAS"
+  },
+  {
+    "name": "UVA FLAME TIMCO SANTA MONICA"
+  },
+  {
+    "name": "UVA FLAME TABLE GRAPE"
+  },
+  {
+    "name": "UVA FLAME SWANKY"
+  },
+  {
+    "name": "UVA FLAME SUPER NATURE"
+  },
+  {
+    "name": "UVA FLAME SUNVIEW"
+  },
+  {
+    "name": "UVA FLAME SUN POWER"
+  },
+  {
+    "name": "UVA FLAME SUN LIGHT"
+  },
+  {
+    "name": "UVA FLAME SUN JOY"
+  },
+  {
+    "name": "UVA FLAME SUGAR BABY"
+  },
+  {
+    "name": "UVA FLAME SUB SOLE"
+  },
+  {
+    "name": "UVA FLAME SILVER OXI"
+  },
+  {
+    "name": "UVA FLAME SIERRA MOON"
+  },
+  {
+    "name": "UVA FLAME SANTA MONICA PLASTICO"
+  },
+  {
+    "name": "UVA FLAME SANTA MONICA CARTON"
+  },
+  {
+    "name": "UVA FLAME SAN CARLOS"
+  },
+  {
+    "name": "UVA FLAME SACTA"
+  },
+  {
+    "name": "UVA FLAME RUDY"
+  },
+  {
+    "name": "UVA FLAME ROYAL"
+  },
+  {
+    "name": "UVA FLAME ROSE"
+  },
+  {
+    "name": "UVA FLAME REX"
+  },
+  {
+    "name": "UVA FLAME PREMIUN"
+  },
+  {
+    "name": "UVA FLAME PLAST GRANDE"
+  },
+  {
+    "name": "UVA FLAME PBT"
+  },
+  {
+    "name": "UVA FLAME PATRICIA"
+  },
+  {
+    "name": "UVA FLAME PANDOL"
+  },
+  {
+    "name": "UVA FLAME ORNELAS"
+  },
+  {
+    "name": "UVA FLAME OPPY"
+  },
+  {
+    "name": "UVA FLAME NATIVE SON"
+  },
+  {
+    "name": "UVA FLAME MULTIFRESH"
+  },
+  {
+    "name": "UVA FLAME MR KK"
+  },
+  {
+    "name": "UVA FLAME MIRANDA"
+  },
+  {
+    "name": "UVA FLAME MC FARLAN"
+  },
+  {
+    "name": "UVA FLAME MASTER TOUCH"
+  },
+  {
+    "name": "UVA FLAME MARILYN"
+  },
+  {
+    "name": "UVA FLAME MAJESTIC"
+  },
+  {
+    "name": "UVA FLAME M.J "
+  },
+  {
+    "name": "UVA FLAME LUCKY DRAGON"
+  },
+  {
+    "name": "UVA FLAME KING FRESH"
+  },
+  {
+    "name": "UVA FLAME KING"
+  },
+  {
+    "name": "UVA FLAME JUST BETTER"
+  },
+  {
+    "name": "UVA FLAME JR"
+  },
+  {
+    "name": "UVA FLAME IRONWILL"
+  },
+  {
+    "name": "UVA FLAME INKA"
+  },
+  {
+    "name": "UVA FLAME ILLUMINE"
+  },
+  {
+    "name": "UVA FLAME HRONIIS  RANCH"
+  },
+  {
+    "name": "UVA FLAME HMC"
+  },
+  {
+    "name": "UVA FLAME HARVEN"
+  },
+  {
+    "name": "UVA FLAME GYS"
+  },
+  {
+    "name": "UVA FLAME GRUPO CARTER"
+  },
+  {
+    "name": "UVA FLAME GRAPE GUYS"
+  },
+  {
+    "name": "UVA FLAME GRAPE CO"
+  },
+  {
+    "name": "UVA FLAME GRANEL "
+  },
+  {
+    "name": "UVA FLAME GOLDEN BOY"
+  },
+  {
+    "name": "UVA FLAME GINI"
+  },
+  {
+    "name": "UVA FLAME GENERICA"
+  },
+  {
+    "name": "UVA FLAME FVZ"
+  },
+  {
+    "name": "UVA FLAME FRESH DELIGHT"
+  },
+  {
+    "name": "UVA FLAME FOUR STAR"
+  },
+  {
+    "name": "UVA FLAME FEGURRI"
+  },
+  {
+    "name": "UVA FLAME EXPORTAL"
+  },
+  {
+    "name": "UVA FLAME EMERALD VALLEY"
+  },
+  {
+    "name": "UVA FLAME ECO"
+  },
+  {
+    "name": "UVA FLAME DULCINEA"
+  },
+  {
+    "name": "UVA FLAME DO�A LOLA"
+  },
+  {
+    "name": "UVA FLAME DON MANUEL"
+  },
+  {
+    "name": "UVA FLAME DIVINE"
+  },
+  {
+    "name": "UVA FLAME DCC"
+  },
+  {
+    "name": "UVA FLAME COUNTYLINE"
+  },
+  {
+    "name": "UVA FLAME COUNTRY "
+  },
+  {
+    "name": "UVA FLAME COLUMBINE"
+  },
+  {
+    "name": "UVA FLAME CHALAN"
+  },
+  {
+    "name": "UVA FLAME CFN"
+  },
+  {
+    "name": "UVA FLAME CARTON SUN RIDGE"
+  },
+  {
+    "name": "UVA FLAME CARTON MV"
+  },
+  {
+    "name": "UVA FLAME CALIFORNIA  BIG"
+  },
+  {
+    "name": "UVA FLAME CALIFORNIA"
+  },
+  {
+    "name": "UVA FLAME CALI SWEEET"
+  },
+  {
+    "name": "UVA FLAME CAJA NEGRA"
+  },
+  {
+    "name": "UVA FLAME BOLSA CJ PLAST"
+  },
+  {
+    "name": "UVA FLAME BIG BRAND"
+  },
+  {
+    "name": "UVA FLAME BETA"
+  },
+  {
+    "name": "UVA FLAME ANTHONY"
+  },
+  {
+    "name": "UVA FLAME AIR CHIEF"
+  },
+  {
+    "name": "UVA FLAME AGRO RVR"
+  },
+  {
+    "name": "UVA FLAME 888"
+  },
+  {
+    "name": "UVA FLAME 3 BROTHERS"
+  },
+  {
+    "name": "UVA FLAME 10KG PLASTICO"
+  },
+  {
+    "name": "UVA FLAME  16KG TABLE GRAPE "
+  },
+  {
+    "name": "UVA FLAME"
+  },
+  {
+    "name": "UVA ESCARLOTA CHAPI"
+  },
+  {
+    "name": "UVA CRIMSON VISTA DEL SOL"
+  },
+  {
+    "name": "UVA CRIMSON VBZ"
+  },
+  {
+    "name": "UVA CRIMSON UNICEL BRAVANTE"
+  },
+  {
+    "name": "UVA CRIMSON SUNILAND"
+  },
+  {
+    "name": "UVA CRIMSON SUN KING"
+  },
+  {
+    "name": "UVA CRIMSON SAM SON"
+  },
+  {
+    "name": "UVA CRIMSON RIO BLANCO"
+  },
+  {
+    "name": "UVA CRIMSON MANUELITA"
+  },
+  {
+    "name": "UVA CRIMSON ILG"
+  },
+  {
+    "name": "UVA CRIMSON GRAPERY"
+  },
+  {
+    "name": "UVA CRIMSON GOLD CUP"
+  },
+  {
+    "name": "UVA CRIMSON GLOBBO"
+  },
+  {
+    "name": "UVA CRIMSON FRUSAN"
+  },
+  {
+    "name": "UVA CRIMSON DO�A MARCELA"
+  },
+  {
+    "name": "UVA CRIMSON DOLE "
+  },
+  {
+    "name": "UVA CRIMSON DANIA"
+  },
+  {
+    "name": "UVA CANDY SWEET VINE"
+  },
+  {
+    "name": "UVA AUTUN KING DIANA"
+  },
+  {
+    "name": "UVA ALLISON MV"
+  },
+  {
+    "name": "UVA ALISON MV"
+  },
+  {
+    "name": "Uva"
+  },
+  {
+    "name": "TUNA ROJA"
+  },
+  {
+    "name": "TUNA PLASTICO"
+  },
+  {
+    "name": "TUNA EXTRA"
+  },
+  {
+    "name": "TORONJA GR"
+  },
+  {
+    "name": "TORONJA CRISTALIZADA"
+  },
+  {
+    "name": "TORONJA"
+  },
+  {
+    "name": "TOMATE CHERRY"
+  },
+  {
+    "name": "TOMATE BOLA 3 CHAROLAS"
+  },
+  {
+    "name": "TOMATE BOLA 2 CHAROLAS"
+  },
+  {
+    "name": "TEST"
+  },
+  {
+    "name": "TEJOCOTE X"
+  },
+  {
+    "name": "TEJOCOTE SUPER EXTRA"
+  },
+  {
+    "name": "TEJOCOTE JUMBO"
+  },
+  {
+    "name": "TEJOCOTE II 2A"
+  },
+  {
+    "name": "TEJOCOTE I 1A"
+  },
+  {
+    "name": "TEJOCOTE EXTRA CAJA MADERA"
+  },
+  {
+    "name": "TEJOCOTE ESPECIAL"
+  },
+  {
+    "name": "TEJOCOTE EEX"
+  },
+  {
+    "name": "TEJOCOTE CRISTALIZADO"
+  },
+  {
+    "name": "TEJOCOTE CAJA PLASTICO"
+  },
+  {
+    "name": "TEJOCOTE 2A"
+  },
+  {
+    "name": "TARIMA"
+  },
+  {
+    "name": "TAMARINDO SELECTO"
+  },
+  {
+    "name": "TAMARINDO PLUS CAJA BLANCA"
+  },
+  {
+    "name": "TAMARINDO CAJA CAFE"
+  },
+  {
+    "name": "ROLLITO DE GUAYABA"
+  },
+  {
+    "name": "REFRIGERACION"
+  },
+  {
+    "name": "RAMBUTAN X KILO"
+  },
+  {
+    "name": "RAMBUTAN CJ CHICA"
+  },
+  {
+    "name": "RAMBUTAN CAJA GRANDE"
+  },
+  {
+    "name": "RAMBUTAN "
+  },
+  {
+    "name": "RADICCHIU"
+  },
+  {
+    "name": "RABANO SANDIA"
+  },
+  {
+    "name": "PULPA TAMARINDO 1LT"
+  },
+  {
+    "name": "PULPA MARACUYA CUBETA "
+  },
+  {
+    "name": "PULPA MARACUYA 1LT"
+  },
+  {
+    "name": "PULPA MAMEY"
+  },
+  {
+    "name": "PULPA DE GUANABANA"
+  },
+  {
+    "name": "PORTOBELLO"
+  },
+  {
+    "name": "PLATANO TABASCO"
+  },
+  {
+    "name": "PLATANO MORADO"
+  },
+  {
+    "name": "PLATANO MANZANO"
+  },
+  {
+    "name": "PLATANO MACHO"
+  },
+  {
+    "name": "PLATANO MACHO"
+  },
+  {
+    "name": "PLATANO DORADO"
+  },
+  {
+    "name": "PLATANO DOMINICO"
+  },
+  {
+    "name": "PLATANO DOMINICANO CARTON"
+  },
+  {
+    "name": "PLATANO COSTILLON"
+  },
+  {
+    "name": "PLATANO COSTILLON"
+  },
+  {
+    "name": "PITAYA"
+  },
+  {
+    "name": "PITAHAYA ROJA PLASTICO"
+  },
+  {
+    "name": "PITAHAYA ROJA CJA MADERA"
+  },
+  {
+    "name": "PITAHAYA BLANCA"
+  },
+  {
+    "name": "PITAHAYA AMARILLA"
+  },
+  {
+    "name": "PISTACHE"
+  },
+  {
+    "name": "PISTACHE"
+  },
+  {
+    "name": "PINO NAVIDENO"
+  },
+  {
+    "name": "PINATA MINI PICOS"
+  },
+  {
+    "name": "PINATA FIGURA GRANDE"
+  },
+  {
+    "name": "PINATA DOCENA FIGURA CHICA"
+  },
+  {
+    "name": "PINATA 8 PICOS"
+  },
+  {
+    "name": "PINA CRISTALIZADA"
+  },
+  {
+    "name": "PERSIMO SIERRA SUN"
+  },
+  {
+    "name": "PERSIMO RUBY RYVER"
+  },
+  {
+    "name": "PERSIMO REDONDO"
+  },
+  {
+    "name": "PERSIMO LAST TANGO"
+  },
+  {
+    "name": "PERSIMO JACK RANCH"
+  },
+  {
+    "name": "PERSIMO EVER"
+  },
+  {
+    "name": "PERSIMO DIAMANTE NACIONAL"
+  },
+  {
+    "name": "PERSIMO CRISTAL"
+  },
+  {
+    "name": "PERSIMO CALIFORNIA BRANDT"
+  },
+  {
+    "name": "PERSIMO CALIFORNIA"
+  },
+  {
+    "name": "PERSIMO BRADT"
+  },
+  {
+    "name": "PERSIMO 3 BROTHER"
+  },
+  {
+    "name": "PERSIMO 2A"
+  },
+  {
+    "name": "PERA SALUD"
+  },
+  {
+    "name": "PERA ROJA 20KG"
+  },
+  {
+    "name": "PERA ROJA 10KG"
+  },
+  {
+    "name": "PERA RAFICO"
+  },
+  {
+    "name": "PERA NORTH WEST "
+  },
+  {
+    "name": "PERA NECTAR"
+  },
+  {
+    "name": "PERA JAPONESA"
+  },
+  {
+    "name": "PERA INDEPENDENT BTTE PREM"
+  },
+  {
+    "name": "PERA FORELL DIAMON"
+  },
+  {
+    "name": "PERA CRIOLLA"
+  },
+  {
+    "name": "PERA CERVI ARGENTINA"
+  },
+  {
+    "name": "PERA BOSC GAUCHO"
+  },
+  {
+    "name": "PERA BOSC 20KG"
+  },
+  {
+    "name": "PERA BATAGLIO ARGENTINA"
+  },
+  {
+    "name": "PERA BARLETT NORDIC"
+  },
+  {
+    "name": "PERA ASIATICA YA PEAR"
+  },
+  {
+    "name": "PERA ASIATICA SHINGO PEARS"
+  },
+  {
+    "name": "PERA ASIATICA SAND PEAR"
+  },
+  {
+    "name": "PERA ASIATICA 10 KG"
+  },
+  {
+    "name": "PERA ASIATICA"
+  },
+  {
+    "name": "PERA 90 INDEPENT"
+  },
+  {
+    "name": "PERA 90 GAUCHO"
+  },
+  {
+    "name": "PERA 90 DUCK WALL"
+  },
+  {
+    "name": "PERA 90  SNO GEM"
+  },
+  {
+    "name": "PERA 80 TRES ASES"
+  },
+  {
+    "name": "PERA 80 SUPER FRESH"
+  },
+  {
+    "name": "PERA 80 STEMILT"
+  },
+  {
+    "name": "PERA 80 STARR RANCH"
+  },
+  {
+    "name": "PERA 80 SNO CHIEF"
+  },
+  {
+    "name": "PERA 80 SENSACION"
+  },
+  {
+    "name": "PERA 80 SAGE"
+  },
+  {
+    "name": "PERA 80 RAINIER"
+  },
+  {
+    "name": "PERA 80 PIC ARGENTINA"
+  },
+  {
+    "name": "PERA 80 PEA"
+  },
+  {
+    "name": "PERA 80 PANORAMA"
+  },
+  {
+    "name": "PERA 80 PAI ARGENTINA"
+  },
+  {
+    "name": "PERA 80 P.D"
+  },
+  {
+    "name": "PERA 80 N2 INDEPENT"
+  },
+  {
+    "name": "PERA 80 N2 BLUE STAR"
+  },
+  {
+    "name": "PERA 80 N1 SNO GEM"
+  },
+  {
+    "name": "PERA 80 N1 NORDIC"
+  },
+  {
+    "name": "PERA 80 N1 INDEPENT"
+  },
+  {
+    "name": "PERA 80 N1 DUCK WALL"
+  },
+  {
+    "name": "PERA 80 MONO AZUL"
+  },
+  {
+    "name": "PERA 80 LOS TRES PUENTES"
+  },
+  {
+    "name": "PERA 80 ICE WOLF"
+  },
+  {
+    "name": "PERA 80 HOOD RIVER"
+  },
+  {
+    "name": "PERA 80 HI-UP"
+  },
+  {
+    "name": "PERA 80 HARVEST"
+  },
+  {
+    "name": "PERA 80 HAPPY BEES"
+  },
+  {
+    "name": "PERA 80 GAUCHO"
+  },
+  {
+    "name": "PERA 80 FIRST FRUIT"
+  },
+  {
+    "name": "PERA 80 DOS FLECHAS"
+  },
+  {
+    "name": "PERA 80 DON CLEMENTE"
+  },
+  {
+    "name": "PERA 80 DIAMOND"
+  },
+  {
+    "name": "PERA 80 CMI"
+  },
+  {
+    "name": "PERA 80 BLUE STAR"
+  },
+  {
+    "name": "PERA 80 BLUE BIRD"
+  },
+  {
+    "name": "PERA 80 ARGENTINA DE RIO NEGRO"
+  },
+  {
+    "name": "PERA 80 ALBA "
+  },
+  {
+    "name": "PERA 80 2 SOLES"
+  },
+  {
+    "name": "PERA 110 INDEPEND"
+  },
+  {
+    "name": "PERA 100 DIAMON"
+  },
+  {
+    "name": "PERA 1/2 SOLES"
+  },
+  {
+    "name": "PERA #90 NORDIC"
+  },
+  {
+    "name": "PERA #90 BLUE STAR"
+  },
+  {
+    "name": "PERA #80 DOLE"
+  },
+  {
+    "name": "PERA #80 BLUE STAR"
+  },
+  {
+    "name": "PERA #70 NORDIC"
+  },
+  {
+    "name": "PERA #70 BLUE STAR"
+  },
+  {
+    "name": "PERA # 70 INDEPEN"
+  },
+  {
+    "name": "Pera"
+  },
+  {
+    "name": "PEPINILLO"
+  },
+  {
+    "name": "PAQUETE CAPULIN"
+  },
+  {
+    "name": "PAPA"
+  },
+  {
+    "name": "NUEZ MITAD PELADA"
+  },
+  {
+    "name": "NISPERO"
+  },
+  {
+    "name": "NECTARIN VALLEY"
+  },
+  {
+    "name": "NECTARIN TOTALFRUT"
+  },
+  {
+    "name": "NECTARIN SUMMER TIME"
+  },
+  {
+    "name": "NECTARIN ROJO VICONTO"
+  },
+  {
+    "name": "NECTARIN ROJO VERFRUT"
+  },
+  {
+    "name": "NECTARIN ROJO UNIFRUTTI"
+  },
+  {
+    "name": "NECTARIN ROJO SWEET VALUE"
+  },
+  {
+    "name": "NECTARIN ROJO ROYAL"
+  },
+  {
+    "name": "NECTARIN ROJO PRIMA"
+  },
+  {
+    "name": "NECTARIN ROJO MAGNA"
+  },
+  {
+    "name": "NECTARIN ROJO JACK RANCH"
+  },
+  {
+    "name": "NECTARIN ROJO HARVEST SWEET"
+  },
+  {
+    "name": "NECTARIN ROJO GREENTREE"
+  },
+  {
+    "name": "NECTARIN ROJO GREEN TREE"
+  },
+  {
+    "name": "NECTARIN ROJO GEOFRUT"
+  },
+  {
+    "name": "NECTARIN ROJO GARCES"
+  },
+  {
+    "name": "NECTARIN ROJO FARMER MARKET "
+  },
+  {
+    "name": "NECTARIN ROJO DOLE "
+  },
+  {
+    "name": "NECTARIN ROJO CYL"
+  },
+  {
+    "name": "NECTARIN ROJO CYD"
+  },
+  {
+    "name": "NECTARIN ROJO CALIFORNIA FRUIT"
+  },
+  {
+    "name": "NECTARIN ROJO BLOSSON"
+  },
+  {
+    "name": "NECTARIN ROJO ALMALLA"
+  },
+  {
+    "name": "NECTARIN ROJO  SAN ALBERTO"
+  },
+  {
+    "name": "NECTARIN MOONLIGHT"
+  },
+  {
+    "name": "NECTARIN LAST TANGO"
+  },
+  {
+    "name": "NECTARIN KINGSBURG"
+  },
+  {
+    "name": "NECTARIN HMC"
+  },
+  {
+    "name": "NECTARIN GLOBBO"
+  },
+  {
+    "name": "NECTARIN GESEX"
+  },
+  {
+    "name": "NECTARIN FARM2YOU"
+  },
+  {
+    "name": "NECTARIN EXPORTAL"
+  },
+  {
+    "name": "NECTARIN DEL MONTE"
+  },
+  {
+    "name": "NECTARIN DEL CURTO"
+  },
+  {
+    "name": "NECTARIN CLEE QUALITY"
+  },
+  {
+    "name": "NECTARIN BLANCO VICONTO"
+  },
+  {
+    "name": "NECTARIN BLANCO VERFRUT"
+  },
+  {
+    "name": "NECTARIN BLANCO UNIFRUTTI"
+  },
+  {
+    "name": "NECTARIN BLANCO SR. BLANCO"
+  },
+  {
+    "name": "NECTARIN BLANCO SAN ALBERTO"
+  },
+  {
+    "name": "NECTARIN BLANCO ROYAL"
+  },
+  {
+    "name": "NECTARIN BLANCO PRIMA"
+  },
+  {
+    "name": "NECTARIN BLANCO JACK RANCH"
+  },
+  {
+    "name": "NECTARIN BLANCO HARVEST SWEET"
+  },
+  {
+    "name": "NECTARIN BLANCO GREEN TREE"
+  },
+  {
+    "name": "NECTARIN BLANCO GEOFRUT"
+  },
+  {
+    "name": "NECTARIN BLANCO GARCES"
+  },
+  {
+    "name": "NECTARIN BLANCO FARMER MARKET"
+  },
+  {
+    "name": "NECTARIN BLANCO FAMILYTREE FARMS"
+  },
+  {
+    "name": "NECTARIN BLANCO DOLE"
+  },
+  {
+    "name": "NECTARIN BLANCO DIAMOND "
+  },
+  {
+    "name": "NECTARIN BLANCO DELIGHT"
+  },
+  {
+    "name": "NECTARIN BLANCO CYD "
+  },
+  {
+    "name": "NECTARIN BLANCO CRISTAL"
+  },
+  {
+    "name": "NECTARIN BLANCO CALIFORNIA FRUIT"
+  },
+  {
+    "name": "NECTARIN BLANCO BLOSSOM"
+  },
+  {
+    "name": "NECTARIN ARMADILLO"
+  },
+  {
+    "name": "NECTARIN  ROJO SWEET DELIGHT"
+  },
+  {
+    "name": "NARANJA S/S USA NAVELS"
+  },
+  {
+    "name": "NARANJA S/S USA BOOTH RANCHES"
+  },
+  {
+    "name": "NARANJA S/S SUNKIST"
+  },
+  {
+    "name": "NARANJA S/S PEELZ USA "
+  },
+  {
+    "name": "NARANJA S/S GRANEL"
+  },
+  {
+    "name": "NARANJA S/S CAJA DE MADERA"
+  },
+  {
+    "name": "NARANJA S.S  CAJA PLASTICO"
+  },
+  {
+    "name": "NARANJA JUGO"
+  },
+  {
+    "name": "NARANJA CRISTALIZADA"
+  },
+  {
+    "name": "MIRL C/ PENCA IKG /12"
+  },
+  {
+    "name": "MIEL PURA 700GR/24PZ"
+  },
+  {
+    "name": "MIEL PURA 700GR/24PZ"
+  },
+  {
+    "name": "MIEL PURA 500GR/30PZ"
+  },
+  {
+    "name": "MIEL PURA 500 GR/30PZ"
+  },
+  {
+    "name": "MIEL PURA 350GR/60PZ"
+  },
+  {
+    "name": "MIEL PURA 350GR/60PZ"
+  },
+  {
+    "name": "MIEL PURA 28 KG"
+  },
+  {
+    "name": "MIEL PURA 1KG/12PZ"
+  },
+  {
+    "name": "MIEL PURA 1KG/12PZ"
+  },
+  {
+    "name": "MIEL DE ABEJA ORGANICA CAJA"
+  },
+  {
+    "name": "MIEL COMERCTAL 700GR/24PZ"
+  },
+  {
+    "name": "MIEL COMERCIAL 700GR/24PZ"
+  },
+  {
+    "name": "MIEL COMERCIAL 700GR/24PZ"
+  },
+  {
+    "name": "MIEL COMERCIAL 350GR/60PZ"
+  },
+  {
+    "name": "MIEL COMERCIAL 350GR/60PZ"
+  },
+  {
+    "name": "MIEL COMERCIAL 28 KG."
+  },
+  {
+    "name": "MIEL COMERCIAL 1KG/12PZ"
+  },
+  {
+    "name": "MIEL COMERCIAL 1KG/12PZ"
+  },
+  {
+    "name": "MIEL C/ PENCA IKG /12"
+  },
+  {
+    "name": "MIEL C/ PENCA IKG /12"
+  },
+  {
+    "name": "MEMBRILLO"
+  },
+  {
+    "name": "MELON VIVA"
+  },
+  {
+    "name": "MELON JUMBO"
+  },
+  {
+    "name": "MARACUYA"
+  },
+  {
+    "name": "MANZ.GRANNY H.P. STARR RANCH"
+  },
+  {
+    "name": "MANZ.GOLDEN FDR"
+  },
+  {
+    "name": "MANZ. PINK LADY GALA 100 HP RAINIER"
+  },
+  {
+    "name": "MANZ. PINK LADY BOLSA"
+  },
+  {
+    "name": "MANZ. PINK LADY 113"
+  },
+  {
+    "name": "MANZ. GRANNY ZIRKLE"
+  },
+  {
+    "name": "MANZ. GRANNY WALLA WALLA"
+  },
+  {
+    "name": "MANZ. GRANNY US CJA ROJA NORDIC"
+  },
+  {
+    "name": "MANZ. GRANNY TROUT"
+  },
+  {
+    "name": "MANZ. GRANNY TOP"
+  },
+  {
+    "name": "MANZ. GRANNY STEMILT"
+  },
+  {
+    "name": "MANZ. GRANNY STARR  RANCH"
+  },
+  {
+    "name": "MANZ. GRANNY SAGE"
+  },
+  {
+    "name": "MANZ. GRANNY RAINIER"
+  },
+  {
+    "name": "MANZ. GRANNY RAINBOW"
+  },
+  {
+    "name": "MANZ. GRANNY PRIMA FRUTA"
+  },
+  {
+    "name": "MANZ. GRANNY PR AZUL INDEP"
+  },
+  {
+    "name": "MANZ. GRANNY PAQUIME"
+  },
+  {
+    "name": "MANZ. GRANNY PANDA"
+  },
+  {
+    "name": "MANZ. GRANNY NATURES"
+  },
+  {
+    "name": "MANZ. GRANNY JOY"
+  },
+  {
+    "name": "MANZ. GRANNY JEWEL"
+  },
+  {
+    "name": "MANZ. GRANNY JENKS BROS"
+  },
+  {
+    "name": "MANZ. GRANNY ICE WOLF"
+  },
+  {
+    "name": "MANZ. GRANNY GRANEL"
+  },
+  {
+    "name": "MANZ. GRANNY GOAT ROCK"
+  },
+  {
+    "name": "MANZ. GRANNY GEE WHIZ"
+  },
+  {
+    "name": "MANZ. GRANNY FLAVOR"
+  },
+  {
+    "name": "MANZ. GRANNY FIRST FRUIT"
+  },
+  {
+    "name": "MANZ. GRANNY EL MANANTIAL FDR"
+  },
+  {
+    "name": "MANZ. GRANNY DOVEX"
+  },
+  {
+    "name": "MANZ. GRANNY CMI"
+  },
+  {
+    "name": "MANZ. GRANNY CJA MORADA NORDIC PREMIUM"
+  },
+  {
+    "name": "MANZ. GRANNY CJA BLANCA NORDIC"
+  },
+  {
+    "name": "MANZ. GRANNY BOLSA NORDIC"
+  },
+  {
+    "name": "MANZ. GRANNY BOLSA "
+  },
+  {
+    "name": "MANZ. GRANNY BLUE STAR"
+  },
+  {
+    "name": "MANZ. GRANNY BLUE EYED TIGER"
+  },
+  {
+    "name": "MANZ. GRANNY BISON"
+  },
+  {
+    "name": "MANZ. GRANNY BIG HORN"
+  },
+  {
+    "name": "MANZ. GRANNY AFC"
+  },
+  {
+    "name": "MANZ. GRANNY 100 PR SUPER TREAT"
+  },
+  {
+    "name": "MANZ. GRANNY 100 DUCK WALL"
+  },
+  {
+    "name": "MANZ. GRANNY #44 INDEP"
+  },
+  {
+    "name": "MANZ. GOLDEN US 100 NORDIC"
+  },
+  {
+    "name": "MANZ. GOLDEN GRANEL CJA DE PLASTICO"
+  },
+  {
+    "name": "MANZ. GOLDEN GRAN."
+  },
+  {
+    "name": "MANZ. GOLDEN CORSAL"
+  },
+  {
+    "name": "MANZ. GOLDEN CAPECRISP"
+  },
+  {
+    "name": "MANZ. GOLDEN CANICA "
+  },
+  {
+    "name": "MANZ. GOLDEN BOLSA SUPER FRESH"
+  },
+  {
+    "name": "MANZ. GOLDEN BOLSA STEMIL"
+  },
+  {
+    "name": "MANZ. GOLDEN BOLSA STARR RANCH"
+  },
+  {
+    "name": "MANZ. GOLDEN BOLSA RAINIER"
+  },
+  {
+    "name": "MANZ. GOLDEN BOLSA RAINBOW"
+  },
+  {
+    "name": "MANZ. GOLDEN BOLSA NORDIC"
+  },
+  {
+    "name": "MANZ. GOLDEN BOLSA NATURES"
+  },
+  {
+    "name": "MANZ. GOLDEN BOLSA MEXICANA"
+  },
+  {
+    "name": "MANZ. GOLDEN BOLSA INDEP"
+  },
+  {
+    "name": "MANZ. GOLDEN BOLSA FIRST FRUIT"
+  },
+  {
+    "name": "MANZ. GOLDEN BOLSA CMI"
+  },
+  {
+    "name": "MANZ. GOLDEN 96 MANSON"
+  },
+  {
+    "name": "MANZ. GOLDEN 90/100 KROMCO/CAPE"
+  },
+  {
+    "name": "MANZ. GOLDEN 90 MISSO"
+  },
+  {
+    "name": "MANZ. GOLDEN 90 DUTOIT"
+  },
+  {
+    "name": "MANZ. GOLDEN 88 US STARR RANCH"
+  },
+  {
+    "name": "MANZ. GOLDEN 88 US NORDIC"
+  },
+  {
+    "name": "MANZ. GOLDEN 88 US MANSON"
+  },
+  {
+    "name": "MANZ. GOLDEN 88 US CASCADE"
+  },
+  {
+    "name": "MANZ. GOLDEN 88 US BISON"
+  },
+  {
+    "name": "MANZ. GOLDEN 88 TROUT PR"
+  },
+  {
+    "name": "MANZ. GOLDEN 88 TOP GOLD"
+  },
+  {
+    "name": "MANZ. GOLDEN 88 SUPER FRESH"
+  },
+  {
+    "name": "MANZ. GOLDEN 88 SUN RIDE"
+  },
+  {
+    "name": "MANZ. GOLDEN 88 STEMILT"
+  },
+  {
+    "name": "MANZ. GOLDEN 88 STARR RANCH"
+  },
+  {
+    "name": "MANZ. GOLDEN 88 RAINIER"
+  },
+  {
+    "name": "MANZ. GOLDEN 88 PR Y MANSON"
+  },
+  {
+    "name": "MANZ. GOLDEN 88 PR STARR RANCH"
+  },
+  {
+    "name": "MANZ. GOLDEN 88 PR RAINBOW"
+  },
+  {
+    "name": "MANZ. GOLDEN 88 PR NORDIC"
+  },
+  {
+    "name": "MANZ. GOLDEN 88 PR BIG HORN"
+  },
+  {
+    "name": "MANZ. GOLDEN 88 PANDA"
+  },
+  {
+    "name": "MANZ. GOLDEN 88 N1 NORDIC"
+  },
+  {
+    "name": "MANZ. GOLDEN 88 N1 FLAVOR"
+  },
+  {
+    "name": "MANZ. GOLDEN 88 JOY FULLY"
+  },
+  {
+    "name": "MANZ. GOLDEN 88 JENKS BROS"
+  },
+  {
+    "name": "MANZ. GOLDEN 88 INDEPENDT"
+  },
+  {
+    "name": "MANZ. GOLDEN 88 ICE WOLF"
+  },
+  {
+    "name": "MANZ. GOLDEN 88 HONEY"
+  },
+  {
+    "name": "MANZ. GOLDEN 88 HARVEST"
+  },
+  {
+    "name": "MANZ. GOLDEN 88 FOXY"
+  },
+  {
+    "name": "MANZ. GOLDEN 88 FIRST FRUIT"
+  },
+  {
+    "name": "MANZ. GOLDEN 88 E.W BRANT"
+  },
+  {
+    "name": "MANZ. GOLDEN 88 DOVEX"
+  },
+  {
+    "name": "MANZ. GOLDEN 88 DON JOSE"
+  },
+  {
+    "name": "MANZ. GOLDEN 88 CMI"
+  },
+  {
+    "name": "MANZ. GOLDEN 88 CASCADE"
+  },
+  {
+    "name": "MANZ. GOLDEN 88 BLU EYED TIGER"
+  },
+  {
+    "name": "MANZ. GOLDEN 80 MANSON "
+  },
+  {
+    "name": "MANZ. GOLDEN 80 GALAXY"
+  },
+  {
+    "name": "MANZ. GOLDEN 72 NORDIC"
+  },
+  {
+    "name": "MANZ. GOLDEN 3A GRANEL EL DORADO"
+  },
+  {
+    "name": "MANZ. GOLDEN 2A GRANEL EL DORADO"
+  },
+  {
+    "name": "MANZ. GOLDEN 1A GRANEL FDR"
+  },
+  {
+    "name": "MANZ. GOLDEN 150 HP MANSON"
+  },
+  {
+    "name": "MANZ. GOLDEN 150 HP GYG"
+  },
+  {
+    "name": "MANZ. GOLDEN 138 TOP"
+  },
+  {
+    "name": "MANZ. GOLDEN 138 JOY FULLY"
+  },
+  {
+    "name": "MANZ. GOLDEN 138 INDEP"
+  },
+  {
+    "name": "MANZ. GOLDEN 138 HP GYG"
+  },
+  {
+    "name": "MANZ. GOLDEN 138 CMI"
+  },
+  {
+    "name": "MANZ. GOLDEN 138 BOLSA MANSON"
+  },
+  {
+    "name": "MANZ. GOLDEN 125 TOP GOLD"
+  },
+  {
+    "name": "MANZ. GOLDEN 125 TIGER"
+  },
+  {
+    "name": "MANZ. GOLDEN 125 SUPER FRESH"
+  },
+  {
+    "name": "MANZ. GOLDEN 125 STEMILT"
+  },
+  {
+    "name": "MANZ. GOLDEN 125 PANDA"
+  },
+  {
+    "name": "MANZ. GOLDEN 125 NORDIC"
+  },
+  {
+    "name": "MANZ. GOLDEN 125 MANSON "
+  },
+  {
+    "name": "MANZ. GOLDEN 125 JOY FULLY"
+  },
+  {
+    "name": "MANZ. GOLDEN 125 INDEPENDENCIA"
+  },
+  {
+    "name": "MANZ. GOLDEN 125 ICE WOLF"
+  },
+  {
+    "name": "MANZ. GOLDEN 125 FLAVOR"
+  },
+  {
+    "name": "MANZ. GOLDEN 125 FIRST FRUIT"
+  },
+  {
+    "name": "MANZ. GOLDEN 120/135/150 KROMCO/CAPE"
+  },
+  {
+    "name": "MANZ. GOLDEN 120 TRU-CAPE"
+  },
+  {
+    "name": "MANZ. GOLDEN 120 MASCOT"
+  },
+  {
+    "name": "MANZ. GOLDEN 120 FRUITWAYS"
+  },
+  {
+    "name": "MANZ. GOLDEN 120 DUTOIT"
+  },
+  {
+    "name": "MANZ. GOLDEN 113 US PHEASANT HILLS"
+  },
+  {
+    "name": "MANZ. GOLDEN 113 TOP GOLD"
+  },
+  {
+    "name": "MANZ. GOLDEN 113 SUPER FRESH"
+  },
+  {
+    "name": "MANZ. GOLDEN 113 STEMILT"
+  },
+  {
+    "name": "MANZ. GOLDEN 113 RAINBOW"
+  },
+  {
+    "name": "MANZ. GOLDEN 113 PANDA"
+  },
+  {
+    "name": "MANZ. GOLDEN 113 NORDIC"
+  },
+  {
+    "name": "MANZ. GOLDEN 113 MANSON"
+  },
+  {
+    "name": "MANZ. GOLDEN 113 INDEP"
+  },
+  {
+    "name": "MANZ. GOLDEN 113 HONEY"
+  },
+  {
+    "name": "MANZ. GOLDEN 113 FLAVOR"
+  },
+  {
+    "name": "MANZ. GOLDEN 113 FIRST FRUIT"
+  },
+  {
+    "name": "MANZ. GOLDEN 113 DON JOSE"
+  },
+  {
+    "name": "MANZ. GOLDEN 113 CASCADE"
+  },
+  {
+    "name": "MANZ. GOLDEN 113 BLUE EYED TIGER"
+  },
+  {
+    "name": "MANZ. GOLDEN 110 TRU-CAPE"
+  },
+  {
+    "name": "MANZ. GOLDEN 110 KROMCO/CAPE"
+  },
+  {
+    "name": "MANZ. GOLDEN 110 DUTOIT/FRUITWAYS"
+  },
+  {
+    "name": "MANZ. GOLDEN 110 CORE"
+  },
+  {
+    "name": "MANZ. GOLDEN 100 US PHEASANT HILLS"
+  },
+  {
+    "name": "MANZ. GOLDEN 100 TROUT"
+  },
+  {
+    "name": "MANZ. GOLDEN 100 TOP GOLD"
+  },
+  {
+    "name": "MANZ. GOLDEN 100 SUN RIDGE"
+  },
+  {
+    "name": "MANZ. GOLDEN 100 STEMILT"
+  },
+  {
+    "name": "MANZ. GOLDEN 100 STARR RANCH"
+  },
+  {
+    "name": "MANZ. GOLDEN 100 RAINBOW"
+  },
+  {
+    "name": "MANZ. GOLDEN 100 PR NORDIC CAJA MORADA"
+  },
+  {
+    "name": "MANZ. GOLDEN 100 MANSON"
+  },
+  {
+    "name": "MANZ. GOLDEN 100 JEWEL"
+  },
+  {
+    "name": "MANZ. GOLDEN 100 JENKS "
+  },
+  {
+    "name": "MANZ. GOLDEN 100 INDEPENDENCIA"
+  },
+  {
+    "name": "MANZ. GOLDEN 100 GYG"
+  },
+  {
+    "name": "MANZ. GOLDEN 100 FOXY"
+  },
+  {
+    "name": "MANZ. GOLDEN 100 FIRST FRUIT"
+  },
+  {
+    "name": "MANZ. GOLDEN 100 DUTOIT"
+  },
+  {
+    "name": "MANZ. GOLDEN 100 DON JOSE"
+  },
+  {
+    "name": "MANZ. GOLDEN 100 CORE"
+  },
+  {
+    "name": "MANZ. GOLDEN 100 CMI"
+  },
+  {
+    "name": "MANZ. GOLDEN 100 CASCADE"
+  },
+  {
+    "name": "MANZ. GOLDEN 100 BLU EYED TIGER"
+  },
+  {
+    "name": "MANZ. GOLDEN 100 BISON"
+  },
+  {
+    "name": "MANZ. GOLDEN 100 APPLES"
+  },
+  {
+    "name": "MANZ. GOLDEN 100"
+  },
+  {
+    "name": "MANZ. GALA VERFRUT"
+  },
+  {
+    "name": "MANZ. GALA SUGARBEE 100"
+  },
+  {
+    "name": "MANZ. GALA STEMILT BOLSA"
+  },
+  {
+    "name": "MANZ. GALA RAINIER BOLSA"
+  },
+  {
+    "name": "MANZ. GALA PINK LADY TORO"
+  },
+  {
+    "name": "MANZ. GALA GRANEL PLAST"
+  },
+  {
+    "name": "MANZ. GALA GRANEL FDR X CAJA"
+  },
+  {
+    "name": "MANZ. GALA GRANEL"
+  },
+  {
+    "name": "MANZ. GALA FRUSAN"
+  },
+  {
+    "name": "MANZ. GALA DOLE"
+  },
+  {
+    "name": "MANZ. GALA BOLSA SUPER FRESH"
+  },
+  {
+    "name": "MANZ. GALA BOLSA STARR RANCH"
+  },
+  {
+    "name": "MANZ. GALA BOLSA NORDIC"
+  },
+  {
+    "name": "MANZ. GALA BOLSA NATURES DELIGHT"
+  },
+  {
+    "name": "MANZ. GALA BOLSA"
+  },
+  {
+    "name": "MANZ. GALA AMBROSIA 88 MANSON"
+  },
+  {
+    "name": "MANZ. GALA AMBROSIA 88 GOLD"
+  },
+  {
+    "name": "MANZ. GALA AMBROSIA 72 GOLD"
+  },
+  {
+    "name": "MANZ. GALA 88 VERFRUT"
+  },
+  {
+    "name": "MANZ. GALA 88 TROUT"
+  },
+  {
+    "name": "MANZ. GALA 88 TIGER"
+  },
+  {
+    "name": "MANZ. GALA 88 SUPER FRESH"
+  },
+  {
+    "name": "MANZ. GALA 88 STARR RANCH"
+  },
+  {
+    "name": "MANZ. GALA 88 SNO CHIEF"
+  },
+  {
+    "name": "MANZ. GALA 88 SAGE"
+  },
+  {
+    "name": "MANZ. GALA 88 RAINBOW"
+  },
+  {
+    "name": "MANZ. GALA 88 NORDIC"
+  },
+  {
+    "name": "MANZ. GALA 88 JOY"
+  },
+  {
+    "name": "MANZ. GALA 88 JEWEL"
+  },
+  {
+    "name": "MANZ. GALA 88 INDEPENDET"
+  },
+  {
+    "name": "MANZ. GALA 88 GEE WHIZ"
+  },
+  {
+    "name": "MANZ. GALA 88 GALAXY"
+  },
+  {
+    "name": "MANZ. GALA 88 FOXY"
+  },
+  {
+    "name": "MANZ. GALA 88 FLAVOR"
+  },
+  {
+    "name": "MANZ. GALA 88 FIRST FRUITS"
+  },
+  {
+    "name": "MANZ. GALA 88 FAIRVIEW"
+  },
+  {
+    "name": "MANZ. GALA 88 ELEGANT"
+  },
+  {
+    "name": "MANZ. GALA 88 DON JOSE"
+  },
+  {
+    "name": "MANZ. GALA 88 CMI"
+  },
+  {
+    "name": "MANZ. GALA 88 CJ MORADA NORDIC "
+  },
+  {
+    "name": "MANZ. GALA 88 CJ BLANCA NORDIC"
+  },
+  {
+    "name": "MANZ. GALA 88 CJ AZUL NORDIC"
+  },
+  {
+    "name": "MANZ. GALA 88 BLUE STAR"
+  },
+  {
+    "name": "MANZ. GALA 88 BIG HORN"
+  },
+  {
+    "name": "MANZ. GALA 88 AA PR  MANSON"
+  },
+  {
+    "name": "MANZ. GALA 88 A N1 MANSON"
+  },
+  {
+    "name": "MANZ. GALA 88  JENKS BROS"
+  },
+  {
+    "name": "MANZ. GALA 80 RAINIER"
+  },
+  {
+    "name": "MANZ. GALA 150 STARR RANCH"
+  },
+  {
+    "name": "MANZ. GALA 150 MANSON"
+  },
+  {
+    "name": "MANZ. GALA 150 GEE WHEZ"
+  },
+  {
+    "name": "MANZ. GALA 138 HP CMI"
+  },
+  {
+    "name": "MANZ. GALA 138 FIRST FRUT"
+  },
+  {
+    "name": "MANZ. GALA 138 DON JOSE"
+  },
+  {
+    "name": "MANZ. GALA 138 CHELAN"
+  },
+  {
+    "name": "MANZ. GALA 125 SUPER FRESH"
+  },
+  {
+    "name": "MANZ. GALA 125 STARR RANCH"
+  },
+  {
+    "name": "MANZ. GALA 125 PRIMA FRUTA"
+  },
+  {
+    "name": "MANZ. GALA 125 PANDA"
+  },
+  {
+    "name": "MANZ. GALA 125 MANSON CAJA AZUL"
+  },
+  {
+    "name": "MANZ. GALA 125 GYG"
+  },
+  {
+    "name": "MANZ. GALA 125 GOATROCK"
+  },
+  {
+    "name": "MANZ. GALA 125 GALAXY"
+  },
+  {
+    "name": "MANZ. GALA 125 FAIRVIEW"
+  },
+  {
+    "name": "MANZ. GALA 125 DON JOSE"
+  },
+  {
+    "name": "MANZ. GALA 125 CMI"
+  },
+  {
+    "name": "MANZ. GALA 125 BIG HORN"
+  },
+  {
+    "name": "MANZ. GALA 125 AA CLEE"
+  },
+  {
+    "name": "MANZ. GALA 125 A CLEE"
+  },
+  {
+    "name": "MANZ. GALA 125  FOXY"
+  },
+  {
+    "name": "MANZ. GALA 113 TROUT"
+  },
+  {
+    "name": "MANZ. GALA 113 STEMILT"
+  },
+  {
+    "name": "MANZ. GALA 113 STARR RANCH"
+  },
+  {
+    "name": "MANZ. GALA 113 SAGE"
+  },
+  {
+    "name": "MANZ. GALA 113 RAINBOW"
+  },
+  {
+    "name": "MANZ. GALA 113 PRIMA FRUTA"
+  },
+  {
+    "name": "MANZ. GALA 113 PREMIUM MANSON"
+  },
+  {
+    "name": "MANZ. GALA 113 JENKS BROS"
+  },
+  {
+    "name": "MANZ. GALA 113 INDEPENT"
+  },
+  {
+    "name": "MANZ. GALA 113 GOATROCK"
+  },
+  {
+    "name": "MANZ. GALA 113 GEE WHYZ"
+  },
+  {
+    "name": "MANZ. GALA 113 GALAXY"
+  },
+  {
+    "name": "MANZ. GALA 113 FIRST FRUIT"
+  },
+  {
+    "name": "MANZ. GALA 113 DON JOSE"
+  },
+  {
+    "name": "MANZ. GALA 113 CMI"
+  },
+  {
+    "name": "MANZ. GALA 113 CJ MORADA NORDIC"
+  },
+  {
+    "name": "MANZ. GALA 113 CJ BCA NORDIC"
+  },
+  {
+    "name": "MANZ. GALA 113 BIG HORN"
+  },
+  {
+    "name": "MANZ. GALA 113 AA MANSON"
+  },
+  {
+    "name": "MANZ. GALA 113 AA CLEE"
+  },
+  {
+    "name": "MANZ. GALA 113 A MANSON"
+  },
+  {
+    "name": "MANZ. GALA 113 A CLEE"
+  },
+  {
+    "name": "MANZ. GALA 113  FOXY"
+  },
+  {
+    "name": "MANZ. GALA 113  FAIRVIEW"
+  },
+  {
+    "name": "MANZ. GALA 100 UNIFRUTI"
+  },
+  {
+    "name": "MANZ. GALA 100 TROUT"
+  },
+  {
+    "name": "MANZ. GALA 100 SUPER FRESH"
+  },
+  {
+    "name": "MANZ. GALA 100 STEMILT"
+  },
+  {
+    "name": "MANZ. GALA 100 STARR RANCH"
+  },
+  {
+    "name": "MANZ. GALA 100 SAGE"
+  },
+  {
+    "name": "MANZ. GALA 100 RAINBOW"
+  },
+  {
+    "name": "MANZ. GALA 100 JOY"
+  },
+  {
+    "name": "MANZ. GALA 100 JEWEL"
+  },
+  {
+    "name": "MANZ. GALA 100 JENKS BROS"
+  },
+  {
+    "name": "MANZ. GALA 100 JAZZ"
+  },
+  {
+    "name": "MANZ. GALA 100 INDEPENDENCIA"
+  },
+  {
+    "name": "MANZ. GALA 100 HARVEST"
+  },
+  {
+    "name": "MANZ. GALA 100 GOATROCK"
+  },
+  {
+    "name": "MANZ. GALA 100 GEE WHEZ"
+  },
+  {
+    "name": "MANZ. GALA 100 GALAXY"
+  },
+  {
+    "name": "MANZ. GALA 100 FLAVOR"
+  },
+  {
+    "name": "MANZ. GALA 100 FIRST FRUIT"
+  },
+  {
+    "name": "MANZ. GALA 100 FAIRVIEW"
+  },
+  {
+    "name": "MANZ. GALA 100 DOVEX"
+  },
+  {
+    "name": "MANZ. GALA 100 DON JOSE"
+  },
+  {
+    "name": "MANZ. GALA 100 CJ MORADA NORDIC"
+  },
+  {
+    "name": "MANZ. GALA 100 CASCADE"
+  },
+  {
+    "name": "MANZ. GALA 100 CARAT"
+  },
+  {
+    "name": "MANZ. GALA 100 CAJA BLANCA NORDIC"
+  },
+  {
+    "name": "MANZ. GALA 100 BLUE STAR"
+  },
+  {
+    "name": "MANZ. GALA 100 BIG HORN"
+  },
+  {
+    "name": "MANZ. GALA 100 BAKER"
+  },
+  {
+    "name": "MANZ. GALA 100 AZUL NORDC"
+  },
+  {
+    "name": "MANZ. GALA 100 AA MANSON"
+  },
+  {
+    "name": "MANZ. GALA 100 AA CLEE"
+  },
+  {
+    "name": "MANZ. GALA 100 A MANSON"
+  },
+  {
+    "name": "MANZ. GALA 100 A CLEE"
+  },
+  {
+    "name": "MANZ. GALA #44 INDEP"
+  },
+  {
+    "name": "MANZ. GALA  ENVY"
+  },
+  {
+    "name": "MANZ. GALA  88 MONKEY"
+  },
+  {
+    "name": "MANZ. FUJI NORDIC"
+  },
+  {
+    "name": "MANZ. DELICIA YAKIMA"
+  },
+  {
+    "name": "MANZ. DELICIA PLASTICO"
+  },
+  {
+    "name": "MANZ. DELICIA GRANEL"
+  },
+  {
+    "name": "MANZ. DELICIA GOOSE HILL GRANEL"
+  },
+  {
+    "name": "MANZ. DELICIA CANICA GR"
+  },
+  {
+    "name": "MANZ. DELICIA CANICA EL DORADO"
+  },
+  {
+    "name": "MANZ. DELICIA BOLSA SUPER FRESH"
+  },
+  {
+    "name": "MANZ. DELICIA BOLSA RAINIER"
+  },
+  {
+    "name": "MANZ. DELICIA BOLSA NATURE"
+  },
+  {
+    "name": "MANZ. DELICIA 88 TROUT"
+  },
+  {
+    "name": "MANZ. DELICIA 88 TOP RED"
+  },
+  {
+    "name": "MANZ. DELICIA 88 TIGER"
+  },
+  {
+    "name": "MANZ. DELICIA 88 SUPER FRESH"
+  },
+  {
+    "name": "MANZ. DELICIA 88 SSQWORDIS"
+  },
+  {
+    "name": "MANZ. DELICIA 88 SAGE"
+  },
+  {
+    "name": "MANZ. DELICIA 88 REMBRANDT"
+  },
+  {
+    "name": "MANZ. DELICIA 88 RAINBOW"
+  },
+  {
+    "name": "MANZ. DELICIA 88 PR INDEPENDENCIA"
+  },
+  {
+    "name": "MANZ. DELICIA 88 NO 2 INDEPENDENCIA CAJA ROJA"
+  },
+  {
+    "name": "MANZ. DELICIA 88 LEOPARD"
+  },
+  {
+    "name": "MANZ. DELICIA 88 JOYFULLY"
+  },
+  {
+    "name": "MANZ. DELICIA 88 HP STEMILT"
+  },
+  {
+    "name": "MANZ. DELICIA 88 HP MANSON"
+  },
+  {
+    "name": "MANZ. DELICIA 88 HP BLANCA NORDIC"
+  },
+  {
+    "name": "MANZ. DELICIA 88 GYG"
+  },
+  {
+    "name": "MANZ. DELICIA 88 FLAVOR"
+  },
+  {
+    "name": "MANZ. DELICIA 88 FIRST FRUITS"
+  },
+  {
+    "name": "MANZ. DELICIA 88 DON JOSE"
+  },
+  {
+    "name": "MANZ. DELICIA 88 COSMIC"
+  },
+  {
+    "name": "MANZ. DELICIA 88 CMI"
+  },
+  {
+    "name": "MANZ. DELICIA 88 CHELAN"
+  },
+  {
+    "name": "MANZ. DELICIA 88 BIG HORN"
+  },
+  {
+    "name": "MANZ. DELICIA 88 BAKERS"
+  },
+  {
+    "name": "MANZ. DELICIA 88 AZUL NORDIC HP"
+  },
+  {
+    "name": "MANZ. DELICIA 88 AZUL NORDIC"
+  },
+  {
+    "name": "MANZ. DELICIA 88 AA JENK BROS"
+  },
+  {
+    "name": "MANZ. DELICIA 88 A JENKS BROS "
+  },
+  {
+    "name": "MANZ. DELICIA 88 "
+  },
+  {
+    "name": "MANZ. DELICIA 80 STARR RANCH"
+  },
+  {
+    "name": "MANZ. DELICIA 80 REMBRAMT"
+  },
+  {
+    "name": "MANZ. DELICIA 80 FOXY"
+  },
+  {
+    "name": "MANZ. DELICIA 44 INDEP"
+  },
+  {
+    "name": "MANZ. DELICIA 3A GRANEL EL DORADO"
+  },
+  {
+    "name": "MANZ. DELICIA 2A GRANEL EL DORADO"
+  },
+  {
+    "name": "MANZ. DELICIA 1A GRANEL FDR"
+  },
+  {
+    "name": "MANZ. DELICIA 150 RAINBOW"
+  },
+  {
+    "name": "MANZ. DELICIA 150 HP CAJA BLANCA NORDIC "
+  },
+  {
+    "name": "MANZ. DELICIA 138 NORDIC CAJA BLANCA"
+  },
+  {
+    "name": "MANZ. DELICIA 125 SUPER FRESH"
+  },
+  {
+    "name": "MANZ. DELICIA 125 MANSON "
+  },
+  {
+    "name": "MANZ. DELICIA 125 HP BLANCA NORDIC"
+  },
+  {
+    "name": "MANZ. DELICIA 125 AZUL NORDIC"
+  },
+  {
+    "name": "MANZ. DELICIA 113 STEMILT"
+  },
+  {
+    "name": "MANZ. DELICIA 113 RAINBOW"
+  },
+  {
+    "name": "MANZ. DELICIA 113 PRM JENKS BROS"
+  },
+  {
+    "name": "MANZ. DELICIA 113 N.2 INDEPENDENCIA CAJA ROJA"
+  },
+  {
+    "name": "MANZ. DELICIA 113 JOY FRUIT"
+  },
+  {
+    "name": "MANZ. DELICIA 113 HP CMI"
+  },
+  {
+    "name": "MANZ. DELICIA 113 HP BLANCA NORDIC"
+  },
+  {
+    "name": "MANZ. DELICIA 113 GOATROCK"
+  },
+  {
+    "name": "MANZ. DELICIA 113 FOXY"
+  },
+  {
+    "name": "MANZ. DELICIA 113 FLAVOR"
+  },
+  {
+    "name": "MANZ. DELICIA 113 DON JOSE"
+  },
+  {
+    "name": "MANZ. DELICIA 113 CASCADA"
+  },
+  {
+    "name": "MANZ. DELICIA 113 BLUE CHELAN"
+  },
+  {
+    "name": "MANZ. DELICIA 113 BIG HORN"
+  },
+  {
+    "name": "MANZ. DELICIA 113 BAKERS"
+  },
+  {
+    "name": "MANZ. DELICIA 113 AZUL NORDIC"
+  },
+  {
+    "name": "MANZ. DELICIA 113 AA JENKS BROS "
+  },
+  {
+    "name": "MANZ. DELICIA 113 A JENKS BROS "
+  },
+  {
+    "name": "MANZ. DELICIA 113  MANSON HP"
+  },
+  {
+    "name": "MANZ. DELICIA 100 TROUT"
+  },
+  {
+    "name": "MANZ. DELICIA 100 TOP RED"
+  },
+  {
+    "name": "MANZ. DELICIA 100 SUPER FRESH"
+  },
+  {
+    "name": "MANZ. DELICIA 100 STEMILT"
+  },
+  {
+    "name": "MANZ. DELICIA 100 STARR RANCH"
+  },
+  {
+    "name": "MANZ. DELICIA 100 SSS"
+  },
+  {
+    "name": "MANZ. DELICIA 100 SAGE "
+  },
+  {
+    "name": "MANZ. DELICIA 100 REMBRANT"
+  },
+  {
+    "name": "MANZ. DELICIA 100 RAINIER"
+  },
+  {
+    "name": "MANZ. DELICIA 100 RAINBOW"
+  },
+  {
+    "name": "MANZ. DELICIA 100 PRM JENKS BROS"
+  },
+  {
+    "name": "MANZ. DELICIA 100 PR MANSON HP"
+  },
+  {
+    "name": "MANZ. DELICIA 100 NO 2 INDEPENDENCIA CAJA ROJA"
+  },
+  {
+    "name": "MANZ. DELICIA 100 JEWEL"
+  },
+  {
+    "name": "MANZ. DELICIA 100 HP TOP MOST"
+  },
+  {
+    "name": "MANZ. DELICIA 100 HP CMI"
+  },
+  {
+    "name": "MANZ. DELICIA 100 HP BLANCA NORDIC"
+  },
+  {
+    "name": "MANZ. DELICIA 100 GOAT ROCK"
+  },
+  {
+    "name": "MANZ. DELICIA 100 FLAVOR"
+  },
+  {
+    "name": "MANZ. DELICIA 100 FIRST FRUIT"
+  },
+  {
+    "name": "MANZ. DELICIA 100 DON JOSE"
+  },
+  {
+    "name": "MANZ. DELICIA 100 BISON"
+  },
+  {
+    "name": "MANZ. DELICIA 100 BIG HORN"
+  },
+  {
+    "name": "MANZ. DELICIA 100 BAKERS"
+  },
+  {
+    "name": "MANZ. DELICIA 100 AZUL NORDIC HP"
+  },
+  {
+    "name": "MANZ. DELICIA 100 APPLE VALLEY"
+  },
+  {
+    "name": "MANZ. DELICIA 100 AA JENKS BROS"
+  },
+  {
+    "name": "MANZ. DELICIA 100 A JENKS BROS"
+  },
+  {
+    "name": "MANZ. CRIPS PINK  BOLSA NORDIC"
+  },
+  {
+    "name": "MANZ. CRIPPS PINK GALA 44 INDEP"
+  },
+  {
+    "name": "MANZ. CRIPPS PIINK GALAXY"
+  },
+  {
+    "name": "MANZ. AMBROSIA STEMILT"
+  },
+  {
+    "name": "MANZ PINK LADY STARR RANCH"
+  },
+  {
+    "name": "MANZ GRANNY REMBRANT"
+  },
+  {
+    "name": "MANZ GRANNY FOXY"
+  },
+  {
+    "name": "MANZ GOLDEN 113 BRANDT SONS"
+  },
+  {
+    "name": "MANGO TOMMY"
+  },
+  {
+    "name": "MANGO PERLA"
+  },
+  {
+    "name": "MANGO ORO"
+  },
+  {
+    "name": "MANGO NI�O"
+  },
+  {
+    "name": "MANGO MANILILLA"
+  },
+  {
+    "name": "MANGO MANILA"
+  },
+  {
+    "name": "MANGO KEY MADERA"
+  },
+  {
+    "name": "MANGO KENT  PLASTICO"
+  },
+  {
+    "name": "MANGO HEIDEN "
+  },
+  {
+    "name": "MANGO CRIOLLO"
+  },
+  {
+    "name": "MANGO BOLA PLASTICO"
+  },
+  {
+    "name": "MANGO BOLA MADURO DE ARBOL"
+  },
+  {
+    "name": "MANGO BOLA MADURO  MADERA"
+  },
+  {
+    "name": "MANGO BOLA ECUATORIANO"
+  },
+  {
+    "name": "MANGO ATAULFO PLASTICO GRANDE"
+  },
+  {
+    "name": "MANGO ATAULFO PLASTICO CHICO"
+  },
+  {
+    "name": "MANGO ATAULFO KG"
+  },
+  {
+    "name": "MANDARINAS LAS MARIAS"
+  },
+  {
+    "name": "MANDARINA ZARZUMA"
+  },
+  {
+    "name": "MANDARINA UNIFRUTTI"
+  },
+  {
+    "name": "MANDARINA TORRE BLANCA"
+  },
+  {
+    "name": "MANDARINA TANGERINA"
+  },
+  {
+    "name": "MANDARINA SUN DISK"
+  },
+  {
+    "name": "MANDARINA PROVET"
+  },
+  {
+    "name": "MANDARINA PREMIUM"
+  },
+  {
+    "name": "MANDARINA OPPY"
+  },
+  {
+    "name": "MANDARINA MORCOT"
+  },
+  {
+    "name": "MANDARINA JOY FRESH"
+  },
+  {
+    "name": "MANDARINA GRANEL"
+  },
+  {
+    "name": "MANDARINA GRANDE X KILO"
+  },
+  {
+    "name": "MANDARINA GRANDE BRIXI"
+  },
+  {
+    "name": "MANDARINA GOLD CUP"
+  },
+  {
+    "name": "MANDARINA GESEX"
+  },
+  {
+    "name": "MANDARINA GARCES"
+  },
+  {
+    "name": "MANDARINA FARCHY"
+  },
+  {
+    "name": "MANDARINA DOLE"
+  },
+  {
+    "name": "MANDARINA DEL PARQUE"
+  },
+  {
+    "name": "MANDARINA CYL FRUIT"
+  },
+  {
+    "name": "MANDARINA COLMO"
+  },
+  {
+    "name": "MANDARINA CHICA BRIXI"
+  },
+  {
+    "name": "MANDARINA CAMPO SOL"
+  },
+  {
+    "name": "MANDARINA CAJA DE MADERA"
+  },
+  {
+    "name": "MANDARINA BUDDYS"
+  },
+  {
+    "name": "MANDARINA BONTI FRUIT"
+  },
+  {
+    "name": "MANDARINA AGRICOM"
+  },
+  {
+    "name": "MANDARINA 17KG  CITRUSLIFE"
+  },
+  {
+    "name": "MANDARINA 15KG "
+  },
+  {
+    "name": "MANDARINA 10KG TURBO"
+  },
+  {
+    "name": "MANDARINA 10KG MANDARINS"
+  },
+  {
+    "name": "MANDARINA 10KG FLAVOR FARM"
+  },
+  {
+    "name": "MANDARINA 10KG CITRUS"
+  },
+  {
+    "name": "MAN. GOLDEN 113 MANSON"
+  },
+  {
+    "name": "MAMEY MERIDA"
+  },
+  {
+    "name": "MAMEY ESPECIAL CAJA DE PLASTICO"
+  },
+  {
+    "name": "MAMEY ESPECIAL CAJA DE PLASTICO"
+  },
+  {
+    "name": "LULO"
+  },
+  {
+    "name": "LIMON PERSA"
+  },
+  {
+    "name": "LIMON EUREKA"
+  },
+  {
+    "name": "LIMON CRISTALIZADO"
+  },
+  {
+    "name": "LIMA"
+  },
+  {
+    "name": "LICHI X CAJA"
+  },
+  {
+    "name": "LICHI KG"
+  },
+  {
+    "name": "LECHE DE SOYA"
+  },
+  {
+    "name": "KIWI ZALMA"
+  },
+  {
+    "name": "KIWI VICONTO"
+  },
+  {
+    "name": "KIWI VERFRUT"
+  },
+  {
+    "name": "KIWI VALE"
+  },
+  {
+    "name": "KIWI UNO"
+  },
+  {
+    "name": "KIWI UNIFRUTTI"
+  },
+  {
+    "name": "KIWI TRIOFRUT"
+  },
+  {
+    "name": "KIWI TRADICION"
+  },
+  {
+    "name": "KIWI SWERKI"
+  },
+  {
+    "name": "KIWI SUPER KIWI"
+  },
+  {
+    "name": "KIWI SUN PACIFIC"
+  },
+  {
+    "name": "KIWI SUBSOLE"
+  },
+  {
+    "name": "KIWI STATUS"
+  },
+  {
+    "name": "KIWI SOLO FRUT"
+  },
+  {
+    "name": "KIWI SAN ALBERTO"
+  },
+  {
+    "name": "KIWI RUBY RIVER"
+  },
+  {
+    "name": "KIWI ROYAL"
+  },
+  {
+    "name": "KIWI RK GROWER"
+  },
+  {
+    "name": "KIWI RIVOIRA"
+  },
+  {
+    "name": "KIWI RIO BLANCO"
+  },
+  {
+    "name": "KIWI RICA"
+  },
+  {
+    "name": "KIWI PROPAL"
+  },
+  {
+    "name": "KIWI PRIZE"
+  },
+  {
+    "name": "KIWI PANDA"
+  },
+  {
+    "name": "KIWI OSCAR"
+  },
+  {
+    "name": "KIWI NOVA FRUIT"
+  },
+  {
+    "name": "KIWI NATURE FRESH"
+  },
+  {
+    "name": "KIWI N. ZESPRI"
+  },
+  {
+    "name": "KIWI MULTIFRESH"
+  },
+  {
+    "name": "KIWI MONTE"
+  },
+  {
+    "name": "KIWI MAIPOFRUIT"
+  },
+  {
+    "name": "KIWI LARKIN ROAD"
+  },
+  {
+    "name": "KIWI KIWAY"
+  },
+  {
+    "name": "KIWI JINGOLD"
+  },
+  {
+    "name": "KIWI ITALIANO"
+  },
+  {
+    "name": "KIWI HAYWALL"
+  },
+  {
+    "name": "KIWI GLOBBO"
+  },
+  {
+    "name": "KIWI GESEX"
+  },
+  {
+    "name": "KIWI GEOFRUT"
+  },
+  {
+    "name": "KIWI GARCES"
+  },
+  {
+    "name": "KIWI FRUTINA"
+  },
+  {
+    "name": "KIWI FRUSAN"
+  },
+  {
+    "name": "KIWI EXTRA FRUIT"
+  },
+  {
+    "name": "KIWI EXPORT"
+  },
+  {
+    "name": "KIWI EL CAMINO"
+  },
+  {
+    "name": "KIWI EDEN "
+  },
+  {
+    "name": "KIWI DORADO ITALIANO"
+  },
+  {
+    "name": "KIWI DORADO"
+  },
+  {
+    "name": "KIWI DOLE"
+  },
+  {
+    "name": "KIWI DIONE "
+  },
+  {
+    "name": "KIWI DIAMOND"
+  },
+  {
+    "name": "KIWI DAVID DEL CURTO"
+  },
+  {
+    "name": "KIWI CROSS"
+  },
+  {
+    "name": "KIWI COPPERFRUT"
+  },
+  {
+    "name": "KIWI CJ PLASTICO"
+  },
+  {
+    "name": "KIWI CERRO CONDELL"
+  },
+  {
+    "name": "KIWI CCF"
+  },
+  {
+    "name": "KIWI CALIFORNIA"
+  },
+  {
+    "name": "KIWI BRERO"
+  },
+  {
+    "name": "KIWI BELLA VISTA"
+  },
+  {
+    "name": "KIWI ALCANTAR"
+  },
+  {
+    "name": "KIWI AIR CHIEF CAFE"
+  },
+  {
+    "name": "KIWI AIR CHIEF AMARILLO"
+  },
+  {
+    "name": "KIWI AGRICOLABOSQUE"
+  },
+  {
+    "name": "JAMAICA"
+  },
+  {
+    "name": "JAMAICA"
+  },
+  {
+    "name": "HOJAS DE GUANABANA"
+  },
+  {
+    "name": "HOJAS DE GUANABANA"
+  },
+  {
+    "name": "HOJA MOLIDA DE GUANABANA"
+  },
+  {
+    "name": "HIGO EN BURBUJA"
+  },
+  {
+    "name": "HIGO CRISTALIZADO"
+  },
+  {
+    "name": "HIGO CAJA GRANDE"
+  },
+  {
+    "name": "HIGO CAJA CHICA"
+  },
+  {
+    "name": "GUAYABA ROLLO"
+  },
+  {
+    "name": "GUANABANA"
+  },
+  {
+    "name": "GRANADA ROJA USA"
+  },
+  {
+    "name": "GRANADA ROJA CAJA DE PLASTICO"
+  },
+  {
+    "name": "GRANADA ROJA"
+  },
+  {
+    "name": "GRANADA COLOMBIANA KGR"
+  },
+  {
+    "name": "GRANADA COLOMBIANA CAJA CHICA"
+  },
+  {
+    "name": "GRANADA COLOMBIANA "
+  },
+  {
+    "name": "GOMITA"
+  },
+  {
+    "name": "GERMINADO"
+  },
+  {
+    "name": "GELATINA"
+  },
+  {
+    "name": "FRUTA SECA SURTIDA"
+  },
+  {
+    "name": "FRUTA DESHIDRATADA PICADA"
+  },
+  {
+    "name": "FRESA NAC BURBUJA"
+  },
+  {
+    "name": "FRESA GRANEL"
+  },
+  {
+    "name": "FRESA GIANT"
+  },
+  {
+    "name": "FRESA FOXY"
+  },
+  {
+    "name": "FRESA EXP BURBUJA"
+  },
+  {
+    "name": "FRESA DRISCOLLS 8 CLAMS"
+  },
+  {
+    "name": "FRESA DRISCOLLS 4 CLAMS"
+  },
+  {
+    "name": "FRAMBUESA DRISCOLL CJA/4PZ"
+  },
+  {
+    "name": "FRAMBUESA"
+  },
+  {
+    "name": "FLOR COMESTIBLE"
+  },
+  {
+    "name": "FLETE"
+  },
+  {
+    "name": "ESPARRAGOS"
+  },
+  {
+    "name": "ESPARRAGO MORADO"
+  },
+  {
+    "name": "ESPARRAGO BLANCO"
+  },
+  {
+    "name": "ENDIVIAS"
+  },
+  {
+    "name": "EJEMPLO 1"
+  },
+  {
+    "name": "ECHALOTE"
+  },
+  {
+    "name": "DURAZNO VICONTO"
+  },
+  {
+    "name": "DURAZNO USA CUTLER HARVEST"
+  },
+  {
+    "name": "DURAZNO TOTAL FRUIT"
+  },
+  {
+    "name": "DURAZNO TITAN"
+  },
+  {
+    "name": "DURAZNO SWEET VALUE"
+  },
+  {
+    "name": "DURAZNO SWEET DELIGHT"
+  },
+  {
+    "name": "DURAZNO SWEET 2 EAT"
+  },
+  {
+    "name": "DURAZNO SUPER RICH"
+  },
+  {
+    "name": "DURAZNO SUPER EXTRA"
+  },
+  {
+    "name": "DURAZNO SUNNY SWEET"
+  },
+  {
+    "name": "DURAZNO SUN VALLEY"
+  },
+  {
+    "name": "DURAZNO SUN DISK"
+  },
+  {
+    "name": "DURAZNO SUGAR KING"
+  },
+  {
+    "name": "DURAZNO SIERRA SUN"
+  },
+  {
+    "name": "DURAZNO SAN ALBERTO"
+  },
+  {
+    "name": "DURAZNO ROYAL"
+  },
+  {
+    "name": "DURAZNO ROJO SUMMER TIME"
+  },
+  {
+    "name": "DURAZNO ROJO PRIMA"
+  },
+  {
+    "name": "DURAZNO ROJO JACK"
+  },
+  {
+    "name": "DURAZNO ROJO HMC"
+  },
+  {
+    "name": "DURAZNO RICH PACK"
+  },
+  {
+    "name": "DURAZNO PAQUIME 50"
+  },
+  {
+    "name": "DURAZNO PAQUIME 40 GRANDE"
+  },
+  {
+    "name": "DURAZNO PAQUIME"
+  },
+  {
+    "name": "DURAZNO NATURAL"
+  },
+  {
+    "name": "DURAZNO MULTIFRESH"
+  },
+  {
+    "name": "DURAZNO MOONFRUT"
+  },
+  {
+    "name": "DURAZNO MEDIANO PLASTICO"
+  },
+  {
+    "name": "DURAZNO MAGNA"
+  },
+  {
+    "name": "DURAZNO LAST TANGO CJA NARANJA"
+  },
+  {
+    "name": "DURAZNO LAST TANGO CJA BLANCA"
+  },
+  {
+    "name": "DURAZNO KINGSBURG"
+  },
+  {
+    "name": "DURAZNO HARVEST SWEET"
+  },
+  {
+    "name": "DURAZNO GREENTREE"
+  },
+  {
+    "name": "DURAZNO GRANEL VERFRUT"
+  },
+  {
+    "name": "DURAZNO GRANEL MOONLIGHT"
+  },
+  {
+    "name": "DURAZNO GRANDE PLAST "
+  },
+  {
+    "name": "DURAZNO GLOBBO"
+  },
+  {
+    "name": "DURAZNO GESEX"
+  },
+  {
+    "name": "DURAZNO GEORGINA"
+  },
+  {
+    "name": "DURAZNO GARCES"
+  },
+  {
+    "name": "DURAZNO FRUTEX"
+  },
+  {
+    "name": "DURAZNO FARM2YOU"
+  },
+  {
+    "name": "DURAZNO FAMILTREE"
+  },
+  {
+    "name": "DURAZNO EXTRAVALUE"
+  },
+  {
+    "name": "DURAZNO EXTRA PLASTICO"
+  },
+  {
+    "name": "DURAZNO EXPORTAL"
+  },
+  {
+    "name": "DURAZNO DON JOSE"
+  },
+  {
+    "name": "DURAZNO DOLE"
+  },
+  {
+    "name": "DURAZNO DEL MONTE"
+  },
+  {
+    "name": "DURAZNO DAVID DEL CURTO"
+  },
+  {
+    "name": "DURAZNO CYD"
+  },
+  {
+    "name": "DURAZNO CRIOLLO SUPER EXTRA"
+  },
+  {
+    "name": "DURAZNO CRIOLLO SEGUNDA"
+  },
+  {
+    "name": "DURAZNO CRIOLLO PRIMERA"
+  },
+  {
+    "name": "DURAZNO CRIOLLO JUMBO"
+  },
+  {
+    "name": "DURAZNO CRIOLLO EXTRA"
+  },
+  {
+    "name": "DURAZNO CRIOLLO CAJA DE CARTON"
+  },
+  {
+    "name": "DURAZNO CLAMS OASIS"
+  },
+  {
+    "name": "DURAZNO CHAROLA VERFRUT"
+  },
+  {
+    "name": "DURAZNO CHAROLA PRIMA"
+  },
+  {
+    "name": "DURAZNO CHAROLA OASIS"
+  },
+  {
+    "name": "DURAZNO CAJA NEGRA GRANEL OASIS"
+  },
+  {
+    "name": "DURAZNO CAJA CAFE GRANEL OASIS"
+  },
+  {
+    "name": "DURAZNO BRAND"
+  },
+  {
+    "name": "DURAZNO BOLSA PRIMA"
+  },
+  {
+    "name": "DURAZNO BOLSA OASIS"
+  },
+  {
+    "name": "DURAZNO BLOSSOM"
+  },
+  {
+    "name": "DURAZNO BLANCO SR. BLANCO"
+  },
+  {
+    "name": "DURAZNO BLANCO HMC"
+  },
+  {
+    "name": "DURAZNO BCO SUMMER TIME"
+  },
+  {
+    "name": "DURAZNO BCO JACK"
+  },
+  {
+    "name": "DURAZNO ALM"
+  },
+  {
+    "name": "DURAZNO #70 MONTE REAL"
+  },
+  {
+    "name": "DURAZNO #60 MONTE REAL"
+  },
+  {
+    "name": "DURAZNO #55 MONTE REAL"
+  },
+  {
+    "name": "DULCE CUBIERTO SURTIDO"
+  },
+  {
+    "name": "DULCE CUBIERTO MIXTO CAMOTE Y CALABAZA"
+  },
+  {
+    "name": "DULCE CUBIERTO CHILACAYOTE"
+  },
+  {
+    "name": "DULCE CUBIERTO CAMOTE"
+  },
+  {
+    "name": "DULCE CUBIERTO CALABAZA"
+  },
+  {
+    "name": "DULCE CUBIERTO BIZNAGA"
+  },
+  {
+    "name": "DULCE CRISTALIZADO"
+  },
+  {
+    "name": "DULCE 10KG CAMOTE"
+  },
+  {
+    "name": "DELICIA GRANEL CANICA"
+  },
+  {
+    "name": "DATIL MEDJOOL 5KG SIN HUESO"
+  },
+  {
+    "name": "DATIL MEDJOOL 5KG"
+  },
+  {
+    "name": "COCO ROLLO"
+  },
+  {
+    "name": "COCADA"
+  },
+  {
+    "name": "CIRUELA ZACATECAS"
+  },
+  {
+    "name": "CIRUELA VICONTO"
+  },
+  {
+    "name": "CIRUELA VERDE FARMERS MARKET"
+  },
+  {
+    "name": "CIRUELA UNIFRUTTI"
+  },
+  {
+    "name": "CIRUELA SWEET VALUE"
+  },
+  {
+    "name": "CIRUELA SWEET 2 EAT"
+  },
+  {
+    "name": "CIRUELA SUNDISK"
+  },
+  {
+    "name": "CIRUELA STA. ROSA"
+  },
+  {
+    "name": "CIRUELA SAN ALBERTO"
+  },
+  {
+    "name": "CIRUELA RUBY RIVER"
+  },
+  {
+    "name": "CIRUELA ROJA HUESO"
+  },
+  {
+    "name": "CIRUELA ROJA CON HUESO"
+  },
+  {
+    "name": "CIRUELA QUELAT"
+  },
+  {
+    "name": "CIRUELA PRUNUS"
+  },
+  {
+    "name": "CIRUELA PRIMA"
+  },
+  {
+    "name": "CIRUELA PASA SIN HUESO"
+  },
+  {
+    "name": "CIRUELA PASA SIN HUESO"
+  },
+  {
+    "name": "CIRUELA PASA C/H"
+  },
+  {
+    "name": "CIRUELA NEGRA VERFRUT"
+  },
+  {
+    "name": "CIRUELA NEGRA TREE FRUT"
+  },
+  {
+    "name": "CIRUELA NEGRA SUNNY SWEET"
+  },
+  {
+    "name": "CIRUELA NEGRA SUN VALLEY"
+  },
+  {
+    "name": "CIRUELA NEGRA SUMMER TIME"
+  },
+  {
+    "name": "CIRUELA NEGRA SIERRA SUN"
+  },
+  {
+    "name": "CIRUELA NEGRA ROYAL"
+  },
+  {
+    "name": "CIRUELA NEGRA POSEIDON"
+  },
+  {
+    "name": "CIRUELA NEGRA NOGAL FRUITS"
+  },
+  {
+    "name": "CIRUELA NEGRA MONTE ALTO"
+  },
+  {
+    "name": "CIRUELA NEGRA MARKET VALUE"
+  },
+  {
+    "name": "CIRUELA NEGRA JACK RANCH"
+  },
+  {
+    "name": "CIRUELA NEGRA HMC"
+  },
+  {
+    "name": "CIRUELA NEGRA GREENTREE"
+  },
+  {
+    "name": "CIRUELA NEGRA GLOBO"
+  },
+  {
+    "name": "CIRUELA NEGRA GARCES"
+  },
+  {
+    "name": "CIRUELA NEGRA FRUSAN"
+  },
+  {
+    "name": "CIRUELA NEGRA FRUIT STAND"
+  },
+  {
+    "name": "CIRUELA NEGRA EXPLOM"
+  },
+  {
+    "name": "CIRUELA NEGRA ENJOY FRUIT"
+  },
+  {
+    "name": "CIRUELA NEGRA DOLE"
+  },
+  {
+    "name": "CIRUELA NEGRA DAVID DEL CURTO"
+  },
+  {
+    "name": "CIRUELA NEGRA CAVALIER"
+  },
+  {
+    "name": "CIRUELA NEGRA CAPITAN"
+  },
+  {
+    "name": "CIRUELA NEGRA BRANT"
+  },
+  {
+    "name": "CIRUELA NEGRA ALESSANDRINI"
+  },
+  {
+    "name": "CIRUELA NEGRA "
+  },
+  {
+    "name": "CIRUELA MANZA"
+  },
+  {
+    "name": "CIRUELA KINGSBURG"
+  },
+  {
+    "name": "CIRUELA JOCOTA"
+  },
+  {
+    "name": "CIRUELA GESEX "
+  },
+  {
+    "name": "CIRUELA GEOFRUT"
+  },
+  {
+    "name": "CIRUELA FARMER MARKET"
+  },
+  {
+    "name": "CIRUELA FARM 2 YOU"
+  },
+  {
+    "name": "CIRUELA FAMILY FARMS"
+  },
+  {
+    "name": "CIRUELA DON JOSE"
+  },
+  {
+    "name": "CIRUELA DISFRUTE"
+  },
+  {
+    "name": "CIRUELA CYL FRUIT"
+  },
+  {
+    "name": "CIRUELA CYD "
+  },
+  {
+    "name": "CIRUELA COPEFRUT"
+  },
+  {
+    "name": "CIRUELA CLEE"
+  },
+  {
+    "name": "CIRUELA CHERRY GARCES"
+  },
+  {
+    "name": "CIRUELA CHAROLA FAMILI TREE"
+  },
+  {
+    "name": "CIRUELA BLANCA"
+  },
+  {
+    "name": "CIRUELA ANDRINA SUPER EXTRA"
+  },
+  {
+    "name": "CIRUELA ANDRINA EXTRA"
+  },
+  {
+    "name": "CIRUELA ANDRINA 1A"
+  },
+  {
+    "name": "CIRUELA AMARILLA FLAVOR GRENADE"
+  },
+  {
+    "name": "CIRUELA  GLOBBO"
+  },
+  {
+    "name": "CIRUELA  ANGELENO SAN FRANCISCO"
+  },
+  {
+    "name": "CHIRIMOYA GR"
+  },
+  {
+    "name": "CHIRIMOYA"
+  },
+  {
+    "name": "CHIPS DE FRUTAS 500 GR"
+  },
+  {
+    "name": "CHIPS DE FRUTAS 50 GR"
+  },
+  {
+    "name": "CHIPS DE FRUTAS 1KG"
+  },
+  {
+    "name": "CHIPS DE FRUTAS 150 GR"
+  },
+  {
+    "name": "CHILE MOLIDO PIQUIN"
+  },
+  {
+    "name": "CHICO ZAPOTE"
+  },
+  {
+    "name": "CHICHARO CHINO"
+  },
+  {
+    "name": "CHABACANO TREE RIPENED"
+  },
+  {
+    "name": "CHABACANO SUNNY IDAHO"
+  },
+  {
+    "name": "CHABACANO STEMILT"
+  },
+  {
+    "name": "CHABACANO STARR RANCH"
+  },
+  {
+    "name": "CHABACANO SSS"
+  },
+  {
+    "name": "CHABACANO SOFRUCO"
+  },
+  {
+    "name": "CHABACANO ROYAL"
+  },
+  {
+    "name": "CHABACANO REMBRANT"
+  },
+  {
+    "name": "CHABACANO OASIS"
+  },
+  {
+    "name": "CHABACANO MR VALUE"
+  },
+  {
+    "name": "CHABACANO KINGBURG"
+  },
+  {
+    "name": "CHABACANO GREEN TREE"
+  },
+  {
+    "name": "CHABACANO GESEX"
+  },
+  {
+    "name": "CHABACANO FARM 2 YOU"
+  },
+  {
+    "name": "CHABACANO FAMILY TREE"
+  },
+  {
+    "name": "CHABACANO F MARKET"
+  },
+  {
+    "name": "CHABACANO DEL MAR"
+  },
+  {
+    "name": "CHABACANO CHAROLA DEL PUERTO"
+  },
+  {
+    "name": "CHABACANO CALIFORNIA"
+  },
+  {
+    "name": "CHABACANO CAJA PLASTICO"
+  },
+  {
+    "name": "CHABACANO BOLSA DEL PUERTO"
+  },
+  {
+    "name": "CHABACANO BLOSSON HILL"
+  },
+  {
+    "name": "CEREZAS SUPER JUMBO ROYAL"
+  },
+  {
+    "name": "CEREZAS 10.5 ICE WOLF"
+  },
+  {
+    "name": "CEREZA10.5  SEQUIA"
+  },
+  {
+    "name": "CEREZA XL SAN FRANCISCO"
+  },
+  {
+    "name": "CEREZA WINDMILL"
+  },
+  {
+    "name": "CEREZA VISSION"
+  },
+  {
+    "name": "CEREZA VERFRUT"
+  },
+  {
+    "name": "CEREZA SWEET CHERRY"
+  },
+  {
+    "name": "CEREZA SUNRIPE"
+  },
+  {
+    "name": "CEREZA STEMILT"
+  },
+  {
+    "name": "CEREZA STARR RANCH"
+  },
+  {
+    "name": "CEREZA SSS"
+  },
+  {
+    "name": "CEREZA SANTINA"
+  },
+  {
+    "name": "CEREZA ROCKY"
+  },
+  {
+    "name": "CEREZA RIVER 11.5"
+  },
+  {
+    "name": "CEREZA RIVER 10.5"
+  },
+  {
+    "name": "CEREZA REGINA"
+  },
+  {
+    "name": "CEREZA OG PACKING"
+  },
+  {
+    "name": "CEREZA NORTWEST"
+  },
+  {
+    "name": "CEREZA MONKEY"
+  },
+  {
+    "name": "CEREZA LODI GOLD"
+  },
+  {
+    "name": "CEREZA LION"
+  },
+  {
+    "name": "CEREZA JUMBO SAN FRANCISCO"
+  },
+  {
+    "name": "CEREZA JUMBO ROYAL"
+  },
+  {
+    "name": "CEREZA JUMBO MACE"
+  },
+  {
+    "name": "CEREZA JUMBO FRUSAN"
+  },
+  {
+    "name": "CEREZA GOLD PRIZE 5KG"
+  },
+  {
+    "name": "CEREZA GMI"
+  },
+  {
+    "name": "CEREZA FRESH CHERRIES"
+  },
+  {
+    "name": "CEREZA FOXY"
+  },
+  {
+    "name": "CEREZA FIRST FRUIT"
+  },
+  {
+    "name": "CEREZA EAGLE"
+  },
+  {
+    "name": "CEREZA DOLE"
+  },
+  {
+    "name": "CEREZA DOBLE JUMBO GOLDEN"
+  },
+  {
+    "name": "CEREZA DOBLE JUMBO FRUSAN"
+  },
+  {
+    "name": "CEREZA DOBLE J SAN FRANCISCO"
+  },
+  {
+    "name": "CEREZA DOBLE FEATURE"
+  },
+  {
+    "name": "CEREZA CORAL HENNY"
+  },
+  {
+    "name": "CEREZA CHELAN FRESH"
+  },
+  {
+    "name": "CEREZA CALIFORNIA"
+  },
+  {
+    "name": "CEREZA BRAVANTE"
+  },
+  {
+    "name": "CEREZA ASHLEY LANE CALIFORNIA PREMIUN"
+  },
+  {
+    "name": "CEREZA AMARILLA MR"
+  },
+  {
+    "name": "CEREZA 9.5 SUPERFRESH "
+  },
+  {
+    "name": "CEREZA 9.5 PRIMAVERA "
+  },
+  {
+    "name": "CEREZA 8KG PRIMA FRUTA"
+  },
+  {
+    "name": "CEREZA 8KG JOY FULLY"
+  },
+  {
+    "name": "CEREZA 8.5 NORDIC"
+  },
+  {
+    "name": "CEREZA 5KG UNIFRUTI"
+  },
+  {
+    "name": "CEREZA 5KG GARCES"
+  },
+  {
+    "name": "CEREZA 2KG GARCES"
+  },
+  {
+    "name": "CEREZA 2JUMBO FRUEX 2.5KG"
+  },
+  {
+    "name": "CEREZA 2JD MISSO"
+  },
+  {
+    "name": "CEREZA 12 SUPER FRESH"
+  },
+  {
+    "name": "CEREZA 11.5 SUNTREE"
+  },
+  {
+    "name": "CEREZA 11.5 SAGE"
+  },
+  {
+    "name": "CEREZA 11.5 DE 8 KG RAINIER CAJA BLANCA Y ROJO"
+  },
+  {
+    "name": "CEREZA 11.0 8KG RAINIER CAJA BLANCA Y AZUL"
+  },
+  {
+    "name": "CEREZA 10KG PRIMA FRUTA"
+  },
+  {
+    "name": "CEREZA 10KG JOY FULLY"
+  },
+  {
+    "name": "CEREZA 10KG CLEE "
+  },
+  {
+    "name": "CEREZA 10.5 NORDIC"
+  },
+  {
+    "name": "CEREZA 10.5 DE 12 KILOS RAINIER"
+  },
+  {
+    "name": "CEREZA 10.5  NATURES CANDY"
+  },
+  {
+    "name": "CEREZA 10 NATURES CANDY"
+  },
+  {
+    "name": "CEREZA 10 KG UNIFRUTTI"
+  },
+  {
+    "name": "CEREZA 10 ICE WOLF"
+  },
+  {
+    "name": "CEREZA #9.5 CROWN J"
+  },
+  {
+    "name": "CEREZA #9 NORDIC"
+  },
+  {
+    "name": "CEREZA #9 INDEPENDENT"
+  },
+  {
+    "name": "CEREZA #12 INDEPENT"
+  },
+  {
+    "name": "CEREZA #11 NORDIC"
+  },
+  {
+    "name": "CEREZA #11 INDEPENT"
+  },
+  {
+    "name": "CEREZA #10 INDEPENT."
+  },
+  {
+    "name": "CEREZA  12.5 SUNTREE"
+  },
+  {
+    "name": "CEBOLLIN"
+  },
+  {
+    "name": "CARAMBOLO"
+  },
+  {
+    "name": "CAPULIN CUBETA"
+  },
+  {
+    "name": "CAPULIN CAJA CHICA"
+  },
+  {
+    "name": "CAMOTE YUCA"
+  },
+  {
+    "name": "CALABAZA MINI BRUJITA"
+  },
+  {
+    "name": "CALABAZA GRANDE"
+  },
+  {
+    "name": "CALABAZA BRUJITA GRANEL"
+  },
+  {
+    "name": "CALABAZA BRUJITA ENMIELADA"
+  },
+  {
+    "name": "CAJAS DOMINICO"
+  },
+  {
+    "name": "CAJA PLASTICO DE UVA"
+  },
+  {
+    "name": "CAJA PLÁSTICO"
+  },
+  {
+    "name": "CAJA MADERA"
+  },
+  {
+    "name": "CACAHUATE NAYARIT"
+  },
+  {
+    "name": "CACAHUATE CHIHUAHUA"
+  },
+  {
+    "name": "CACAHUATE CANAY"
+  },
+  {
+    "name": "CACAHUATE CANAY"
+  },
+  {
+    "name": "CACAHUATE 5KG CHINO"
+  },
+  {
+    "name": "CACAHUATE 10KG CHINO"
+  },
+  {
+    "name": "CACAHUATE  TIGRE"
+  },
+  {
+    "name": "BROTE "
+  },
+  {
+    "name": "BOY CHOY"
+  },
+  {
+    "name": "BOK CHOY BABY"
+  },
+  {
+    "name": "BLUEBERRY MEDIANO "
+  },
+  {
+    "name": "BLUEBERRY JUMBO"
+  },
+  {
+    "name": "BLUEBERRY JUMBO"
+  },
+  {
+    "name": "BLUEBERRY JJ DRISCOLLS DOBLE JUMBO"
+  },
+  {
+    "name": "BLUEBERRY GRANDE"
+  },
+  {
+    "name": "BLUEBERRY DRISCOLL"
+  },
+  {
+    "name": "BLUEBERRY  DRISCOLL"
+  },
+  {
+    "name": "BING DE MANZANA"
+  },
+  {
+    "name": "BETABEL BABY"
+  },
+  {
+    "name": "ATE PERON"
+  },
+  {
+    "name": "ATE DE TEJOCOTE"
+  },
+  {
+    "name": "ATE DE MEMBRILLO"
+  },
+  {
+    "name": "ATE DE GUAYABA"
+  },
+  {
+    "name": "ARANDANO SECO NATURAL"
+  },
+  {
+    "name": "ARANDANO FRESCO"
+  },
+  {
+    "name": "Arandano"
+  },
+  {
+    "name": "ALMENDRA CARMEL"
+  },
+  {
+    "name": "ALMENDRA"
+  },
+  {
+    "name": "ALFAJOR"
+  },
+  {
+    "name": "ALFAJOR"
+  },
+  {
+    "name": "AJOS RAICES"
+  },
+  {
+    "name": "AJO SOLAIL"
+  },
+  {
+    "name": "AJO SAN JUAN"
+  },
+  {
+    "name": "AJO PEREZ"
+  },
+  {
+    "name": "AJO MR LUCKY"
+  },
+  {
+    "name": "AJO MONDRAGON"
+  },
+  {
+    "name": "AJO MARIAS"
+  },
+  {
+    "name": "AJO GARLIC"
+  },
+  {
+    "name": "AJO DON PRIMO"
+  },
+  {
+    "name": "AJO CAJA BLANCA PERUANO"
+  },
+  {
+    "name": "AJO ARGENTINO"
+  },
+  {
+    "name": "AJO ANDINO"
+  },
+  {
+    "name": "AJO AGRO "
+  }
+]

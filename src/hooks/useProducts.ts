@@ -10,23 +10,29 @@ export function useProducts() {
   const fetchProducts = async () => {
     try {
       setLoading(true);
-      const { data, error, count } = await supabase
-        .from('products')
-        .select('*', { count: 'exact' })
-        .order('name', { ascending: true })
-        .limit(10000);
+      const PAGE_SIZE = 1000;
+      let allRaw: any[] = [];
+      let page = 0;
+      let hasMore = true;
 
-      if (error) throw error;
+      while (hasMore) {
+        const from = page * PAGE_SIZE;
+        const to = from + PAGE_SIZE - 1;
 
-      console.log(`[useProducts] Total en BD: ${count}, recibidos: ${data?.length}`);
-      const pera = data.filter(p => p.name?.toLowerCase().includes('pera'));
-      if (pera.length > 0) {
-        console.log('[useProducts] Productos PERA encontrados:', pera.map(p => p.name));
-      } else {
-        console.warn('[useProducts] ⚠️ No se encontró ningún producto PERA en los datos de Supabase');
+        const { data, error } = await supabase
+          .from('products')
+          .select('*')
+          .order('name', { ascending: true })
+          .range(from, to);
+
+        if (error) throw error;
+
+        allRaw = allRaw.concat(data || []);
+        hasMore = (data?.length ?? 0) === PAGE_SIZE;
+        page++;
       }
 
-      const formattedProducts: Product[] = data.map(item => ({
+      const formattedProducts: Product[] = allRaw.map(item => ({
         id: item.id,
         name: item.name || '',
         code: item.code || '',
