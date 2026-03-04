@@ -32,6 +32,7 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
   const [totalAnticipos, setTotalAnticipos] = useState(0);
   const [totalCreditPayments, setTotalCreditPayments] = useState(0);
   const [freshTotalCash, setFreshTotalCash] = useState(0); // Fresh total_cash from DB
+  const [deletedSalesTotal, setDeletedSalesTotal] = useState(0); // Sum of deleted/edited sales in this session
 
   // Fetch sales and cash movements data when cash register is available
   useEffect(() => {
@@ -154,7 +155,7 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
     
     setLoadingSales(true);
     try {
-      // Fetch fresh cash register data to get updated totals
+      // Fetch fresh cash register data to get updated total_cash
       const { data: freshRegister } = await supabase
         .from('cash_registers')
         .select('total_cash, total_sales')
@@ -165,40 +166,45 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
         setFreshTotalCash(freshRegister.total_cash || 0);
       }
 
-      let query = supabase
+      // Sum sales directly from the sales table (deleted/edited sales are already gone)
+      let salesQuery = supabase
         .from('sales')
         .select('total')
         .eq('created_by', user.id)
         .gte('created_at', cashRegister.opened_at);
 
-      // If cash register is closed, filter by closed_at time
       if (cashRegister.closed_at) {
-        query = query.lte('created_at', cashRegister.closed_at);
+        salesQuery = salesQuery.lte('created_at', cashRegister.closed_at);
       }
 
-      const { data, error } = await query;
-      
-      if (error) throw error;
-      
-      const salesTotal = data?.reduce((sum, sale) => sum + sale.total, 0) || 0;
-      
-      // Use the total_sales from cash register (includes anticipos and other entries)
-      // Only add sales total if it's not already reflected in total_sales
-      // Fresh register already has anticipos, so we use the max of both
-      const registerTotalSales = freshRegister?.total_sales || cashRegister.total_sales || 0;
-      const total = Math.max(salesTotal, registerTotalSales);
-      setTotalSales(total);
+      const { data: salesData, error: salesError } = await salesQuery;
+      if (salesError) throw salesError;
 
-      // Update the cash register with the calculated total_sales only if it's higher
-      if (total > (cashRegister.total_sales || 0)) {
-        await supabase
-          .from('cash_registers')
-          .update({ total_sales: total })
-          .eq('id', cashRegister.id);
+      const salesTotal = (salesData || []).reduce((sum, sale) => sum + Number(sale.total || 0), 0);
+
+      // Query deleted_sales that belong to this user's session
+      // These were deleted/edited DURING this cash register session
+      let deletedQuery = supabase
+        .from('deleted_sales')
+        .select('total')
+        .eq('deleted_by', user.id)
+        .gte('deleted_at', cashRegister.opened_at);
+
+      if (cashRegister.closed_at) {
+        deletedQuery = deletedQuery.lte('deleted_at', cashRegister.closed_at);
       }
+
+      const { data: deletedData } = await deletedQuery;
+      const deletedTotal = (deletedData || []).reduce((sum, s) => sum + Number(s.total || 0), 0);
+
+      console.log(`📊 fetchSalesForCashRegister — salesTotal: ${salesTotal}, deletedTotal: ${deletedTotal}, freshTotalCash: ${freshRegister?.total_cash || 0}`);
+
+      setTotalSales(salesTotal);
+      setDeletedSalesTotal(deletedTotal);
     } catch (err) {
       console.error('Error fetching sales for cash register:', err);
       setTotalSales(0);
+      setDeletedSalesTotal(0);
     } finally {
       setLoadingSales(false);
     }
@@ -245,10 +251,9 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
     }
   };
 
-  // Efectivo esperado = Apertura + Ventas en efectivo (ya incluye todo en freshTotalCash) - Salidas
-  // NOTE: totalCreditPayments is NOT added because freshTotalCash already includes all cash payments
-  // Adding totalCreditPayments would cause double-counting
-  const expectedCash = cashRegister ? cashRegister.opening_amount + freshTotalCash - totalCashMovements : 0;
+  // Efectivo esperado = Apertura + Ventas en efectivo - Ventas canceladas/editadas - Salidas
+  // deletedSalesTotal: sum of deleted/edited sales that still inflate freshTotalCash (cash_registers.total_cash)
+  const expectedCash = cashRegister ? cashRegister.opening_amount + freshTotalCash - deletedSalesTotal - totalCashMovements : 0;
   const difference = closingAmount - expectedCash;
 
   return (
