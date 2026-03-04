@@ -1401,10 +1401,10 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
       
       if (paymentMethod === 'mixed') {
         let details = '';
-        if (paymentBreakdown.cash > 0) details += `EFECTIVO: $${paymentBreakdown.cash.toFixed(2)}\n`;
-        if (paymentBreakdown.card > 0) details += `TARJETA: $${paymentBreakdown.card.toFixed(2)}\n`;
-        if (paymentBreakdown.transfer > 0) {
-          details += `TRANSFERENCIA: $${paymentBreakdown.transfer.toFixed(2)}\n`;
+        if (unifiedPayments.efectivo > 0) details += `EFECTIVO: $${unifiedPayments.efectivo.toFixed(2)}\n`;
+        if (unifiedPayments.tarjeta > 0) details += `TARJETA: $${unifiedPayments.tarjeta.toFixed(2)}\n`;
+        if (unifiedPayments.transferencia > 0) {
+          details += `TRANSFERENCIA: $${unifiedPayments.transferencia.toFixed(2)}\n`;
           if (selectedBankAccount) {
             const last4 = selectedBankAccount.numero_cuenta.slice(-4);
             details += `CUENTA: ${selectedBankAccount.banco} ****${last4}\n`;
@@ -1413,7 +1413,8 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
             details += `BANCO EMISOR: ${bancoEmisor}\n`;
           }
         }
-        if (paymentBreakdown.credit > 0) details += `CREDITO: $${paymentBreakdown.credit.toFixed(2)}\n`;
+        if (unifiedPayments.credito > 0) details += `CREDITO: $${unifiedPayments.credito.toFixed(2)}\n`;
+        if (unifiedPayments.cheque > 0) details += `CHEQUE: $${unifiedPayments.cheque.toFixed(2)}\n`;
         return details;
       } else if (paymentMethod === 'cash') {
         return `EFECTIVO RECIBIDO: $${cashReceived.toFixed(2)}\nCAMBIO: $${change.toFixed(2)}\n`;
