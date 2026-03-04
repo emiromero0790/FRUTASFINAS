@@ -187,7 +187,7 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
       // These were deleted/edited DURING this cash register session
       let deletedQuery = supabase
         .from('deleted_sales')
-        .select('total, payment_method')
+        .select('total, payment_method, original_sale_id')
         .eq('deleted_by', user.id)
         .gte('deleted_at', cashRegister.opened_at);
 
@@ -198,15 +198,40 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
       const { data: deletedData } = await deletedQuery;
 
       // deletedTotal: subtract from totalSales (ALL methods)
-      // deletedCash: subtract from expectedCash ONLY if payment was cash
+      // deletedCash: subtract from expectedCash ONLY if payment was cash (or cash portion for mixed)
       let deletedTotal = 0;
       let deletedCash = 0;
       for (const s of deletedData || []) {
         const amount = Number(s.total || 0);
         deletedTotal += amount;
-        if (s.payment_method === 'cash') {
+
+        if (s.payment_method === 'mixed') {
+          // For mixed payments: download the ticket and parse the EFECTIVO line
+          try {
+            const { data: ticketFile } = await supabase.storage
+              .from('Tickets')
+              .download(`Ticket_${s.original_sale_id}.txt`);
+            if (ticketFile) {
+              const content = await ticketFile.text();
+              // Match "EFECTIVO: $1,234.56" or "EFECTIVO: $123.00"
+              const cashMatch = content.match(/^EFECTIVO:\s*\$?([\d,]+\.?\d*)/m);
+              if (cashMatch) {
+                const cashAmount = parseFloat(cashMatch[1].replace(/,/g, ''));
+                if (!isNaN(cashAmount) && cashAmount > 0) {
+                  deletedCash += cashAmount;
+                  console.log(`🎫 Mixed ticket cash parsed for ${s.original_sale_id}: $${cashAmount}`);
+                }
+              } else {
+                console.log(`🎫 Mixed ticket for ${s.original_sale_id}: no EFECTIVO line found — not subtracting from expectedCash`);
+              }
+            }
+          } catch (e) {
+            console.warn(`🎫 Could not fetch ticket for mixed sale ${s.original_sale_id}:`, e);
+          }
+        } else if (s.payment_method === 'cash') {
           deletedCash += amount;
         }
+        // card, transfer, credit, vales, anticipo → 0 effect on expectedCash
       }
 
       console.log(`📊 fetchSalesForCashRegister — salesTotal: ${salesTotal}, deletedTotal: ${deletedTotal}, deletedCash: ${deletedCash}, freshTotalCash: ${freshRegister?.total_cash || 0}`);

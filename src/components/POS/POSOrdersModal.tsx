@@ -687,9 +687,55 @@ return (
   <div className="min-h-[200px] overflow-x-auto custom-scrollbar">
 
   {/* ── VENTAS CANCELADAS VIEW ── */}
-  {viewMode === 'canceladas' ? (
-    <div className="p-3">
-      <div className="mb-3 relative">
+  {viewMode === 'canceladas' ? (() => {
+    const pmLabel = (pm: string | null) => {
+      const map: Record<string, string> = {
+        cash: 'Efectivo', card: 'Tarjeta', transfer: 'Transferencia',
+        credit: 'Crédito', mixed: 'Mixto', vales: 'Vale',
+        anticipo: 'Anticipo', cheque: 'Cheque'
+      };
+      return pm ? (map[pm] || pm) : '—';
+    };
+    const pmColor = (pm: string | null) => {
+      const map: Record<string, string> = {
+        cash: 'bg-green-100 text-green-800', card: 'bg-blue-100 text-blue-800',
+        transfer: 'bg-purple-100 text-purple-800', credit: 'bg-yellow-100 text-yellow-800',
+        mixed: 'bg-indigo-100 text-indigo-800', vales: 'bg-teal-100 text-teal-800',
+        anticipo: 'bg-cyan-100 text-cyan-800', cheque: 'bg-pink-100 text-pink-800'
+      };
+      return pm ? (map[pm] || 'bg-gray-100 text-gray-700') : 'bg-gray-100 text-gray-400';
+    };
+    const filtered = deletedSales.filter(s =>
+      !deletedSearchTerm ||
+      (s.client_name || '').toLowerCase().includes(deletedSearchTerm.toLowerCase()) ||
+      (s.original_sale_id || '').toLowerCase().includes(deletedSearchTerm.toLowerCase())
+    );
+    const totalDeleted = deletedSales.filter(s => s.deletion_type === 'deleted').length;
+    const totalEdited  = deletedSales.filter(s => s.deletion_type === 'edited').length;
+    const totalAmount  = deletedSales.reduce((sum, s) => sum + Number(s.total || 0), 0);
+
+    return (
+    <div className="p-3 space-y-3">
+      {/* Summary bar */}
+      {deletedSales.length > 0 && (
+        <div className="grid grid-cols-3 gap-2">
+          <div className="bg-red-50 border border-red-200 rounded-lg p-2 text-center">
+            <div className="text-red-700 font-bold text-lg">{totalDeleted}</div>
+            <div className="text-red-500 text-xs">Eliminadas</div>
+          </div>
+          <div className="bg-orange-50 border border-orange-200 rounded-lg p-2 text-center">
+            <div className="text-orange-700 font-bold text-lg">{totalEdited}</div>
+            <div className="text-orange-500 text-xs">Editadas</div>
+          </div>
+          <div className="bg-gray-50 border border-gray-200 rounded-lg p-2 text-center">
+            <div className="text-gray-700 font-bold text-sm font-mono">${totalAmount.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</div>
+            <div className="text-gray-500 text-xs">Total afectado</div>
+          </div>
+        </div>
+      )}
+
+      {/* Search */}
+      <div className="relative">
         <Search className="absolute left-3 top-2.5 h-4 w-4 text-gray-400" />
         <input
           type="text"
@@ -699,60 +745,67 @@ return (
           placeholder="Buscar por cliente o folio..."
         />
       </div>
+
       {loadingDeletedSales ? (
         <div className="flex justify-center py-8">
           <Loader2 size={24} className="animate-spin text-red-500" />
         </div>
+      ) : filtered.length === 0 ? (
+        <div className="py-12 text-center">
+          <div className="text-4xl mb-3">🗑️</div>
+          <p className="text-gray-500 font-medium">No hay ventas canceladas</p>
+          <p className="text-gray-400 text-sm mt-1">Las ventas eliminadas o editadas aparecerán aquí</p>
+        </div>
       ) : (
-        <table className="w-full text-xs sm:text-sm min-w-[500px]">
-          <thead className="bg-red-50 sticky top-0 border-b border-red-200">
-            <tr>
-              <th className="text-left p-2 text-red-700 font-semibold">Folio</th>
-              <th className="text-left p-2 text-red-700 font-semibold">Fecha Venta</th>
-              <th className="text-left p-2 text-red-700 font-semibold">Fecha Cancelación</th>
-              <th className="text-right p-2 text-red-700 font-semibold">Importe</th>
-              <th className="text-left p-2 text-red-700 font-semibold">Cliente</th>
-              <th className="text-left p-2 text-red-700 font-semibold">Tipo</th>
-              <th className="text-left p-2 text-red-700 font-semibold">Método Pago</th>
-            </tr>
-          </thead>
-          <tbody>
-            {deletedSales
-              .filter(s =>
-                !deletedSearchTerm ||
-                (s.client_name || '').toLowerCase().includes(deletedSearchTerm.toLowerCase()) ||
-                (s.original_sale_id || '').toLowerCase().includes(deletedSearchTerm.toLowerCase())
-              )
-              .map((sale, index) => (
-                <tr
-                  key={sale.id}
-                  className={`border-b border-gray-100 ${index % 2 === 0 ? 'bg-white' : 'bg-red-50'}`}
-                >
-                  <td className="p-2 font-mono text-red-600 text-xs">{(sale.original_sale_id || '').slice(-6).toUpperCase()}</td>
-                  <td className="p-2 text-gray-700 text-xs">{sale.date ? new Date(sale.date).toLocaleDateString('es-MX') : '—'}</td>
-                  <td className="p-2 text-gray-500 text-xs">{sale.deleted_at ? new Date(sale.deleted_at).toLocaleString('es-MX') : '—'}</td>
-                  <td className="p-2 text-right font-mono font-bold text-red-700 text-xs">${(Number(sale.total) || 0).toLocaleString('es-MX', { minimumFractionDigits: 2 })}</td>
-                  <td className="p-2 text-gray-900 text-xs">{sale.client_name || '—'}</td>
-                  <td className="p-2 text-xs">
-                    <span className={`px-1.5 py-0.5 rounded text-white text-xs font-medium ${sale.deletion_type === 'edited' ? 'bg-orange-500' : 'bg-red-600'}`}>
-                      {sale.deletion_type === 'edited' ? 'Editada' : 'Eliminada'}
-                    </span>
-                  </td>
-                  <td className="p-2 text-gray-600 text-xs capitalize">{sale.payment_method || '—'}</td>
-                </tr>
-              ))}
-            {deletedSales.length === 0 && (
-              <tr>
-                <td colSpan={7} className="p-8 text-center text-gray-500">
-                  No hay ventas canceladas
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
+        <div className="space-y-2">
+          {filtered.map((sale) => {
+            const isEdited = sale.deletion_type === 'edited';
+            return (
+              <div
+                key={sale.id}
+                className={`rounded-xl border p-3 ${isEdited ? 'bg-orange-50 border-orange-200' : 'bg-red-50 border-red-200'}`}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  {/* Left: folio + client */}
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className={`font-mono font-bold text-sm ${isEdited ? 'text-orange-700' : 'text-red-700'}`}>
+                        #{(sale.original_sale_id || '').slice(-6).toUpperCase()}
+                      </span>
+                      <span className={`px-2 py-0.5 rounded-full text-xs font-semibold text-white ${isEdited ? 'bg-orange-500' : 'bg-red-600'}`}>
+                        {isEdited ? 'Editada' : 'Eliminada'}
+                      </span>
+                      <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${pmColor(sale.payment_method)}`}>
+                        {pmLabel(sale.payment_method)}
+                      </span>
+                    </div>
+                    <div className="text-gray-700 text-sm font-medium mt-0.5 truncate">
+                      {sale.client_name || 'Cliente General'}
+                    </div>
+                    <div className="flex gap-3 mt-1 flex-wrap">
+                      <span className="text-gray-500 text-xs">
+                        Venta: {sale.date ? new Date(sale.date).toLocaleDateString('es-MX') : '—'}
+                      </span>
+                      <span className={`text-xs ${isEdited ? 'text-orange-600' : 'text-red-500'}`}>
+                        {isEdited ? 'Editada' : 'Cancelada'}: {sale.deleted_at ? new Date(sale.deleted_at).toLocaleString('es-MX', { dateStyle: 'short', timeStyle: 'short' }) : '—'}
+                      </span>
+                    </div>
+                  </div>
+                  {/* Right: amount */}
+                  <div className="text-right shrink-0">
+                    <div className={`font-mono font-bold text-base ${isEdited ? 'text-orange-700' : 'text-red-700'}`}>
+                      ${(Number(sale.total) || 0).toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
       )}
     </div>
-  ) : (
+    );
+  })() : (
 
         <table className="w-full text-xs sm:text-sm min-w-[600px]">
           <thead className="bg-gray-100 sticky top-0 border-b border-gray-200">
