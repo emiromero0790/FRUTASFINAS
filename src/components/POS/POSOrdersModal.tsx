@@ -94,7 +94,7 @@ export function POSOrdersModal({ orders, onClose, onSelectOrder, onEditOrder, on
       const { data, error } = await supabase
         .from('deleted_sales')
         .select('*')
-        .eq('deletion_type', 'deleted')
+        .in('deletion_type', ['deleted', 'edited'])
         .order('deleted_at', { ascending: false });
       if (!error) setDeletedSales(data || []);
     } catch (e) {
@@ -338,11 +338,12 @@ export function POSOrdersModal({ orders, onClose, onSelectOrder, onEditOrder, on
           .maybeSingle();
 
         if (cashReg) {
-          // Subtract the deleted sale's totals directly
-          const newTotalSales = Math.max(0, (cashReg.total_sales || 0) - (saleData.total || 0));
-          const newTotalCash = Math.max(0, (cashReg.total_cash || 0) - cashPaid);
-          const newTotalCard = Math.max(0, (cashReg.total_card || 0) - cardPaid);
-          const newTotalTransfer = Math.max(0, (cashReg.total_transfer || 0) - transferPaid);
+          // Subtract the deleted sale's totals directly — parse as Number to avoid string "0.00" issues
+          const newTotalSales = Math.max(0, Number(cashReg.total_sales || 0) - Number(saleData.total || 0));
+          const newTotalCash = Math.max(0, Number(cashReg.total_cash || 0) - cashPaid);
+          const newTotalCard = Math.max(0, Number(cashReg.total_card || 0) - cardPaid);
+          const newTotalTransfer = Math.max(0, Number(cashReg.total_transfer || 0) - transferPaid);
+          console.log('🏦 handleDeleteOrder step 6 — saleTotal:', Number(saleData.total || 0), '| cashReg.total_sales:', Number(cashReg.total_sales || 0), '| → newTotalSales:', newTotalSales);
 
           // Recalculate expected_cash with updated total_cash
           const gastosTipos = ['gasto', 'deposito_bancario', 'pago_proveedor', 'prestamo', 'otros', 'traspaso_caja'];
@@ -697,6 +698,7 @@ return (
               <th className="text-left p-2 text-red-700 font-semibold">Fecha Cancelación</th>
               <th className="text-right p-2 text-red-700 font-semibold">Importe</th>
               <th className="text-left p-2 text-red-700 font-semibold">Cliente</th>
+              <th className="text-left p-2 text-red-700 font-semibold">Tipo</th>
               <th className="text-left p-2 text-red-700 font-semibold">Método Pago</th>
             </tr>
           </thead>
@@ -717,12 +719,17 @@ return (
                   <td className="p-2 text-gray-500 text-xs">{sale.deleted_at ? new Date(sale.deleted_at).toLocaleString('es-MX') : '—'}</td>
                   <td className="p-2 text-right font-mono font-bold text-red-700 text-xs">${(Number(sale.total) || 0).toLocaleString('es-MX', { minimumFractionDigits: 2 })}</td>
                   <td className="p-2 text-gray-900 text-xs">{sale.client_name || '—'}</td>
+                  <td className="p-2 text-xs">
+                    <span className={`px-1.5 py-0.5 rounded text-white text-xs font-medium ${sale.deletion_type === 'edited' ? 'bg-orange-500' : 'bg-red-600'}`}>
+                      {sale.deletion_type === 'edited' ? 'Editada' : 'Eliminada'}
+                    </span>
+                  </td>
                   <td className="p-2 text-gray-600 text-xs capitalize">{sale.payment_method || '—'}</td>
                 </tr>
               ))}
             {deletedSales.length === 0 && (
               <tr>
-                <td colSpan={6} className="p-8 text-center text-gray-500">
+                <td colSpan={7} className="p-8 text-center text-gray-500">
                   No hay ventas canceladas
                 </td>
               </tr>

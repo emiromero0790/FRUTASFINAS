@@ -985,17 +985,24 @@ export function POSLayout() {
       console.log(`✅ Original sale ${order.id} deleted completely`);
 
       // Step 3c: Subtract deleted sale from the open cash register
-      if (order.created_by) {
+      // Use fullSaleForArchive.created_by and fullSaleForArchive.total (exact DB values as numbers)
+      const editCreatedBy = fullSaleForArchive?.created_by || order.created_by;
+      const editSaleTotal = Number(fullSaleForArchive?.total || 0);
+      console.log('🏦 Step 3c — editCreatedBy:', editCreatedBy, '| editSaleTotal:', editSaleTotal, '| editCashPaid:', editCashPaid);
+
+      if (editCreatedBy) {
         const { data: cashReg } = await supabase
           .from('cash_registers')
           .select('id, opened_at, opening_amount, total_sales, total_cash, total_card, total_transfer, users!cash_registers_user_id_fkey(name)')
-          .eq('user_id', order.created_by)
+          .eq('user_id', editCreatedBy)
           .eq('status', 'open')
           .maybeSingle();
 
+        console.log('🏦 cashReg found:', cashReg ? `id=${cashReg.id}, total_sales=${cashReg.total_sales}` : 'NULL');
+
         if (cashReg) {
           // Subtract the edited sale's totals directly from current register values
-          const newTotalSales = Math.max(0, (cashReg.total_sales || 0) - (order.total || 0));
+          const newTotalSales = Math.max(0, Number(cashReg.total_sales || 0) - editSaleTotal);
           const newTotalCash = Math.max(0, (cashReg.total_cash || 0) - editCashPaid);
           const newTotalCard = Math.max(0, (cashReg.total_card || 0) - editCardPaid);
           const newTotalTransfer = Math.max(0, (cashReg.total_transfer || 0) - editTransferPaid);
