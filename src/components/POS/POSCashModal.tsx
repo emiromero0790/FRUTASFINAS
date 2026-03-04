@@ -197,13 +197,19 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
 
       const { data: deletedData } = await deletedQuery;
 
-      // deletedTotal: subtract from totalSales (ALL methods)
-      // deletedCash: subtract from expectedCash ONLY if payment was cash (or cash portion for mixed)
-      let deletedTotal = 0;
-      let deletedCash = 0;
+      // Separate deleted (permanently removed) vs edited (replaced by new sale)
+      // - deletion_type='deleted' → sale gone, add its total to displayed totalSales
+      // - deletion_type='edited'  → new sale already in salesTotal, don't double-count
+      let deletedOnlySalesTotal = 0; // for totalSales display
+      let deletedCash = 0;           // cash portion → subtract from expectedCash
+
       for (const s of deletedData || []) {
         const amount = Number(s.total || 0);
-        deletedTotal += amount;
+
+        // Add to totalSales display ONLY for permanently deleted sales (not edited ones)
+        if (s.deletion_type === 'deleted') {
+          deletedOnlySalesTotal += amount;
+        }
 
         if (s.payment_method === 'mixed') {
           // For mixed payments: download the ticket and parse the EFECTIVO line
@@ -222,7 +228,7 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
                   console.log(`🎫 Mixed ticket cash parsed for ${s.original_sale_id}: $${cashAmount}`);
                 }
               } else {
-                console.log(`🎫 Mixed ticket for ${s.original_sale_id}: no EFECTIVO line found — not subtracting from expectedCash`);
+                console.log(`🎫 Mixed ticket for ${s.original_sale_id}: no EFECTIVO line — not subtracting from expectedCash`);
               }
             }
           } catch (e) {
@@ -234,10 +240,13 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
         // card, transfer, credit, vales, anticipo → 0 effect on expectedCash
       }
 
-      console.log(`📊 fetchSalesForCashRegister — salesTotal: ${salesTotal}, deletedTotal: ${deletedTotal}, deletedCash: ${deletedCash}, freshTotalCash: ${freshRegister?.total_cash || 0}`);
+      // totalSales = active sales + permanently-deleted sales (all that occurred this shift)
+      const displayTotalSales = salesTotal + deletedOnlySalesTotal;
 
-      setTotalSales(salesTotal);
-      setDeletedSalesTotal(deletedTotal);
+      console.log(`📊 fetchSalesForCashRegister — salesTotal: ${salesTotal}, deletedOnlySalesTotal: ${deletedOnlySalesTotal}, displayTotalSales: ${displayTotalSales}, deletedCash: ${deletedCash}, freshTotalCash: ${freshRegister?.total_cash || 0}`);
+
+      setTotalSales(displayTotalSales);
+      setDeletedSalesTotal(deletedOnlySalesTotal);
       setDeletedCashTotal(deletedCash);
     } catch (err) {
       console.error('Error fetching sales for cash register:', err);

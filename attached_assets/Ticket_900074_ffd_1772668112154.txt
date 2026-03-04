@@ -1,0 +1,40 @@
+DURAN ERP - PUNTO DE VENTA
+==========================
+
+TICKET DE PAGO
+
+ID VENTA: temp-1772667900074
+FOLIO: 900074
+FECHA: 4/3/2026
+HORA: 5:45:54 p.m.
+
+CLIENTE: Cliente General
+
+PRODUCTOS:
+--------------------------
+CANT. PRODUCTO            P. UNITARIO     TOTAL
+1.000   MANZ. GRANNY #44  $  400.00 $  400.00
+--------------------------
+
+SUBTOTAL: $400.00
+TOTAL: $400.00
+
+METODO DE PAGO: MIXTO
+EFECTIVO: $200.00
+TARJETA: $200.00
+
+
+
+OBSERVACIONES: ninguna
+CHOFER: Sin chofer
+VENDEDOR: Sin vendedor
+RUTA: Sin ruta
+
+LE ATENDIO: Administrador
+AVATAR: Caja1
+
+GRACIAS POR SU COMPRA
+==========================
+4/3/2026, 5:45:54 p.m.
+SISTEMA ERP DURAN
+
