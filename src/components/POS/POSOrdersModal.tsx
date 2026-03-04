@@ -193,6 +193,19 @@ export function POSOrdersModal({ orders, onClose, onSelectOrder, onEditOrder, on
         }
       }
 
+      // STEP 0.7: Capture payment breakdown BEFORE deleting payments
+      const { data: salePayments } = await supabase
+        .from('payments')
+        .select('amount, payment_method')
+        .eq('sale_id', orderId);
+      let cashPaid = 0, cardPaid = 0, transferPaid = 0;
+      for (const p of salePayments || []) {
+        const amt = Number((p as any).amount) || 0;
+        if ((p as any).payment_method === 'cash') cashPaid += amt;
+        else if ((p as any).payment_method === 'card') cardPaid += amt;
+        else if ((p as any).payment_method === 'transfer') transferPaid += amt;
+      }
+
       // STEP 1: Get sale items BEFORE deleting to revert inventory
       const { data: saleItems, error: fetchItemsError } = await supabase
         .from('sale_items')
@@ -315,43 +328,23 @@ export function POSOrdersModal({ orders, onClose, onSelectOrder, onEditOrder, on
 
       if (saleError) throw saleError;
 
-      // STEP 6: Recompute all cash register totals for the open register of the sale creator
+      // STEP 6: Subtract deleted sale amounts from the open cash register
       if (saleData?.created_by) {
         const { data: cashReg } = await supabase
           .from('cash_registers')
-          .select('id, opened_at, opening_amount, users!cash_registers_user_id_fkey(name)')
+          .select('id, opened_at, opening_amount, total_sales, total_cash, total_card, total_transfer, users!cash_registers_user_id_fkey(name)')
           .eq('user_id', saleData.created_by)
           .eq('status', 'open')
           .maybeSingle();
 
         if (cashReg) {
-          // Sale and its payments are already deleted — recompute from remaining data
-          const { data: remainingSales } = await supabase
-            .from('sales')
-            .select('id, total')
-            .eq('created_by', saleData.created_by)
-            .gte('created_at', cashReg.opened_at);
+          // Subtract the deleted sale's totals directly
+          const newTotalSales = Math.max(0, (cashReg.total_sales || 0) - (saleData.total || 0));
+          const newTotalCash = Math.max(0, (cashReg.total_cash || 0) - cashPaid);
+          const newTotalCard = Math.max(0, (cashReg.total_card || 0) - cardPaid);
+          const newTotalTransfer = Math.max(0, (cashReg.total_transfer || 0) - transferPaid);
 
-          const recomputedTotalSales = (remainingSales || []).reduce((sum, s) => sum + (Number(s.total) || 0), 0);
-          const remainingIds = (remainingSales || []).map(s => s.id);
-
-          // Recompute payment totals by method from the payments table
-          let newTotalCash = 0, newTotalCard = 0, newTotalTransfer = 0;
-          if (remainingIds.length > 0) {
-            const { data: paysData } = await supabase
-              .from('payments')
-              .select('amount, payment_method')
-              .in('sale_id', remainingIds);
-
-            for (const p of paysData || []) {
-              const amt = Number(p.amount) || 0;
-              if (p.payment_method === 'cash') newTotalCash += amt;
-              else if (p.payment_method === 'card') newTotalCard += amt;
-              else if (p.payment_method === 'transfer') newTotalTransfer += amt;
-            }
-          }
-
-          // Recompute expected_cash: opening + cash_sales + credit_abonos - outflows
+          // Recalculate expected_cash with updated total_cash
           const gastosTipos = ['gasto', 'deposito_bancario', 'pago_proveedor', 'prestamo', 'otros', 'traspaso_caja'];
           const userName = (cashReg.users as any)?.name || '';
           const [{ data: abonosData }, { data: gastosData }] = await Promise.all([
@@ -359,14 +352,14 @@ export function POSOrdersModal({ orders, onClose, onSelectOrder, onEditOrder, on
             supabase.from('cash_movements').select('monto').in('tipo', gastosTipos).eq('usuario', userName).gte('created_at', cashReg.opened_at)
           ]);
 
-          const totalAbonosCredito = (abonosData || []).reduce((sum, a) => sum + Math.abs(Number(a.monto) || 0), 0);
-          const totalGastos = (gastosData || []).reduce((sum, g) => sum + Math.abs(Number(g.monto) || 0), 0);
+          const totalAbonosCredito = (abonosData || []).reduce((sum: number, a: any) => sum + Math.abs(Number(a.monto) || 0), 0);
+          const totalGastos = (gastosData || []).reduce((sum: number, g: any) => sum + Math.abs(Number(g.monto) || 0), 0);
           const newExpectedCash = (cashReg.opening_amount || 0) + newTotalCash + totalAbonosCredito - totalGastos;
 
           await supabase
             .from('cash_registers')
             .update({
-              total_sales: recomputedTotalSales,
+              total_sales: newTotalSales,
               total_cash: newTotalCash,
               total_card: newTotalCard,
               total_transfer: newTotalTransfer,
@@ -374,7 +367,7 @@ export function POSOrdersModal({ orders, onClose, onSelectOrder, onEditOrder, on
             })
             .eq('id', cashReg.id);
 
-          console.log(`✅ Cash register recomputed after delete — sales: ${recomputedTotalSales}, cash: ${newTotalCash}, expected: ${newExpectedCash}`);
+          console.log(`✅ Cash register updated after delete — total_sales: ${cashReg.total_sales} → ${newTotalSales}, expected_cash: ${newExpectedCash}`);
         }
       }
 
