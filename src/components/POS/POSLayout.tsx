@@ -901,6 +901,26 @@ export function POSLayout() {
         }
       }
 
+      // Step 3a: Capture payment breakdown BEFORE deleting payments (moved before archive)
+      const { data: editSalePayments } = await supabase
+        .from('payments')
+        .select('amount, payment_method')
+        .eq('sale_id', order.id);
+      let editCashPaid = 0, editCardPaid = 0, editTransferPaid = 0;
+      const paymentTotalsForArchive: Record<string, number> = {};
+      for (const p of editSalePayments || []) {
+        const amt = Number((p as any).amount) || 0;
+        const pm = (p as any).payment_method || 'unknown';
+        paymentTotalsForArchive[pm] = (paymentTotalsForArchive[pm] || 0) + amt;
+        if (pm === 'cash') editCashPaid += amt;
+        else if (pm === 'card') editCardPaid += amt;
+        else if (pm === 'transfer') editTransferPaid += amt;
+      }
+      // Derive dominant payment method from payments table
+      const derivedPaymentMethodEdit = Object.keys(paymentTotalsForArchive).length > 0
+        ? Object.entries(paymentTotalsForArchive).sort((a, b) => b[1] - a[1])[0][0]
+        : null;
+
       // Step 3: Archive sale to deleted_sales BEFORE deleting (wrapped in try/catch so it doesn't block)
       const { data: fullSaleForArchive } = await supabase
         .from('sales')
@@ -921,7 +941,7 @@ export function POSLayout() {
             remaining_balance: fullSaleForArchive.remaining_balance || 0,
             amount_for_total: fullSaleForArchive.amount_for_total || null,
             status: fullSaleForArchive.status || '',
-            payment_method: fullSaleForArchive.payment_method || null,
+            payment_method: derivedPaymentMethodEdit || fullSaleForArchive.payment_method || null,
             is_credit: fullSaleForArchive.is_credit || false,
             is_invoice: fullSaleForArchive.is_invoice || false,
             is_quote: fullSaleForArchive.is_quote || false,
@@ -941,19 +961,6 @@ export function POSLayout() {
         } catch (archiveErr) {
           console.error('⚠️ Could not archive to deleted_sales (table may not exist yet):', archiveErr);
         }
-      }
-
-      // Step 3a: Capture payment breakdown BEFORE deleting payments
-      const { data: editSalePayments } = await supabase
-        .from('payments')
-        .select('amount, payment_method')
-        .eq('sale_id', order.id);
-      let editCashPaid = 0, editCardPaid = 0, editTransferPaid = 0;
-      for (const p of editSalePayments || []) {
-        const amt = Number((p as any).amount) || 0;
-        if ((p as any).payment_method === 'cash') editCashPaid += amt;
-        else if ((p as any).payment_method === 'card') editCardPaid += amt;
-        else if ((p as any).payment_method === 'transfer') editTransferPaid += amt;
       }
 
       // Step 3b: Delete the original sale and its items (to reduce dashboard totals)

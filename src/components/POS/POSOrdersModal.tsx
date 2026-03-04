@@ -158,6 +158,20 @@ export function POSOrdersModal({ orders, onClose, onSelectOrder, onEditOrder, on
         .eq('id', orderId)
         .single();
       if (fullSaleData) {
+        // Fetch payments to get actual payment_method (sales.payment_method is often NULL in POS)
+        const { data: salePaymentsForArchive } = await supabase
+          .from('payments')
+          .select('amount, payment_method')
+          .eq('sale_id', orderId);
+        const pmTotals: Record<string, number> = {};
+        for (const p of salePaymentsForArchive || []) {
+          const m = (p as any).payment_method || 'unknown';
+          pmTotals[m] = (pmTotals[m] || 0) + Number((p as any).amount || 0);
+        }
+        const derivedPM = Object.keys(pmTotals).length > 0
+          ? Object.entries(pmTotals).sort((a, b) => b[1] - a[1])[0][0]
+          : (fullSaleData.payment_method || null);
+
         const { error: archiveError } = await supabase.from('deleted_sales').insert({
           original_sale_id: fullSaleData.id,
           client_id: fullSaleData.client_id || null,
@@ -170,7 +184,7 @@ export function POSOrdersModal({ orders, onClose, onSelectOrder, onEditOrder, on
           remaining_balance: fullSaleData.remaining_balance || 0,
           amount_for_total: fullSaleData.amount_for_total || null,
           status: fullSaleData.status || '',
-          payment_method: fullSaleData.payment_method || null,
+          payment_method: derivedPM,
           is_credit: fullSaleData.is_credit || false,
           is_invoice: fullSaleData.is_invoice || false,
           is_quote: fullSaleData.is_quote || false,

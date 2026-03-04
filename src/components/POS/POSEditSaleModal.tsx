@@ -222,6 +222,20 @@ export function POSEditSaleModal({ order, onClose, onSaleUpdated }: POSEditSaleM
         .eq('id', order.id)
         .single();
       if (originalSale) {
+        // Fetch payments to get actual payment_method (sales.payment_method is often NULL in POS)
+        const { data: origPayments } = await supabase
+          .from('payments')
+          .select('amount, payment_method')
+          .eq('sale_id', order.id);
+        const origPmTotals: Record<string, number> = {};
+        for (const p of origPayments || []) {
+          const m = (p as any).payment_method || 'unknown';
+          origPmTotals[m] = (origPmTotals[m] || 0) + Number((p as any).amount || 0);
+        }
+        const derivedOrigPM = Object.keys(origPmTotals).length > 0
+          ? Object.entries(origPmTotals).sort((a, b) => b[1] - a[1])[0][0]
+          : (originalSale.payment_method || null);
+
         await supabase.from('deleted_sales').insert({
           original_sale_id: originalSale.id,
           client_id: originalSale.client_id || null,
@@ -234,7 +248,7 @@ export function POSEditSaleModal({ order, onClose, onSaleUpdated }: POSEditSaleM
           remaining_balance: originalSale.remaining_balance || 0,
           amount_for_total: originalSale.amount_for_total || null,
           status: originalSale.status || '',
-          payment_method: originalSale.payment_method || null,
+          payment_method: derivedOrigPM,
           is_credit: originalSale.is_credit || false,
           is_invoice: originalSale.is_invoice || false,
           is_quote: originalSale.is_quote || false,
