@@ -92,7 +92,7 @@ export function POSOrdersModal({ orders, onClose, onSelectOrder, onEditOrder, on
       // STEP 0: Get sale data to check if it's a credit sale and get client info
       const { data: saleData, error: saleDataError } = await supabase
         .from('sales')
-        .select('client_id, status, remaining_balance, total')
+        .select('client_id, status, remaining_balance, total, created_by')
         .eq('id', orderId)
         .single();
 
@@ -245,6 +245,29 @@ export function POSOrdersModal({ orders, onClose, onSelectOrder, onEditOrder, on
         .eq('id', orderId);
 
       if (saleError) throw saleError;
+
+      // STEP 6: Update cash register if the sale belongs to a currently open register
+      if (saleData?.created_by && saleData?.total) {
+        const { data: cashReg } = await supabase
+          .from('cash_registers')
+          .select('id, total_sales, expected_cash')
+          .eq('user_id', saleData.created_by)
+          .eq('status', 'open')
+          .maybeSingle();
+
+        if (cashReg) {
+          const saleAmount = Number(saleData.total) || 0;
+          const newTotalSales = Math.max(0, (cashReg.total_sales || 0) - saleAmount);
+          const newExpectedCash = Math.max(0, (cashReg.expected_cash || 0) - saleAmount);
+
+          await supabase
+            .from('cash_registers')
+            .update({ total_sales: newTotalSales, expected_cash: newExpectedCash })
+            .eq('id', cashReg.id);
+
+          console.log(`✅ Cash register updated: total_sales ${cashReg.total_sales} → ${newTotalSales}, expected_cash ${cashReg.expected_cash} → ${newExpectedCash}`);
+        }
+      }
 
       // Trigger refresh in parent component
       if (window.triggerSync) {

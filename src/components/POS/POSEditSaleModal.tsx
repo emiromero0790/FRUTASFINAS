@@ -224,6 +224,29 @@ export function POSEditSaleModal({ order, onClose, onSaleUpdated }: POSEditSaleM
       
       if (saleErr) throw new Error('Error actualizando total de venta');
 
+      // Update cash register if the sale total changed and belongs to an open register
+      const saleDiff = order.total - newTotal;
+      if (saleDiff !== 0 && order.created_by) {
+        const { data: cashReg } = await supabase
+          .from('cash_registers')
+          .select('id, total_sales, expected_cash')
+          .eq('user_id', order.created_by)
+          .eq('status', 'open')
+          .maybeSingle();
+
+        if (cashReg) {
+          const newTotalSales = Math.max(0, (cashReg.total_sales || 0) - saleDiff);
+          const newExpectedCash = Math.max(0, (cashReg.expected_cash || 0) - saleDiff);
+
+          await supabase
+            .from('cash_registers')
+            .update({ total_sales: newTotalSales, expected_cash: newExpectedCash })
+            .eq('id', cashReg.id);
+
+          console.log(`✅ Cash register updated on edit: total_sales ${cashReg.total_sales} → ${newTotalSales}, diff: ${saleDiff}`);
+        }
+      }
+
       window.dispatchEvent(new CustomEvent('posDataUpdate'));
       if (window.triggerSync) {
         window.triggerSync();
