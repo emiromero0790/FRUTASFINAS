@@ -477,7 +477,7 @@ export function usePOS() {
   };
 
   // Helper function to update cash register totals by payment method
-  const updateCashRegisterTotals = async (paymentMethod: string, amount: number, breakdown?: { cash: number; card: number; transfer: number; credit: number }) => {
+  const updateCashRegisterTotals = async (paymentMethod: string, amount: number, breakdown?: { cash: number; card: number; transfer: number; credit: number }, saleTotal?: number) => {
     if (!cashRegister) return;
     
     // Debug: capture stack trace to find duplicate calls
@@ -486,6 +486,7 @@ export function usePOS() {
       paymentMethod,
       amount,
       breakdown,
+      saleTotal,
       hasBreakdown: !!breakdown,
       callStack: stackTrace?.split('\n').slice(1, 4).join(' <- ')
     });
@@ -495,7 +496,7 @@ export function usePOS() {
       // Fetch current values from database
       const { data: currentRegister, error: fetchError } = await supabase
         .from('cash_registers')
-        .select('total_cash, total_card, total_transfer')
+        .select('total_cash, total_card, total_transfer, total_sales')
         .eq('id', cashRegister.id)
         .single();
       
@@ -509,7 +510,8 @@ export function usePOS() {
       console.log('🔍 updateCashRegisterTotals: Current values:', {
         total_cash: currentRegister.total_cash,
         total_card: currentRegister.total_card,
-        total_transfer: currentRegister.total_transfer
+        total_transfer: currentRegister.total_transfer,
+        total_sales: currentRegister.total_sales
       });
 
       let cashToAdd = 0;
@@ -544,20 +546,26 @@ export function usePOS() {
         }
       }
 
-      if (cashToAdd > 0 || cardToAdd > 0 || transferToAdd > 0) {
+      const updatePayload: Record<string, number> = {};
+
+      if (cashToAdd > 0) updatePayload.total_cash = (currentRegister.total_cash || 0) + cashToAdd;
+      if (cardToAdd > 0) updatePayload.total_card = (currentRegister.total_card || 0) + cardToAdd;
+      if (transferToAdd > 0) updatePayload.total_transfer = (currentRegister.total_transfer || 0) + transferToAdd;
+      if (saleTotal && saleTotal > 0) {
+        updatePayload.total_sales = (currentRegister.total_sales || 0) + saleTotal;
+        console.log(`📊 total_sales: ${currentRegister.total_sales || 0} + ${saleTotal} = ${updatePayload.total_sales}`);
+      }
+
+      if (Object.keys(updatePayload).length > 0) {
         const { error: updateError } = await supabase
           .from('cash_registers')
-          .update({
-            total_cash: (currentRegister.total_cash || 0) + cashToAdd,
-            total_card: (currentRegister.total_card || 0) + cardToAdd,
-            total_transfer: (currentRegister.total_transfer || 0) + transferToAdd
-          })
+          .update(updatePayload)
           .eq('id', cashRegister.id);
 
         if (updateError) {
           console.error('Error updating cash register totals:', updateError);
         } else {
-          console.log(`💰 Cash register updated: +$${cashToAdd} cash, +$${cardToAdd} card, +$${transferToAdd} transfer`);
+          console.log(`💰 Cash register updated: +$${cashToAdd} cash, +$${cardToAdd} card, +$${transferToAdd} transfer, total_sales +$${saleTotal || 0}`);
         }
       }
     } catch (err) {
@@ -844,16 +852,14 @@ export function usePOS() {
              }
            }
            
-           // Update cash register with all non-vale payment types
-           if (cashAmount > 0 || cardAmount > 0 || transferAmount > 0) {
-             await updateCashRegisterTotals('mixed', 0, {
-               cash: cashAmount,
-               card: cardAmount,
-               transfer: transferAmount,
-               credit: 0
-             });
-             console.log(`💰 Cash register updated: cash=$${cashAmount}, card=$${cardAmount}, transfer=$${transferAmount}`);
-           }
+           // Update cash register with all non-vale payment types and total_sales
+           await updateCashRegisterTotals('mixed', 0, {
+             cash: cashAmount,
+             card: cardAmount,
+             transfer: transferAmount,
+             credit: 0
+           }, nonValeAmount);
+           console.log(`💰 Cash register updated: cash=$${cashAmount}, card=$${cardAmount}, transfer=$${transferAmount}, total_sales +$${nonValeAmount}`);
            
           console.log(`✅ Sale created with non-vale amount: ${nonValeAmount}`);
           
@@ -989,7 +995,7 @@ export function usePOS() {
         // Update cash register with correct breakdown (cash to cash, card to card, transfer to transfer)
         // Cheque is NOT included in cash register totals
         console.log('🔍 DEBUG Mixed WITH credit - updating cash register with breakdown:', paymentData.breakdown);
-        await updateCashRegisterTotals('mixed', 0, paymentData.breakdown);
+        await updateCashRegisterTotals('mixed', 0, paymentData.breakdown, orderData.total);
 
         return { newAmountPaid: cashCardTransferTotal, newRemainingBalance: creditAmount, newStatus: 'pending' };
       } else if (paymentData.method === 'mixed' && paymentData.breakdown && paymentData.breakdown.credit === 0) {
@@ -1090,7 +1096,7 @@ export function usePOS() {
           // Update cash register with correct breakdown (cash to cash, card to card, transfer to transfer)
           // Cheque is NOT included in cash register totals
           console.log('🔍 DEBUG Step 5: Updating cash register with breakdown:', paymentData.breakdown);
-          await updateCashRegisterTotals('mixed', 0, paymentData.breakdown);
+          await updateCashRegisterTotals('mixed', 0, paymentData.breakdown, orderData.total);
           console.log('🔍 DEBUG Step 5 complete: Cash register updated');
 
           return { newAmountPaid: totalPaid, newRemainingBalance: 0, newStatus: 'paid' };
@@ -1244,6 +1250,10 @@ export function usePOS() {
             ticket_payment_text: paymentData.ticketPaymentText || 'METODO DE PAGO: CREDITO\n',
             created_by: user?.id
           });
+
+        // Update total_sales in cash register for pure credit sale
+        await updateCashRegisterTotals('credit', 0, undefined, orderData.total);
+        console.log(`📊 Cash register total_sales updated for credit sale: +$${orderData.total}`);
 
         return { newAmountPaid: 0, newRemainingBalance: orderData.total, newStatus: 'pending' };
       } else if (paymentData.method === 'anticipo' && paymentData.selectedAnticipo) {
@@ -1491,15 +1501,13 @@ export function usePOS() {
         // Update cash register - only add cash to expected cash, card and transfer to their respective totals
         // Card, transfer and cheque do NOT add to expected cash - they go to separate totals
         // Note: Cheque is NOT added to cash register totals (no total_cheque column)
-        if (cashAmount > 0 || cardAmount > 0 || transferAmount > 0) {
-          await updateCashRegisterTotals('mixed', 0, {
-            cash: cashAmount,
-            card: cardAmount,
-            transfer: transferAmount,
-            credit: 0
-          });
-          console.log(`💰 Cash register updated for anticipo: cash=$${cashAmount}, card=$${cardAmount}, transfer=$${transferAmount} (cheque=$${chequeAmount} NOT added to cash register)`);
-        }
+        await updateCashRegisterTotals('mixed', 0, {
+          cash: cashAmount,
+          card: cardAmount,
+          transfer: transferAmount,
+          credit: 0
+        }, orderData.total);
+        console.log(`💰 Cash register updated for anticipo: cash=$${cashAmount}, card=$${cardAmount}, transfer=$${transferAmount} (cheque=$${chequeAmount} NOT added to cash register), total_sales +$${orderData.total}`);
         
         return { newAmountPaid: orderData.total, newRemainingBalance: 0, newStatus: 'paid' };
       } else if (paymentData.method === 'vales' && paymentData.selectedVale) {
@@ -1791,15 +1799,14 @@ export function usePOS() {
           }
           
           // Update cash register with cash, card, and transfer amounts (NOT credit or vale amounts)
-          if (cashAmount > 0 || cardAmount > 0 || transferAmount > 0) {
-            await updateCashRegisterTotals('mixed', 0, {
-              cash: cashAmount,
-              card: cardAmount,
-              transfer: transferAmount,
-              credit: 0
-            });
-            console.log(`💰 Cash register updated for vale payment: cash=$${cashAmount}, card=$${cardAmount}, transfer=$${transferAmount}`);
-          }
+          // Always update total_sales when a sale record is created
+          await updateCashRegisterTotals('mixed', 0, {
+            cash: cashAmount,
+            card: cardAmount,
+            transfer: transferAmount,
+            credit: 0
+          }, saleTotal);
+          console.log(`💰 Cash register updated for vale payment: cash=$${cashAmount}, card=$${cardAmount}, transfer=$${transferAmount}, total_sales +$${saleTotal}`);
           
           console.log(`✅ Sale processed: paid=${paidNonCreditAmount}, credit=${creditAmount}. Vale amount (${valeAmount}) not counted as revenue.`);
           return { newAmountPaid: paidNonCreditAmount, newRemainingBalance: creditAmount, newStatus: saleStatus, saleId: createdSaleId };
@@ -1996,7 +2003,7 @@ export function usePOS() {
           breakdown: paymentData.breakdown,
           ALERT: 'THIS IS THE ELSE BRANCH - might be wrong route!'
         });
-        await updateCashRegisterTotals(paymentData.method, newAmountPaid, paymentData.breakdown);
+        await updateCashRegisterTotals(paymentData.method, newAmountPaid, paymentData.breakdown, orderData.total);
 
         return { newAmountPaid, newRemainingBalance, newStatus };
         }
