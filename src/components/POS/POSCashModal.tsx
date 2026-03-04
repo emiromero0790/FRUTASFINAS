@@ -32,7 +32,8 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
   const [totalAnticipos, setTotalAnticipos] = useState(0);
   const [totalCreditPayments, setTotalCreditPayments] = useState(0);
   const [freshTotalCash, setFreshTotalCash] = useState(0); // Fresh total_cash from DB
-  const [deletedSalesTotal, setDeletedSalesTotal] = useState(0); // Sum of deleted/edited sales in this session
+  const [deletedSalesTotal, setDeletedSalesTotal] = useState(0); // Sum of ALL deleted/edited sales (for totalSales)
+  const [deletedCashTotal, setDeletedCashTotal] = useState(0);   // Sum of CASH-only deleted/edited sales (for expectedCash)
 
   // Fetch sales and cash movements data when cash register is available
   useEffect(() => {
@@ -186,7 +187,7 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
       // These were deleted/edited DURING this cash register session
       let deletedQuery = supabase
         .from('deleted_sales')
-        .select('total')
+        .select('total, payment_method')
         .eq('deleted_by', user.id)
         .gte('deleted_at', cashRegister.opened_at);
 
@@ -195,16 +196,29 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
       }
 
       const { data: deletedData } = await deletedQuery;
-      const deletedTotal = (deletedData || []).reduce((sum, s) => sum + Number(s.total || 0), 0);
 
-      console.log(`📊 fetchSalesForCashRegister — salesTotal: ${salesTotal}, deletedTotal: ${deletedTotal}, freshTotalCash: ${freshRegister?.total_cash || 0}`);
+      // deletedTotal: subtract from totalSales (ALL methods)
+      // deletedCash: subtract from expectedCash ONLY if payment was cash
+      let deletedTotal = 0;
+      let deletedCash = 0;
+      for (const s of deletedData || []) {
+        const amount = Number(s.total || 0);
+        deletedTotal += amount;
+        if (s.payment_method === 'cash') {
+          deletedCash += amount;
+        }
+      }
+
+      console.log(`📊 fetchSalesForCashRegister — salesTotal: ${salesTotal}, deletedTotal: ${deletedTotal}, deletedCash: ${deletedCash}, freshTotalCash: ${freshRegister?.total_cash || 0}`);
 
       setTotalSales(salesTotal);
       setDeletedSalesTotal(deletedTotal);
+      setDeletedCashTotal(deletedCash);
     } catch (err) {
       console.error('Error fetching sales for cash register:', err);
       setTotalSales(0);
       setDeletedSalesTotal(0);
+      setDeletedCashTotal(0);
     } finally {
       setLoadingSales(false);
     }
@@ -251,9 +265,10 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
     }
   };
 
-  // Efectivo esperado = Apertura + Ventas en efectivo - Ventas canceladas/editadas - Salidas
-  // deletedSalesTotal: sum of deleted/edited sales that still inflate freshTotalCash (cash_registers.total_cash)
-  const expectedCash = cashRegister ? cashRegister.opening_amount + freshTotalCash - deletedSalesTotal - totalCashMovements : 0;
+  // Efectivo esperado = Apertura + Ventas en efectivo - Ventas canceladas/editadas EN EFECTIVO - Salidas
+  // deletedCashTotal: only cash-paid deleted/edited sales that still inflate freshTotalCash
+  // Card/transfer deleted sales do NOT affect expectedCash, only totalSales
+  const expectedCash = cashRegister ? cashRegister.opening_amount + freshTotalCash - deletedCashTotal - totalCashMovements : 0;
   const difference = closingAmount - expectedCash;
 
   return (
