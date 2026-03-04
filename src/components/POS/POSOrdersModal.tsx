@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, Search, Eye, Trash2, CreditCard, Edit, FileText, Save, List, Printer, Loader2, Calendar } from 'lucide-react';
+import { X, Search, Eye, Trash2, CreditCard, Edit, FileText, Save, List, Printer, Loader2, Calendar, Ban } from 'lucide-react';
 import { POSOrder } from '../../types/pos';
 import { useAuth } from '../../context/AuthContext';
 import { supabase } from '../../lib/supabase';
@@ -17,7 +17,7 @@ interface POSOrdersModalProps {
   onFullEditSale?: (order: POSOrder) => void;
 }
 
-type ViewMode = 'guardados' | 'todos';
+type ViewMode = 'guardados' | 'todos' | 'canceladas';
 
 export function POSOrdersModal({ orders, onClose, onSelectOrder, onEditOrder, onOrderDeleted, onFullEditSale }: POSOrdersModalProps) {
   const { user } = useAuth();
@@ -36,6 +36,11 @@ export function POSOrdersModal({ orders, onClose, onSelectOrder, onEditOrder, on
   const [dateFilter, setDateFilter] = useState<DateFilter>('todo');
   const [startDate, setStartDate] = useState<string>(new Date().toISOString().split('T')[0]);
   const [endDate, setEndDate] = useState<string>(new Date().toISOString().split('T')[0]);
+
+  // Deleted sales state
+  const [deletedSales, setDeletedSales] = useState<any[]>([]);
+  const [loadingDeletedSales, setLoadingDeletedSales] = useState(false);
+  const [deletedSearchTerm, setDeletedSearchTerm] = useState('');
   
   // Helper function to get date range based on filter
   const getDateRange = (filter: DateFilter): { start: Date; end: Date } | null => {
@@ -83,6 +88,28 @@ export function POSOrdersModal({ orders, onClose, onSelectOrder, onEditOrder, on
     }
   }, [selectedOrderDetail, showDetailModal]);
 
+  const loadDeletedSales = async () => {
+    setLoadingDeletedSales(true);
+    try {
+      const { data, error } = await supabase
+        .from('deleted_sales')
+        .select('*')
+        .eq('deletion_type', 'deleted')
+        .order('deleted_at', { ascending: false });
+      if (!error) setDeletedSales(data || []);
+    } catch (e) {
+      console.error('Error loading deleted sales:', e);
+    } finally {
+      setLoadingDeletedSales(false);
+    }
+  };
+
+  useEffect(() => {
+    if (viewMode === 'canceladas') {
+      loadDeletedSales();
+    }
+  }, [viewMode]);
+
   const handleDeleteOrder = async (orderId: string) => {
     if (!confirm('¿Está seguro de eliminar este pedido? Se revertirá el inventario de todos los productos vendidos. Esta acción no se puede deshacer.')) {
       return;
@@ -121,6 +148,48 @@ export function POSOrdersModal({ orders, onClose, onSelectOrder, onEditOrder, on
           } else {
             console.log(`✅ Client balance restored for ${clientData.name}: $${clientData.balance} → $${newBalance} (-$${saleData.remaining_balance})`);
           }
+        }
+      }
+
+      // STEP 0.5: Archive full sale to deleted_sales BEFORE deletion
+      const { data: fullSaleData } = await supabase
+        .from('sales')
+        .select('*')
+        .eq('id', orderId)
+        .single();
+      if (fullSaleData) {
+        const { error: archiveError } = await supabase.from('deleted_sales').insert({
+          original_sale_id: fullSaleData.id,
+          client_id: fullSaleData.client_id || null,
+          client_name: fullSaleData.client_name || '',
+          date: fullSaleData.date || null,
+          total: fullSaleData.total || 0,
+          subtotal: fullSaleData.subtotal || 0,
+          discount_total: fullSaleData.discount_total || 0,
+          amount_paid: fullSaleData.amount_paid || 0,
+          remaining_balance: fullSaleData.remaining_balance || 0,
+          amount_for_total: fullSaleData.amount_for_total || null,
+          status: fullSaleData.status || '',
+          payment_method: fullSaleData.payment_method || null,
+          is_credit: fullSaleData.is_credit || false,
+          is_invoice: fullSaleData.is_invoice || false,
+          is_quote: fullSaleData.is_quote || false,
+          is_external: fullSaleData.is_external || false,
+          observations: fullSaleData.observations || '',
+          driver: fullSaleData.driver || '',
+          seller: fullSaleData.seller || '',
+          route: fullSaleData.route || '',
+          created_by: fullSaleData.created_by || null,
+          created_at: fullSaleData.created_at || null,
+          updated_at: fullSaleData.updated_at || null,
+          deleted_at: new Date().toISOString(),
+          deleted_by: user?.id || null,
+          deletion_type: 'deleted'
+        });
+        if (archiveError) {
+          console.error('⚠️ Error archiving sale to deleted_sales:', archiveError);
+        } else {
+          console.log('✅ Sale archived to deleted_sales:', orderId);
         }
       }
 
@@ -486,6 +555,17 @@ return (
               {allOrdersCount}
             </span>
           </button>
+          <button
+            onClick={() => setViewMode('canceladas')}
+            className={`flex items-center px-4 py-2 rounded-lg font-medium text-sm transition-colors ${
+              viewMode === 'canceladas'
+                ? 'bg-red-600 text-white shadow-md'
+                : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+            }`}
+          >
+            <Ban size={16} className="mr-2" />
+            Canceladas
+          </button>
         </div>
 
         {/* Search Bar - Always visible */}
@@ -561,7 +641,7 @@ return (
         )}
 
         {/* Additional Filters */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-4">
+        <div className={`grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-4 ${viewMode === 'canceladas' ? 'hidden' : ''}`}>
           <div>
             <label className="block text-gray-600 text-xs sm:text-sm mb-1">Estatus</label>
             <select
@@ -597,6 +677,69 @@ return (
       {/* Orders Table */}
 <div className="flex-1 overflow-y-auto">
   <div className="min-h-[200px] overflow-x-auto custom-scrollbar">
+
+  {/* ── VENTAS CANCELADAS VIEW ── */}
+  {viewMode === 'canceladas' ? (
+    <div className="p-3">
+      <div className="mb-3 relative">
+        <Search className="absolute left-3 top-2.5 h-4 w-4 text-gray-400" />
+        <input
+          type="text"
+          value={deletedSearchTerm}
+          onChange={(e) => setDeletedSearchTerm(e.target.value)}
+          className="w-full bg-gray-100 text-gray-900 pl-10 pr-4 py-2 rounded-lg text-sm border border-gray-200 focus:border-red-400 focus:ring-1 focus:ring-red-400 outline-none"
+          placeholder="Buscar por cliente o folio..."
+        />
+      </div>
+      {loadingDeletedSales ? (
+        <div className="flex justify-center py-8">
+          <Loader2 size={24} className="animate-spin text-red-500" />
+        </div>
+      ) : (
+        <table className="w-full text-xs sm:text-sm min-w-[500px]">
+          <thead className="bg-red-50 sticky top-0 border-b border-red-200">
+            <tr>
+              <th className="text-left p-2 text-red-700 font-semibold">Folio</th>
+              <th className="text-left p-2 text-red-700 font-semibold">Fecha Venta</th>
+              <th className="text-left p-2 text-red-700 font-semibold">Fecha Cancelación</th>
+              <th className="text-right p-2 text-red-700 font-semibold">Importe</th>
+              <th className="text-left p-2 text-red-700 font-semibold">Cliente</th>
+              <th className="text-left p-2 text-red-700 font-semibold">Método Pago</th>
+            </tr>
+          </thead>
+          <tbody>
+            {deletedSales
+              .filter(s =>
+                !deletedSearchTerm ||
+                (s.client_name || '').toLowerCase().includes(deletedSearchTerm.toLowerCase()) ||
+                (s.original_sale_id || '').toLowerCase().includes(deletedSearchTerm.toLowerCase())
+              )
+              .map((sale, index) => (
+                <tr
+                  key={sale.id}
+                  className={`border-b border-gray-100 ${index % 2 === 0 ? 'bg-white' : 'bg-red-50'}`}
+                >
+                  <td className="p-2 font-mono text-red-600 text-xs">{(sale.original_sale_id || '').slice(-6).toUpperCase()}</td>
+                  <td className="p-2 text-gray-700 text-xs">{sale.date ? new Date(sale.date).toLocaleDateString('es-MX') : '—'}</td>
+                  <td className="p-2 text-gray-500 text-xs">{sale.deleted_at ? new Date(sale.deleted_at).toLocaleString('es-MX') : '—'}</td>
+                  <td className="p-2 text-right font-mono font-bold text-red-700 text-xs">${(Number(sale.total) || 0).toLocaleString('es-MX', { minimumFractionDigits: 2 })}</td>
+                  <td className="p-2 text-gray-900 text-xs">{sale.client_name || '—'}</td>
+                  <td className="p-2 text-gray-600 text-xs capitalize">{sale.payment_method || '—'}</td>
+                </tr>
+              ))}
+            {deletedSales.length === 0 && (
+              <tr>
+                <td colSpan={6} className="p-8 text-center text-gray-500">
+                  No hay ventas canceladas
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      )}
+    </div>
+  ) : (
+
         <table className="w-full text-xs sm:text-sm min-w-[600px]">
           <thead className="bg-gray-100 sticky top-0 border-b border-gray-200">
             <tr>
@@ -763,6 +906,7 @@ return (
             )}
           </tbody>
         </table>
+  )}
         </div>
       </div>
 

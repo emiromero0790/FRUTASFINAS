@@ -71,6 +71,13 @@ The application has been converted to a Progressive Web App (PWA) with offline-f
 
 - **Important**: The RPC `sync_offline_sale` must be created in Supabase. See `sql/sync_offline_sale_rpc.sql`.
 
+### Deleted Sales Audit Log (NEW - March 2026)
+- **Table**: `deleted_sales` — must be created in Supabase Studio by running `sql/create_deleted_sales_table.sql`
+- **Purpose**: Archives original sale data whenever a sale is deleted or edited from "Todos los pedidos"
+- **Key columns**: `original_sale_id` (the sale's UUID in `sales`), `deleted_at`, `deleted_by`, `deletion_type` ('deleted' | 'edited')
+- **Cash register impact**: When a sale is deleted or edited, `total_sales`, `total_cash`, `total_card`, `total_transfer`, and `expected_cash` are recomputed from remaining payments in `cash_registers`
+- **Ventas Canceladas tab**: New tab in "Mis Pedidos" modal shows all deleted sales from `deleted_sales` where `deletion_type = 'deleted'`
+
 ### Ticket Storage System (UPDATED - January 2026)
 The system uses Supabase Storage for ticket storage and reprint functionality:
 
