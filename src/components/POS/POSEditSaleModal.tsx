@@ -224,26 +224,30 @@ export function POSEditSaleModal({ order, onClose, onSaleUpdated }: POSEditSaleM
       
       if (saleErr) throw new Error('Error actualizando total de venta');
 
-      // Update cash register if the sale total changed and belongs to an open register
-      const saleDiff = order.total - newTotal;
-      if (saleDiff !== 0 && order.created_by) {
+      // Recompute total_sales for the open cash register of the sale creator
+      if (order.created_by) {
         const { data: cashReg } = await supabase
           .from('cash_registers')
-          .select('id, total_sales, expected_cash')
+          .select('id, opened_at')
           .eq('user_id', order.created_by)
           .eq('status', 'open')
           .maybeSingle();
 
         if (cashReg) {
-          const newTotalSales = Math.max(0, (cashReg.total_sales || 0) - saleDiff);
-          const newExpectedCash = Math.max(0, (cashReg.expected_cash || 0) - saleDiff);
+          const { data: salesData } = await supabase
+            .from('sales')
+            .select('total')
+            .eq('created_by', order.created_by)
+            .gte('created_at', cashReg.opened_at);
+
+          const recomputedTotal = (salesData || []).reduce((sum, s) => sum + (Number(s.total) || 0), 0);
 
           await supabase
             .from('cash_registers')
-            .update({ total_sales: newTotalSales, expected_cash: newExpectedCash })
+            .update({ total_sales: recomputedTotal })
             .eq('id', cashReg.id);
 
-          console.log(`✅ Cash register updated on edit: total_sales ${cashReg.total_sales} → ${newTotalSales}, diff: ${saleDiff}`);
+          console.log(`✅ Cash register total_sales recomputed after edit: ${recomputedTotal}`);
         }
       }
 

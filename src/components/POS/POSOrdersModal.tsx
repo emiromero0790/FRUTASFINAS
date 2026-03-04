@@ -246,26 +246,31 @@ export function POSOrdersModal({ orders, onClose, onSelectOrder, onEditOrder, on
 
       if (saleError) throw saleError;
 
-      // STEP 6: Update cash register if the sale belongs to a currently open register
-      if (saleData?.created_by && saleData?.total) {
+      // STEP 6: Recompute total_sales for the open cash register of the sale creator
+      if (saleData?.created_by) {
         const { data: cashReg } = await supabase
           .from('cash_registers')
-          .select('id, total_sales, expected_cash')
+          .select('id, opened_at')
           .eq('user_id', saleData.created_by)
           .eq('status', 'open')
           .maybeSingle();
 
         if (cashReg) {
-          const saleAmount = Number(saleData.total) || 0;
-          const newTotalSales = Math.max(0, (cashReg.total_sales || 0) - saleAmount);
-          const newExpectedCash = Math.max(0, (cashReg.expected_cash || 0) - saleAmount);
+          // Sale is already deleted, so this sum correctly excludes it
+          const { data: remainingSales } = await supabase
+            .from('sales')
+            .select('total')
+            .eq('created_by', saleData.created_by)
+            .gte('created_at', cashReg.opened_at);
+
+          const recomputedTotal = (remainingSales || []).reduce((sum, s) => sum + (Number(s.total) || 0), 0);
 
           await supabase
             .from('cash_registers')
-            .update({ total_sales: newTotalSales, expected_cash: newExpectedCash })
+            .update({ total_sales: recomputedTotal })
             .eq('id', cashReg.id);
 
-          console.log(`✅ Cash register updated: total_sales ${cashReg.total_sales} → ${newTotalSales}, expected_cash ${cashReg.expected_cash} → ${newExpectedCash}`);
+          console.log(`✅ Cash register total_sales recomputed after delete: ${recomputedTotal}`);
         }
       }
 
