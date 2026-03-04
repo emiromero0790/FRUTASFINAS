@@ -901,7 +901,45 @@ export function POSLayout() {
         }
       }
 
-      // Step 3: Delete the original sale and its items (to reduce dashboard totals)
+      // Step 3: Archive sale to deleted_sales BEFORE deleting
+      const { data: fullSaleForArchive } = await supabase
+        .from('sales')
+        .select('*')
+        .eq('id', order.id)
+        .single();
+      if (fullSaleForArchive) {
+        await supabase.from('deleted_sales').insert({
+          original_sale_id: fullSaleForArchive.id,
+          client_id: fullSaleForArchive.client_id || null,
+          client_name: fullSaleForArchive.client_name || '',
+          date: fullSaleForArchive.date || null,
+          total: fullSaleForArchive.total || 0,
+          subtotal: fullSaleForArchive.subtotal || 0,
+          discount_total: fullSaleForArchive.discount_total || 0,
+          amount_paid: fullSaleForArchive.amount_paid || 0,
+          remaining_balance: fullSaleForArchive.remaining_balance || 0,
+          amount_for_total: fullSaleForArchive.amount_for_total || null,
+          status: fullSaleForArchive.status || '',
+          payment_method: fullSaleForArchive.payment_method || null,
+          is_credit: fullSaleForArchive.is_credit || false,
+          is_invoice: fullSaleForArchive.is_invoice || false,
+          is_quote: fullSaleForArchive.is_quote || false,
+          is_external: fullSaleForArchive.is_external || false,
+          observations: fullSaleForArchive.observations || '',
+          driver: fullSaleForArchive.driver || '',
+          seller: fullSaleForArchive.seller || '',
+          route: fullSaleForArchive.route || '',
+          created_by: fullSaleForArchive.created_by || null,
+          created_at: fullSaleForArchive.created_at || null,
+          updated_at: fullSaleForArchive.updated_at || null,
+          deleted_at: new Date().toISOString(),
+          deleted_by: user?.id || null,
+          deletion_type: 'edited'
+        });
+        console.log('✅ Sale archived to deleted_sales (edited):', order.id);
+      }
+
+      // Step 3b: Delete the original sale and its items (to reduce dashboard totals)
       // First delete sale_items
       await supabase
         .from('sale_items')
@@ -928,6 +966,67 @@ export function POSLayout() {
         .eq('id', order.id);
       
       console.log(`✅ Original sale ${order.id} deleted completely`);
+
+      // Step 3c: Recompute cash register totals for the open register of the sale creator
+      if (order.created_by) {
+        const { data: cashReg } = await supabase
+          .from('cash_registers')
+          .select('id, opened_at, opening_amount, users!cash_registers_user_id_fkey(name)')
+          .eq('user_id', order.created_by)
+          .eq('status', 'open')
+          .maybeSingle();
+
+        if (cashReg) {
+          // Recompute total_sales from remaining sales (sale already deleted)
+          const { data: remainingSales } = await supabase
+            .from('sales')
+            .select('id, total')
+            .eq('created_by', order.created_by)
+            .gte('created_at', cashReg.opened_at);
+
+          const recomputedTotalSales = (remainingSales || []).reduce((sum: number, s: any) => sum + (Number(s.total) || 0), 0);
+          const remainingIds = (remainingSales || []).map((s: any) => s.id);
+
+          // Recompute payment totals by method
+          let newTotalCash = 0, newTotalCard = 0, newTotalTransfer = 0;
+          if (remainingIds.length > 0) {
+            const { data: paysData } = await supabase
+              .from('payments')
+              .select('amount, payment_method')
+              .in('sale_id', remainingIds);
+            for (const p of (paysData || [])) {
+              const amt = Number((p as any).amount) || 0;
+              if ((p as any).payment_method === 'cash') newTotalCash += amt;
+              else if ((p as any).payment_method === 'card') newTotalCard += amt;
+              else if ((p as any).payment_method === 'transfer') newTotalTransfer += amt;
+            }
+          }
+
+          // Recompute expected_cash
+          const gastosTipos = ['gasto', 'deposito_bancario', 'pago_proveedor', 'prestamo', 'otros', 'traspaso_caja'];
+          const userName = (cashReg.users as any)?.name || '';
+          const [{ data: abonosData }, { data: gastosData }] = await Promise.all([
+            supabase.from('cash_movements').select('monto').eq('cargo', 'Abono a Crédito').eq('tipo', 'ingreso').gte('created_at', cashReg.opened_at),
+            supabase.from('cash_movements').select('monto').in('tipo', gastosTipos).eq('usuario', userName).gte('created_at', cashReg.opened_at)
+          ]);
+          const totalAbonosCredito = ((abonosData || []) as any[]).reduce((sum: number, a: any) => sum + Math.abs(Number(a.monto) || 0), 0);
+          const totalGastos = ((gastosData || []) as any[]).reduce((sum: number, g: any) => sum + Math.abs(Number(g.monto) || 0), 0);
+          const newExpectedCash = (cashReg.opening_amount || 0) + newTotalCash + totalAbonosCredito - totalGastos;
+
+          await supabase
+            .from('cash_registers')
+            .update({
+              total_sales: recomputedTotalSales,
+              total_cash: newTotalCash,
+              total_card: newTotalCard,
+              total_transfer: newTotalTransfer,
+              expected_cash: newExpectedCash
+            })
+            .eq('id', cashReg.id);
+
+          console.log(`✅ Cash register recomputed after full edit — sales: ${recomputedTotalSales}, cash: ${newTotalCash}, expected: ${newExpectedCash}`);
+        }
+      }
 
       // Step 4: Create new order in tab with reference to original
       const originalRef = order.id.slice(-6).toUpperCase();
