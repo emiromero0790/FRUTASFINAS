@@ -142,17 +142,19 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
       // Read amount_paid and remaining_balance directly from the sales table.
       // This is faster (single query), consistent, and avoids discrepancies
       // that arise from summing the payments table separately.
+      // Filter by client_name (same strategy as the credit payments modal which groups by name).
+      // Filtering by clients.id can fail when sales.client_id was stored with a different UUID.
       const [pendingResult, paidResult] = await Promise.all([
         supabase
           .from('sales')
           .select('id, date, total, remaining_balance, amount_paid, status')
-          .eq('client_id', cliente.id)
+          .eq('client_name', cliente.nombre)
           .eq('status', 'pending')
           .order('date', { ascending: true }),
         supabase
           .from('sales')
           .select('id, date, total, remaining_balance, amount_paid, status')
-          .eq('client_id', cliente.id)
+          .eq('client_name', cliente.nombre)
           .eq('status', 'paid')
           .gt('amount_paid', 0)
           .order('date', { ascending: true })
@@ -160,7 +162,7 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
 
       if (pendingResult.error) throw pendingResult.error;
 
-      // Merge: pending sales + paid sales that had partial payments (credit sales)
+      // Merge: pending sales + paid credit sales (for history)
       const allSalesMap = new Map<string, typeof pendingResult.data[0]>();
       (pendingResult.data || []).forEach(s => allSalesMap.set(s.id, s));
       (paidResult.data || []).forEach(s => allSalesMap.set(s.id, s));
