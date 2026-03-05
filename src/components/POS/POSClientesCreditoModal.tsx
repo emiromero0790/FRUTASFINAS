@@ -33,6 +33,7 @@ interface VentaCreditoRow {
   total: number;
   abonos: number;
   saldo: number;
+  status: 'pending' | 'partial' | 'paid';
 }
 
 interface POSClientesCreditoModalProps {
@@ -137,95 +138,55 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
     setShowOnlyPendingSaldo(false);
 
     try {
-      // Fetch ALL credit sales for this client (no date filter)
-      const { data: pendingSales, error: pendingError } = await supabase
-        .from('sales')
-        .select('id, date, total, remaining_balance, amount_paid, status')
-        .eq('client_id', cliente.id)
-        .eq('status', 'pending')
-        .order('date', { ascending: true });
+      // Use the same logic as the "Ventas a Crédito" modal:
+      // Read amount_paid and remaining_balance directly from the sales table.
+      // This is faster (single query), consistent, and avoids discrepancies
+      // that arise from summing the payments table separately.
+      const [pendingResult, paidResult] = await Promise.all([
+        supabase
+          .from('sales')
+          .select('id, date, total, remaining_balance, amount_paid, status')
+          .eq('client_id', cliente.id)
+          .eq('status', 'pending')
+          .order('date', { ascending: true }),
+        supabase
+          .from('sales')
+          .select('id, date, total, remaining_balance, amount_paid, status')
+          .eq('client_id', cliente.id)
+          .eq('status', 'paid')
+          .gt('amount_paid', 0)
+          .order('date', { ascending: true })
+      ]);
 
-      if (pendingError) throw pendingError;
+      if (pendingResult.error) throw pendingResult.error;
 
-      const { data: paidCreditSales, error: paidError } = await supabase
-        .from('sales')
-        .select('id, date, total, remaining_balance, amount_paid, status')
-        .eq('client_id', cliente.id)
-        .eq('status', 'paid')
-        .gt('amount_paid', 0)
-        .order('date', { ascending: true });
+      // Merge: pending sales + paid sales that had partial payments (credit sales)
+      const allSalesMap = new Map<string, typeof pendingResult.data[0]>();
+      (pendingResult.data || []).forEach(s => allSalesMap.set(s.id, s));
+      (paidResult.data || []).forEach(s => allSalesMap.set(s.id, s));
 
-      if (paidError) throw paidError;
+      const ventasCreditoData = Array.from(allSalesMap.values())
+        .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
 
-      const allSalesMap = new Map();
-      (pendingSales || []).forEach(s => allSalesMap.set(s.id, s));
-      
-      for (const sale of (paidCreditSales || [])) {
-        const { data: salePayments } = await supabase
-          .from('payments')
-          .select('id')
-          .eq('sale_id', sale.id)
-          .limit(1);
-        
-        if (salePayments && salePayments.length > 0) {
-          allSalesMap.set(sale.id, sale);
-        }
-      }
-      
-      const ventasCreditoData = Array.from(allSalesMap.values());
+      // Build rows — same fields as the credit payments modal
+      const ventasRows: VentaCreditoRow[] = ventasCreditoData.map(venta => {
+        const totalVenta = Number(venta.total) || 0;
+        const amountPaid  = Math.min(Number(venta.amount_paid) || 0, totalVenta);
+        const saldoVenta  = Math.max(0, Number(venta.remaining_balance) || 0);
 
-      // Get all payments for this client's sales in the month
-      const saleIds = ventasCreditoData.map((s: { id: string }) => s.id);
-      let abonos: { id: string; date: string; amount: number; sale_id: string }[] = [];
-      
-      if (saleIds.length > 0) {
-        const { data: paymentsData, error: abonosError } = await supabase
-          .from('payments')
-          .select('id, date, amount, sale_id')
-          .in('sale_id', saleIds)
-          .order('date', { ascending: true });
-        
-        if (abonosError) throw abonosError;
-        abonos = paymentsData || [];
-      }
+        // Derive status the same way as POSCreditPaymentsModal
+        const rowStatus: VentaCreditoRow['status'] =
+          saldoVenta === 0 ? 'paid' :
+          amountPaid > 0   ? 'partial' : 'pending';
 
-      // Create a map of abonos by sale_id
-      const abonosBySale = new Map<string, number>();
-      abonos.forEach(abono => {
-        const current = abonosBySale.get(abono.sale_id) || 0;
-        abonosBySale.set(abono.sale_id, current + abono.amount);
-      });
-
-      // Build the new format: Folio, Fecha, Total, Abonos, Saldo
-      const ventasRows: VentaCreditoRow[] = [];
-
-      // Sort sales by date
-      ventasCreditoData.sort((a: { date: string }, b: { date: string }) => 
-        new Date(a.date).getTime() - new Date(b.date).getTime()
-      );
-
-      ventasCreditoData.forEach((venta: { id: string; date: string; total: number }) => {
-        const totalVenta = venta.total;
-        const abonosRaw = abonosBySale.get(venta.id) || 0;
-        // Cap abonos at the sale total — excess payments don't create a negative balance
-        const abonosVenta = Math.min(abonosRaw, totalVenta);
-        // Saldo is always >= 0; overpayments don't generate credit in favor of the client
-        const saldoVenta = Math.max(0, totalVenta - abonosRaw);
-        
         // Format folio as R + last 6 digits
         const folio = `R${venta.id.slice(-6).toUpperCase()}`;
-        
+
         // Format date as DD/MM/YY HH:MM
         const fechaObj = new Date(venta.date);
         const fechaFormatted = `${String(fechaObj.getDate()).padStart(2, '0')}/${String(fechaObj.getMonth() + 1).padStart(2, '0')}/${String(fechaObj.getFullYear()).slice(-2)} ${String(fechaObj.getHours()).padStart(2, '0')}:${String(fechaObj.getMinutes()).padStart(2, '0')}`;
-        
-        ventasRows.push({
-          folio,
-          fecha: fechaFormatted,
-          total: totalVenta,
-          abonos: abonosVenta,
-          saldo: saldoVenta
-        });
+
+        return { folio, fecha: fechaFormatted, total: totalVenta, abonos: amountPaid, saldo: saldoVenta, status: rowStatus };
       });
 
       setVentasCredito(ventasRows);
@@ -913,21 +874,33 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
                       <tr>
                         <th className="text-left p-2 border-b border-gray-300 font-semibold">Folio</th>
                         <th className="text-left p-2 border-b border-gray-300 font-semibold">Fecha</th>
-                        <th className="text-right p-2 border-b border-gray-300 font-semibold">Total</th>
-                        <th className="text-right p-2 border-b border-gray-300 font-semibold">Abonos</th>
+                        <th className="text-right p-2 border-b border-gray-300 font-semibold">Total Venta</th>
+                        <th className="text-right p-2 border-b border-gray-300 font-semibold">Abonado</th>
                         <th className="text-right p-2 border-b border-gray-300 font-semibold">Saldo</th>
+                        <th className="text-center p-2 border-b border-gray-300 font-semibold">Estado</th>
                       </tr>
                     </thead>
                     <tbody>
                       {ventasCreditoFiltradas.map((venta, index) => (
                         <tr key={index} className={`border-b border-gray-200 ${index % 2 === 0 ? 'bg-white' : 'bg-gray-50'}`}>
-                          <td className="p-2 font-mono text-sm">{venta.folio}</td>
+                          <td className="p-2 font-mono text-sm text-blue-700 font-semibold">#{venta.folio}</td>
                           <td className="p-2 text-sm">{venta.fecha}</td>
                           <td className="p-2 text-right font-mono">${venta.total.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</td>
                           <td className="p-2 text-right font-mono text-green-600">
-                            {venta.abonos > 0 ? `$${venta.abonos.toLocaleString('es-MX', { minimumFractionDigits: 2 })}` : '$ -'}
+                            ${venta.abonos.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
                           </td>
-                          <td className="p-2 text-right font-mono font-bold">${venta.saldo.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</td>
+                          <td className="p-2 text-right font-mono font-bold text-red-600">
+                            ${venta.saldo.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                          </td>
+                          <td className="p-2 text-center">
+                            {venta.status === 'paid' ? (
+                              <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-green-100 text-green-700">Pagado</span>
+                            ) : venta.status === 'partial' ? (
+                              <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-blue-100 text-blue-700">Parcial</span>
+                            ) : (
+                              <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-yellow-100 text-yellow-700">Pendiente</span>
+                            )}
+                          </td>
                         </tr>
                       ))}
                     </tbody>
