@@ -36,6 +36,7 @@ export function POSProductPanel({
   const [showEditModal, setShowEditModal] = useState(false);
   const [editingProduct, setEditingProduct] = useState<POSProduct | null>(null);
   const [quantityInput, setQuantityInput] = useState(quantity === 0 ? '' : String(quantity));
+  const [showZeroStock, setShowZeroStock] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const tableRef = useRef<HTMLDivElement>(null);
 
@@ -45,11 +46,14 @@ export function POSProductPanel({
 
   // Use client's default price level or fallback to selectedPriceLevel
   const effectivePriceLevel = selectedClient?.default_price_level || selectedPriceLevel;
-  const filteredProducts = products.filter(product =>
-    product.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    product.code.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    product.line.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const filteredProducts = products.filter(product => {
+    if (!showZeroStock && product.stock <= 0) return false;
+    return (
+      product.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      product.code.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      product.line.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+  });
 
   // Keyboard navigation
   useEffect(() => {
@@ -180,8 +184,25 @@ export function POSProductPanel({
             </div>
           </div>
 
-          {/* Client Price Level Indicator */}
+        </div>
 
+        {/* Zero-stock toggle */}
+        <div className="mt-2 flex items-center gap-2">
+          <button
+            onClick={() => setShowZeroStock(prev => !prev)}
+            className={`relative inline-flex h-4 w-8 shrink-0 rounded-full transition-colors duration-200 focus:outline-none ${
+              showZeroStock ? 'bg-white' : 'bg-white/30'
+            }`}
+          >
+            <span
+              className={`inline-block h-4 w-4 rounded-full bg-white shadow transform transition-transform duration-200 ${
+                showZeroStock ? 'translate-x-4 bg-orange-500' : 'translate-x-0 bg-white'
+              }`}
+            />
+          </button>
+          <span className="text-orange-50 text-[10px] sm:text-xs select-none">
+            Mostrar productos con stock 0
+          </span>
         </div>
 
       </div>
