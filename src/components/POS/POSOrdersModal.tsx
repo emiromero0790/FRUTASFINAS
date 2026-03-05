@@ -576,19 +576,21 @@ return (
           </button>
         </div>
 
-        {/* Search Bar - Hidden on Canceladas tab (it has its own search) */}
-        {viewMode !== 'cancelled' && (
-          <div className="relative mb-3">
-            <Search className="absolute left-3 top-2.5 h-4 w-4 text-gray-400" />
-            <input
-              type="text"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full bg-gray-100 text-gray-900 pl-10 pr-4 py-2 rounded-lg text-sm border border-gray-200 focus:border-blue-400 focus:ring-1 focus:ring-blue-400 outline-none"
-              placeholder="Buscar pedido por cliente o folio..."
-            />
-          </div>
-        )}
+        {/* Search Bar - unified for all tabs */}
+        <div className="relative mb-3">
+          <Search className="absolute left-3 top-2.5 h-4 w-4 text-gray-400" />
+          <input
+            type="text"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className={`w-full bg-gray-100 text-gray-900 pl-10 pr-4 py-2 rounded-lg text-sm border outline-none transition-colors ${
+              viewMode === 'canceladas'
+                ? 'border-red-200 focus:border-red-400 focus:ring-1 focus:ring-red-400'
+                : 'border-gray-200 focus:border-blue-400 focus:ring-1 focus:ring-blue-400'
+            }`}
+            placeholder={viewMode === 'canceladas' ? 'Buscar cancelada por cliente o folio...' : 'Buscar pedido por cliente o folio...'}
+          />
+        </div>
 
         {/* Date Filters - Only visible in "TODOS" mode */}
         {viewMode === 'todos' && (
@@ -708,93 +710,92 @@ return (
       return pm ? (map[pm] || 'bg-gray-100 text-gray-700') : 'bg-gray-100 text-gray-400';
     };
     const filtered = deletedSales.filter(s =>
-      !deletedSearchTerm ||
-      (s.client_name || '').toLowerCase().includes(deletedSearchTerm.toLowerCase()) ||
-      (s.original_sale_id || '').toLowerCase().includes(deletedSearchTerm.toLowerCase())
+      !searchTerm ||
+      (s.client_name || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (s.original_sale_id || '').toLowerCase().includes(searchTerm.toLowerCase())
     );
     const totalCancelled = deletedSales.length;
     const totalAmount    = deletedSales.reduce((sum, s) => sum + Number(s.total || 0), 0);
 
     return (
-    <div className="p-3 space-y-3">
+    <div className="p-4 space-y-4">
       {/* Summary bar */}
-      {deletedSales.length > 0 && (
-        <div className="grid grid-cols-2 gap-3">
-          <div className="bg-red-50 border border-red-200 rounded-xl p-3 text-center">
-            <div className="text-red-700 font-bold text-2xl">{totalCancelled}</div>
-            <div className="text-red-500 text-xs font-medium mt-0.5">Ventas Canceladas</div>
+      <div className="flex gap-3">
+        <div className="flex-1 flex items-center gap-3 bg-white border border-red-200 rounded-xl px-4 py-3 shadow-sm">
+          <div className="w-9 h-9 rounded-full bg-red-100 flex items-center justify-center shrink-0">
+            <Ban size={16} className="text-red-600" />
           </div>
-          <div className="bg-rose-50 border border-rose-200 rounded-xl p-3 text-center">
-            <div className="text-rose-700 font-bold text-lg font-mono">
-              ${totalAmount.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
-            </div>
-            <div className="text-rose-500 text-xs font-medium mt-0.5">Importe Total</div>
+          <div>
+            <div className="text-red-700 font-bold text-xl leading-none">{totalCancelled}</div>
+            <div className="text-red-400 text-xs mt-0.5">Canceladas</div>
           </div>
         </div>
-      )}
-
-      {/* Search */}
-      <div className="relative">
-        <Search className="absolute left-3 top-2.5 h-4 w-4 text-gray-400" />
-        <input
-          type="text"
-          value={deletedSearchTerm}
-          onChange={(e) => setDeletedSearchTerm(e.target.value)}
-          className="w-full bg-gray-100 text-gray-900 pl-10 pr-4 py-2 rounded-lg text-sm border border-gray-200 focus:border-red-400 focus:ring-1 focus:ring-red-400 outline-none"
-          placeholder="Buscar por cliente o folio..."
-        />
+        <div className="flex-1 flex items-center gap-3 bg-white border border-red-200 rounded-xl px-4 py-3 shadow-sm">
+          <div className="w-9 h-9 rounded-full bg-red-100 flex items-center justify-center shrink-0">
+            <span className="text-red-600 font-bold text-sm">$</span>
+          </div>
+          <div>
+            <div className="text-red-700 font-bold text-base leading-none font-mono">
+              ${totalAmount.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+            </div>
+            <div className="text-red-400 text-xs mt-0.5">Importe total</div>
+          </div>
+        </div>
       </div>
 
       {loadingDeletedSales ? (
-        <div className="flex justify-center py-8">
-          <Loader2 size={24} className="animate-spin text-red-500" />
+        <div className="flex justify-center py-10">
+          <Loader2 size={24} className="animate-spin text-red-400" />
         </div>
       ) : filtered.length === 0 ? (
-        <div className="py-12 text-center">
-          <div className="text-4xl mb-3">🗑️</div>
+        <div className="py-14 text-center">
+          <Ban size={36} className="mx-auto text-gray-300 mb-3" />
           <p className="text-gray-500 font-medium">No hay ventas canceladas</p>
-          <p className="text-gray-400 text-sm mt-1">Las ventas eliminadas o editadas aparecerán aquí</p>
+          <p className="text-gray-400 text-sm mt-1">Las ventas eliminadas aparecerán aquí</p>
         </div>
       ) : (
         <div className="space-y-2">
           {filtered.map((sale) => (
-              <div
-                key={sale.id}
-                className="rounded-xl border bg-red-50 border-red-200 p-3"
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-mono font-bold text-sm text-red-700">
-                        #{(sale.original_sale_id || '').slice(-6).toUpperCase()}
-                      </span>
-                      <span className="px-2 py-0.5 rounded-full text-xs font-semibold text-white bg-red-600">
-                        Cancelada
-                      </span>
-                      <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${pmColor(sale.payment_method)}`}>
-                        {pmLabel(sale.payment_method)}
-                      </span>
-                    </div>
-                    <div className="text-gray-700 text-sm font-medium mt-0.5 truncate">
-                      {sale.client_name || 'Cliente General'}
-                    </div>
-                    <div className="flex gap-3 mt-1 flex-wrap">
-                      <span className="text-gray-500 text-xs">
-                        Venta: {sale.date ? new Date(sale.date).toLocaleDateString('es-MX') : '—'}
-                      </span>
-                      <span className="text-red-500 text-xs">
-                        Cancelada: {sale.deleted_at ? new Date(sale.deleted_at).toLocaleString('es-MX', { dateStyle: 'short', timeStyle: 'short' }) : '—'}
-                      </span>
-                    </div>
+            <div
+              key={sale.id}
+              className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden flex"
+            >
+              {/* Red left accent */}
+              <div className="w-1 shrink-0 bg-red-500" />
+              <div className="flex-1 flex items-center justify-between gap-3 px-3 py-2.5">
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="font-mono font-bold text-sm text-gray-800">
+                      #{(sale.original_sale_id || '').slice(-6).toUpperCase()}
+                    </span>
+                    <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-700 border border-red-200">
+                      Cancelada
+                    </span>
+                    <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${pmColor(sale.payment_method)}`}>
+                      {pmLabel(sale.payment_method)}
+                    </span>
                   </div>
-                  <div className="text-right shrink-0">
-                    <div className="font-mono font-bold text-base text-red-700">
-                      ${(Number(sale.total) || 0).toLocaleString('es-MX', { minimumFractionDigits: 2 })}
-                    </div>
+                  <div className="text-gray-800 text-sm font-medium mt-1 truncate">
+                    {sale.client_name || 'Cliente General'}
+                  </div>
+                  <div className="flex gap-3 mt-1 flex-wrap">
+                    <span className="text-gray-400 text-xs">
+                      Venta: {sale.date ? new Date(sale.date).toLocaleDateString('es-MX') : '—'}
+                    </span>
+                    <span className="text-red-400 text-xs flex items-center gap-1">
+                      <Ban size={10} />
+                      {sale.deleted_at ? new Date(sale.deleted_at).toLocaleString('es-MX', { dateStyle: 'short', timeStyle: 'short' }) : '—'}
+                    </span>
+                  </div>
+                </div>
+                <div className="text-right shrink-0">
+                  <div className="font-mono font-bold text-base text-red-600">
+                    ${(Number(sale.total) || 0).toLocaleString('es-MX', { minimumFractionDigits: 2 })}
                   </div>
                 </div>
               </div>
-            ))}
+            </div>
+          ))}
         </div>
       )}
     </div>
