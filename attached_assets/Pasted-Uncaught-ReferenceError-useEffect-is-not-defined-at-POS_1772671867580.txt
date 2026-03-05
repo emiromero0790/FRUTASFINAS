@@ -1,0 +1,54 @@
+Uncaught ReferenceError: useEffect is not defined
+    at POSClientesCreditoModal (POSClientesCreditoModal.tsx:49:3)
+    at renderWithHooks (chunk-3IHV7RO6.js?v=202abdae:11548:26)
+    at mountIndeterminateComponent (chunk-3IHV7RO6.js?v=202abdae:14926:21)
+    at beginWork (chunk-3IHV7RO6.js?v=202abdae:15914:22)
+    at HTMLUnknownElement.callCallback2 (chunk-3IHV7RO6.js?v=202abdae:3674:22)
+    at Object.invokeGuardedCallbackDev (chunk-3IHV7RO6.js?v=202abdae:3699:24)
+    at invokeGuardedCallback (chunk-3IHV7RO6.js?v=202abdae:3733:39)
+    at beginWork$1 (chunk-3IHV7RO6.js?v=202abdae:19765:15)
+    at performUnitOfWork (chunk-3IHV7RO6.js?v=202abdae:19198:20)
+    at workLoopSync (chunk-3IHV7RO6.js?v=202abdae:19137:13)Understand this error
+POSOrderPanel.tsx:105 Client credit info: Object
+POSOrderPanel.tsx:105 Client credit info: Object
+POSClientesCreditoModal.tsx:49 Uncaught ReferenceError: useEffect is not defined
+    at POSClientesCreditoModal (POSClientesCreditoModal.tsx:49:3)
+    at renderWithHooks (chunk-3IHV7RO6.js?v=202abdae:11548:26)
+    at mountIndeterminateComponent (chunk-3IHV7RO6.js?v=202abdae:14926:21)
+    at beginWork (chunk-3IHV7RO6.js?v=202abdae:15914:22)
+    at HTMLUnknownElement.callCallback2 (chunk-3IHV7RO6.js?v=202abdae:3674:22)
+    at Object.invokeGuardedCallbackDev (chunk-3IHV7RO6.js?v=202abdae:3699:24)
+    at invokeGuardedCallback (chunk-3IHV7RO6.js?v=202abdae:3733:39)
+    at beginWork$1 (chunk-3IHV7RO6.js?v=202abdae:19765:15)
+    at performUnitOfWork (chunk-3IHV7RO6.js?v=202abdae:19198:20)
+    at workLoopSync (chunk-3IHV7RO6.js?v=202abdae:19137:13)Understand this error
+chunk-3IHV7RO6.js?v=202abdae:14032 The above error occurred in the <POSClientesCreditoModal> component:
+
+    at POSClientesCreditoModal (https://559d78c8-6d8e-48b8-83ce-de64910fd97b-00-2kdkjcr4zj9gm.riker.replit.dev/src/components/POS/POSClientesCreditoModal.tsx?t=1772671897360:23:43)
+    at div
+    at POSLayout (https://559d78c8-6d8e-48b8-83ce-de64910fd97b-00-2kdkjcr4zj9gm.riker.replit.dev/src/components/POS/POSLayout.tsx?t=1772671897360:96:7)
+    at div
+    at POSRoute (https://559d78c8-6d8e-48b8-83ce-de64910fd97b-00-2kdkjcr4zj9gm.riker.replit.dev/src/App.tsx?t=1772671897360:57:21)
+    at RenderedRoute (https://559d78c8-6d8e-48b8-83ce-de64910fd97b-00-2kdkjcr4zj9gm.riker.replit.dev/node_modules/.vite/deps/react-router-dom.js?v=202abdae:5524:26)
+    at Routes (https://559d78c8-6d8e-48b8-83ce-de64910fd97b-00-2kdkjcr4zj9gm.riker.replit.dev/node_modules/.vite/deps/react-router-dom.js?v=202abdae:6257:3)
+    at AppRoutes
+    at Router (https://559d78c8-6d8e-48b8-83ce-de64910fd97b-00-2kdkjcr4zj9gm.riker.replit.dev/node_modules/.vite/deps/react-router-dom.js?v=202abdae:6200:13)
+    at BrowserRouter (https://559d78c8-6d8e-48b8-83ce-de64910fd97b-00-2kdkjcr4zj9gm.riker.replit.dev/node_modules/.vite/deps/react-router-dom.js?v=202abdae:9270:3)
+    at OnlineStatusProvider (https://559d78c8-6d8e-48b8-83ce-de64910fd97b-00-2kdkjcr4zj9gm.riker.replit.dev/src/context/OnlineStatusContext.tsx:39:40)
+    at AuthProvider (https://559d78c8-6d8e-48b8-83ce-de64910fd97b-00-2kdkjcr4zj9gm.riker.replit.dev/src/context/AuthContext.tsx:24:32)
+    at App
+
+Consider adding an error boundary to your tree to customize error handling behavior.
+Visit https://reactjs.org/link/error-boundaries to learn more about error boundaries.
+logCapturedError @ chunk-3IHV7RO6.js?v=202abdae:14032Understand this error
+chunk-3IHV7RO6.js?v=202abdae:9129 Uncaught ReferenceError: useEffect is not defined
+    at POSClientesCreditoModal (POSClientesCreditoModal.tsx:49:3)
+    at renderWithHooks (chunk-3IHV7RO6.js?v=202abdae:11548:26)
+    at mountIndeterminateComponent (chunk-3IHV7RO6.js?v=202abdae:14926:21)
+    at beginWork (chunk-3IHV7RO6.js?v=202abdae:15914:22)
+    at beginWork$1 (chunk-3IHV7RO6.js?v=202abdae:19753:22)
+    at performUnitOfWork (chunk-3IHV7RO6.js?v=202abdae:19198:20)
+    at workLoopSync (chunk-3IHV7RO6.js?v=202abdae:19137:13)
+    at renderRootSync (chunk-3IHV7RO6.js?v=202abdae:19116:15)
+    at recoverFromConcurrentError (chunk-3IHV7RO6.js?v=202abdae:18736:28)
+    at performSyncWorkOnRoot (chunk-3IHV7RO6.js?v=202abdae:18879:28)

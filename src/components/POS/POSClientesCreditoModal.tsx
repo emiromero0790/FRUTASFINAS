@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { X, Users, DollarSign, Eye, Download, FileSpreadsheet, Calendar, Filter, Printer } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useClients } from '../../hooks/useClients';
