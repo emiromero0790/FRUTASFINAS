@@ -710,26 +710,23 @@ return (
       (s.client_name || '').toLowerCase().includes(deletedSearchTerm.toLowerCase()) ||
       (s.original_sale_id || '').toLowerCase().includes(deletedSearchTerm.toLowerCase())
     );
-    const totalDeleted = deletedSales.filter(s => s.deletion_type === 'deleted').length;
-    const totalEdited  = deletedSales.filter(s => s.deletion_type === 'edited').length;
-    const totalAmount  = deletedSales.reduce((sum, s) => sum + Number(s.total || 0), 0);
+    const totalCancelled = deletedSales.length;
+    const totalAmount    = deletedSales.reduce((sum, s) => sum + Number(s.total || 0), 0);
 
     return (
     <div className="p-3 space-y-3">
       {/* Summary bar */}
       {deletedSales.length > 0 && (
-        <div className="grid grid-cols-3 gap-2">
-          <div className="bg-red-50 border border-red-200 rounded-lg p-2 text-center">
-            <div className="text-red-700 font-bold text-lg">{totalDeleted}</div>
-            <div className="text-red-500 text-xs">Eliminadas</div>
+        <div className="grid grid-cols-2 gap-3">
+          <div className="bg-red-50 border border-red-200 rounded-xl p-3 text-center">
+            <div className="text-red-700 font-bold text-2xl">{totalCancelled}</div>
+            <div className="text-red-500 text-xs font-medium mt-0.5">Ventas Canceladas</div>
           </div>
-          <div className="bg-orange-50 border border-orange-200 rounded-lg p-2 text-center">
-            <div className="text-orange-700 font-bold text-lg">{totalEdited}</div>
-            <div className="text-orange-500 text-xs">Editadas</div>
-          </div>
-          <div className="bg-gray-50 border border-gray-200 rounded-lg p-2 text-center">
-            <div className="text-gray-700 font-bold text-sm font-mono">${totalAmount.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</div>
-            <div className="text-gray-500 text-xs">Total afectado</div>
+          <div className="bg-rose-50 border border-rose-200 rounded-xl p-3 text-center">
+            <div className="text-rose-700 font-bold text-lg font-mono">
+              ${totalAmount.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+            </div>
+            <div className="text-rose-500 text-xs font-medium mt-0.5">Importe Total</div>
           </div>
         </div>
       )}
@@ -758,22 +755,19 @@ return (
         </div>
       ) : (
         <div className="space-y-2">
-          {filtered.map((sale) => {
-            const isEdited = sale.deletion_type === 'edited';
-            return (
+          {filtered.map((sale) => (
               <div
                 key={sale.id}
-                className={`rounded-xl border p-3 ${isEdited ? 'bg-orange-50 border-orange-200' : 'bg-red-50 border-red-200'}`}
+                className="rounded-xl border bg-red-50 border-red-200 p-3"
               >
                 <div className="flex items-start justify-between gap-2">
-                  {/* Left: folio + client */}
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className={`font-mono font-bold text-sm ${isEdited ? 'text-orange-700' : 'text-red-700'}`}>
+                      <span className="font-mono font-bold text-sm text-red-700">
                         #{(sale.original_sale_id || '').slice(-6).toUpperCase()}
                       </span>
-                      <span className={`px-2 py-0.5 rounded-full text-xs font-semibold text-white ${isEdited ? 'bg-orange-500' : 'bg-red-600'}`}>
-                        {isEdited ? 'Editada' : 'Eliminada'}
+                      <span className="px-2 py-0.5 rounded-full text-xs font-semibold text-white bg-red-600">
+                        Cancelada
                       </span>
                       <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${pmColor(sale.payment_method)}`}>
                         {pmLabel(sale.payment_method)}
@@ -786,21 +780,19 @@ return (
                       <span className="text-gray-500 text-xs">
                         Venta: {sale.date ? new Date(sale.date).toLocaleDateString('es-MX') : '—'}
                       </span>
-                      <span className={`text-xs ${isEdited ? 'text-orange-600' : 'text-red-500'}`}>
-                        {isEdited ? 'Editada' : 'Cancelada'}: {sale.deleted_at ? new Date(sale.deleted_at).toLocaleString('es-MX', { dateStyle: 'short', timeStyle: 'short' }) : '—'}
+                      <span className="text-red-500 text-xs">
+                        Cancelada: {sale.deleted_at ? new Date(sale.deleted_at).toLocaleString('es-MX', { dateStyle: 'short', timeStyle: 'short' }) : '—'}
                       </span>
                     </div>
                   </div>
-                  {/* Right: amount */}
                   <div className="text-right shrink-0">
-                    <div className={`font-mono font-bold text-base ${isEdited ? 'text-orange-700' : 'text-red-700'}`}>
+                    <div className="font-mono font-bold text-base text-red-700">
                       ${(Number(sale.total) || 0).toLocaleString('es-MX', { minimumFractionDigits: 2 })}
                     </div>
                   </div>
                 </div>
               </div>
-            );
-          })}
+            ))}
         </div>
       )}
     </div>
