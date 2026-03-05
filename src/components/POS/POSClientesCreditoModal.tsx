@@ -42,7 +42,28 @@ interface POSClientesCreditoModalProps {
 
 export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProps) {
   const { clients, loading: clientsLoading } = useClients();
-  
+
+  // Real saldo per client — summed from sales.remaining_balance (same as the account statement)
+  const [salesBalanceByClient, setSalesBalanceByClient] = useState<Map<string, number>>(new Map());
+
+  useEffect(() => {
+    const fetchRealBalances = async () => {
+      const { data } = await supabase
+        .from('sales')
+        .select('client_name, remaining_balance')
+        .eq('status', 'pending')
+        .gt('remaining_balance', 0);
+
+      const map = new Map<string, number>();
+      (data || []).forEach(sale => {
+        const name = (sale.client_name || '').trim();
+        map.set(name, (map.get(name) || 0) + Number(sale.remaining_balance || 0));
+      });
+      setSalesBalanceByClient(map);
+    };
+    fetchRealBalances();
+  }, []);
+
   const [showDetailModal, setShowDetailModal] = useState(false);
   const [selectedCliente, setSelectedCliente] = useState<ClienteCreditoData | null>(null);
   const [movimientos, setMovimientos] = useState<MovimientoCredito[]>([]);
@@ -112,15 +133,22 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
   const clientesCreditoData: ClienteCreditoData[] = useMemo(() => {
     return clients
       .filter(c => c.credit_limit > 0)
-      .map(client => ({
-        id: client.id,
-        nombre: client.name,
-        credito_limite: client.credit_limit || 0,
-        credito_usado: client.balance || 0,
-        credito_disponible: Math.max(0, (client.credit_limit || 0) - (client.balance || 0)),
-        saldo_adeudo: client.balance || 0
-      }));
-  }, [clients]);
+      .map(client => {
+        // Use the real saldo from summing sales.remaining_balance (same as account statement).
+        // Falls back to clients.balance when real balances haven't loaded yet.
+        const realSaldo = salesBalanceByClient.size > 0
+          ? (salesBalanceByClient.get(client.name.trim()) || 0)
+          : (client.balance || 0);
+        return {
+          id: client.id,
+          nombre: client.name,
+          credito_limite: client.credit_limit || 0,
+          credito_usado: realSaldo,
+          credito_disponible: Math.max(0, (client.credit_limit || 0) - realSaldo),
+          saldo_adeudo: realSaldo
+        };
+      });
+  }, [clients, salesBalanceByClient]);
 
   const clientesFiltrados = useMemo(() => {
     return clientesCreditoData.filter(c =>
