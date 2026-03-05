@@ -193,33 +193,32 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
 
       setVentasCredito(ventasRows);
 
-      // Also keep the old movimientos format for PDF/Excel
+      // Build movimientos list for PDF/Excel from the already-computed ventasRows.
+      // Each sale generates a COMPRA entry; if it has abonos, an ABONO entry follows.
       const movimientosList: MovimientoCredito[] = [];
       let saldoMov = 0;
 
-      ventasCreditoData.forEach((venta: { id: string; date: string; total: number }) => {
-        saldoMov += venta.total;
+      ventasRows.forEach(row => {
+        saldoMov += row.total;
         movimientosList.push({
-          fecha: venta.date.split('T')[0],
+          fecha: row.fecha.split(' ')[0],
           tipo: 'COMPRA',
-          referencia: `R${venta.id.slice(-6).toUpperCase()}`,
-          monto: venta.total,
+          referencia: row.folio,
+          monto: row.total,
           saldo_despues: saldoMov
         });
+        if (row.abonos > 0) {
+          saldoMov -= row.abonos;
+          movimientosList.push({
+            fecha: row.fecha.split(' ')[0],
+            tipo: 'ABONO',
+            referencia: `ABONO-${row.folio}`,
+            monto: row.abonos,
+            saldo_despues: saldoMov
+          });
+        }
       });
 
-      abonos.forEach((abono: { id: string; date: string; amount: number; sale_id: string }) => {
-        saldoMov -= abono.amount;
-        movimientosList.push({
-          fecha: abono.date.split('T')[0],
-          tipo: 'ABONO',
-          referencia: `ABONO-${abono.id.slice(-6)}`,
-          monto: abono.amount,
-          saldo_despues: saldoMov
-        });
-      });
-
-      movimientosList.sort((a, b) => new Date(a.fecha).getTime() - new Date(b.fecha).getTime());
       setMovimientos(movimientosList);
     } catch (err) {
       console.error('Error fetching movimientos:', err);
