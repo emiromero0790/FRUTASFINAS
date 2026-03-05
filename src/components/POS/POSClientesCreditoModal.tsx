@@ -206,9 +206,11 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
 
       ventasCreditoData.forEach((venta: { id: string; date: string; total: number }) => {
         const totalVenta = venta.total;
-        const abonosVenta = abonosBySale.get(venta.id) || 0;
-        // Saldo = remaining balance for THIS specific sale (Total - Abonos)
-        const saldoVenta = totalVenta - abonosVenta;
+        const abonosRaw = abonosBySale.get(venta.id) || 0;
+        // Cap abonos at the sale total — excess payments don't create a negative balance
+        const abonosVenta = Math.min(abonosRaw, totalVenta);
+        // Saldo is always >= 0; overpayments don't generate credit in favor of the client
+        const saldoVenta = Math.max(0, totalVenta - abonosRaw);
         
         // Format folio as R + last 6 digits
         const folio = `R${venta.id.slice(-6).toUpperCase()}`;

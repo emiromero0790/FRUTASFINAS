@@ -576,17 +576,19 @@ return (
           </button>
         </div>
 
-        {/* Search Bar - Always visible */}
-        <div className="relative mb-3">
-          <Search className="absolute left-3 top-2.5 h-4 w-4 text-gray-400" />
-          <input
-            type="text"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full bg-gray-100 text-gray-900 pl-10 pr-4 py-2 rounded-lg text-sm border border-gray-200 focus:border-blue-400 focus:ring-1 focus:ring-blue-400 outline-none"
-            placeholder="Buscar pedido por cliente o folio..."
-          />
-        </div>
+        {/* Search Bar - Hidden on Canceladas tab (it has its own search) */}
+        {viewMode !== 'cancelled' && (
+          <div className="relative mb-3">
+            <Search className="absolute left-3 top-2.5 h-4 w-4 text-gray-400" />
+            <input
+              type="text"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="w-full bg-gray-100 text-gray-900 pl-10 pr-4 py-2 rounded-lg text-sm border border-gray-200 focus:border-blue-400 focus:ring-1 focus:ring-blue-400 outline-none"
+              placeholder="Buscar pedido por cliente o folio..."
+            />
+          </div>
+        )}
 
         {/* Date Filters - Only visible in "TODOS" mode */}
         {viewMode === 'todos' && (
