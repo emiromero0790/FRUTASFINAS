@@ -955,7 +955,8 @@ export function POSLayout() {
             updated_at: fullSaleForArchive.updated_at || null,
             deleted_at: new Date().toISOString(),
             deleted_by: user?.id || null,
-            deletion_type: 'edited'
+            deletion_type: 'edited',
+            caja_id: cashRegister?.id || null
           });
           console.log('✅ Sale archived to deleted_sales (edited):', order.id);
         } catch (archiveErr) {
@@ -1488,6 +1489,7 @@ SISTEMA ERP DURAN
           onEditOrder={handleEditOrder}
           onOrderDeleted={refetch}
           onFullEditSale={handleFullEditSale}
+          cashRegisterId={cashRegister?.id}
         />
       )}
 

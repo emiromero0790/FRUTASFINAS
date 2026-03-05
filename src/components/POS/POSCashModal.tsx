@@ -156,28 +156,35 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
     
     setLoadingSales(true);
     try {
-      // Fetch fresh cash register data to get updated total_cash
+      // 1. Fetch fresh cash register totals
       const { data: freshRegister } = await supabase
         .from('cash_registers')
         .select('total_cash, total_sales')
         .eq('id', cashRegister.id)
         .single();
       
-      if (freshRegister) {
-        setFreshTotalCash(freshRegister.total_cash || 0);
-      }
-
-      // cash_registers.total_sales is incremented on each sale and NEVER decremented on deletion.
-      // This makes it the definitive source for "all sales that occurred this shift"
-      // regardless of whether sales were later deleted or edited.
+      const freshTotalCashValue = freshRegister?.total_cash || 0;
       const cashRegisterSalesTotal = Number(freshRegister?.total_sales || 0);
+      setFreshTotalCash(freshTotalCashValue);
 
-      // Fallback: compute from sales + deleted_sales tables (for registers opened before
-      // total_sales tracking was implemented, where cashRegisterSalesTotal may be 0)
-      let salesTotal = 0;
-      let deletedOnlySalesTotal = 0;
+      // 2. Fetch ALL deleted/edited sales for THIS cash register (filtered by caja_id).
+      //    This is the reliable key — no UUID mismatch possible.
+      let deletedQuery = supabase
+        .from('deleted_sales')
+        .select('total, payment_method, original_sale_id')
+        .eq('caja_id', cashRegister.id);
+      const { data: deletedData } = await deletedQuery;
+      const allDeleted = deletedData || [];
 
-      if (cashRegisterSalesTotal === 0) {
+      // 3. Total Ventas = gross total_sales − ALL deleted (any payment method)
+      const totalDeletedAmount = allDeleted.reduce((sum, s) => sum + Number(s.total || 0), 0);
+
+      let displayTotalSales: number;
+      if (cashRegisterSalesTotal > 0) {
+        // total_sales is incremented per sale, never decremented → subtract deletions manually
+        displayTotalSales = cashRegisterSalesTotal - totalDeletedAmount;
+      } else {
+        // Fallback for legacy registers (total_sales = 0): query active sales table
         let salesQuery = supabase
           .from('sales')
           .select('total')
@@ -187,42 +194,19 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
           salesQuery = salesQuery.lte('created_at', cashRegister.closed_at);
         }
         const { data: salesData } = await salesQuery;
-        salesTotal = (salesData || []).reduce((sum, s) => sum + Number(s.total || 0), 0);
-
-        let deletedQuery = supabase
-          .from('deleted_sales')
-          .select('total, payment_method, original_sale_id')
-          .eq('deleted_by', user.id)
-          .gte('deleted_at', cashRegister.opened_at);
-        if (cashRegister.closed_at) {
-          deletedQuery = deletedQuery.lte('deleted_at', cashRegister.closed_at);
-        }
-        const { data: deletedData } = await deletedQuery;
-        for (const s of deletedData || []) {
-          deletedOnlySalesTotal += Number(s.total || 0);
-        }
+        displayTotalSales = (salesData || []).reduce((sum, s) => sum + Number(s.total || 0), 0);
       }
 
-      const displayTotalSales = cashRegisterSalesTotal > 0
-        ? cashRegisterSalesTotal
-        : salesTotal + deletedOnlySalesTotal;
-
-      // Query deleted_sales to compute the cash portion that was removed
-      // (for expectedCash calculation)
+      // 4. Efectivo Esperado: only subtract the CASH portion of deleted sales.
+      //    - payment_method = 'cash'  → subtract full total
+      //    - payment_method = 'mixed' → parse ticket for EFECTIVO line; subtract only that amount
+      //    - any other method         → do NOT subtract from expected cash
       let deletedCash = 0;
-      let deletedQuery2 = supabase
-        .from('deleted_sales')
-        .select('total, payment_method, original_sale_id')
-        .eq('deleted_by', user.id)
-        .gte('deleted_at', cashRegister.opened_at);
-      if (cashRegister.closed_at) {
-        deletedQuery2 = deletedQuery2.lte('deleted_at', cashRegister.closed_at);
-      }
-      const { data: deletedDataForCash } = await deletedQuery2;
-
-      for (const s of deletedDataForCash || []) {
+      for (const s of allDeleted) {
         const amount = Number(s.total || 0);
-        if (s.payment_method === 'mixed') {
+        if (s.payment_method === 'cash') {
+          deletedCash += amount;
+        } else if (s.payment_method === 'mixed') {
           try {
             const { data: ticketFile } = await supabase.storage
               .from('Tickets')
@@ -241,15 +225,14 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
           } catch (e) {
             console.warn(`🎫 Could not fetch ticket for mixed sale ${s.original_sale_id}:`, e);
           }
-        } else if (s.payment_method === 'cash') {
-          deletedCash += amount;
         }
+        // card, transfer, credit, vales, etc. → no cash impact
       }
 
-      console.log(`📊 fetchSalesForCashRegister — cashRegisterSalesTotal: ${cashRegisterSalesTotal}, fallback(salesTotal+deleted): ${salesTotal + deletedOnlySalesTotal}, displayTotalSales: ${displayTotalSales}, deletedCash: ${deletedCash}, freshTotalCash: ${freshRegister?.total_cash || 0}`);
+      console.log(`📊 Cash register ${cashRegister.id} — gross total_sales: ${cashRegisterSalesTotal}, deleted: ${totalDeletedAmount}, net Total Ventas: ${displayTotalSales}, deletedCash (for expectedCash): ${deletedCash}, freshTotalCash: ${freshTotalCashValue}`);
 
       setTotalSales(displayTotalSales);
-      setDeletedSalesTotal(deletedOnlySalesTotal);
+      setDeletedSalesTotal(totalDeletedAmount);
       setDeletedCashTotal(deletedCash);
     } catch (err) {
       console.error('Error fetching sales for cash register:', err);

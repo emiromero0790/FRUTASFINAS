@@ -333,7 +333,8 @@ export function usePOS() {
             status: order.status === 'draft' ? 'pending' : order.status,
             amount_paid: 0,
             remaining_balance: order.total,
-            created_by: user?.id
+            created_by: user?.id,
+            caja_id: cashRegister?.id || null
           }])
           .select()
           .single();
@@ -803,7 +804,8 @@ export function usePOS() {
               amount_paid: paidNonCreditAmount, // Cash + card + transfer + cheque
               remaining_balance: creditAmount, // Credit goes to remaining balance
               status: saleStatus,
-              created_by: user?.id
+              created_by: user?.id,
+              caja_id: cashRegister?.id || null
             })
             .select()
             .single();
@@ -1650,7 +1652,8 @@ export function usePOS() {
                 amount_paid: paidNonCreditAmount, // Amount actually paid (cash + card + transfer + cheque)
                 remaining_balance: creditAmount, // Credit goes to remaining balance
                 status: saleStatus,
-                created_by: user?.id
+                created_by: user?.id,
+                caja_id: cashRegister?.id || null
               })
               .select()
               .single();

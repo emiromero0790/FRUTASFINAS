@@ -15,11 +15,12 @@ interface POSOrdersModalProps {
   onEditOrder?: (order: POSOrder) => void;
   onOrderDeleted?: () => void;
   onFullEditSale?: (order: POSOrder) => void;
+  cashRegisterId?: string;
 }
 
 type ViewMode = 'guardados' | 'todos' | 'canceladas';
 
-export function POSOrdersModal({ orders, onClose, onSelectOrder, onEditOrder, onOrderDeleted, onFullEditSale }: POSOrdersModalProps) {
+export function POSOrdersModal({ orders, onClose, onSelectOrder, onEditOrder, onOrderDeleted, onFullEditSale, cashRegisterId }: POSOrdersModalProps) {
   const { user } = useAuth();
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('');
@@ -198,7 +199,8 @@ export function POSOrdersModal({ orders, onClose, onSelectOrder, onEditOrder, on
           updated_at: fullSaleData.updated_at || null,
           deleted_at: new Date().toISOString(),
           deleted_by: user?.id || null,
-          deletion_type: 'deleted'
+          deletion_type: 'deleted',
+          caja_id: cashRegisterId || null
         });
         if (archiveError) {
           console.error('⚠️ Error archiving sale to deleted_sales:', archiveError);
@@ -1349,6 +1351,7 @@ return (
             onOrderDeleted();
           }
         }}
+        cashRegisterId={cashRegisterId}
       />
     )}
   </div>

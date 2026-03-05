@@ -8,6 +8,7 @@ interface POSEditSaleModalProps {
   order: POSOrder;
   onClose: () => void;
   onSaleUpdated: () => void;
+  cashRegisterId?: string;
 }
 
 interface EditableItem extends POSOrderItem {
@@ -15,7 +16,7 @@ interface EditableItem extends POSOrderItem {
   isDeleted: boolean;
 }
 
-export function POSEditSaleModal({ order, onClose, onSaleUpdated }: POSEditSaleModalProps) {
+export function POSEditSaleModal({ order, onClose, onSaleUpdated, cashRegisterId }: POSEditSaleModalProps) {
   const { user, hasPermission } = useAuth();
   const [items, setItems] = useState<EditableItem[]>([]);
   const [showNoPermissionModal, setShowNoPermissionModal] = useState(false);
@@ -262,7 +263,8 @@ export function POSEditSaleModal({ order, onClose, onSaleUpdated }: POSEditSaleM
           updated_at: originalSale.updated_at || null,
           deleted_at: new Date().toISOString(),
           deleted_by: user?.id || null,
-          deletion_type: 'edited'
+          deletion_type: 'edited',
+          caja_id: cashRegisterId || null
         });
       }
 
