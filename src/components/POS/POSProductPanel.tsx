@@ -200,7 +200,7 @@ export function POSProductPanel({
               }`}
             />
           </button>
-          <span className="text-orange-50 text-[10px] sm:text-xs select-none">
+          <span className="text-orange-50 text-[10px] sm:text-sm select-none">
             Mostrar productos con stock 0
           </span>
         </div>
