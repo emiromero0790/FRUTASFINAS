@@ -167,68 +167,75 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
         setFreshTotalCash(freshRegister.total_cash || 0);
       }
 
-      // Sum sales directly from the sales table (deleted/edited sales are already gone)
-      let salesQuery = supabase
-        .from('sales')
-        .select('total')
-        .eq('created_by', user.id)
-        .gte('created_at', cashRegister.opened_at);
+      // cash_registers.total_sales is incremented on each sale and NEVER decremented on deletion.
+      // This makes it the definitive source for "all sales that occurred this shift"
+      // regardless of whether sales were later deleted or edited.
+      const cashRegisterSalesTotal = Number(freshRegister?.total_sales || 0);
 
-      if (cashRegister.closed_at) {
-        salesQuery = salesQuery.lte('created_at', cashRegister.closed_at);
+      // Fallback: compute from sales + deleted_sales tables (for registers opened before
+      // total_sales tracking was implemented, where cashRegisterSalesTotal may be 0)
+      let salesTotal = 0;
+      let deletedOnlySalesTotal = 0;
+
+      if (cashRegisterSalesTotal === 0) {
+        let salesQuery = supabase
+          .from('sales')
+          .select('total')
+          .eq('created_by', user.id)
+          .gte('created_at', cashRegister.opened_at);
+        if (cashRegister.closed_at) {
+          salesQuery = salesQuery.lte('created_at', cashRegister.closed_at);
+        }
+        const { data: salesData } = await salesQuery;
+        salesTotal = (salesData || []).reduce((sum, s) => sum + Number(s.total || 0), 0);
+
+        let deletedQuery = supabase
+          .from('deleted_sales')
+          .select('total, payment_method, original_sale_id')
+          .eq('deleted_by', user.id)
+          .gte('deleted_at', cashRegister.opened_at);
+        if (cashRegister.closed_at) {
+          deletedQuery = deletedQuery.lte('deleted_at', cashRegister.closed_at);
+        }
+        const { data: deletedData } = await deletedQuery;
+        for (const s of deletedData || []) {
+          deletedOnlySalesTotal += Number(s.total || 0);
+        }
       }
 
-      const { data: salesData, error: salesError } = await salesQuery;
-      if (salesError) throw salesError;
+      const displayTotalSales = cashRegisterSalesTotal > 0
+        ? cashRegisterSalesTotal
+        : salesTotal + deletedOnlySalesTotal;
 
-      const salesTotal = (salesData || []).reduce((sum, sale) => sum + Number(sale.total || 0), 0);
-
-      // Query deleted_sales that belong to this user's session
-      // These were deleted/edited DURING this cash register session
-      let deletedQuery = supabase
+      // Query deleted_sales to compute the cash portion that was removed
+      // (for expectedCash calculation)
+      let deletedCash = 0;
+      let deletedQuery2 = supabase
         .from('deleted_sales')
         .select('total, payment_method, original_sale_id')
         .eq('deleted_by', user.id)
         .gte('deleted_at', cashRegister.opened_at);
-
       if (cashRegister.closed_at) {
-        deletedQuery = deletedQuery.lte('deleted_at', cashRegister.closed_at);
+        deletedQuery2 = deletedQuery2.lte('deleted_at', cashRegister.closed_at);
       }
+      const { data: deletedDataForCash } = await deletedQuery2;
 
-      const { data: deletedData } = await deletedQuery;
-
-      // Separate deleted (permanently removed) vs edited (replaced by new sale)
-      // - deletion_type='deleted' → sale gone, add its total to displayed totalSales
-      // - deletion_type='edited'  → new sale already in salesTotal, don't double-count
-      let deletedOnlySalesTotal = 0; // for totalSales display
-      let deletedCash = 0;           // cash portion → subtract from expectedCash
-
-      for (const s of deletedData || []) {
+      for (const s of deletedDataForCash || []) {
         const amount = Number(s.total || 0);
-
-        // Add to totalSales display ONLY for permanently deleted sales (not edited ones)
-        if (s.deletion_type === 'deleted') {
-          deletedOnlySalesTotal += amount;
-        }
-
         if (s.payment_method === 'mixed') {
-          // For mixed payments: download the ticket and parse the EFECTIVO line
           try {
             const { data: ticketFile } = await supabase.storage
               .from('Tickets')
               .download(`Ticket_${s.original_sale_id}.txt`);
             if (ticketFile) {
               const content = await ticketFile.text();
-              // Match "EFECTIVO: $1,234.56" or "EFECTIVO: $123.00"
               const cashMatch = content.match(/^EFECTIVO:\s*\$?([\d,]+\.?\d*)/m);
               if (cashMatch) {
                 const cashAmount = parseFloat(cashMatch[1].replace(/,/g, ''));
                 if (!isNaN(cashAmount) && cashAmount > 0) {
                   deletedCash += cashAmount;
-                  console.log(`🎫 Mixed ticket cash parsed for ${s.original_sale_id}: $${cashAmount}`);
+                  console.log(`🎫 Mixed ticket cash for ${s.original_sale_id}: $${cashAmount}`);
                 }
-              } else {
-                console.log(`🎫 Mixed ticket for ${s.original_sale_id}: no EFECTIVO line — not subtracting from expectedCash`);
               }
             }
           } catch (e) {
@@ -237,13 +244,9 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
         } else if (s.payment_method === 'cash') {
           deletedCash += amount;
         }
-        // card, transfer, credit, vales, anticipo → 0 effect on expectedCash
       }
 
-      // totalSales = active sales + permanently-deleted sales (all that occurred this shift)
-      const displayTotalSales = salesTotal + deletedOnlySalesTotal;
-
-      console.log(`📊 fetchSalesForCashRegister — salesTotal: ${salesTotal}, deletedOnlySalesTotal: ${deletedOnlySalesTotal}, displayTotalSales: ${displayTotalSales}, deletedCash: ${deletedCash}, freshTotalCash: ${freshRegister?.total_cash || 0}`);
+      console.log(`📊 fetchSalesForCashRegister — cashRegisterSalesTotal: ${cashRegisterSalesTotal}, fallback(salesTotal+deleted): ${salesTotal + deletedOnlySalesTotal}, displayTotalSales: ${displayTotalSales}, deletedCash: ${deletedCash}, freshTotalCash: ${freshRegister?.total_cash || 0}`);
 
       setTotalSales(displayTotalSales);
       setDeletedSalesTotal(deletedOnlySalesTotal);
