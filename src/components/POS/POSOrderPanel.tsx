@@ -460,24 +460,24 @@ SISTEMA ERP DURAN
                   <td className="p-1 sm:p-2 lg:p-3">
                     <input
                       type="number"
-                      step="0.001"
+                      step="1"
                       value={item.quantity === 0 ? '' : item.quantity}
                       onChange={(e) => {
                         const val = e.target.value;
                         if (val === '') {
                           onUpdateQuantity(item.id, 0);
                         } else {
-                          onUpdateQuantity(item.id, parseFloat(val) || 0);
+                          onUpdateQuantity(item.id, parseInt(val, 10) || 0);
                         }
                       }}
                       onBlur={(e) => {
-                        if (!e.target.value || parseFloat(e.target.value) < 0.001) {
+                        if (!e.target.value || parseInt(e.target.value, 10) < 1) {
                           onUpdateQuantity(item.id, 1);
                         }
                       }}
                       onFocus={(e) => e.target.select()}
                       className="w-12 sm:w-14 lg:w-16 bg-white border-2 border-orange-300 text-gray-900 px-1 py-0.5 sm:py-1 lg:py-1.5 rounded-lg text-center text-xs sm:text-sm lg:text-base font-semibold focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500 shadow-sm"
-                      min="0.001"
+                      min="1"
                     />
                   </td>
                   <td className="p-1 sm:p-2 lg:p-3 text-orange-600 font-semibold text-[10px] sm:text-xs lg:text-sm">P{item.price_level}</td>
@@ -496,7 +496,7 @@ SISTEMA ERP DURAN
                   <td className="p-1 sm:p-2 lg:p-3">
                     <div className="flex items-center justify-center space-x-1">
                       <button
-                        onClick={() => onUpdateQuantity(item.id, parseFloat((item.quantity + 1).toFixed(3)))}
+                        onClick={() => onUpdateQuantity(item.id, item.quantity + 1)}
                         className="bg-green-600 hover:bg-green-700 text-white p-0.5 sm:p-1 rounded shadow-sm transition-colors"
                         title="Añadir"
                       >

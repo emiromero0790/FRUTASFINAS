@@ -138,7 +138,7 @@ export function POSProductPanel({
             <label className="block text-orange-50 text-[10px] sm:text-xs mb-0.5 sm:mb-1 font-medium">Cant.</label>
             <input
               type="text"
-              inputMode="decimal"
+              inputMode="numeric"
               value={quantityInput}
               onChange={(e) => {
                 const val = e.target.value;
@@ -146,13 +146,13 @@ export function POSProductPanel({
                   setQuantityInput('');
                   return;
                 }
-                if (/^[0-9]*\.?[0-9]*$/.test(val)) {
+                if (/^[0-9]+$/.test(val)) {
                   setQuantityInput(val);
                 }
               }}
               onBlur={(e) => {
-                const val = parseFloat(e.target.value);
-                if (isNaN(val) || val < 0.01) {
+                const val = parseInt(e.target.value, 10);
+                if (isNaN(val) || val < 1) {
                   onQuantityChange(1);
                   setQuantityInput('1');
                 } else {

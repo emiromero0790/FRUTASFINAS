@@ -149,11 +149,11 @@ export function POSEditItemModal({ item, product, onClose, onSave }: POSEditItem
                 </label>
                 <input
                   type="number"
-                  step="0.001"
+                  step="1"
                   value={quantity}
-                  onChange={(e) => setQuantity(parseFloat(e.target.value) || 1)}
+                  onChange={(e) => setQuantity(parseInt(e.target.value, 10) || 1)}
                   className="w-full px-4 py-3 border border-gray-300 rounded-lg text-center font-bold text-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  min="0.001"
+                  min="1"
                   max={product.stock}
                 />
                 {quantity > product.stock && (
