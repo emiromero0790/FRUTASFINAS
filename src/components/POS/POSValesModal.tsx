@@ -1,5 +1,5 @@
-import { useState, useEffect } from 'react';
-import { X, FileText, Search, Plus, DollarSign, ShoppingCart, Calendar, Filter, Trash2 } from 'lucide-react';
+import { useState, useEffect, Fragment } from 'react';
+import { X, FileText, Search, Plus, DollarSign, ShoppingCart, Calendar, Filter, Trash2, ChevronDown, ChevronRight, Package } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../context/AuthContext';
 
@@ -73,6 +73,8 @@ export function POSValesModal({ onClose }: POSValesModalProps) {
     descripcion_devolucion: '',
     venta_id: ''
   });
+  const [expandedValeId, setExpandedValeId] = useState<string | null>(null);
+  const [expandedValeItems, setExpandedValeItems] = useState<{ [valeId: string]: SaleItem[] | 'loading' | 'not_found' }>({});
 
   useEffect(() => {
     fetchVales();
@@ -639,6 +641,61 @@ ${separator}
       alert('Error al marcar el vale como usado');
     }
   };
+  const isValidFolioRemision = (folio: string): boolean => {
+    return /^[0-9A-F]{8}$/.test(folio.toUpperCase());
+  };
+
+  const handleValeRowClick = async (vale: Vale) => {
+    if (expandedValeId === vale.id) {
+      setExpandedValeId(null);
+      return;
+    }
+
+    setExpandedValeId(vale.id);
+
+    if (expandedValeItems[vale.id]) return;
+
+    if (!isValidFolioRemision(vale.folio_remision)) {
+      setExpandedValeItems(prev => ({ ...prev, [vale.id]: 'not_found' }));
+      return;
+    }
+
+    setExpandedValeItems(prev => ({ ...prev, [vale.id]: 'loading' }));
+
+    try {
+      const { data: salesData, error: salesError } = await supabase
+        .from('sales')
+        .select('id')
+        .ilike('id', `%${vale.folio_remision}`)
+        .limit(1);
+
+      if (salesError || !salesData || salesData.length === 0) {
+        setExpandedValeItems(prev => ({ ...prev, [vale.id]: 'not_found' }));
+        return;
+      }
+
+      const saleId = salesData[0].id;
+
+      const { data: itemsData, error: itemsError } = await supabase
+        .from('sale_items')
+        .select('id, product_id, product_name, quantity, price, total')
+        .eq('sale_id', saleId);
+
+      if (itemsError || !itemsData || itemsData.length === 0) {
+        setExpandedValeItems(prev => ({ ...prev, [vale.id]: 'not_found' }));
+        return;
+      }
+
+      setExpandedValeItems(prev => ({
+        ...prev,
+        [vale.id]: itemsData.map(item => ({ ...item, return_quantity: 0 }))
+      }));
+    } catch (err) {
+      console.error('Error fetching vale products:', err);
+      setExpandedValeItems(prev => ({ ...prev, [vale.id]: 'not_found' }));
+    }
+  };
+
   const getDateRange = (filter: DateFilterType): { start: Date; end: Date } | null => {
     const now = new Date();
     const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -882,43 +939,104 @@ ${separator}
                     </td>
                   </tr>
                 ) : (
-                  filteredVales.map((vale, index) => (
-                    <tr
-                      key={vale.id}
-                      className={`border-b border-gray-200 ${
-                        index % 2 === 0 ? 'bg-white' : 'bg-gray-50'
-                      } hover:bg-orange-50 transition`}
-                    >
-                      <td className="p-3 font-mono text-orange-600 font-bold">{vale.folio_vale}</td>
-                      <td className="p-3 font-mono text-blue-600">{vale.folio_remision}</td>
-                      <td className="p-3 text-gray-700">
-                        {new Date(vale.fecha_expedicion).toLocaleDateString('es-MX')}
-                      </td>
-                      <td className="p-3 text-gray-900 font-medium">{vale.cliente}</td>
-                      <td className="p-3 text-right font-mono text-gray-900">
-                        ${vale.importe.toLocaleString('es-MX')}
-                      </td>
-                      <td className="p-3 text-right font-mono font-bold text-green-600">
-                        ${vale.disponible.toLocaleString('es-MX')}
-                      </td>
-                      <td className="p-3 text-center">
-                        <span className={`px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(vale.estatus)}`}>
-                          {vale.estatus}
-                        </span>
-                      </td>
-                      <td className="p-3 text-center text-gray-700">{vale.tipo}</td>
-                      <td className="p-3 text-gray-700">{vale.factura}</td>
-                      <td className="p-3 text-center">
-                        <button
-                          onClick={() => handleDeleteVale(vale)}
-                          className="text-red-500 hover:text-red-700 hover:bg-red-50 p-1.5 rounded transition-colors"
-                          title="Eliminar vale"
+                  filteredVales.map((vale, index) => {
+                    const isExpanded = expandedValeId === vale.id;
+                    const valeItems = expandedValeItems[vale.id];
+                    const rowBg = index % 2 === 0 ? 'bg-white' : 'bg-gray-50';
+                    return (
+                      <Fragment key={vale.id}>
+                        <tr
+                          onClick={() => handleValeRowClick(vale)}
+                          className={`border-b border-gray-200 ${rowBg} hover:bg-orange-50 transition cursor-pointer select-none`}
                         >
-                          <Trash2 size={15} />
-                        </button>
-                      </td>
-                    </tr>
-                  ))
+                          <td className="p-3 font-mono text-orange-600 font-bold">
+                            <div className="flex items-center gap-1">
+                              {isExpanded
+                                ? <ChevronDown size={14} className="text-orange-400 flex-shrink-0" />
+                                : <ChevronRight size={14} className="text-gray-400 flex-shrink-0" />}
+                              {vale.folio_vale}
+                            </div>
+                          </td>
+                          <td className="p-3 font-mono text-blue-600">{vale.folio_remision}</td>
+                          <td className="p-3 text-gray-700">
+                            {new Date(vale.fecha_expedicion).toLocaleDateString('es-MX')}
+                          </td>
+                          <td className="p-3 text-gray-900 font-medium">{vale.cliente}</td>
+                          <td className="p-3 text-right font-mono text-gray-900">
+                            ${vale.importe.toLocaleString('es-MX')}
+                          </td>
+                          <td className="p-3 text-right font-mono font-bold text-green-600">
+                            ${vale.disponible.toLocaleString('es-MX')}
+                          </td>
+                          <td className="p-3 text-center">
+                            <span className={`px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(vale.estatus)}`}>
+                              {vale.estatus}
+                            </span>
+                          </td>
+                          <td className="p-3 text-center text-gray-700">{vale.tipo}</td>
+                          <td className="p-3 text-gray-700">{vale.factura}</td>
+                          <td className="p-3 text-center">
+                            <button
+                              onClick={(e) => { e.stopPropagation(); handleDeleteVale(vale); }}
+                              className="text-red-500 hover:text-red-700 hover:bg-red-50 p-1.5 rounded transition-colors"
+                              title="Eliminar vale"
+                            >
+                              <Trash2 size={15} />
+                            </button>
+                          </td>
+                        </tr>
+                        {isExpanded && (
+                          <tr key={`${vale.id}-products`} className="border-b border-orange-200">
+                            <td colSpan={10} className="px-6 py-3 bg-orange-50">
+                              <div className="flex items-center gap-2 mb-2">
+                                <Package size={14} className="text-orange-600" />
+                                <span className="text-sm font-semibold text-orange-700">Productos de la venta origen ({vale.folio_remision})</span>
+                              </div>
+                              {valeItems === 'loading' && (
+                                <div className="flex items-center gap-2 text-gray-500 text-sm py-1">
+                                  <div className="animate-spin h-4 w-4 border-2 border-orange-400 border-t-transparent rounded-full"></div>
+                                  Buscando productos...
+                                </div>
+                              )}
+                              {valeItems === 'not_found' && (
+                                <p className="text-sm text-gray-500 italic py-1">
+                                  No se encontraron productos para este folio de remisión.
+                                </p>
+                              )}
+                              {Array.isArray(valeItems) && valeItems.length > 0 && (
+                                <table className="w-full text-sm mt-1">
+                                  <thead>
+                                    <tr className="text-xs text-gray-500 uppercase border-b border-orange-200">
+                                      <th className="text-left pb-1 pr-4">Producto</th>
+                                      <th className="text-right pb-1 pr-4">Cantidad</th>
+                                      <th className="text-right pb-1 pr-4">Precio Unit.</th>
+                                      <th className="text-right pb-1">Total</th>
+                                    </tr>
+                                  </thead>
+                                  <tbody>
+                                    {valeItems.map(item => (
+                                      <tr key={item.id} className="border-b border-orange-100 last:border-0">
+                                        <td className="py-1 pr-4 text-gray-800 font-medium">{item.product_name}</td>
+                                        <td className="py-1 pr-4 text-right text-gray-700">
+                                          {Number.isInteger(item.quantity) ? item.quantity : item.quantity.toFixed(3)}
+                                        </td>
+                                        <td className="py-1 pr-4 text-right text-gray-700">
+                                          ${item.price.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                                        </td>
+                                        <td className="py-1 text-right font-semibold text-gray-900">
+                                          ${item.total.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                                        </td>
+                                      </tr>
+                                    ))}
+                                  </tbody>
+                                </table>
+                              )}
+                            </td>
+                          </tr>
+                        )}
+                      </Fragment>
+                    );
+                  })
                 )}
               </tbody>
             </table>
