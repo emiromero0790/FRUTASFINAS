@@ -560,6 +560,15 @@ export function POSLayout() {
         closeTab(activeTabId); // Close the tab after payment
         setShowPaymentModal(false);
         
+        // Upload tickets for existing order credit payments
+        if (paymentData.ticketContent) {
+          uploadTicketToStorage(currentOrder.id, paymentData.ticketContent, 'regular');
+        }
+        if (paymentData.creditTickets) {
+          uploadTicketToStorage(currentOrder.id, paymentData.creditTickets.clientTicket, 'credit_client');
+          uploadTicketToStorage(currentOrder.id, paymentData.creditTickets.cajaTicket, 'credit_caja');
+        }
+        
         if (result.newStatus === 'paid') {
           alert('✅ Pago procesado exitosamente - Pedido marcado como PAGADO');
         } else {
@@ -1258,6 +1267,15 @@ SISTEMA ERP DURAN
               stockOverride: false,
               warehouseDistribution: JSON.parse(localStorage.getItem('warehouseDistribution') || '{}')
             });
+            
+            // Upload credit tickets after admin-authorized credit sale
+            if (pendingPaymentData.ticketContent) {
+              uploadTicketToStorage(orderToProcess.id, pendingPaymentData.ticketContent, 'regular');
+            }
+            if (pendingPaymentData.creditTickets) {
+              uploadTicketToStorage(orderToProcess.id, pendingPaymentData.creditTickets.clientTicket, 'credit_client');
+              uploadTicketToStorage(orderToProcess.id, pendingPaymentData.creditTickets.cajaTicket, 'credit_caja');
+            }
             
             setLastOrder({
               id: orderToProcess.id,
