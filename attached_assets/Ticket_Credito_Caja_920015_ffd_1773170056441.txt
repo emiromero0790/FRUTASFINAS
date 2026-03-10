@@ -1,0 +1,39 @@
+DURAN ERP - PUNTO DE VENTA
+==========================
+
+COMPROBANTE DE VENTA A CREDITO
+*** COPIA CAJA ***
+
+ID VENTA: temp-1773169920015
+FOLIO: 920015
+FECHA: 10/3/2026
+HORA: 1:12:42 p.m.
+
+CLIENTE: ALEJANDRO VIEYRA
+
+PRODUCTOS:
+--------------------------
+CANT. PRODUCTO            P. UNITARIO     TOTAL
+2.000   TORONJA           $  390.00 $  780.00
+1.000   NECTARIN ROJO GEO $  360.00 $  360.00
+--------------------------
+
+SUBTOTAL: $1140.00
+TOTAL: $1140.00
+
+METODO DE PAGO: CREDITO
+
+OBSERVACIONES: ninguna
+CHOFER: Sin chofer
+VENDEDOR: Sin vendedor
+RUTA: Sin ruta
+
+LE ATENDIO: Administrador
+AVATAR: Caja1
+
+*** ARCHIVO INTERNO CAJA ***
+PARA CONTROL DE CREDITOS
+==========================
+10/3/2026, 1:12:42 p.m.
+SISTEMA ERP DURAN
+

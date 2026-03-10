@@ -815,15 +815,16 @@ export function usePOS() {
             throw new Error('Error al crear la venta');
           }
           
-           // Create sale items proportionally for the non-vale amount
-           const nonValeRatio = nonValeAmount / (valeAmount + nonValeAmount);
+           // Create sale items with original quantities and totals.
+           // sale.total = nonValeAmount (cash/card/credit received, excluding vale),
+           // but the items always reflect the full real quantities.
            const saleItems = currentOrderItems.map((item: any) => ({
              sale_id: newSale.id,
              product_id: item.product_id,
              product_name: item.product_name,
-             quantity: item.quantity * nonValeRatio, // Proportional quantity
+             quantity: item.quantity, // Original integer quantity — never scale
              price: item.unit_price,
-             total: item.total * nonValeRatio // Proportional total
+             total: item.total // Original item total — never scale
            }));
 
            if (saleItems.length > 0) {
