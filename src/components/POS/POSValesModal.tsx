@@ -959,17 +959,9 @@ ${separator}
                     return (
                       <Fragment key={vale.id}>
                         <tr
-                          onClick={() => handleValeRowClick(vale)}
-                          className={`border-b border-gray-200 ${rowBg} hover:bg-orange-50 transition cursor-pointer select-none`}
+                          className={`border-b border-gray-200 ${rowBg} transition`}
                         >
-                          <td className="p-3 font-mono text-orange-600 font-bold">
-                            <div className="flex items-center gap-1">
-                              {isExpanded
-                                ? <ChevronDown size={14} className="text-orange-400 flex-shrink-0" />
-                                : <ChevronRight size={14} className="text-gray-400 flex-shrink-0" />}
-                              {vale.folio_vale}
-                            </div>
-                          </td>
+                          <td className="p-3 font-mono text-orange-600 font-bold">{vale.folio_vale}</td>
                           <td className="p-3 font-mono text-blue-600">{vale.folio_remision}</td>
                           <td className="p-3 text-gray-700">
                             {new Date(vale.fecha_expedicion).toLocaleDateString('es-MX')}
@@ -989,13 +981,27 @@ ${separator}
                           <td className="p-3 text-center text-gray-700">{vale.tipo}</td>
                           <td className="p-3 text-gray-700">{vale.factura}</td>
                           <td className="p-3 text-center">
-                            <button
-                              onClick={(e) => { e.stopPropagation(); handleDeleteVale(vale); }}
-                              className="text-red-500 hover:text-red-700 hover:bg-red-50 p-1.5 rounded transition-colors"
-                              title="Eliminar vale"
-                            >
-                              <Trash2 size={15} />
-                            </button>
+                            <div className="flex items-center justify-center gap-1">
+                              <button
+                                onClick={() => handleValeRowClick(vale)}
+                                className={`flex items-center gap-1 px-2 py-1 rounded text-xs font-medium transition-colors ${
+                                  isExpanded
+                                    ? 'bg-orange-500 text-white hover:bg-orange-600'
+                                    : 'bg-orange-100 text-orange-700 hover:bg-orange-200 border border-orange-300'
+                                }`}
+                                title="Ver productos de la devolución"
+                              >
+                                <Package size={12} />
+                                {isExpanded ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
+                              </button>
+                              <button
+                                onClick={() => handleDeleteVale(vale)}
+                                className="text-red-500 hover:text-red-700 hover:bg-red-50 p-1.5 rounded transition-colors"
+                                title="Eliminar vale"
+                              >
+                                <Trash2 size={15} />
+                              </button>
+                            </div>
                           </td>
                         </tr>
                         {isExpanded && (
