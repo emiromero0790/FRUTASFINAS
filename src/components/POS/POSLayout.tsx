@@ -31,22 +31,25 @@ import { useAuth } from '../../context/AuthContext';
 
 // Helper function to upload ticket to Supabase Storage
 const uploadTicketToStorage = async (saleId: string, ticketContent: string, ticketType: 'regular' | 'credit_client' | 'credit_caja' | 'pre' = 'regular') => {
+  if (!saleId || !ticketContent) {
+    console.warn('⚠️ uploadTicketToStorage: saleId o ticketContent vacío, se omite subida.', { saleId: saleId || 'VACIO', contentLength: ticketContent?.length || 0 });
+    return;
+  }
+  let fileName: string;
+  switch (ticketType) {
+    case 'credit_client':
+      fileName = `Ticket_Credito_Cliente_${saleId}.txt`;
+      break;
+    case 'credit_caja':
+      fileName = `Ticket_Credito_Caja_${saleId}.txt`;
+      break;
+    case 'pre':
+      fileName = `PreTicket_${saleId}.txt`;
+      break;
+    default:
+      fileName = `Ticket_${saleId}.txt`;
+  }
   try {
-    let fileName: string;
-    switch (ticketType) {
-      case 'credit_client':
-        fileName = `Ticket_Credito_Cliente_${saleId}.txt`;
-        break;
-      case 'credit_caja':
-        fileName = `Ticket_Credito_Caja_${saleId}.txt`;
-        break;
-      case 'pre':
-        fileName = `PreTicket_${saleId}.txt`;
-        break;
-      default:
-        fileName = `Ticket_${saleId}.txt`;
-    }
-    
     const ticketBlob = new Blob([ticketContent], { type: 'text/plain;charset=utf-8' });
     const { error } = await supabase.storage
       .from('Tickets')
@@ -54,14 +57,13 @@ const uploadTicketToStorage = async (saleId: string, ticketContent: string, tick
         contentType: 'text/plain;charset=utf-8',
         upsert: true
       });
-    
     if (error) {
-      console.error('Error uploading ticket to storage:', error);
+      console.error(`❌ Error subiendo ticket ${fileName}:`, error.message, error);
     } else {
-      console.log('✅ Ticket uploaded successfully:', fileName);
+      console.log(`✅ Ticket subido exitosamente: ${fileName}`);
     }
   } catch (err) {
-    console.error('Error uploading ticket:', err);
+    console.error(`❌ Excepción subiendo ticket ${fileName}:`, err);
   }
 };
 

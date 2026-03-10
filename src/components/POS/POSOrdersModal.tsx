@@ -448,6 +448,73 @@ export function POSOrdersModal({ orders, onClose, onSelectOrder, onEditOrder, on
     setShowDetailModal(true);
   };
 
+  const generateFallbackTicket = (order: POSOrder): string => {
+    const date = order.created_at ? new Date(order.created_at) : new Date(order.date);
+    const folio = order.id.slice(-6).toUpperCase();
+
+    const paymentMethodMap: Record<string, string> = {
+      cash: 'EFECTIVO',
+      card: 'TARJETA',
+      transfer: 'TRANSFERENCIA',
+      mixed: 'MIXTO',
+      credit: 'CREDITO',
+      vales: 'VALE DE DEVOLUCION',
+      anticipo: 'ANTICIPO',
+      cheque: 'CHEQUE',
+      pending: 'CREDITO'
+    };
+
+    const firstPayment = (order as any).payments?.[0];
+    const paymentMethodText = firstPayment
+      ? (paymentMethodMap[firstPayment.payment_method] || firstPayment.payment_method.toUpperCase())
+      : (order.status === 'pending' ? 'CREDITO' : 'EFECTIVO');
+
+    const paymentLines = (order as any).payments?.map((p: any) => {
+      const label = paymentMethodMap[p.payment_method] || p.payment_method.toUpperCase();
+      return `${label}: $${Number(p.amount).toFixed(2)}`;
+    }).join('\n') || '';
+
+    const productLines = order.items.map(item => {
+      const qty = Math.round(item.quantity).toString().padEnd(7);
+      const name = (item.product_name || '').substring(0, 17).padEnd(17);
+      const price = `$${Number(item.unit_price).toFixed(2)}`.padStart(9);
+      const total = `$${Number(item.total).toFixed(2)}`.padStart(9);
+      return `${qty} ${name} ${price} ${total}`;
+    }).join('\n');
+
+    const content = `DURAN ERP - PUNTO DE VENTA
+==========================
+
+TICKET DE PAGO (REIMPRESION)
+
+ID VENTA: ${order.id}
+FOLIO: ${folio}
+FECHA: ${date.toLocaleDateString('es-MX')}
+HORA: ${date.toLocaleTimeString('es-MX')}
+
+CLIENTE: ${order.client_name}
+
+PRODUCTOS:
+--------------------------
+CANT.   PRODUCTO          P. UNITARIO   TOTAL
+${productLines}
+--------------------------
+
+TOTAL: $${Number(order.total).toFixed(2)}
+
+METODO DE PAGO: ${paymentMethodText}
+${paymentLines}
+
+*** REIMPRESION - NO ES EL TICKET ORIGINAL ***
+GRACIAS POR SU COMPRA
+==========================
+${date.toLocaleString('es-MX')}
+SISTEMA ERP DURAN
+`;
+
+    return content.trim() + '\n\x0C';
+  };
+
   const handleReprintTicket = async (order: POSOrder) => {
     try {
       // Try to find ticket in Supabase Storage bucket "Tickets"
@@ -490,9 +557,35 @@ export function POSOrdersModal({ orders, onClose, onSelectOrder, onEditOrder, on
       }
 
       if (!ticketFound) {
-        // No ticket found in storage - inform user
-        alert('No se encontró el ticket original en el sistema. Este ticket fue generado antes de la implementación del almacenamiento de tickets.');
-        console.log('⚠️ No se encontró ticket en Storage para orden:', order.id);
+        // No original ticket found — generate fallback from available sale data
+        console.log('⚠️ Ticket no encontrado en Storage para orden:', order.id, '— generando desde datos de venta');
+        const fallbackContent = generateFallbackTicket(order);
+        const folio = order.id.slice(-6).toUpperCase();
+        const blob = new Blob([fallbackContent], { type: 'text/plain;charset=utf-8' });
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `Reimpresion_Ticket_${folio}_ffd.txt`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        window.URL.revokeObjectURL(url);
+        console.log('✅ Ticket de respaldo generado para folio:', folio);
+
+        // Also upload to Storage so future reprints work
+        try {
+          const uploadBlob = new Blob([fallbackContent], { type: 'text/plain;charset=utf-8' });
+          const { error: uploadError } = await supabase.storage
+            .from('Tickets')
+            .upload(`Ticket_${order.id}.txt`, uploadBlob, { contentType: 'text/plain;charset=utf-8', upsert: true });
+          if (uploadError) {
+            console.error('⚠️ No se pudo subir el ticket de respaldo:', uploadError);
+          } else {
+            console.log('✅ Ticket de respaldo subido a Storage:', `Ticket_${order.id}.txt`);
+          }
+        } catch (uploadErr) {
+          console.error('⚠️ Error al subir ticket de respaldo:', uploadErr);
+        }
       }
     } catch (error) {
       console.error('Error al reimprimir ticket:', error);

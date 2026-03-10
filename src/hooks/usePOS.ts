@@ -978,22 +978,6 @@ export function usePOS() {
           }
         }
 
-        // Save payment details for ticket reprint (mixed with credit)
-        await supabase
-          .from('payment_details')
-          .insert({
-            sale_id: orderId,
-            payment_type: 'mixed',
-            is_credit: true,
-            monto_efectivo: paymentData.breakdown?.cash || null,
-            monto_transferencia: paymentData.breakdown?.transfer || null,
-            banco_destino: paymentData.bankAccount?.banco || null,
-            cuenta_destino: paymentData.bankAccount?.last4 ? `****${paymentData.bankAccount.last4}` : null,
-            tipo_cuenta: paymentData.bankAccount?.tipo || null,
-            banco_emisor: paymentData.bankAccount?.bancoEmisor || null,
-            ticket_payment_text: paymentData.ticketPaymentText || null,
-            created_by: user?.id
-          });
 
         // Update cash register with correct breakdown (cash to cash, card to card, transfer to transfer)
         // Cheque is NOT included in cash register totals
@@ -1078,23 +1062,6 @@ export function usePOS() {
           }
           console.log('🔍 DEBUG Step 3 complete: Inventory processed');
 
-          console.log('🔍 DEBUG Step 4: Saving payment details...');
-          // Save payment details for ticket reprint (mixed without credit)
-          await supabase
-            .from('payment_details')
-            .insert({
-              sale_id: orderId,
-              payment_type: 'mixed',
-              monto_efectivo: paymentData.breakdown?.cash || null,
-              monto_transferencia: paymentData.breakdown?.transfer || null,
-              banco_destino: paymentData.bankAccount?.banco || null,
-              cuenta_destino: paymentData.bankAccount?.last4 ? `****${paymentData.bankAccount.last4}` : null,
-              tipo_cuenta: paymentData.bankAccount?.tipo || null,
-              banco_emisor: paymentData.bankAccount?.bancoEmisor || null,
-              ticket_payment_text: paymentData.ticketPaymentText || null,
-              created_by: user?.id
-            });
-          console.log('🔍 DEBUG Step 4 complete: Payment details saved');
 
           // Update cash register with correct breakdown (cash to cash, card to card, transfer to transfer)
           // Cheque is NOT included in cash register totals
@@ -1243,16 +1210,6 @@ export function usePOS() {
           }
         }
 
-        // Save payment details for ticket reprint (credit)
-        await supabase
-          .from('payment_details')
-          .insert({
-            sale_id: orderId,
-            payment_type: 'credit',
-            is_credit: true,
-            ticket_payment_text: paymentData.ticketPaymentText || 'METODO DE PAGO: CREDITO\n',
-            created_by: user?.id
-          });
 
         // Update total_sales in cash register for pure credit sale
         await updateCashRegisterTotals('credit', 0, undefined, orderData.total);
@@ -1479,25 +1436,6 @@ export function usePOS() {
           }
         }
 
-        // Save payment details for ticket reprint (anticipo)
-        await supabase
-          .from('payment_details')
-          .insert({
-            sale_id: orderId,
-            payment_type: 'anticipo',
-            anticipo_folio: paymentData.selectedAnticipo?.ticket_number || null,
-            anticipo_monto_original: paymentData.selectedAnticipo?.remaining_amount || null,
-            anticipo_monto_aplicado: anticipoAmount || null,
-            anticipo_saldo_despues: Math.max(0, (paymentData.selectedAnticipo?.remaining_amount || 0) - anticipoAmount),
-            complemento_method: paymentData.anticipoComplementMethod || (cashAmount > 0 ? 'cash' : null),
-            complemento_efectivo: cashAmount > 0 ? cashAmount : null,
-            complemento_transfer: paymentData.anticipoTransferAmount || null,
-            efectivo_recibido: paymentData.cashReceived || cashAmount,
-            cambio: paymentData.change || 0,
-            banco_emisor: paymentData.bankAccount?.bancoEmisor || null,
-            ticket_payment_text: paymentData.ticketPaymentText || null,
-            created_by: user?.id
-          });
 
         console.log(`✅ Anticipo payment processed. Cash: $${cashAmount}, Card: $${cardAmount}, Transfer: $${transferAmount}, Cheque: $${chequeAmount}, Anticipo used: $${anticipoAmount}`);
         
@@ -1780,27 +1718,6 @@ export function usePOS() {
             console.log(`💵 Cash movement created for vale+cash: $${cashAmount}`);
           }
           
-          // Save payment details for ticket reprint (vale with cash - existing order)
-          if (createdSaleId) {
-            await supabase
-              .from('payment_details')
-              .insert({
-                sale_id: createdSaleId,
-                payment_type: 'vales',
-                vale_folio: paymentData.selectedVale?.folio_vale || null,
-                vale_monto_original: paymentData.selectedVale?.disponible || null,
-                vale_monto_aplicado: valeAmount || null,
-                vale_saldo_despues: Math.max(0, newValeBalance),
-                complemento_method: paymentData.valeComplementMethod || 'cash',
-                complemento_efectivo: cashAmount > 0 ? cashAmount : null,
-                complemento_transfer: paymentData.transferAmount || null,
-                efectivo_recibido: paymentData.cashReceived || cashAmount,
-                cambio: paymentData.change || 0,
-                banco_emisor: paymentData.bankAccount?.bancoEmisor || null,
-                ticket_payment_text: paymentData.ticketPaymentText || null,
-                created_by: user?.id
-              });
-          }
           
           // Update cash register with cash, card, and transfer amounts (NOT credit or vale amounts)
           // Always update total_sales when a sale record is created
