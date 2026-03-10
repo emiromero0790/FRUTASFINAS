@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { X, FileText, Search, Plus, DollarSign, ShoppingCart, Calendar, Filter } from 'lucide-react';
+import { X, FileText, Search, Plus, DollarSign, ShoppingCart, Calendar, Filter, Trash2 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../context/AuthContext';
 
@@ -105,6 +105,30 @@ export function POSValesModal({ onClose }: POSValesModalProps) {
       setShowSalesDropdown(true);
     }
   }, [showForm]);
+
+  const handleDeleteVale = async (vale: Vale) => {
+    const isHabilitado = vale.estatus === 'HABILITADO';
+    const confirmMsg = isHabilitado
+      ? `⚠️ Este vale está HABILITADO con saldo disponible de $${vale.disponible.toLocaleString('es-MX')}.\n\n¿Está seguro de eliminar el vale ${vale.folio_vale} del cliente ${vale.cliente}? Esta acción no se puede deshacer.`
+      : `¿Eliminar el vale ${vale.folio_vale} del cliente ${vale.cliente}? Esta acción no se puede deshacer.`;
+
+    if (!confirm(confirmMsg)) return;
+
+    try {
+      const { error } = await supabase
+        .from('vales_devolucion')
+        .delete()
+        .eq('id', vale.id);
+
+      if (error) throw error;
+
+      console.log('✅ Vale eliminado:', vale.folio_vale);
+      fetchVales();
+    } catch (err) {
+      console.error('Error eliminando vale:', err);
+      alert('Error al eliminar el vale. Por favor intente de nuevo.');
+    }
+  };
 
   const fetchVales = async () => {
     try {
@@ -841,6 +865,7 @@ ${separator}
                   <th className="text-center p-3 text-gray-700 font-semibold">Estatus</th>
                   <th className="text-center p-3 text-gray-700 font-semibold">Tipo</th>
                   <th className="text-left p-3 text-gray-700 font-semibold">Factura</th>
+                  <th className="text-center p-3 text-gray-700 font-semibold">Acc.</th>
                 </tr>
               </thead>
               <tbody>
@@ -883,6 +908,15 @@ ${separator}
                       </td>
                       <td className="p-3 text-center text-gray-700">{vale.tipo}</td>
                       <td className="p-3 text-gray-700">{vale.factura}</td>
+                      <td className="p-3 text-center">
+                        <button
+                          onClick={() => handleDeleteVale(vale)}
+                          className="text-red-500 hover:text-red-700 hover:bg-red-50 p-1.5 rounded transition-colors"
+                          title="Eliminar vale"
+                        >
+                          <Trash2 size={15} />
+                        </button>
+                      </td>
                     </tr>
                   ))
                 )}
