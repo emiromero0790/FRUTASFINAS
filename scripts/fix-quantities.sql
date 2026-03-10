@@ -2,7 +2,7 @@
 -- fix-quantities.sql
 -- Corrección de sale_items con cantidades decimales incorrectas.
 -- Fuente de verdad: tickets del bucket de Supabase Storage.
--- Generado: 2026-03-10T21:37:52.078Z
+-- Generado: 2026-03-10T21:41:51.911Z
 -- ============================================================
 
 BEGIN;
@@ -189,6 +189,143 @@ UPDATE sale_items SET quantity = 8, total = 1200 WHERE id = '21f6d3ab-3c99-48f0-
 UPDATE sale_items SET quantity = 2, total = 780 WHERE id = 'e31d46b1-2688-40dc-86e8-aa7dbfd14b0a'; -- MATH: TORONJA (0.684 → 2)
 UPDATE sale_items SET quantity = 1, total = 360 WHERE id = '1d78ee52-e609-46b7-8cf7-cfa477ecbcbe'; -- MATH: NECTARIN ROJO GEOFRUT (0.342 → 1)
 
+-- ============================================================
+-- BLOQUE CATCH-ALL: cubre items decimales no listados arriba
+-- Usa ratio matemático: min(qty) por venta = nonValeRatio del bug
+-- ============================================================
+WITH already_fixed AS (
+  SELECT id FROM sale_items WHERE id IN (
+    '6bc369bb-9fe8-4e1e-b380-054fa5a37692',
+    'aa374282-9710-4233-878e-81c3709de3cf',
+    '56e28cd6-a576-4385-a7be-42461cc73aba',
+    'cc50bc1c-9268-4521-869d-fd961d14ef4a',
+    '49e4dac2-8661-473e-9f3c-d5873408bf55',
+    '1e580be0-4b12-46ff-aacb-568a0808864c',
+    'ae330504-1d35-41c0-a599-4e1a414d6805',
+    '5e147905-3839-4c33-9478-91c61dfc355f',
+    '3c805181-a30b-4dc0-958d-71d5cd36fe79',
+    'f6a621f2-42e9-43bd-a455-e240aaa1d75f',
+    '48d838b0-e1c1-4fa6-8855-b974e942571a',
+    '08006567-03ea-4c1e-b382-f166ce1ba639',
+    '52c69bf2-c6f9-44a3-8455-c561a81c0d98',
+    '8a1fb6de-606d-459d-9be3-77635d98e201',
+    'ce83fe0e-cff7-4bf4-b3b6-d24def007b52',
+    'e4b436cc-bd4e-4e0a-8b57-508f1c4635a2',
+    '282cb085-40bb-4cdb-9c7e-6fb900981f7e',
+    '34294f14-4a4a-47dc-86b1-00459df1b735',
+    'e75f307a-b6e7-462c-8b1e-77a85b4736b3',
+    '7e46b61a-bb2e-452e-8710-635b468d8789',
+    '140d38b3-84cd-4445-9f4a-4295575d59a6',
+    '5645af69-ec40-4b63-9287-7b16a61b55cb',
+    '2183603a-9606-41d7-bf1c-d0ca3d3a2599',
+    'b37afba5-bd61-4630-8f4c-60ff6cfbee9d',
+    '098945ae-6373-4336-929b-97a2addc9887',
+    '8bdda7b5-e764-468e-8f46-ec5e26aa02cf',
+    'e0aa0622-3063-4776-bdb4-f74906928ef7',
+    'af6be57e-b3c2-4fb6-9d3a-06e604879e86',
+    '3e159302-6a57-4f4d-862b-ee586564317e',
+    '159ff2ec-cf78-4fd5-a1df-a617963a80ad',
+    '7520d4c0-23d8-452d-986d-206621f1464e',
+    'e1392f97-160d-4c7a-809a-ade3087dd880',
+    '1c0ccb14-194b-4529-8b00-9588d49175bb',
+    '988a41cb-027d-46ef-a77e-998be663a155',
+    'f443bc8c-3d98-4571-8783-3f46de04a532',
+    'c77dd27f-f442-49fe-b224-bb3cd57c3fac',
+    '57ccab71-efb9-4a73-80d2-a988f29fe238',
+    '497a65b4-2633-4bc7-9f1d-707062aa4c09',
+    'bf286583-88cd-49e8-b4ee-acd57231af3d',
+    'c941253e-2bb7-434b-aabd-ec9870086822',
+    '898de379-2aa6-4396-8259-f72d51bf5790',
+    '2e8fa7bd-8f15-4ba5-ad30-c7203fa74691',
+    'dd3d66f5-f383-41c0-a119-e19d02e39d85',
+    'f9fe9e34-25f2-4bfa-9ebe-3c1c5b99f3b8',
+    '87577892-feb4-44c3-a3de-deb7c1de85dd',
+    '03de5e12-197c-4fe3-8c3b-d3d0e4b93dce',
+    'b59e61d2-19af-4aa5-84bd-7a30c7a01bc9',
+    'eb5a05fc-351e-4da1-ad3f-dff28de8f85b',
+    '29d369c1-8d3c-425c-a48a-88e41bc1910a',
+    'ceee9862-345f-43f5-8adb-dda9a0b999d8',
+    '8ea3139d-3ae0-4f1e-9027-c8c6b9d28c20',
+    '1cb58f04-92e1-431a-8b68-c58ed5b9c37f',
+    'ed077731-48d8-4260-b4a2-02b0d8598ebe',
+    '64c751e9-677c-4ba5-b048-e5bf29b92c7b',
+    '9dfaeadf-6527-4729-9483-de8e7ef03412',
+    '259c6197-059a-4fb7-a42c-cb5bca41808a',
+    'e00f38c6-f753-4768-9b56-bf30e95bd964',
+    'c2012d55-07d6-4720-8446-dc15069d1bc0',
+    '306fe16e-9efb-4dee-9fa0-d5552973e408',
+    '1a266b35-1d1d-4d4f-a61d-d7cecce152a9',
+    'c991f507-9686-4350-bcc6-2968097c7936',
+    '9ab60d79-aedf-41c3-bd6b-daa8b37c05c6',
+    '7be18849-b959-4f26-834f-11728a2c6e08',
+    'c43843e3-e80a-4a89-af6a-15115737e02f',
+    '6fcd2991-6c06-40fc-9866-286ab27ab19d',
+    'ae826033-37f4-4875-9818-4f347ca344db',
+    '6dd8fed1-2c83-4011-8eac-f6000c79c289',
+    '08d2f189-026c-4716-8d08-32f43a2d0896',
+    'c6ec1201-e1f1-4e78-9a46-97545dd1be8f',
+    '024fd801-09eb-4e07-b568-26a227a39b2d',
+    '82403ab2-f63f-4d47-a0c3-c62264780fb6',
+    '73d08cf1-4d72-45f6-9835-d72f610fee7f',
+    '6684b8df-3b78-4815-9daf-f3eef477fd6a',
+    'dd8bca30-70d9-4bfb-a199-a37c832a1cd1',
+    'd66d4549-eac8-4bbc-b1ad-935d6eff2f11',
+    'd74723fc-bb30-4419-8066-5825ccc5e26f',
+    'a368af9b-a978-4d86-a31e-feeaf525fafd',
+    '067911e7-1533-4e70-953a-0fae77d852eb',
+    '8ff68d06-ace1-436c-8535-645637ea6735',
+    '02885347-8402-4d37-8e20-d162ee2ae9b9',
+    '825b7bb8-b963-4fb5-823e-f8411100f44d',
+    '9277fa5b-eacf-4522-b44f-4a820867bff1',
+    'af74dae4-4f57-4f5e-bb49-1f2de23a931f',
+    '6c0afc7f-97e5-4867-aa05-7143d85de0e9',
+    'b67ee5d6-c282-45ca-bab1-a2f768445dd6',
+    '04133b59-5b7f-4ab6-9c31-3ddf44e8a7e1',
+    'fa1ac28d-a2dd-4b1c-aeed-e577be1fcd26',
+    '967b8ef8-5105-4601-a4db-7a47a9d78751',
+    'aee3c3aa-c391-476d-bbd1-1bf12a4a08ea',
+    '50cd0dbe-f1a8-4c19-b133-4709d7ae3e24',
+    'ca5374b1-c1be-478d-b97e-5da434b2c937',
+    'b0abf3a1-46e3-4e1c-81c0-700ce8b0076d',
+    'b88e366a-24ec-43ce-94d9-e2038c2b4772',
+    '8a57f147-d951-470b-8f49-436a25d9ffb6',
+    'fd0312d6-2c8f-4213-960e-eb395f844e11',
+    '343c1525-f075-4b11-98d5-181a62f7bba7',
+    'ff5102ec-c2c3-4aa4-a8f8-b3a2e5a4b83c',
+    '80604974-6948-443f-a966-78e4a33f44b4',
+    '4d34540c-4e10-404c-8e01-9edef20ce5d5',
+    '21f6d3ab-3c99-48f0-b460-32ea47219771',
+    'e31d46b1-2688-40dc-86e8-aa7dbfd14b0a',
+    '1d78ee52-e609-46b7-8cf7-cfa477ecbcbe'
+  )
+),
+sale_base_ratio AS (
+  SELECT sale_id, MIN(quantity::numeric) AS base_ratio
+  FROM sale_items
+  WHERE quantity <> FLOOR(quantity)
+    AND id NOT IN (SELECT id FROM already_fixed)
+  GROUP BY sale_id
+),
+corrections AS (
+  SELECT
+    si.id,
+    ROUND(si.quantity::numeric / sbr.base_ratio)::integer AS corrected_qty,
+    ROUND(ROUND(si.quantity::numeric / sbr.base_ratio) * si.price::numeric, 2) AS corrected_total
+  FROM sale_items si
+  JOIN sale_base_ratio sbr ON si.sale_id = sbr.sale_id
+  WHERE si.quantity <> FLOOR(si.quantity)
+    AND si.id NOT IN (SELECT id FROM already_fixed)
+    AND ABS(si.quantity::numeric / sbr.base_ratio - ROUND(si.quantity::numeric / sbr.base_ratio)) < 0.05
+)
+UPDATE sale_items
+SET
+  quantity = c.corrected_qty,
+  total    = c.corrected_total
+FROM corrections c
+WHERE sale_items.id = c.id
+  AND ABS(sale_items.quantity::numeric - c.corrected_qty) > 0.001;
+
 COMMIT;
 
--- Resumen: 101 items corregidos, 0 requieren revisión manual
+-- Resumen hardcodeados: 101 items corregidos, 0 revisión manual
+-- El bloque catch-all cubre los items decimales adicionales no en la lista.

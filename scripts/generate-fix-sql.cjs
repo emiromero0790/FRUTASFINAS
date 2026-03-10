@@ -348,9 +348,48 @@ async function main() {
     sqlLines.push('');
   }
 
+  // ── Bloque catch-all: corrige cualquier item decimal NO en la lista hardcodeada ──
+  // Usa matemática pura dentro de Supabase: min(qty por venta) = ratio del bug
+  const knownIds = RAW_ITEMS.map(i => `'${i.id}'`).join(',\n    ');
+  sqlLines.push('-- ============================================================');
+  sqlLines.push('-- BLOQUE CATCH-ALL: cubre items decimales no listados arriba');
+  sqlLines.push('-- Usa ratio matemático: min(qty) por venta = nonValeRatio del bug');
+  sqlLines.push('-- ============================================================');
+  sqlLines.push(`WITH already_fixed AS (`);
+  sqlLines.push(`  SELECT id FROM sale_items WHERE id IN (`);
+  sqlLines.push(`    ${knownIds}`);
+  sqlLines.push(`  )`);
+  sqlLines.push(`),`);
+  sqlLines.push(`sale_base_ratio AS (`);
+  sqlLines.push(`  SELECT sale_id, MIN(quantity::numeric) AS base_ratio`);
+  sqlLines.push(`  FROM sale_items`);
+  sqlLines.push(`  WHERE quantity <> FLOOR(quantity)`);
+  sqlLines.push(`    AND id NOT IN (SELECT id FROM already_fixed)`);
+  sqlLines.push(`  GROUP BY sale_id`);
+  sqlLines.push(`),`);
+  sqlLines.push(`corrections AS (`);
+  sqlLines.push(`  SELECT`);
+  sqlLines.push(`    si.id,`);
+  sqlLines.push(`    ROUND(si.quantity::numeric / sbr.base_ratio)::integer AS corrected_qty,`);
+  sqlLines.push(`    ROUND(ROUND(si.quantity::numeric / sbr.base_ratio) * si.price::numeric, 2) AS corrected_total`);
+  sqlLines.push(`  FROM sale_items si`);
+  sqlLines.push(`  JOIN sale_base_ratio sbr ON si.sale_id = sbr.sale_id`);
+  sqlLines.push(`  WHERE si.quantity <> FLOOR(si.quantity)`);
+  sqlLines.push(`    AND si.id NOT IN (SELECT id FROM already_fixed)`);
+  sqlLines.push(`    AND ABS(si.quantity::numeric / sbr.base_ratio - ROUND(si.quantity::numeric / sbr.base_ratio)) < 0.05`);
+  sqlLines.push(`)`);
+  sqlLines.push(`UPDATE sale_items`);
+  sqlLines.push(`SET`);
+  sqlLines.push(`  quantity = c.corrected_qty,`);
+  sqlLines.push(`  total    = c.corrected_total`);
+  sqlLines.push(`FROM corrections c`);
+  sqlLines.push(`WHERE sale_items.id = c.id`);
+  sqlLines.push(`  AND ABS(sale_items.quantity::numeric - c.corrected_qty) > 0.001;`);
+  sqlLines.push('');
   sqlLines.push('COMMIT;');
   sqlLines.push('');
-  sqlLines.push(`-- Resumen: ${totalFixed} items corregidos, ${totalManual} requieren revisión manual`);
+  sqlLines.push(`-- Resumen hardcodeados: ${totalFixed} items corregidos, ${totalManual} revisión manual`);
+  sqlLines.push(`-- El bloque catch-all cubre los items decimales adicionales no en la lista.`);
 
   // Guardar SQL
   const outPath = path.join(__dirname, 'fix-quantities.sql');
