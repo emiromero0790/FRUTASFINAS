@@ -198,6 +198,40 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
       const ventasCreditoData = Array.from(allSalesMap.values())
         .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
 
+      // ── Auto-correction: ensure remaining_balance = total - amount_paid ──
+      // If there's a discrepancy, fix it in the database silently before displaying.
+      const correctionPromises: Promise<unknown>[] = [];
+      for (const venta of ventasCreditoData) {
+        const total      = Number(venta.total)      || 0;
+        const amtPaid    = Number(venta.amount_paid) || 0;
+        const remBalance = Number(venta.remaining_balance) ?? null;
+        const expected   = Math.max(0, parseFloat((total - amtPaid).toFixed(2)));
+        const current    = remBalance !== null ? parseFloat(remBalance.toFixed(2)) : null;
+
+        if (current === null || Math.abs(current - expected) > 0.009) {
+          console.warn(`⚠️ remaining_balance mismatch on sale ${venta.id}: stored=${current}, expected=${expected} (total=${total} - amtPaid=${amtPaid}). Fixing…`);
+          correctionPromises.push(
+            supabase
+              .from('sales')
+              .update({ remaining_balance: expected })
+              .eq('id', venta.id)
+              .then(({ error }) => {
+                if (error) {
+                  console.error(`❌ Failed to fix remaining_balance for sale ${venta.id}:`, error);
+                } else {
+                  console.log(`✅ Fixed remaining_balance for sale ${venta.id}: ${current} → ${expected}`);
+                  // Also fix the in-memory value so the table renders correctly
+                  venta.remaining_balance = expected;
+                }
+              })
+          );
+        }
+      }
+      if (correctionPromises.length > 0) {
+        await Promise.all(correctionPromises);
+      }
+      // ── End auto-correction ──
+
       // Build rows — same fields as the credit payments modal
       const ventasRows: VentaCreditoRow[] = ventasCreditoData.map(venta => {
         const totalVenta = Number(venta.total) || 0;
