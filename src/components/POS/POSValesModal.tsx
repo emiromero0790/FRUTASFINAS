@@ -664,20 +664,30 @@ ${separator}
 
     try {
       const folio = vale.folio_remision.toLowerCase();
-      const { data: salesData, error: salesError } = await supabase
+
+      const { data: salesByClient, error: clientError } = await supabase
         .from('sales')
         .select('id')
-        .filter('id::text', 'like', `%${folio}`)
-        .limit(1);
+        .ilike('client_name', vale.cliente)
+        .in('status', ['paid', 'pending', 'cancelled']);
 
-      console.log('Vale products lookup:', { folio, salesData, salesError });
+      let matchingSale = salesByClient?.find(s => s.id.toLowerCase().endsWith(folio));
 
-      if (salesError || !salesData || salesData.length === 0) {
+      if (!matchingSale && !clientError) {
+        const { data: recentSales } = await supabase
+          .from('sales')
+          .select('id')
+          .gte('created_at', `${vale.fecha_expedicion}T00:00:00`)
+          .lte('created_at', `${vale.fecha_expedicion}T23:59:59`);
+        matchingSale = recentSales?.find(s => s.id.toLowerCase().endsWith(folio));
+      }
+
+      if (!matchingSale) {
         setExpandedValeItems(prev => ({ ...prev, [vale.id]: 'not_found' }));
         return;
       }
 
-      const saleId = salesData[0].id;
+      const saleId = matchingSale.id;
 
       const { data: itemsData, error: itemsError } = await supabase
         .from('sale_items')
