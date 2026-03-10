@@ -653,7 +653,7 @@ ${separator}
 
     setExpandedValeId(vale.id);
 
-    if (expandedValeItems[vale.id]) return;
+    if (expandedValeItems[vale.id] && expandedValeItems[vale.id] !== 'not_found') return;
 
     if (!isValidFolioRemision(vale.folio_remision)) {
       setExpandedValeItems(prev => ({ ...prev, [vale.id]: 'not_found' }));
@@ -663,11 +663,14 @@ ${separator}
     setExpandedValeItems(prev => ({ ...prev, [vale.id]: 'loading' }));
 
     try {
+      const folio = vale.folio_remision.toLowerCase();
       const { data: salesData, error: salesError } = await supabase
         .from('sales')
         .select('id')
-        .ilike('id', `%${vale.folio_remision}`)
+        .filter('id::text', 'like', `%${folio}`)
         .limit(1);
+
+      console.log('Vale products lookup:', { folio, salesData, salesError });
 
       if (salesError || !salesData || salesData.length === 0) {
         setExpandedValeItems(prev => ({ ...prev, [vale.id]: 'not_found' }));
