@@ -499,24 +499,26 @@ SISTEMA ERP DURAN
                   <td className="p-1 sm:p-2 lg:p-3">
                     <input
                       type="number"
-                      step="1"
+                      step="0.5"
                       value={item.quantity === 0 ? '' : item.quantity}
                       onChange={(e) => {
                         const val = e.target.value;
                         if (val === '') {
                           onUpdateQuantity(item.id, 0);
                         } else {
-                          onUpdateQuantity(item.id, parseInt(val, 10) || 0);
+                          const parsed = parseFloat(val);
+                          onUpdateQuantity(item.id, isNaN(parsed) ? 0 : parsed);
                         }
                       }}
                       onBlur={(e) => {
-                        if (!e.target.value || parseInt(e.target.value, 10) < 1) {
-                          onUpdateQuantity(item.id, 1);
+                        const parsed = parseFloat(e.target.value);
+                        if (!e.target.value || isNaN(parsed) || parsed < 0.5) {
+                          onUpdateQuantity(item.id, 0.5);
                         }
                       }}
                       onFocus={(e) => e.target.select()}
                       className="w-12 sm:w-14 lg:w-16 bg-white border-2 border-orange-300 text-gray-900 px-1 py-0.5 sm:py-1 lg:py-1.5 rounded-lg text-center text-xs sm:text-sm lg:text-base font-semibold focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500 shadow-sm"
-                      min="1"
+                      min="0.5"
                     />
                   </td>
                   <td className="p-1 sm:p-2 lg:p-3 text-orange-600 font-semibold text-[10px] sm:text-xs lg:text-sm">P{item.price_level}</td>
@@ -535,7 +537,7 @@ SISTEMA ERP DURAN
                   <td className="p-1 sm:p-2 lg:p-3">
                     <div className="flex items-center justify-center space-x-1">
                       <button
-                        onClick={() => onUpdateQuantity(item.id, item.quantity + 1)}
+                        onClick={() => onUpdateQuantity(item.id, Math.round((item.quantity + 0.5) * 10) / 10)}
                         className="bg-green-600 hover:bg-green-700 text-white p-0.5 sm:p-1 rounded shadow-sm transition-colors"
                         title="Añadir"
                       >
