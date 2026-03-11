@@ -86,6 +86,25 @@ export function useProducts() {
         status: data.status
       };
 
+      // Create stock_almacenes entries for all warehouses with stock = 0
+      const { data: warehouses, error: warehousesError } = await supabase
+        .from('almacenes')
+        .select('id');
+
+      if (!warehousesError && warehouses && warehouses.length > 0) {
+        const stockEntries = warehouses.map((wh: { id: string }) => ({
+          product_id: data.id,
+          almacen_id: wh.id,
+          stock: 0
+        }));
+        const { error: stockError } = await supabase
+          .from('stock_almacenes')
+          .insert(stockEntries);
+        if (stockError) {
+          console.error('Error creating stock_almacenes entries:', stockError);
+        }
+      }
+
       setProducts(prev => [newProduct, ...prev]);
       
       // Trigger automatic sync
