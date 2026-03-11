@@ -50,6 +50,8 @@ export function POSOrderPanel({
   const { empleados } = useEmpleados();
   const [showClientModal, setShowClientModal] = useState(false);
   const [searchClient, setSearchClient] = useState('');
+  const [selectedClientIdx, setSelectedClientIdx] = useState(0);
+  const clientListRef = React.useRef<HTMLDivElement>(null);
   const [observations, setObservations] = useState('');
   const [driver, setDriver] = useState('');
   const [seller, setSeller] = useState('');
@@ -96,6 +98,43 @@ export function POSOrderPanel({
     c.name.toLowerCase().includes(searchClient.toLowerCase()) ||
     c.rfc.toLowerCase().includes(searchClient.toLowerCase())
   );
+
+  // Reset navigation index when search changes
+  React.useEffect(() => {
+    setSelectedClientIdx(0);
+  }, [searchClient]);
+
+  // Auto-scroll selected client into view
+  React.useEffect(() => {
+    if (!showClientModal || !clientListRef.current) return;
+    const row = clientListRef.current.querySelector(`[data-client-idx="${selectedClientIdx}"]`);
+    if (row) row.scrollIntoView({ block: 'nearest' });
+  }, [selectedClientIdx, showClientModal]);
+
+  const handleClientModalKeyDown = (e: React.KeyboardEvent) => {
+    e.stopPropagation(); // prevent POSProductPanel global listener from firing
+    const total = 1 + filteredClients.length; // 0 = Cliente General, 1+ = filteredClients
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setSelectedClientIdx(prev => Math.min(prev + 1, total - 1));
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setSelectedClientIdx(prev => Math.max(prev - 1, 0));
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      if (selectedClientIdx === 0) {
+        onSelectClient({ id: null, name: 'Cliente General', rfc: 'XAXX010101000', credit_limit: 0, balance: 0, default_price_level: 1, zone: 'General' });
+        setShowClientModal(false);
+        setSearchClient('');
+        if (onRefreshData) onRefreshData();
+      } else {
+        const c = filteredClients[selectedClientIdx - 1];
+        if (c) handleClientChange(c);
+      }
+    } else if (e.key === 'Escape') {
+      setShowClientModal(false);
+    }
+  };
 
   const creditUsed = client?.balance || 0;
   const creditAvailable = client ? client.credit_limit - creditUsed : 0;
@@ -734,7 +773,7 @@ SISTEMA ERP DURAN
 
       {/* Client Selection Modal */}
       {showClientModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50" onKeyDown={handleClientModalKeyDown}>
           <div className="bg-white rounded-lg shadow-xl max-w-2xl w-full mx-4 max-h-[80vh] overflow-hidden">
             <div className="bg-gradient-to-r from-orange-600 to-red-600 p-4 border-b border-red-700">
               <div className="flex items-center justify-between">
@@ -758,7 +797,7 @@ SISTEMA ERP DURAN
               </div>
             </div>
             
-            <div className="max-h-96 overflow-y-auto">
+            <div className="max-h-96 overflow-y-auto" ref={clientListRef}>
               <table className="w-full text-xs sm:text-sm">
                 <thead className="bg-gradient-to-r from-orange-50 to-red-50 sticky top-0">
                   <tr>
@@ -771,6 +810,7 @@ SISTEMA ERP DURAN
                 <tbody>
                   {/* Cliente General */}
                   <tr
+                    data-client-idx="0"
                     onClick={() => {
                       const clienteGeneral = {
                         id: null,
@@ -788,7 +828,7 @@ SISTEMA ERP DURAN
                         onRefreshData();
                       }
                     }}
-                    className="border-b border-orange-100 hover:bg-gradient-to-r hover:from-orange-50 hover:to-red-50 cursor-pointer transition-all duration-200 bg-blue-50"
+                    className={`border-b border-orange-100 cursor-pointer transition-all duration-200 ${selectedClientIdx === 0 ? 'bg-orange-200' : 'bg-blue-50 hover:bg-gradient-to-r hover:from-orange-50 hover:to-red-50'}`}
                   >
                     <td className="p-2 sm:p-3 text-gray-900 font-bold">Cliente General</td>
                     <td className="p-2 sm:p-3 text-gray-600 hidden sm:table-cell">XAXX010101000</td>
@@ -799,13 +839,14 @@ SISTEMA ERP DURAN
                       Precio 1
                     </td>
                   </tr>
-                  {filteredClients.map(clientOption => (
+                  {filteredClients.map((clientOption, idx) => (
                     <tr
                       key={clientOption.id}
+                      data-client-idx={idx + 1}
                       onClick={() => {
                         handleClientChange(clientOption);
                       }}
-                      className="border-b border-orange-100 hover:bg-gradient-to-r hover:from-orange-50 hover:to-red-50 cursor-pointer transition-all duration-200"
+                      className={`border-b border-orange-100 cursor-pointer transition-all duration-200 ${selectedClientIdx === idx + 1 ? 'bg-orange-200' : 'hover:bg-gradient-to-r hover:from-orange-50 hover:to-red-50'}`}
                     >
                       <td className="p-2 sm:p-3 text-gray-900 font-medium">{clientOption.name}</td>
                       <td className="p-2 sm:p-3 text-gray-600 hidden sm:table-cell">{clientOption.rfc}</td>

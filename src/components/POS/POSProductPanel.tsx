@@ -36,12 +36,13 @@ export function POSProductPanel({
   const [showEditModal, setShowEditModal] = useState(false);
   const [editingProduct, setEditingProduct] = useState<POSProduct | null>(null);
   const [quantityInput, setQuantityInput] = useState(quantity === 0 ? '' : String(quantity));
+  const STEP = 0.5;
   const [showZeroStock, setShowZeroStock] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const tableRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    setQuantityInput(quantity === 0 ? '' : String(quantity));
+    setQuantityInput(quantity === 0 ? '' : quantity % 1 === 0 ? String(quantity) : quantity.toFixed(1));
   }, [quantity]);
 
   // Use client's default price level or fallback to selectedPriceLevel
@@ -76,10 +77,10 @@ export function POSProductPanel({
         onAddProduct(filteredProducts[selectedIndex]);
       } else if (e.key === '+') {
         e.preventDefault();
-        onQuantityChange(quantity + 1);
+        onQuantityChange(Math.round((quantity + STEP) * 10) / 10);
       } else if (e.key === '-') {
         e.preventDefault();
-        onQuantityChange(Math.max(1, quantity - 1));
+        onQuantityChange(Math.max(STEP, Math.round((quantity - STEP) * 10) / 10));
       }
     };
 
@@ -138,25 +139,29 @@ export function POSProductPanel({
             <label className="block text-orange-50 text-[10px] sm:text-xs mb-0.5 sm:mb-1 font-medium">Cant.</label>
             <input
               type="text"
-              inputMode="numeric"
+              inputMode="decimal"
               value={quantityInput}
               onChange={(e) => {
                 const val = e.target.value;
-                if (val === '') {
-                  setQuantityInput('');
+                if (val === '' || val === '.') {
+                  setQuantityInput(val);
                   return;
                 }
-                if (/^[0-9]+$/.test(val)) {
+                // Allow: digits, optional single dot, then only 0 or 5 after dot
+                if (/^\d+(?:\.[05]?)?$/.test(val)) {
                   setQuantityInput(val);
                 }
               }}
               onBlur={(e) => {
-                const val = parseInt(e.target.value, 10);
-                if (isNaN(val) || val < 1) {
+                const raw = parseFloat(e.target.value);
+                if (isNaN(raw) || raw < STEP) {
                   onQuantityChange(1);
                   setQuantityInput('1');
                 } else {
-                  onQuantityChange(val);
+                  // Round to nearest 0.5
+                  const rounded = Math.round(raw * 2) / 2;
+                  onQuantityChange(rounded);
+                  setQuantityInput(rounded % 1 === 0 ? String(rounded) : rounded.toFixed(1));
                 }
               }}
               onFocus={(e) => e.target.select()}

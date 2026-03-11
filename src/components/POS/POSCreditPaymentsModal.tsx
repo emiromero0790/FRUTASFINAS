@@ -1563,36 +1563,6 @@ Atendio: ${user?.name || 'Usuario POS'}
                   <span className="text-xs text-blue-600">No afecta efectivo en caja</span>
                 </div>
 
-                {/* DESCUENTO */}
-                <div className="bg-yellow-50 p-3 rounded-lg">
-                  <label className="font-medium text-gray-700 block mb-2">DESCUENTO</label>
-                  <div className="grid grid-cols-3 gap-2 items-end">
-                    <div>
-                      <span className="text-xs text-gray-500">Porcentaje %</span>
-                      <input
-                        type="number"
-                        value={paymentData.descuento.porcentaje || ''}
-                        onChange={(e) => {
-                          const pct = parseFloat(e.target.value) || 0;
-                          const monto = (totalToPay * pct) / 100;
-                          setPaymentData(prev => ({
-                            ...prev,
-                            descuento: { porcentaje: pct, monto }
-                          }));
-                        }}
-                        className="w-full px-2 py-1 border border-gray-300 rounded text-right"
-                        placeholder="0"
-                        max="100"
-                      />
-                    </div>
-                    <div>
-                      <span className="text-xs text-gray-500">Total Descuento</span>
-                      <div className="px-2 py-1 bg-yellow-100 rounded text-right font-medium">
-                        ${paymentData.descuento.monto.toFixed(2)}
-                      </div>
-                    </div>
-                  </div>
-                </div>
               </div>
             </div>
 
