@@ -207,23 +207,44 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
         if (s.payment_method === 'cash') {
           deletedCash += amount;
         } else if (s.payment_method === 'mixed') {
+          // First try to read individual payment records (new format stores cash/transfer separately)
           try {
-            const { data: ticketFile } = await supabase.storage
-              .from('Tickets')
-              .download(`Ticket_${s.original_sale_id}.txt`);
-            if (ticketFile) {
-              const content = await ticketFile.text();
-              const cashMatch = content.match(/^EFECTIVO:\s*\$?([\d,]+\.?\d*)/m);
-              if (cashMatch) {
-                const cashAmount = parseFloat(cashMatch[1].replace(/,/g, ''));
-                if (!isNaN(cashAmount) && cashAmount > 0) {
-                  deletedCash += cashAmount;
-                  console.log(`🎫 Mixed ticket cash for ${s.original_sale_id}: $${cashAmount}`);
+            const { data: mixedPayments } = await supabase
+              .from('payments')
+              .select('amount, payment_method')
+              .eq('sale_id', s.original_sale_id);
+            const cashFromPayments = (mixedPayments || [])
+              .filter((p: any) => p.payment_method === 'cash')
+              .reduce((sum: number, p: any) => sum + Number(p.amount || 0), 0);
+            if (cashFromPayments > 0) {
+              deletedCash += cashFromPayments;
+              console.log(`💳 Mixed sale individual cash for ${s.original_sale_id}: $${cashFromPayments}`);
+            } else {
+              // Fall back to ticket parsing for old sales stored as single 'mixed' record
+              const { data: ticketFile } = await supabase.storage
+                .from('Tickets')
+                .download(`Ticket_${s.original_sale_id}.txt`);
+              if (ticketFile) {
+                const content = await ticketFile.text();
+                // Prefer 'EFECTIVO EN CAJA' (net cash) over 'EFECTIVO RECIBIDO' (gross)
+                const netCashMatch = content.match(/^EFECTIVO EN CAJA:\s*\$?([\d,]+\.?\d*)/m);
+                const grossCashMatch = content.match(/^EFECTIVO(?:\s+RECIBIDO)?:\s*\$?([\d,]+\.?\d*)/m);
+                const changeMatch = content.match(/^CAMBIO:\s*\$?([\d,]+\.?\d*)/m);
+                const matchToUse = netCashMatch || grossCashMatch;
+                if (matchToUse) {
+                  let cashAmount = parseFloat(matchToUse[1].replace(/,/g, ''));
+                  if (!netCashMatch && changeMatch) {
+                    cashAmount = Math.max(0, cashAmount - parseFloat(changeMatch[1].replace(/,/g, '')));
+                  }
+                  if (!isNaN(cashAmount) && cashAmount > 0) {
+                    deletedCash += cashAmount;
+                    console.log(`🎫 Mixed ticket cash for ${s.original_sale_id}: $${cashAmount}`);
+                  }
                 }
               }
             }
           } catch (e) {
-            console.warn(`🎫 Could not fetch ticket for mixed sale ${s.original_sale_id}:`, e);
+            console.warn(`🎫 Could not fetch cash for mixed sale ${s.original_sale_id}:`, e);
           }
         }
         // card, transfer, credit, vales, etc. → no cash impact

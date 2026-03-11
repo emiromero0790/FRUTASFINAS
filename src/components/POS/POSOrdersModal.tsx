@@ -169,9 +169,12 @@ export function POSOrdersModal({ orders, onClose, onSelectOrder, onEditOrder, on
           const m = (p as any).payment_method || 'unknown';
           pmTotals[m] = (pmTotals[m] || 0) + Number((p as any).amount || 0);
         }
-        const derivedPM = Object.keys(pmTotals).length > 0
-          ? Object.entries(pmTotals).sort((a, b) => b[1] - a[1])[0][0]
-          : (fullSaleData.payment_method || null);
+        const pmKeys = Object.keys(pmTotals);
+        const derivedPM = pmKeys.length > 1
+          ? 'mixed'
+          : pmKeys.length === 1
+            ? pmKeys[0]
+            : (fullSaleData.payment_method || null);
 
         const { error: archiveError } = await supabase.from('deleted_sales').insert({
           original_sale_id: fullSaleData.id,

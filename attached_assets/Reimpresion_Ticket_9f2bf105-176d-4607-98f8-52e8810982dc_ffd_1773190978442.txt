@@ -1,0 +1,44 @@
+
+DURAN ERP - PUNTO DE VENTA
+==========================
+
+TICKET DE PAGO
+
+ID VENTA: temp-1773190763121
+FOLIO: 763121
+FECHA: 10/3/2026
+HORA: 7:01:07 p.m.
+
+CLIENTE: Cliente General
+
+PRODUCTOS:
+--------------------------
+CANT. PRODUCTO            P. UNITARIO     TOTAL
+1.000   NECTARIN ROJO GEO $  360.00 $  360.00
+--------------------------
+
+SUBTOTAL: $360.00
+TOTAL: $360.00
+
+METODO DE PAGO: MIXTO
+EFECTIVO: $200.00
+TRANSFERENCIA: $200.00
+CUENTA: Bajío ****0201
+BANCO EMISOR: BBVA
+
+
+
+OBSERVACIONES: ninguna
+CHOFER: Sin chofer
+VENDEDOR: Sin vendedor
+RUTA: Sin ruta
+
+LE ATENDIO: Aquiles Sandoval
+AVATAR: Sin avatar
+
+GRACIAS POR SU COMPRA
+==========================
+10/3/2026, 7:01:07 p.m.
+SISTEMA ERP DURAN
+
+    

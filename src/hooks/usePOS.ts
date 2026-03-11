@@ -907,15 +907,16 @@ export function usePOS() {
         const cashCardTransferTotal = paymentData.breakdown.cash + paymentData.breakdown.card + paymentData.breakdown.transfer;
         const creditAmount = paymentData.breakdown.credit;
 
-        // Process the cash/card/transfer portion first
-        if (cashCardTransferTotal > 0) {
-          await supabase.from('payments').insert({
-            sale_id: orderId,
-            amount: cashCardTransferTotal,
-            payment_method: 'mixed', // Use 'mixed' so it doesn't get counted as cash
-            reference: paymentData.reference || `MIX-${Date.now().toString().slice(-6)}`,
-            created_by: user?.id
-          });
+        // Process the cash/card/transfer portion first — store individual records so deletion can reverse correctly
+        const refBase = paymentData.reference || `MIX-${Date.now().toString().slice(-6)}`;
+        if (paymentData.breakdown.cash > 0) {
+          await supabase.from('payments').insert({ sale_id: orderId, amount: paymentData.breakdown.cash, payment_method: 'cash', reference: refBase, created_by: user?.id });
+        }
+        if (paymentData.breakdown.card > 0) {
+          await supabase.from('payments').insert({ sale_id: orderId, amount: paymentData.breakdown.card, payment_method: 'card', reference: refBase, created_by: user?.id });
+        }
+        if (paymentData.breakdown.transfer > 0) {
+          await supabase.from('payments').insert({ sale_id: orderId, amount: paymentData.breakdown.transfer, payment_method: 'transfer', reference: refBase, created_by: user?.id });
         }
 
         // Update sale: status = pending, amount_paid = cash+card+transfer, remaining_balance = credit
@@ -993,23 +994,27 @@ export function usePOS() {
         console.log('🔍 DEBUG totalPaid calculated:', totalPaid);
         
         try {
-          console.log('🔍 DEBUG Step 1: Creating payment record...');
-          // Create payment record - use 'mixed' method so it doesn't count as cash in register
-          const { error: paymentError } = await supabase
-            .from('payments')
-            .insert({
-              sale_id: orderId,
-              amount: totalPaid,
-              payment_method: 'mixed', // Use 'mixed' so it doesn't get counted as cash
-              reference: paymentData.reference || `MIX-${Date.now().toString().slice(-6)}`,
-              created_by: user?.id
-            });
-
-          if (paymentError) {
-            console.error('🔍 DEBUG Payment insert error:', paymentError);
-            throw paymentError;
+          console.log('🔍 DEBUG Step 1: Creating payment records (individual per method)...');
+          // Store individual payment records so deletion can correctly reverse each method
+          const refBase2 = paymentData.reference || `MIX-${Date.now().toString().slice(-6)}`;
+          const insertErrors: any[] = [];
+          if (paymentData.breakdown.cash > 0) {
+            const { error: e } = await supabase.from('payments').insert({ sale_id: orderId, amount: paymentData.breakdown.cash, payment_method: 'cash', reference: refBase2, created_by: user?.id });
+            if (e) insertErrors.push(e);
           }
-          console.log('🔍 DEBUG Step 1 complete: Payment record created');
+          if (paymentData.breakdown.card > 0) {
+            const { error: e } = await supabase.from('payments').insert({ sale_id: orderId, amount: paymentData.breakdown.card, payment_method: 'card', reference: refBase2, created_by: user?.id });
+            if (e) insertErrors.push(e);
+          }
+          if (paymentData.breakdown.transfer > 0) {
+            const { error: e } = await supabase.from('payments').insert({ sale_id: orderId, amount: paymentData.breakdown.transfer, payment_method: 'transfer', reference: refBase2, created_by: user?.id });
+            if (e) insertErrors.push(e);
+          }
+          if (insertErrors.length > 0) {
+            console.error('🔍 DEBUG Payment insert errors:', insertErrors);
+            throw insertErrors[0];
+          }
+          console.log('🔍 DEBUG Step 1 complete: Payment records created');
 
           console.log('🔍 DEBUG Step 2: Updating sale...');
           // Update sale: status = paid, amount_paid = total, remaining_balance = 0

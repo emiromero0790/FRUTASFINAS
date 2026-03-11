@@ -1122,13 +1122,13 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
           }
           
           if (unifiedPayments.efectivo > 0) {
-            text += `EFECTIVO: $${unifiedPayments.efectivo.toFixed(2)} (afecta caja)\n`;
+            text += `EFECTIVO RECIBIDO: $${unifiedPayments.efectivo.toFixed(2)}\n`;
           }
           if (unifiedPayments.tarjeta > 0) {
-            text += `TARJETA: $${unifiedPayments.tarjeta.toFixed(2)} (no afecta caja)\n`;
+            text += `TARJETA: $${unifiedPayments.tarjeta.toFixed(2)}\n`;
           }
           if (unifiedPayments.transferencia > 0) {
-            text += `TRANSFERENCIA: $${unifiedPayments.transferencia.toFixed(2)} (no afecta caja)\n`;
+            text += `TRANSFERENCIA: $${unifiedPayments.transferencia.toFixed(2)}\n`;
             if (selectedBankAccount) {
               const last4 = selectedBankAccount.numero_cuenta.slice(-4);
               text += `  CUENTA: ${selectedBankAccount.banco} ****${last4}\n`;
@@ -1139,7 +1139,7 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
             text += `CREDITO: $${unifiedPayments.credito.toFixed(2)} (deuda cliente)\n`;
           }
           if (unifiedPayments.cheque > 0) {
-            text += `CHEQUE: $${unifiedPayments.cheque.toFixed(2)} (no afecta caja)\n`;
+            text += `CHEQUE: $${unifiedPayments.cheque.toFixed(2)}\n`;
             if (chequeDetails.banco_emisor) text += `  BANCO EMISOR: ${chequeDetails.banco_emisor}\n`;
             if (chequeDetails.numero_cheque) text += `  NO. CHEQUE: ${chequeDetails.numero_cheque}\n`;
           }
@@ -1152,7 +1152,8 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
           
           // Add summary
           text += '\n*** RESUMEN ***\n';
-          text += `EFECTIVO EN CAJA: $${unifiedPayments.efectivo.toFixed(2)}\n`;
+          // Show net cash (received minus change) — this is what actually enters the register
+          text += `EFECTIVO EN CAJA: $${netCashAmount.toFixed(2)}\n`;
           text += `OTROS METODOS: $${(unifiedPayments.tarjeta + unifiedPayments.transferencia + unifiedPayments.cheque).toFixed(2)}\n`;
           if (valesUsed > 0) {
             text += `VALES: $${valesUsed.toFixed(2)} (no suma a ventas)\n`;
@@ -1397,8 +1398,17 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
       }
       
       if (paymentMethod === 'mixed') {
+        const valesAmt2 = selectedVales.length > 0 ? Math.min(totalValesAmount, amountToPay) : 0;
+        const anticiposAmt2 = selectedAnticipos.length > 0 ? Math.min(totalAnticiposAmount, amountToPay - valesAmt2) : 0;
+        const totalUnified2 = unifiedPayments.efectivo + unifiedPayments.tarjeta + unifiedPayments.transferencia + unifiedPayments.credito + unifiedPayments.cheque + valesAmt2 + anticiposAmt2;
+        const change2 = Math.max(0, totalUnified2 - amountToPay);
+        const netCash2 = Math.max(0, unifiedPayments.efectivo - change2);
         let details = '';
-        if (unifiedPayments.efectivo > 0) details += `EFECTIVO: $${unifiedPayments.efectivo.toFixed(2)}\n`;
+        if (unifiedPayments.efectivo > 0) {
+          details += `EFECTIVO RECIBIDO: $${unifiedPayments.efectivo.toFixed(2)}\n`;
+          if (change2 > 0) details += `CAMBIO: $${change2.toFixed(2)}\n`;
+          details += `EFECTIVO EN CAJA: $${netCash2.toFixed(2)}\n`;
+        }
         if (unifiedPayments.tarjeta > 0) details += `TARJETA: $${unifiedPayments.tarjeta.toFixed(2)}\n`;
         if (unifiedPayments.transferencia > 0) {
           details += `TRANSFERENCIA: $${unifiedPayments.transferencia.toFixed(2)}\n`;
