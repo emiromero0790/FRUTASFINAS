@@ -1901,8 +1901,16 @@ export function usePOS() {
           }
         }
         
-        // For non-credit payments, reduce client balance if they had previous credit
-        if (paymentData.method !== 'credit' && orderData.client_id && newAmountPaid > 0) {
+        // Only reduce client balance when paying towards a CREDIT sale with outstanding balance.
+        // Cash/card/transfer sales that are not credit sales must NOT affect client balance.
+        const priorRemainingBalance = orderData.remaining_balance || 0;
+        if (
+          paymentData.method !== 'credit' &&
+          orderData.client_id &&
+          orderData.is_credit === true &&
+          priorRemainingBalance > 0
+        ) {
+          const amountToDeduct = Math.min(paymentData.amount, priorRemainingBalance);
           const { data: client } = await supabase
             .from('clients')
             .select('balance')
@@ -1912,7 +1920,7 @@ export function usePOS() {
           if (client) {
             await supabase
               .from('clients')
-              .update({ balance: Math.max(0, client.balance - newAmountPaid) })
+              .update({ balance: Math.max(0, client.balance - amountToDeduct) })
               .eq('id', orderData.client_id);
           }
         }
