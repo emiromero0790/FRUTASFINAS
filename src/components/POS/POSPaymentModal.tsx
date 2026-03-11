@@ -796,21 +796,18 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
 
   const proceedWithPayment = () => {
 
-    // NUEVA LÓGICA: Si excede el límite de crédito, muestra el modal de autorización
+    // Use unified payments credit amount as source of truth (same as handlePayment)
+    const creditAmount = unifiedPayments.credito > 0
+      ? unifiedPayments.credito
+      : (paymentMethod === 'credit' ? order.total : paymentMethod === 'mixed' ? paymentBreakdown.credit : 0);
 
-    const creditAmount = paymentMethod === 'credit' ? order.total : paymentMethod === 'mixed' ? paymentBreakdown.credit : 0;
-
-    
     const creditExceededCondition = client && creditAmount > 0 && (client.balance + creditAmount) > client.credit_limit;
 
-
-
     if (creditExceededCondition) {
-
+      setCreditAuthReason('exceeded');
       setShowCreditAuthModal(true);
-
+      setIsProcessingPayment(false);
       return;
-
     }
 
     
