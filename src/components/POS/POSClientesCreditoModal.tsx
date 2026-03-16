@@ -869,7 +869,9 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
                 </div>
                 <div className="bg-yellow-50 p-3 rounded-lg">
                   <p className="text-xs text-gray-600">Adeudo</p>
-                  <p className="text-lg font-bold text-yellow-700">${selectedCliente.saldo_adeudo.toLocaleString('es-MX')}</p>
+                  <p className="text-lg font-bold text-yellow-700">
+                    ${ventasCredito.reduce((sum, v) => sum + v.saldo, 0).toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                  </p>
                 </div>
               </div>
 
