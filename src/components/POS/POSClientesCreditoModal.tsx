@@ -50,14 +50,19 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
     const fetchRealBalances = async () => {
       const { data } = await supabase
         .from('sales')
-        .select('client_name, remaining_balance')
-        .eq('status', 'pending')
-        .gt('remaining_balance', 0);
+        .select('client_name, total, amount_paid, remaining_balance')
+        .eq('status', 'pending');
 
       const map = new Map<string, number>();
       (data || []).forEach(sale => {
         const name = (sale.client_name || '').trim();
-        map.set(name, (map.get(name) || 0) + Number(sale.remaining_balance || 0));
+        const total = Number(sale.total) || 0;
+        const paid = Number(sale.amount_paid) || 0;
+        // Use total - amount_paid as source of truth; remaining_balance can be stale
+        const saldo = Math.max(0, total - paid);
+        if (saldo > 0) {
+          map.set(name, (map.get(name) || 0) + saldo);
+        }
       });
       setSalesBalanceByClient(map);
     };
