@@ -43,31 +43,6 @@ interface POSClientesCreditoModalProps {
 export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProps) {
   const { clients, loading: clientsLoading } = useClients();
 
-  // Real saldo per client — summed from sales.remaining_balance (same as the account statement)
-  const [salesBalanceByClient, setSalesBalanceByClient] = useState<Map<string, number>>(new Map());
-
-  useEffect(() => {
-    const fetchRealBalances = async () => {
-      const { data } = await supabase
-        .from('sales')
-        .select('client_name, total, amount_paid, remaining_balance')
-        .eq('status', 'pending');
-
-      const map = new Map<string, number>();
-      (data || []).forEach(sale => {
-        const name = (sale.client_name || '').trim();
-        const total = Number(sale.total) || 0;
-        const paid = Number(sale.amount_paid) || 0;
-        // Use total - amount_paid as source of truth; remaining_balance can be stale
-        const saldo = Math.max(0, total - paid);
-        if (saldo > 0) {
-          map.set(name, (map.get(name) || 0) + saldo);
-        }
-      });
-      setSalesBalanceByClient(map);
-    };
-    fetchRealBalances();
-  }, []);
 
   const [showDetailModal, setShowDetailModal] = useState(false);
   const [selectedCliente, setSelectedCliente] = useState<ClienteCreditoData | null>(null);
@@ -139,21 +114,17 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
     return clients
       .filter(c => c.credit_limit > 0)
       .map(client => {
-        // Use the real saldo from summing sales.remaining_balance (same as account statement).
-        // Falls back to clients.balance when real balances haven't loaded yet.
-        const realSaldo = salesBalanceByClient.size > 0
-          ? (salesBalanceByClient.get(client.name.trim()) || 0)
-          : (client.balance || 0);
+        const saldo = Number(client.balance) || 0;
         return {
           id: client.id,
           nombre: client.name,
           credito_limite: client.credit_limit || 0,
-          credito_usado: realSaldo,
-          credito_disponible: Math.max(0, (client.credit_limit || 0) - realSaldo),
-          saldo_adeudo: realSaldo
+          credito_usado: saldo,
+          credito_disponible: Math.max(0, (client.credit_limit || 0) - saldo),
+          saldo_adeudo: saldo
         };
       });
-  }, [clients, salesBalanceByClient]);
+  }, [clients]);
 
   const [showOnlyWithDebt, setShowOnlyWithDebt] = useState(false);
 
