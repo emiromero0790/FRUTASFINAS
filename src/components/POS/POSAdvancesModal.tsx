@@ -1427,7 +1427,7 @@ ${separator}
 
             <div className="mb-4">
               <h4 className="text-sm font-semibold text-gray-700 mb-2">Movimientos:</h4>
-              <div className="space-y-2 max-h-48 overflow-y-auto">
+              <div className="space-y-2 max-h-72 overflow-y-auto">
                 {selectedAdvanceForUsages.usages.map((usage, index) => (
                   <div key={`uso-${index}`} className="flex justify-between items-center bg-orange-50 border border-orange-200 rounded-lg p-3">
                     <div>
