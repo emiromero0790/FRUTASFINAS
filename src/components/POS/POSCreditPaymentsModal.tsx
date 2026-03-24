@@ -1517,7 +1517,7 @@ Atendio: ${user?.name || 'Usuario POS'}
                                 checked={isSelected}
                                 onChange={(e) => {
                                   if (e.target.checked) {
-                                    setSelectedAnticipos(prev => [...prev, { id: ant.id, amountToUse: ant.remaining_amount }]);
+                                    setSelectedAnticipos(prev => [...prev, { id: ant.id, amountToUse: Math.min(ant.remaining_amount, totalToPay) }]);
                                   } else {
                                     setSelectedAnticipos(prev => prev.filter(s => s.id !== ant.id));
                                   }
@@ -1534,11 +1534,11 @@ Atendio: ${user?.name || 'Usuario POS'}
                                 <input
                                   type="number"
                                   min="0"
-                                  max={ant.remaining_amount}
+                                  max={Math.min(ant.remaining_amount, totalToPay)}
                                   step="0.01"
                                   value={selectedData?.amountToUse || 0}
                                   onChange={(e) => {
-                                    const value = Math.min(parseFloat(e.target.value) || 0, ant.remaining_amount);
+                                    const value = Math.min(parseFloat(e.target.value) || 0, Math.min(ant.remaining_amount, totalToPay));
                                     setSelectedAnticipos(prev => prev.map(s => 
                                       s.id === ant.id ? { ...s, amountToUse: value } : s
                                     ));
@@ -1549,7 +1549,7 @@ Atendio: ${user?.name || 'Usuario POS'}
                                   type="button"
                                   onClick={() => {
                                     setSelectedAnticipos(prev => prev.map(s => 
-                                      s.id === ant.id ? { ...s, amountToUse: ant.remaining_amount } : s
+                                      s.id === ant.id ? { ...s, amountToUse: Math.min(ant.remaining_amount, totalToPay) } : s
                                     ));
                                   }}
                                   className="text-xs bg-green-100 text-green-700 px-2 py-1 rounded hover:bg-green-200"
