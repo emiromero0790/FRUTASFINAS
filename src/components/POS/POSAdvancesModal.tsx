@@ -1426,10 +1426,10 @@ ${separator}
             </div>
 
             <div className="mb-4">
-              <h4 className="text-sm font-semibold text-gray-700 mb-2">Ventas donde se aplicó:</h4>
+              <h4 className="text-sm font-semibold text-gray-700 mb-2">Movimientos:</h4>
               <div className="space-y-2 max-h-48 overflow-y-auto">
                 {selectedAdvanceForUsages.usages.map((usage, index) => (
-                  <div key={index} className="flex justify-between items-center bg-orange-50 border border-orange-200 rounded-lg p-3">
+                  <div key={`uso-${index}`} className="flex justify-between items-center bg-orange-50 border border-orange-200 rounded-lg p-3">
                     <div>
                       <div className="font-mono text-sm text-orange-700">Venta #{usage.saleId}</div>
                       <div className="text-xs text-gray-500">{new Date(usage.date).toLocaleDateString('es-MX')}</div>
@@ -1439,6 +1439,28 @@ ${separator}
                     </div>
                   </div>
                 ))}
+                {(() => {
+                  const desc = selectedAdvanceForUsages.description || '';
+                  const liqEntries: { date: string; amount: number }[] = [];
+                  const oldMatch = desc.match(/\|LIQUIDADO:([^:]+):([^|]+)/);
+                  if (oldMatch) liqEntries.push({ date: oldMatch[1], amount: parseFloat(oldMatch[2]) || 0 });
+                  const liqPattern = /\|LIQ:([^:]+):([^|]+)/g;
+                  let m;
+                  while ((m = liqPattern.exec(desc)) !== null) {
+                    liqEntries.push({ date: m[1], amount: parseFloat(m[2]) || 0 });
+                  }
+                  return liqEntries.map((liq, index) => (
+                    <div key={`liq-${index}`} className="flex justify-between items-center bg-blue-50 border border-blue-200 rounded-lg p-3">
+                      <div>
+                        <div className="font-mono text-sm text-blue-700">Liquidación (efectivo)</div>
+                        <div className="text-xs text-gray-500">{liq.date}</div>
+                      </div>
+                      <div className="font-mono font-bold text-blue-600">
+                        -${liq.amount.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                      </div>
+                    </div>
+                  ));
+                })()}
               </div>
             </div>
 
@@ -1446,7 +1468,17 @@ ${separator}
               <div className="flex justify-between items-center">
                 <span className="font-medium text-gray-700">Total Utilizado:</span>
                 <span className="font-mono font-bold text-orange-600">
-                  ${selectedAdvanceForUsages.usages.reduce((sum, u) => sum + u.amount, 0).toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                  ${(() => {
+                    const totalUsages = selectedAdvanceForUsages.usages.reduce((sum, u) => sum + u.amount, 0);
+                    const desc = selectedAdvanceForUsages.description || '';
+                    let totalLiq = 0;
+                    const oldMatch = desc.match(/\|LIQUIDADO:([^:]+):([^|]+)/);
+                    if (oldMatch) totalLiq += parseFloat(oldMatch[2]) || 0;
+                    const liqPattern = /\|LIQ:([^:]+):([^|]+)/g;
+                    let m;
+                    while ((m = liqPattern.exec(desc)) !== null) totalLiq += parseFloat(m[2]) || 0;
+                    return (totalUsages + totalLiq).toLocaleString('es-MX', { minimumFractionDigits: 2 });
+                  })()}
                 </span>
               </div>
             </div>
