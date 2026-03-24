@@ -84,6 +84,7 @@ export function POSCreditPaymentsModal({ onClose, onPaymentProcessed }: POSCredi
   const [vales, setVales] = useState<Vale[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [loading, setLoading] = useState(true);
+  const [isProcessingPayment, setIsProcessingPayment] = useState(false);
   
   // View states
   const [selectedClient, setSelectedClient] = useState<ClientDebt | null>(null);
@@ -497,11 +498,13 @@ export function POSCreditPaymentsModal({ onClose, onPaymentProcessed }: POSCredi
 
   // Process the payment
   const handleProcessPayment = async () => {
+    if (isProcessingPayment) return;
     if (paymentTotal < totalToPay) {
       alert('El monto total de pago es menor al total a pagar');
       return;
     }
 
+    setIsProcessingPayment(true);
     try {
       // Validate transfer has bank account selected
       if (paymentData.transferencia.monto > 0 && !paymentData.transferencia.cuenta_receptora_id) {
@@ -731,6 +734,8 @@ export function POSCreditPaymentsModal({ onClose, onPaymentProcessed }: POSCredi
     } catch (err) {
       console.error('Error processing payment:', err);
       alert('Error al procesar el pago: ' + (err instanceof Error ? err.message : 'Error desconocido'));
+    } finally {
+      setIsProcessingPayment(false);
     }
   };
 
@@ -1589,10 +1594,10 @@ Atendio: ${user?.name || 'Usuario POS'}
                 </button>
                 <button
                   onClick={handleProcessPayment}
-                  disabled={porPagar > 0}
+                  disabled={porPagar > 0 || isProcessingPayment}
                   className="px-6 py-2 bg-green-500 hover:bg-green-600 disabled:bg-gray-400 text-white rounded-lg font-medium"
                 >
-                  Aceptar
+                  {isProcessingPayment ? 'Procesando...' : 'Aceptar'}
                 </button>
               </div>
             </div>
