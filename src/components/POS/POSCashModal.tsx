@@ -171,7 +171,7 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
       //    This is the reliable key — no UUID mismatch possible.
       let deletedQuery = supabase
         .from('deleted_sales')
-        .select('total, payment_method, original_sale_id, deletion_type')
+        .select('total, payment_method, original_sale_id')
         .eq('caja_id', cashRegister.id);
       const { data: deletedData } = await deletedQuery;
       const allDeleted = deletedData || [];
@@ -197,16 +197,12 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
         displayTotalSales = (salesData || []).reduce((sum, s) => sum + Number(s.total || 0), 0);
       }
 
-      // 4. Efectivo Esperado: only subtract the CASH portion of TRULY DELETED sales.
-      //    Edited sales ('deletion_type = edited') are NOT subtracted because the cash was
-      //    already received and stays in the register; only the sale record changed.
+      // 4. Efectivo Esperado: only subtract the CASH portion of deleted sales.
       //    - payment_method = 'cash'  → subtract full total
       //    - payment_method = 'mixed' → parse ticket for EFECTIVO line; subtract only that amount
       //    - any other method         → do NOT subtract from expected cash
       let deletedCash = 0;
       for (const s of allDeleted) {
-        // Skip edited sales — their cash was received and never returned
-        if ((s as any).deletion_type === 'edited') continue;
         const amount = Number(s.total || 0);
         if (s.payment_method === 'cash') {
           deletedCash += amount;
@@ -477,65 +473,7 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
 
               {/* Botón Vista Previa Pre-Corte */}
               <button
-                onClick={async () => {
-                  // Fetch anticipos for this cash register session
-                  const { data: anticiposData } = await supabase
-                    .from('cash_movements')
-                    .select('*')
-                    .eq('cargo', 'Anticipo de Cliente')
-                    .eq('usuario', user?.name || '')
-                    .gte('created_at', cashRegister.opened_at)
-                    .lte('created_at', new Date().toISOString());
-
-                  const anticipos = (anticiposData || []).map((mov: any) => {
-                    const desc = mov.descripcion || '';
-                    const total = Math.abs(mov.monto || 0);
-                    const efectivoMatch = desc.match(/Efectivo:\s*\$?([\d.]+)/i);
-                    const transferenciaMatch = desc.match(/Transferencia:\s*\$?([\d.]+)/i);
-                    const chequeMatch = desc.match(/Cheque:\s*\$?([\d.]+)/i);
-                    const efectivo = efectivoMatch ? parseFloat(efectivoMatch[1]) : 0;
-                    const transferencia = transferenciaMatch ? parseFloat(transferenciaMatch[1]) : 0;
-                    const cheque = chequeMatch ? parseFloat(chequeMatch[1]) : 0;
-                    const clientName = desc.split(' - ')[0] || 'Cliente';
-                    return { clientName, total, efectivo, transferencia, cheque, noEfectivo: transferencia + cheque };
-                  });
-                  const totalAnticipos = anticipos.reduce((s: number, a: any) => s + a.total, 0);
-                  const totalAnticiposEfectivo = anticipos.reduce((s: number, a: any) => s + a.efectivo, 0);
-                  const totalAnticiposNoEfectivo = anticipos.reduce((s: number, a: any) => s + a.noEfectivo, 0);
-
-                  const anticiposTextLines = anticipos.map((a: any, i: number) => {
-                    const lines = [`  ${i + 1}. ${a.clientName}: $${a.total.toFixed(2)}`];
-                    if (a.efectivo > 0) lines.push(`     + Efectivo (en caja): $${a.efectivo.toFixed(2)}`);
-                    if (a.transferencia > 0) lines.push(`     + Transferencia (no en caja): $${a.transferencia.toFixed(2)}`);
-                    if (a.cheque > 0) lines.push(`     + Cheque (no en caja): $${a.cheque.toFixed(2)}`);
-                    return lines.join('\n');
-                  }).join('\n');
-
-                  const anticiposHtmlLines = anticipos.map((a: any, i: number) => {
-                    let html = `<div>  ${i + 1}. ${a.clientName}: $${a.total.toFixed(2)}</div>`;
-                    if (a.efectivo > 0) html += `<div>     + Efectivo (en caja): $${a.efectivo.toFixed(2)}</div>`;
-                    if (a.transferencia > 0) html += `<div>     + Transferencia (no en caja): $${a.transferencia.toFixed(2)}</div>`;
-                    if (a.cheque > 0) html += `<div>     + Cheque (no en caja): $${a.cheque.toFixed(2)}</div>`;
-                    return html;
-                  }).join('');
-
-                  const anticiposTextSection = anticipos.length > 0 ? `
-ANTICIPOS RECIBIDOS (${anticipos.length}):
-${anticiposTextLines}
-- Total Anticipos: $${totalAnticipos.toFixed(2)}
-- Efectivo de Anticipos: $${totalAnticiposEfectivo.toFixed(2)}${totalAnticiposNoEfectivo > 0 ? `
-- No en Caja (transf/cheque): $${totalAnticiposNoEfectivo.toFixed(2)}` : ''}
-` : '';
-
-                  const anticiposHtmlSection = anticipos.length > 0 ? `
-                    <div>ANTICIPOS RECIBIDOS (${anticipos.length}):</div>
-                    ${anticiposHtmlLines}
-                    <div>- Total Anticipos: $${totalAnticipos.toFixed(2)}</div>
-                    <div>- Efectivo de Anticipos: $${totalAnticiposEfectivo.toFixed(2)}</div>
-                    ${totalAnticiposNoEfectivo > 0 ? `<div>- No en Caja (transf/cheque): $${totalAnticiposNoEfectivo.toFixed(2)}</div>` : ''}
-                    <br>
-                  ` : '';
-
+                onClick={() => {
                   // Generar e imprimir pre-corte
                   const preCorteContent = `
 PRE CORTE DE CAJA
@@ -557,19 +495,20 @@ APERTURA DE CAJA:
 
 VENTAS REALIZADAS:
 - Total de Ventas: $${totalSales.toFixed(2)}
+- Número de Tickets: ${loadingSales ? 'Calculando...' : 'N/A'}
+- Ticket Promedio: $${loadingSales ? 'Calculando...' : 'N/A'}
 - Ventas en Efectivo: $${cashRegister.total_cash.toFixed(2)}
 - Ventas con Tarjeta: $${cashRegister.total_card.toFixed(2)}
 - Ventas Transferencia: $${cashRegister.total_transfer.toFixed(2)}
-${anticiposTextSection}
+
 SALIDAS DE EFECTIVO:
 - Gastos + Bóveda: -$${totalCashMovements.toFixed(2)}
 
 EFECTIVO ESPERADO:
 - Apertura: $${cashRegister.opening_amount.toFixed(2)}
-- + Efectivo Recibido: $${freshTotalCash.toFixed(2)}
-  (ventas + abonos + anticipos en efectivo)${deletedCashTotal > 0 ? `
-- - Cancelaciones Efectivo: $${deletedCashTotal.toFixed(2)}` : ''}${totalCashMovements > 0 ? `
-- - Salidas de Caja: $${totalCashMovements.toFixed(2)}` : ''}
+- + Ventas: $${totalSales.toFixed(2)}
+- + Abonos Crédito: $${totalCreditPayments.toFixed(2)}
+- - Salidas: $${totalCashMovements.toFixed(2)}
 - = Efectivo Esperado: $${expectedCash.toFixed(2)}
 
 ==================
@@ -631,16 +570,14 @@ ${new Date().toLocaleString('es-MX')}
                         <div>- Ventas con Tarjeta: $${cashRegister.total_card.toFixed(2)}</div>
                         <div>- Ventas Transferencia: $${cashRegister.total_transfer.toFixed(2)}</div>
                         <br>
-                        ${anticiposHtmlSection}
                         <div>SALIDAS DE EFECTIVO:</div>
                         <div>- Gastos + Bóveda: -$${totalCashMovements.toFixed(2)}</div>
                         <br>
                         <div>EFECTIVO ESPERADO:</div>
                         <div>- Apertura: $${cashRegister.opening_amount.toFixed(2)}</div>
-                        <div>- + Efectivo Recibido: $${freshTotalCash.toFixed(2)}</div>
-                        <div>&nbsp;&nbsp;(ventas + abonos + anticipos en efectivo)</div>
-                        ${deletedCashTotal > 0 ? `<div>- - Cancelaciones Efectivo: $${deletedCashTotal.toFixed(2)}</div>` : ''}
-                        ${totalCashMovements > 0 ? `<div>- - Salidas de Caja: $${totalCashMovements.toFixed(2)}</div>` : ''}
+                        <div>- + Ventas: $${totalSales.toFixed(2)}</div>
+                        <div>- + Abonos Crédito: $${totalCreditPayments.toFixed(2)}</div>
+                        <div>- - Salidas: $${totalCashMovements.toFixed(2)}</div>
                         <div class="total">- = Efectivo Esperado: $${expectedCash.toFixed(2)}</div>
                         <br>
                         <div class="separator">==================</div>
