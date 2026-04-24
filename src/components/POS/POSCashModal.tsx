@@ -171,7 +171,7 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
       //    This is the reliable key — no UUID mismatch possible.
       let deletedQuery = supabase
         .from('deleted_sales')
-        .select('total, payment_method, original_sale_id')
+        .select('total, payment_method, original_sale_id, deletion_type')
         .eq('caja_id', cashRegister.id);
       const { data: deletedData } = await deletedQuery;
       const allDeleted = deletedData || [];
@@ -197,12 +197,16 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
         displayTotalSales = (salesData || []).reduce((sum, s) => sum + Number(s.total || 0), 0);
       }
 
-      // 4. Efectivo Esperado: only subtract the CASH portion of deleted sales.
+      // 4. Efectivo Esperado: only subtract the CASH portion of TRULY DELETED sales.
+      //    Edited sales ('deletion_type = edited') are NOT subtracted because the cash was
+      //    already received and stays in the register; only the sale record changed.
       //    - payment_method = 'cash'  → subtract full total
       //    - payment_method = 'mixed' → parse ticket for EFECTIVO line; subtract only that amount
       //    - any other method         → do NOT subtract from expected cash
       let deletedCash = 0;
       for (const s of allDeleted) {
+        // Skip edited sales — their cash was received and never returned
+        if ((s as any).deletion_type === 'edited') continue;
         const amount = Number(s.total || 0);
         if (s.payment_method === 'cash') {
           deletedCash += amount;
