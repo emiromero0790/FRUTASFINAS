@@ -537,6 +537,34 @@ export function POSCashCutsModal({ onClose, isOnline = true }: POSCashCutsModalP
       
       console.log('Gastos/Movimientos encontrados para usuario', user?.name, ':', gastosMovimientos.length, 'Total:', totalGastos);
 
+      // Fetch anticipos created during this cash register session
+      const { data: anticiposData } = await supabase
+        .from('cash_movements')
+        .select('*')
+        .eq('cargo', 'Anticipo de Cliente')
+        .eq('usuario', openRegister.users?.name || user?.name)
+        .gte('created_at', openRegister.opened_at)
+        .lte('created_at', new Date().toISOString());
+
+      // Parse cash/non-cash amounts from the description: [Efectivo: $X Transferencia: $Y Cheque: $Z]
+      const anticipos = (anticiposData || []).map((mov: any) => {
+        const desc = mov.descripcion || '';
+        const total = Math.abs(mov.monto || 0);
+        const efectivoMatch = desc.match(/Efectivo:\s*\$?([\d.]+)/i);
+        const transferenciaMatch = desc.match(/Transferencia:\s*\$?([\d.]+)/i);
+        const chequeMatch = desc.match(/Cheque:\s*\$?([\d.]+)/i);
+        const efectivo = efectivoMatch ? parseFloat(efectivoMatch[1]) : 0;
+        const transferencia = transferenciaMatch ? parseFloat(transferenciaMatch[1]) : 0;
+        const cheque = chequeMatch ? parseFloat(chequeMatch[1]) : 0;
+        const noEfectivo = transferencia + cheque;
+        // Extract client name from description (format: "NAME - ...")
+        const clientName = desc.split(' - ')[0] || 'Cliente';
+        return { clientName, total, efectivo, transferencia, cheque, noEfectivo, descripcion: desc };
+      });
+      const totalAnticipos = anticipos.reduce((sum: number, a: any) => sum + a.total, 0);
+      const totalAnticiposEfectivo = anticipos.reduce((sum: number, a: any) => sum + a.efectivo, 0);
+      const totalAnticiposNoEfectivo = anticipos.reduce((sum: number, a: any) => sum + a.noEfectivo, 0);
+
       const totalSales = salesData?.reduce((sum, sale) => sum + sale.total, 0) || 0;
 
       const ticketCount = salesData?.length || 0;
@@ -577,6 +605,19 @@ ${abonosCredito.length > 0 ? `
 ABONOS A CREDITO (${abonosCredito.length}):
 ${abonosCredito.map((abono: any, i: number) => `  ${i + 1}. ${abono.descripcion || 'Abono'}: $${Math.abs(abono.monto).toFixed(2)}`).join('\n')}
 - Total Abonos: $${totalAbonosCredito.toFixed(2)}
+` : ''}${anticipos.length > 0 ? `
+
+ANTICIPOS RECIBIDOS (${anticipos.length}):
+${anticipos.map((a: any, i: number) => {
+  const lines = [`  ${i + 1}. ${a.clientName}: $${a.total.toFixed(2)}`];
+  if (a.efectivo > 0) lines.push(`     + Efectivo (en caja): $${a.efectivo.toFixed(2)}`);
+  if (a.transferencia > 0) lines.push(`     + Transferencia (no en caja): $${a.transferencia.toFixed(2)}`);
+  if (a.cheque > 0) lines.push(`     + Cheque (no en caja): $${a.cheque.toFixed(2)}`);
+  return lines.join('\n');
+}).join('\n')}
+- Total Anticipos: $${totalAnticipos.toFixed(2)}
+- Efectivo de Anticipos: $${totalAnticiposEfectivo.toFixed(2)}${totalAnticiposNoEfectivo > 0 ? `
+- No en Caja (transf/cheque): $${totalAnticiposNoEfectivo.toFixed(2)}` : ''}
 ` : ''}
 EFECTIVO ESPERADO:
 - Apertura: $${openRegister.opening_amount.toFixed(2)}
