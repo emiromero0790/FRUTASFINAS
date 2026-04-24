@@ -562,9 +562,10 @@ SALIDAS DE EFECTIVO:
 
 EFECTIVO ESPERADO:
 - Apertura: $${cashRegister.opening_amount.toFixed(2)}
-- + Ventas: $${totalSales.toFixed(2)}
-- + Abonos Crédito: $${totalCreditPayments.toFixed(2)}
-- - Salidas: $${totalCashMovements.toFixed(2)}
+- + Efectivo Recibido: $${freshTotalCash.toFixed(2)}
+  (ventas + abonos + anticipos en efectivo)${deletedCashTotal > 0 ? `
+- - Cancelaciones Efectivo: $${deletedCashTotal.toFixed(2)}` : ''}${totalCashMovements > 0 ? `
+- - Salidas de Caja: $${totalCashMovements.toFixed(2)}` : ''}
 - = Efectivo Esperado: $${expectedCash.toFixed(2)}
 
 ==================
@@ -632,9 +633,10 @@ ${new Date().toLocaleString('es-MX')}
                         <br>
                         <div>EFECTIVO ESPERADO:</div>
                         <div>- Apertura: $${cashRegister.opening_amount.toFixed(2)}</div>
-                        <div>- + Ventas: $${totalSales.toFixed(2)}</div>
-                        <div>- + Abonos Crédito: $${totalCreditPayments.toFixed(2)}</div>
-                        <div>- - Salidas: $${totalCashMovements.toFixed(2)}</div>
+                        <div>- + Efectivo Recibido: $${freshTotalCash.toFixed(2)}</div>
+                        <div>&nbsp;&nbsp;(ventas + abonos + anticipos en efectivo)</div>
+                        ${deletedCashTotal > 0 ? `<div>- - Cancelaciones Efectivo: $${deletedCashTotal.toFixed(2)}</div>` : ''}
+                        ${totalCashMovements > 0 ? `<div>- - Salidas de Caja: $${totalCashMovements.toFixed(2)}</div>` : ''}
                         <div class="total">- = Efectivo Esperado: $${expectedCash.toFixed(2)}</div>
                         <br>
                         <div class="separator">==================</div>
