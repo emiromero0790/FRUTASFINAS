@@ -197,7 +197,7 @@ export function POSCashMovementsModal({ onClose }: POSCashMovementsModalProps) {
         monto: item.monto,
         cargo: item.cargo,
         numero_caja: item.numero_caja,
-        descripcion: item.descripcion,
+        descripcion: (item.descripcion || '').replace(/\|TOTAL:[\d.]+/, '').trim(),
         usuario: item.usuario,
         created_at: item.created_at
       }));
@@ -499,8 +499,8 @@ ${new Date().toLocaleString('es-MX')}
   const filteredMovements = dateFilteredMovements.filter(m => {
     if (activeTab === 'boveda') return m.tipo === 'caja_mayor';
     if (activeTab === 'ingreso') return isIncome(m) && m.tipo !== 'caja_mayor';
-    // gastos tab includes all movement types except caja_mayor and ingresos
-    return m.tipo !== 'caja_mayor' && !isIncome(m);
+    // gastos tab includes all movement types except caja_mayor and ingresos; exclude zero-amount entries
+    return m.tipo !== 'caja_mayor' && !isIncome(m) && m.monto !== 0;
   });
 
   // Calculate totals from date-filtered movements

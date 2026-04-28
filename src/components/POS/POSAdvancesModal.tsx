@@ -153,8 +153,10 @@ export function POSAdvancesModal({ onClose, cashRegisterId, isCashRegisterOpen =
         const description = mov.descripcion || '';
         const usages = parseUsages(description);
         const totalUsed = usages.reduce((sum, u) => sum + u.amount, 0);
-        // monto is the original amount and never changes
-        const originalAmount = Math.abs(mov.monto);
+        // Read original amount from |TOTAL: tag if present (new records store only cash in monto)
+        // Fallback to Math.abs(monto) for old records without the tag
+        const totalTagMatch = description.match(/\|TOTAL:([\d.]+)/);
+        const originalAmount = totalTagMatch ? parseFloat(totalTagMatch[1]) : Math.abs(mov.monto);
         
         // Check for liquidations - support both old |LIQUIDADO and new |LIQ formats
         // Sum all liquidation amounts (for partial liquidations)
@@ -321,13 +323,16 @@ export function POSAdvancesModal({ onClose, cashRegisterId, isCashRegisterOpen =
       if (paymentData.cheque.monto > 0) paymentMethodDesc += `Cheque: $${paymentData.cheque.monto.toFixed(2)} `;
       if (paymentData.transferencia.monto > 0) paymentMethodDesc += `Transferencia: $${paymentData.transferencia.monto.toFixed(2)} `;
       
+      // Calculate cash portion BEFORE insert
+      const netCashReceived = Math.max(0, paymentData.efectivo - cambio);
+
       const { data: movement, error } = await supabase
         .from('cash_movements')
         .insert({
           tipo: 'otros',
-          monto: newAdvance.amount,
+          monto: netCashReceived,
           cargo: 'Anticipo de Cliente',
-          descripcion: `${client.name} - ${newAdvance.description || 'Anticipo recibido'} [${paymentMethodDesc.trim()}]`,
+          descripcion: `${client.name} - ${newAdvance.description || 'Anticipo recibido'} [${paymentMethodDesc.trim()}]|TOTAL:${newAdvance.amount.toFixed(2)}`,
           usuario: user?.name || 'Sistema',
           numero_caja: 'CAJA-01',
           fecha: new Date().toISOString().split('T')[0]
@@ -336,10 +341,6 @@ export function POSAdvancesModal({ onClose, cashRegisterId, isCashRegisterOpen =
         .single();
 
       if (error) throw error;
-
-      // Calculate amounts
-      // Net cash = efectivo minus any change that must be returned (affects expected cash)
-      const netCashReceived = Math.max(0, paymentData.efectivo - cambio);
       const transferAmount = paymentData.transferencia.monto || 0;
       const chequeAmount = paymentData.cheque.monto || 0;
       
@@ -719,7 +720,7 @@ FOLIO: ${advance.ticket_number}
 ${separatorThin}
 
 CLIENTE: ${advance.client_name}
-${advance.description ? `CONCEPTO: ${advance.description}` : ''}
+${advance.description ? `CONCEPTO: ${advance.description.replace(/\|TOTAL:[\d.]+/, '').trim()}` : ''}
 
 ${separator}
                      MONTO RECIBIDO
