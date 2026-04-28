@@ -406,8 +406,8 @@ ${new Date().toLocaleString('es-MX')}
   };
 
   const getTipoLabel = (tipo: string, cargo?: string) => {
-    // Check if it's an income entry first
     if (cargo?.startsWith('INGRESO:')) return 'Ingreso';
+    if (cargo === 'Anticipo de Cliente') return 'Anticipo';
     switch (tipo) {
       case 'caja_mayor': return 'Bóveda';
       case 'deposito_bancario': return 'Depósito Bancario';
@@ -421,8 +421,8 @@ ${new Date().toLocaleString('es-MX')}
   };
 
   const getTipoColor = (tipo: string, cargo?: string) => {
-    // Check if it's an income entry first
     if (cargo?.startsWith('INGRESO:')) return 'bg-green-100 text-green-800';
+    if (cargo === 'Anticipo de Cliente') return 'bg-green-100 text-green-800';
     switch (tipo) {
       case 'caja_mayor': return 'bg-indigo-100 text-indigo-800';
       case 'deposito_bancario': return 'bg-green-100 text-green-800';
@@ -493,7 +493,7 @@ ${new Date().toLocaleString('es-MX')}
     : movements;
   
   // Helper to check if movement is an income entry (identified by INGRESO: prefix in cargo)
-  const isIncome = (m: CashMovement) => m.cargo?.startsWith('INGRESO:') || m.monto < 0;
+  const isIncome = (m: CashMovement) => m.cargo?.startsWith('INGRESO:') || m.monto < 0 || m.cargo === 'Anticipo de Cliente';
   
   // Then apply tab filter
   const filteredMovements = dateFilteredMovements.filter(m => {
