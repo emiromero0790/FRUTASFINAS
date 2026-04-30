@@ -213,7 +213,7 @@ export function POSCreditPaymentsModal({ onClose, onPaymentProcessed }: POSCredi
         .from('cash_movements')
         .select('*')
         .eq('cargo', 'Anticipo de Cliente')
-        .gt('monto', 0)
+        .gte('monto', 0)
         .order('created_at', { ascending: false });
 
       if (error) throw error;
