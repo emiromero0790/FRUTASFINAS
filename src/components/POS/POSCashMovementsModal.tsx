@@ -498,7 +498,7 @@ ${new Date().toLocaleString('es-MX')}
   // Then apply tab filter
   const filteredMovements = dateFilteredMovements.filter(m => {
     if (activeTab === 'boveda') return m.tipo === 'caja_mayor';
-    if (activeTab === 'ingreso') return isIncome(m) && m.tipo !== 'caja_mayor';
+    if (activeTab === 'ingreso') return isIncome(m) && m.tipo !== 'caja_mayor' && m.monto !== 0;
     // gastos tab includes all movement types except caja_mayor and ingresos; exclude zero-amount entries
     return m.tipo !== 'caja_mayor' && !isIncome(m) && m.monto !== 0;
   });
