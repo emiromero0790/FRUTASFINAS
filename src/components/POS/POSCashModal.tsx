@@ -4,6 +4,7 @@ import { X, DollarSign, Calculator, TrendingUp, Clock, Gift } from 'lucide-react
 import { CashRegister } from '../../types/pos';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../context/AuthContext';
+import { formatDateMX } from '../../utils/timezone';
 
 interface Anticipo {
   id: string;
@@ -484,7 +485,7 @@ RESUMEN GENERAL
 INFORMACIÓN DE LA CAJA:
 - Usuario: ${user?.name || 'Usuario'}
 - Avatar: ${user?.avatar || 'Sin avatar'}
-- Fecha: ${new Date().toLocaleDateString('es-MX')}
+- Fecha: ${formatDateMX(new Date())}
 - Hora: ${new Date().toLocaleTimeString('es-MX')}
 - Caja ID: ${cashRegister.id.slice(-6).toUpperCase()}
 
@@ -555,7 +556,7 @@ ${new Date().toLocaleString('es-MX')}
                         <div>INFORMACIÓN DE LA CAJA:</div>
                         <div>- Usuario: ${user?.name || 'Usuario'}</div>
                         <div>- Avatar: ${user?.avatar || 'Sin avatar'}</div>
-                        <div>- Fecha: ${new Date().toLocaleDateString('es-MX')}</div>
+                        <div>- Fecha: ${formatDateMX(new Date())}</div>
                         <div>- Hora: ${new Date().toLocaleTimeString('es-MX')}</div>
                         <div>- Caja ID: ${cashRegister.id.slice(-6).toUpperCase()}</div>
                         <br>

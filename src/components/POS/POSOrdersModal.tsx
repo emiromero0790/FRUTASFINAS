@@ -5,6 +5,7 @@ import { useAuth } from '../../context/AuthContext';
 import { supabase } from '../../lib/supabase';
 import { POSEditSaleModal } from './POSEditSaleModal';
 import { getTicketDataForSale, ParsedTicketData } from '../../utils/ticketParser';
+import { formatDateMX } from '../../utils/timezone';
 
 type DateFilter = 'hoy' | 'semana' | 'mes' | 'todo' | 'rango';
 
@@ -492,7 +493,7 @@ TICKET DE PAGO (REIMPRESION)
 
 ID VENTA: ${order.id}
 FOLIO: ${folio}
-FECHA: ${date.toLocaleDateString('es-MX')}
+FECHA: ${formatDateMX(date)}
 HORA: ${date.toLocaleTimeString('es-MX')}
 
 CLIENTE: ${order.client_name}
@@ -878,7 +879,7 @@ return (
                   </div>
                   <div className="flex gap-3 mt-1 flex-wrap">
                     <span className="text-gray-400 text-xs">
-                      Venta: {sale.date ? new Date(sale.date).toLocaleDateString('es-MX') : '—'}
+                      Venta: {sale.date ? formatDateMX(sale.date) : '—'}
                     </span>
                     <span className="text-red-400 text-xs flex items-center gap-1">
                       <Ban size={10} />
@@ -925,7 +926,7 @@ return (
                   {order.id.slice(-6).toUpperCase()}
                 </td>
                 <td className="p-1 sm:p-2 lg:p-3 text-gray-700">
-                  {new Date(order.date).toLocaleDateString('es-MX')}
+                  {formatDateMX(order.date)}
                 </td>
                 <td className="p-1 sm:p-2 lg:p-3 text-right font-mono text-green-600 font-bold">
                   ${order.total.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
@@ -1146,7 +1147,7 @@ return (
                   </div>
                   <div className="flex justify-between">
                     <span className="text-gray-600">Fecha:</span>
-                    <span>{new Date(selectedOrderDetail.date).toLocaleDateString('es-MX')}</span>
+                    <span>{formatDateMX(selectedOrderDetail.date)}</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-gray-600">Hora:</span>

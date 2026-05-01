@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo } from 'react';
 import { X, Search, DollarSign, User, AlertCircle, Eye } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../context/AuthContext';
+import { formatDateMX } from '../../utils/timezone';
 
 interface CreditSale {
   id: string;
@@ -769,7 +770,7 @@ export function POSCreditPaymentsModal({ onClose, onPaymentProcessed }: POSCredi
 COMPROBANTE DE ABONO A CREDITO
 ================================================
 Ref: ${refNumber}
-Fecha: ${new Date().toLocaleDateString('es-MX')}
+Fecha: ${formatDateMX(new Date())}
 Hora: ${new Date().toLocaleTimeString('es-MX')}
 ================================================
 CLIENTE: ${selectedClient?.client_name}
@@ -976,7 +977,7 @@ Atendio: ${user?.name || 'Usuario POS'}
                           <td className="p-2 sm:p-3">
                             <div className="font-medium text-gray-900">{client.client_name}</div>
                             <div className="text-xs text-gray-500">
-                              Desde: {new Date(client.oldest_sale_date).toLocaleDateString('es-MX')}
+                              Desde: {formatDateMX(client.oldest_sale_date)}
                             </div>
                           </td>
                           <td className="p-2 sm:p-3 text-center">
@@ -1063,7 +1064,7 @@ Atendio: ${user?.name || 'Usuario POS'}
                     {selectedClient.sales.map((sale, index) => (
                       <tr key={sale.id} className={`border-b ${index % 2 === 0 ? 'bg-white' : 'bg-gray-50'}`}>
                         <td className="p-3 font-mono text-orange-600">#{sale.id.slice(-6).toUpperCase()}</td>
-                        <td className="p-3 text-gray-700">{new Date(sale.date).toLocaleDateString('es-MX')}</td>
+                        <td className="p-3 text-gray-700">{formatDateMX(sale.date)}</td>
                         <td className="p-3 text-right font-mono">${sale.original_total.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</td>
                         <td className="p-3 text-right font-mono text-green-600">${sale.amount_paid.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</td>
                         <td className="p-3 text-right font-mono font-bold text-red-600">${sale.balance.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</td>
@@ -1201,7 +1202,7 @@ Atendio: ${user?.name || 'Usuario POS'}
                               />
                             </td>
                             <td className="p-3 font-mono text-orange-600">#{sale.id.slice(-6).toUpperCase()}</td>
-                            <td className="p-3 text-gray-700">{new Date(sale.date).toLocaleDateString('es-MX')}</td>
+                            <td className="p-3 text-gray-700">{formatDateMX(sale.date)}</td>
                             <td className="p-3 text-right font-mono text-red-600">${selection.original_balance.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</td>
                             <td className="p-3 text-right">
                               <input

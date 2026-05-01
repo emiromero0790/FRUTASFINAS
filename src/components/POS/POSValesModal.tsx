@@ -2,6 +2,7 @@ import { useState, useEffect, Fragment } from 'react';
 import { X, FileText, Search, Plus, DollarSign, ShoppingCart, Calendar, Filter, Trash2, ChevronDown, ChevronRight, Package } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../context/AuthContext';
+import { formatDateMX } from '../../utils/timezone';
 
 type DateFilterType = 'today' | 'week' | 'month' | 'all' | 'range';
 
@@ -473,7 +474,7 @@ export function POSValesModal({ onClose }: POSValesModalProps) {
   const downloadValeTicket = (vale: Vale) => {
     const separator = '================================================';
     const separatorThin = '------------------------------------------------';
-    const dateStr = new Date(vale.fecha_expedicion).toLocaleDateString('es-MX');
+    const dateStr = formatDateMX(vale.fecha_expedicion);
     const timeStr = new Date().toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
 
     let ticketContent = `
@@ -528,7 +529,7 @@ para el cliente a quien fue emitido.
 CONSERVE ESTE COMPROBANTE
 ${separator}
       Documento sin valor fiscal
-      Fecha de impresion: ${new Date().toLocaleDateString('es-MX')}
+      Fecha de impresion: ${formatDateMX(new Date())}
 ${separator}
 `;
 
@@ -546,7 +547,7 @@ ${separator}
   const generateRefundTicket = (clientName: string, amount: number, description: string): string => {
     const separator = '================================================';
     const separatorThin = '------------------------------------------------';
-    const dateStr = new Date().toLocaleDateString('es-MX');
+    const dateStr = formatDateMX(new Date());
     const timeStr = new Date().toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
     const refNumber = `DEV-${Date.now().toString().slice(-8)}`;
 
@@ -964,7 +965,7 @@ ${separator}
                           <td className="p-3 font-mono text-orange-600 font-bold">{vale.folio_vale}</td>
                           <td className="p-3 font-mono text-blue-600">{vale.folio_remision}</td>
                           <td className="p-3 text-gray-700">
-                            {new Date(vale.fecha_expedicion).toLocaleDateString('es-MX')}
+                            {formatDateMX(vale.fecha_expedicion)}
                           </td>
                           <td className="p-3 text-gray-900 font-medium">{vale.cliente}</td>
                           <td className="p-3 text-right font-mono text-gray-900">
@@ -1134,7 +1135,7 @@ ${separator}
                                 className="hover:bg-orange-50 cursor-pointer border-b border-gray-100 last:border-0"
                               >
                                 <td className="px-3 py-2 font-mono text-blue-600">{sale.id.slice(-8).toUpperCase()}</td>
-                                <td className="px-3 py-2 text-gray-700">{new Date(sale.created_at).toLocaleDateString('es-MX')}</td>
+                                <td className="px-3 py-2 text-gray-700">{formatDateMX(sale.created_at)}</td>
                                 <td className="px-3 py-2 text-right text-green-600 font-medium">${sale.total.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</td>
                                 <td className="px-3 py-2 text-gray-800">{sale.client_name}</td>
                                 <td className="px-3 py-2 text-center">

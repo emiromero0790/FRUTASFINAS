@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { ChevronLeft, ChevronRight, Download, Search } from 'lucide-react';
+import { formatDateMX } from '../../utils/timezone';
 
 interface Column {
   key: string;
@@ -140,7 +141,7 @@ export function DataTable({
                     if (typeof value === 'number' && col.key.includes('amount') || col.key.includes('total') || col.key.includes('price') || col.key.includes('cost')) {
                       value = `$${value.toLocaleString('es-MX', { minimumFractionDigits: 2 })}`;
                     } else if (col.key.includes('date') && value) {
-                      value = new Date(value).toLocaleDateString('es-MX');
+                      value = formatDateMX(value);
                     }
                   }
                   return `<td>${value}</td>`;

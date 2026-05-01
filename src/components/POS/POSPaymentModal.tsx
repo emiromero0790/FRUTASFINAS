@@ -10,6 +10,7 @@ import { useAuth } from '../../context/AuthContext';
 import { PermissionModal } from '../Common/PermissionModal';
 import { useOnlineStatus } from '../../context/OnlineStatusContext';
 import { getOfflineClients, OfflineClient } from '../../db/indexeddb';
+import { formatDateMX } from '../../utils/timezone';
 
 
 
@@ -1524,7 +1525,7 @@ TICKET DE PAGO
 
 ID VENTA: ${order.id}
 FOLIO: ${order.id.slice(-6).toUpperCase()}
-FECHA: ${new Date().toLocaleDateString('es-MX')}
+FECHA: ${formatDateMX(new Date())}
 HORA: ${new Date().toLocaleTimeString('es-MX')}
 
 CLIENTE: ${order.client_name}
@@ -1651,7 +1652,7 @@ COMPROBANTE DE VENTA A CREDITO
 
 ID VENTA: ${order.id}
 FOLIO: ${order.id.slice(-6).toUpperCase()}
-FECHA: ${new Date().toLocaleDateString('es-MX')}
+FECHA: ${formatDateMX(new Date())}
 HORA: ${new Date().toLocaleTimeString('es-MX')}
 
 CLIENTE: ${order.client_name}
@@ -1715,7 +1716,7 @@ COMPROBANTE DE VENTA A CREDITO
 
 ID VENTA: ${order.id}
 FOLIO: ${order.id.slice(-6).toUpperCase()}
-FECHA: ${new Date().toLocaleDateString('es-MX')}
+FECHA: ${formatDateMX(new Date())}
 HORA: ${new Date().toLocaleTimeString('es-MX')}
 
 CLIENTE: ${order.client_name}

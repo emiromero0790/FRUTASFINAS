@@ -1,3 +1,29 @@
+/**
+ * Formats a date string or Date object to the Mexico City locale (es-MX),
+ * correctly handling date-only strings (YYYY-MM-DD) which JavaScript
+ * would otherwise parse as UTC midnight — causing an off-by-one day error
+ * for users in UTC-6 (America/Mexico_City).
+ */
+export const formatDateMX = (dateInput: string | Date | null | undefined): string => {
+  if (!dateInput) return '—';
+
+  let date: Date;
+  if (typeof dateInput === 'string') {
+    // Date-only strings (e.g. "2026-05-01") are parsed by JS as UTC midnight.
+    // In UTC-6 this renders as Apr 30. Fix by constructing with local components.
+    if (/^\d{4}-\d{2}-\d{2}$/.test(dateInput)) {
+      const [y, m, d] = dateInput.split('-').map(Number);
+      date = new Date(y, m - 1, d, 12, 0, 0);
+    } else {
+      date = new Date(dateInput);
+    }
+  } else {
+    date = dateInput;
+  }
+
+  return date.toLocaleDateString('es-MX', { timeZone: 'America/Mexico_City' });
+};
+
 export const getMexicoCityDate = (): Date => {
   const now = new Date();
   const mexicoTime = new Date(now.toLocaleString('en-US', { timeZone: 'America/Mexico_City' }));

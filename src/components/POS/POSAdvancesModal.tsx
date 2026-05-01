@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { X, Search, DollarSign, Calendar, User, Plus, Trash2, Filter, History, CheckCircle, Download, Eye, Users, Banknote } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../context/AuthContext';
+import { formatDateMX } from '../../utils/timezone';
 
 interface CuentaBancaria {
   id: string;
@@ -800,7 +801,7 @@ para el cliente a quien fue emitido.
 CONSERVE ESTE COMPROBANTE
 ${separator}
       Documento sin valor fiscal
-      Fecha de impresion: ${new Date().toLocaleDateString('es-MX')}
+      Fecha de impresion: ${formatDateMX(new Date())}
 ${separator}
 `;
 
@@ -1145,7 +1146,7 @@ ${separator}
                               {advance.client_name}
                             </td>
                             <td className="p-3 text-gray-700">
-                              {new Date(advance.date).toLocaleDateString('es-MX')}
+                              {formatDateMX(advance.date)}
                             </td>
                             <td className="p-3 text-right font-mono text-gray-600">
                               ${advance.original_amount.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
@@ -1433,7 +1434,7 @@ ${separator}
                   <div key={`uso-${index}`} className="flex justify-between items-center bg-orange-50 border border-orange-200 rounded-lg p-3">
                     <div>
                       <div className="font-mono text-sm text-orange-700">Venta #{usage.saleId}</div>
-                      <div className="text-xs text-gray-500">{new Date(usage.date).toLocaleDateString('es-MX')}</div>
+                      <div className="text-xs text-gray-500">{formatDateMX(usage.date)}</div>
                     </div>
                     <div className="font-mono font-bold text-orange-600">
                       -${usage.amount.toLocaleString('es-MX', { minimumFractionDigits: 2 })}

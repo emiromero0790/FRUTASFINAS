@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { X, DollarSign, Plus, Calendar, Building2, Vault, Receipt, ChevronLeft, ChevronRight, Filter, TrendingUp, Ban } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../context/AuthContext';
-import { getMexicoCityDate, getMexicoCityDateString } from '../../utils/timezone';
+import { getMexicoCityDate, getMexicoCityDateString, formatDateMX } from '../../utils/timezone';
 
 type DateFilterType = 'today' | 'week' | 'month' | 'custom' | 'all';
 
@@ -224,7 +224,7 @@ export function POSCashMovementsModal({ onClose }: POSCashMovementsModalProps) {
 
 TIPO: ${tipoTexto}
 
-FECHA: ${new Date(movement.fecha).toLocaleDateString('es-MX')}
+FECHA: ${formatDateMX(movement.fecha)}
 HORA: ${new Date(movement.created_at).toLocaleTimeString('es-MX')}
 
 -------------------------------------
@@ -585,13 +585,13 @@ ${new Date().toLocaleString('es-MX')}
                 <div className="ml-auto text-sm text-gray-600 bg-white px-3 py-1.5 rounded-lg border border-gray-200">
                   {dateFilter === 'custom' ? (
                     <span>
-                      {new Date(customStartDate).toLocaleDateString('es-MX')} - {new Date(customEndDate).toLocaleDateString('es-MX')}
+                      {formatDateMX(customStartDate)} - {formatDateMX(customEndDate)}
                     </span>
                   ) : (
                     <span>
                       {dateRange && (
                         <>
-                          {dateRange.start.toLocaleDateString('es-MX')} - {dateRange.end.toLocaleDateString('es-MX')}
+                          {formatDateMX(dateRange.start)} - {formatDateMX(dateRange.end)}
                         </>
                       )}
                     </span>

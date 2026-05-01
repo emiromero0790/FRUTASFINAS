@@ -3,7 +3,7 @@ import { DataTable } from '../../components/Common/DataTable';
 import { useClients } from '../../hooks/useClients';
 import { supabase } from '../../lib/supabase';
 import { Users, DollarSign, Download, FileSpreadsheet, Eye, X, Calendar } from 'lucide-react';
-import { getMexicoCityDate, getMexicoCityDateString } from '../../utils/timezone';
+import { getMexicoCityDate, getMexicoCityDateString, formatDateMX } from '../../utils/timezone';
 
 interface ClienteCreditoData {
   id: string;
@@ -163,7 +163,7 @@ export function ClientesCredito() {
         
         <div class="client-info">
           <div class="info-row"><strong>Cliente:</strong> ${cliente.nombre}</div>
-          <div class="info-row"><strong>Periodo:</strong> ${new Date(firstDayOfMonth).toLocaleDateString('es-MX')} al ${new Date(today).toLocaleDateString('es-MX')}</div>
+          <div class="info-row"><strong>Periodo:</strong> ${formatDateMX(firstDayOfMonth)} al ${formatDateMX(today)}</div>
           <div class="info-row"><strong>Limite de Credito:</strong> $${cliente.credito_limite.toFixed(2)}</div>
           <div class="info-row"><strong>Saldo Actual:</strong> $${cliente.saldo_adeudo.toFixed(2)}</div>
         </div>
@@ -181,7 +181,7 @@ export function ClientesCredito() {
           <tbody>
             ${movimientos.map(m => `
               <tr>
-                <td>${new Date(m.fecha).toLocaleDateString('es-MX')}</td>
+                <td>${formatDateMX(m.fecha)}</td>
                 <td class="${m.tipo === 'COMPRA' ? 'compra' : 'abono'}">${m.tipo}</td>
                 <td>${m.referencia}</td>
                 <td class="${m.tipo === 'COMPRA' ? 'compra' : 'abono'}">
@@ -272,7 +272,7 @@ export function ClientesCredito() {
       <body>
         <div class="header">
           <div class="title">RESUMEN CLIENTES CON CREDITO</div>
-          <div>Sistema ERP DURAN - Periodo: ${new Date(firstDayOfMonth).toLocaleDateString('es-MX')} al ${new Date(today).toLocaleDateString('es-MX')}</div>
+          <div>Sistema ERP DURAN - Periodo: ${formatDateMX(firstDayOfMonth)} al ${formatDateMX(today)}</div>
         </div>
         
         <div class="summary">
@@ -579,7 +579,7 @@ export function ClientesCredito() {
                     <tbody>
                       {movimientos.map((mov, idx) => (
                         <tr key={idx} className="border-b hover:bg-gray-50">
-                          <td className="px-4 py-3 text-sm">{new Date(mov.fecha).toLocaleDateString('es-MX')}</td>
+                          <td className="px-4 py-3 text-sm">{formatDateMX(mov.fecha)}</td>
                           <td className="px-4 py-3">
                             <span className={`px-2 py-1 rounded text-xs font-semibold ${mov.tipo === 'COMPRA' ? 'bg-red-100 text-red-700' : 'bg-green-100 text-green-700'}`}>
                               {mov.tipo}

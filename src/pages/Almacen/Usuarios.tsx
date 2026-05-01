@@ -5,6 +5,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useUsuarios, UsuarioSistema } from '../../hooks/useUsuarios';
 import { useWarehouseTransfers } from '../../hooks/useWarehouseTransfers';
 import { Plus, Edit, Trash2, Eye, Search, User, Shield, Settings, X } from 'lucide-react';
+import { formatDateMX } from '../../utils/timezone';
 
 export function Usuarios() {
   const { user } = useAuth();
@@ -669,7 +670,7 @@ export function Usuarios() {
                     </div>
                     <div>
                       <label className="block text-sm font-medium text-gray-600">Fecha de Registro</label>
-                      <p className="text-gray-900">{new Date(viewingUsuario.created_at).toLocaleDateString('es-MX')}</p>
+                      <p className="text-gray-900">{formatDateMX(viewingUsuario.created_at)}</p>
                     </div>
                   </div>
                 </div>

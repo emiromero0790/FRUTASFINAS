@@ -8,6 +8,7 @@ import { useAuth } from '../../context/AuthContext';
 
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
+import { formatDateMX } from '../../utils/timezone';
 
 
 
@@ -291,7 +292,7 @@ export function POSCashCutsModal({ onClose, isOnline = true }: POSCashCutsModalP
     
     doc.setFontSize(14);
     doc.setTextColor(0, 0, 0);
-    doc.text(new Date(cut.date).toLocaleDateString('es-MX'), pageWidth / 2, 28, { align: 'center' });
+    doc.text(formatDateMX(cut.date), pageWidth / 2, 28, { align: 'center' });
 
     let yPos = 40;
 
@@ -556,7 +557,7 @@ PRE CORTE DE CAJA
 
 RESUMEN GENERAL:
 - Usuario: ${openRegister.users?.name || 'Usuario'}
-- Fecha: ${new Date().toLocaleDateString('es-MX')}
+- Fecha: ${formatDateMX(new Date())}
 - Hora: ${new Date().toLocaleTimeString('es-MX')}
 - Caja ID: ${openRegister.id.slice(-6).toUpperCase()}
 
@@ -663,7 +664,7 @@ PRE CORTE DE CAJA
 
 RESUMEN GENERAL:
 - Usuario: ${currentCashRegister.users?.name || 'Usuario'}
-- Fecha: ${new Date().toLocaleDateString('es-MX')}
+- Fecha: ${formatDateMX(new Date())}
 - Hora: ${new Date().toLocaleTimeString('es-MX')}
 - Caja ID: ${currentCashRegister.id.slice(-6).toUpperCase()}
 
@@ -1003,7 +1004,7 @@ ${new Date().toLocaleString('es-MX')}
 
                       <td className="p-1 sm:p-2 lg:p-3 text-gray-900 font-medium">
 
-                        {new Date(cut.date).toLocaleDateString('es-MX')}
+                        {formatDateMX(cut.date)}
 
                       </td>
 
@@ -1126,7 +1127,7 @@ ${new Date().toLocaleString('es-MX')}
 
                   <h3 className="text-white font-bold text-sm sm:text-base lg:text-lg">
 
-                    Detalle del Corte - {new Date(selectedCut.date).toLocaleDateString('es-MX')}
+                    Detalle del Corte - {formatDateMX(selectedCut.date)}
 
                   </h3>
 
@@ -1170,7 +1171,7 @@ ${new Date().toLocaleString('es-MX')}
 
                         <span className="text-gray-600">Fecha:</span>
 
-                        <span className="font-medium">{new Date(selectedCut.date).toLocaleDateString('es-MX')}</span>
+                        <span className="font-medium">{formatDateMX(selectedCut.date)}</span>
 
                       </div>
 

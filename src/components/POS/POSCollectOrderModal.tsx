@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { X, FileText, User, DollarSign, Calendar, Printer } from 'lucide-react';
 import { useSales } from '../../hooks/useSales';
+import { formatDateMX } from '../../utils/timezone';
 
 interface POSCollectOrderModalProps {
   onClose: () => void;
@@ -22,7 +23,7 @@ export function POSCollectOrderModal({ onClose }: POSCollectOrderModalProps) {
 
     const ticketContent = `
 PEDIDO: ${selectedOrder.id.slice(-6).toUpperCase()}
-FECHA: ${new Date(selectedOrder.date).toLocaleDateString('es-MX')}
+FECHA: ${formatDateMX(selectedOrder.date)}
 
 CLIENTE: ${selectedOrder.client_name}
 =====================================
@@ -72,7 +73,7 @@ CÓDIGO DE BARRAS: ${selectedOrder.id}
             <img src="${window.location.origin}/logoduran2.png" alt="DURAN" />
           </div>
           <div class="header">PEDIDO: ${selectedOrder.id.slice(-6).toUpperCase()}</div>
-          <div class="header">FECHA: ${new Date(selectedOrder.date).toLocaleDateString('es-MX')}</div>
+          <div class="header">FECHA: ${formatDateMX(selectedOrder.date)}</div>
           <br>
           <div>CLIENTE: ${selectedOrder.client_name}</div>
           ${selectedOrder.driver ? `<div>CHOFER: ${selectedOrder.driver}</div>` : ''}
@@ -155,7 +156,7 @@ CÓDIGO DE BARRAS: ${selectedOrder.id}
                           </div>
                           <div className="text-sm text-gray-600">{order.client_name}</div>
                           <div className="text-xs text-gray-500">
-                            {new Date(order.date).toLocaleDateString('es-MX')} • {order.items.length} productos
+                            {formatDateMX(order.date)} • {order.items.length} productos
                           </div>
                         </div>
                         <div className="text-right">
@@ -188,7 +189,7 @@ CÓDIGO DE BARRAS: ${selectedOrder.id}
                         PEDIDO: {selectedOrder.id.slice(-6).toUpperCase()}
                       </div>
                       <div className="text-gray-700">
-                        FECHA: {new Date(selectedOrder.date).toLocaleDateString('es-MX')}
+                        FECHA: {formatDateMX(selectedOrder.date)}
                       </div>
                     </div>
                     

@@ -3,6 +3,7 @@ import { Card } from '../../components/Common/Card';
 import { DataTable } from '../../components/Common/DataTable';
 import { useSales } from '../../hooks/useSales';
 import { Calculator, DollarSign, TrendingUp, BarChart3, Download } from 'lucide-react';
+import { formatDateMX } from '../../utils/timezone';
 
 interface VentaPorCaja {
   caja: string;
@@ -133,7 +134,7 @@ export function ReporteVentasCaja() {
               <tr>
                 <td>${venta.caja}</td>
                 <td>${venta.usuario}</td>
-                <td>${new Date(venta.fecha).toLocaleDateString('es-MX')}</td>
+                <td>${formatDateMX(venta.fecha)}</td>
                 <td class="total">$${venta.ventas_efectivo.toLocaleString('es-MX')}</td>
                 <td class="total">$${venta.ventas_tarjeta.toLocaleString('es-MX')}</td>
                 <td class="total">$${venta.ventas_transferencia.toLocaleString('es-MX')}</td>
@@ -181,7 +182,7 @@ export function ReporteVentasCaja() {
       key: 'fecha', 
       label: 'Fecha', 
       sortable: true,
-      render: (value: string) => new Date(value).toLocaleDateString('es-MX')
+      render: (value: string) => formatDateMX(value)
     },
     { 
       key: 'ventas_efectivo', 

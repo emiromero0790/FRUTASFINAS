@@ -9,6 +9,7 @@ import { useAuth } from '../../context/AuthContext';
 import { AutocompleteInput } from '../../components/Common/AutocompleteInput';
 import { supabase } from '../../lib/supabase';
 import { Plus, Edit, FileText, Trash2, ChevronLeft, ChevronRight, SkipForward, X } from 'lucide-react';
+import { formatDateMX } from '../../utils/timezone';
 
 interface Proveedor {
   id: string;
@@ -987,7 +988,7 @@ export function ListadoCompras() {
       key: 'fecha', 
       label: 'Fecha', 
       sortable: true,
-      render: (value: string) => new Date(value).toLocaleDateString('es-MX')
+      render: (value: string) => formatDateMX(value)
     },
     { key: 'proveedor', label: 'Proveedor', sortable: true },
     { 
@@ -1666,7 +1667,7 @@ export function ListadoCompras() {
                 <div className="space-y-3">
                   <div>
                     <span className="text-sm font-medium text-gray-600">Fecha:</span>
-                    <p className="text-gray-900">{new Date(selectedCompra.fecha).toLocaleDateString('es-MX')}</p>
+                    <p className="text-gray-900">{formatDateMX(selectedCompra.fecha)}</p>
                   </div>
                   <div>
                     <span className="text-sm font-medium text-gray-600">Monto Total:</span>

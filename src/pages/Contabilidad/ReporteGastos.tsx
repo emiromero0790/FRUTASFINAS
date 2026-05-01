@@ -3,6 +3,7 @@ import { Card } from '../../components/Common/Card';
 import { DataTable } from '../../components/Common/DataTable';
 import { useExpenses } from '../../hooks/useExpenses';
 import { DollarSign, TrendingDown, Calendar, BarChart3 } from 'lucide-react';
+import { formatDateMX } from '../../utils/timezone';
 
 export function ReporteGastos() {
   const { expenses, loading } = useExpenses();
@@ -35,7 +36,7 @@ export function ReporteGastos() {
       key: 'date', 
       label: 'Fecha', 
       sortable: true,
-      render: (value: string) => new Date(value).toLocaleDateString('es-MX')
+      render: (value: string) => formatDateMX(value)
     },
     { key: 'concept', label: 'Concepto', sortable: true },
     { key: 'category', label: 'Categoría', sortable: true },
@@ -242,7 +243,7 @@ export function ReporteGastos() {
                     <div>
                       <div className="font-medium text-gray-900">{gasto.concept}</div>
                       <div className="text-sm text-gray-500">
-                        {gasto.category} - {new Date(gasto.date).toLocaleDateString('es-MX')}
+                        {gasto.category} - {formatDateMX(gasto.date)}
                       </div>
                     </div>
                     <div className="text-right">

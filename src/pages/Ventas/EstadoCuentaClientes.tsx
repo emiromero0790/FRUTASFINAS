@@ -4,6 +4,7 @@ import { DataTable } from '../../components/Common/DataTable';
 import { useClients } from '../../hooks/useClients';
 import { useSales } from '../../hooks/useSales';
 import { Users, DollarSign, AlertTriangle, TrendingUp, Download, Eye } from 'lucide-react';
+import { formatDateMX } from '../../utils/timezone';
 
 interface EstadoCuenta {
   cliente_id: string;
@@ -133,7 +134,7 @@ export function EstadoCuentaClientes() {
                 <td class="total">$${estado.limite_credito.toLocaleString('es-MX')}</td>
                 <td class="${estado.saldo_actual > 0 ? 'debt' : 'total'}">$${estado.saldo_actual.toLocaleString('es-MX')}</td>
                 <td class="${estado.credito_disponible > 0 ? 'total' : 'debt'}">$${estado.credito_disponible.toLocaleString('es-MX')}</td>
-                <td>${estado.ultima_compra ? new Date(estado.ultima_compra).toLocaleDateString('es-MX') : 'N/A'}</td>
+                <td>${estado.ultima_compra ? formatDateMX(estado.ultima_compra) : 'N/A'}</td>
                 <td class="number">${estado.dias_vencimiento}</td>
                 <td class="${estado.estatus === 'al_corriente' ? 'status-good' : estado.estatus === 'vencido' ? 'status-warning' : 'status-danger'}">
                   ${estado.estatus === 'al_corriente' ? 'Al Corriente' : estado.estatus === 'vencido' ? 'Vencido' : 'Límite Excedido'}
@@ -210,7 +211,7 @@ export function EstadoCuentaClientes() {
         if (!value) return 'N/A';
         const date = new Date(value);
         if (date === null || date === undefined) { return 'N/A'; }
-        return (isNaN(date.getTime()) || !(date instanceof Date)) ? 'N/A' : date.toLocaleDateString('es-MX');
+        return (isNaN(date.getTime()) || !(date instanceof Date)) ? 'N/A' : formatDateMX(date);
       }
     },
     {
@@ -429,7 +430,7 @@ export function EstadoCuentaClientes() {
                       <span>
                         {selectedCliente.ultima_compra ? (() => {
                           const date = new Date(selectedCliente.ultima_compra);
-                          return (date && !isNaN(date.getTime())) ? date.toLocaleDateString('es-MX') : 'N/A';
+                          return (date && !isNaN(date.getTime())) ? formatDateMX(date) : 'N/A';
                         })() : 'N/A'}
                       </span>
                     </div>
@@ -473,7 +474,7 @@ export function EstadoCuentaClientes() {
                         <div key={sale.id} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
                           <div>
                             <div className="font-medium text-gray-900">Venta #{sale.id.slice(-6)}</div>
-                            <div className="text-sm text-gray-500">{new Date(sale.date).toLocaleDateString('es-MX')}</div>
+                            <div className="text-sm text-gray-500">{formatDateMX(sale.date)}</div>
                           </div>
                           <div className="text-right">
                             <div className="font-bold text-green-600">${sale.total.toLocaleString('es-MX')}</div>
@@ -541,7 +542,7 @@ export function EstadoCuentaClientes() {
                             <h3><strong>Información del Cliente:</strong></h3>
                             <p><strong>Nombre:</strong> ${selectedCliente.cliente_nombre}</p>
                             <p><strong>RFC:</strong> ${selectedCliente.rfc}</p>
-                            <p><strong>Última Compra:</strong> ${selectedCliente.ultima_compra ? new Date(selectedCliente.ultima_compra).toLocaleDateString('es-MX') : 'N/A'}</p>
+                            <p><strong>Última Compra:</strong> ${selectedCliente.ultima_compra ? formatDateMX(selectedCliente.ultima_compra) : 'N/A'}</p>
                             <p><strong>Días de Vencimiento:</strong> ${selectedCliente.dias_vencimiento} días</p>
                           </div>
                           
@@ -573,7 +574,7 @@ export function EstadoCuentaClientes() {
                             <tbody>
                               ${clientSales.map(sale => `
                                 <tr>
-                                  <td>${new Date(sale.date).toLocaleDateString('es-MX')}</td>
+                                  <td>${formatDateMX(sale.date)}</td>
                                   <td>#${sale.id.slice(-6).toUpperCase()}</td>
                                   <td>Venta de mercancía</td>
                                   <td class="total">$${sale.total.toLocaleString('es-MX')}</td>

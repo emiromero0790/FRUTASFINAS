@@ -6,6 +6,7 @@ import { PermissionModal } from '../Common/PermissionModal';
 import { useAuth } from '../../context/AuthContext';
 import { useEmpleados } from '../../hooks/useEmpleados';
 import { supabase } from '../../lib/supabase';
+import { formatDateMX } from '../../utils/timezone';
 
 interface POSOrderPanelProps {
   order: POSOrder | null;
@@ -192,7 +193,7 @@ PRE-TICKET (PEDIDO GUARDADO)
 
 ID VENTA: ${order.id}
 FOLIO: ${order.id.slice(-6).toUpperCase()}
-FECHA: ${new Date().toLocaleDateString('es-MX')}
+FECHA: ${formatDateMX(new Date())}
 HORA: ${new Date().toLocaleTimeString('es-MX')}
 
 CLIENTE: ${order.client_name}

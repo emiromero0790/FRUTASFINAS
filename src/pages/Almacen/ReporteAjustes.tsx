@@ -3,6 +3,7 @@ import { Card } from '../../components/Common/Card';
 import { DataTable } from '../../components/Common/DataTable';
 import { useInventoryMovements } from '../../hooks/useInventoryMovements';
 import { TrendingUp, TrendingDown, AlertTriangle, BarChart3 } from 'lucide-react';
+import { formatDateMX } from '../../utils/timezone';
 
 export function ReporteAjustes() {
   const { movements, loading } = useInventoryMovements();
@@ -35,7 +36,7 @@ export function ReporteAjustes() {
       key: 'date', 
       label: 'Fecha', 
       sortable: true,
-      render: (value: string) => new Date(value).toLocaleDateString('es-MX')
+      render: (value: string) => formatDateMX(value)
     },
     { key: 'product_name', label: 'Producto', sortable: true },
     {

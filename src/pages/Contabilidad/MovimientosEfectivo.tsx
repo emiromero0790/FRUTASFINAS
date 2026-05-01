@@ -4,6 +4,7 @@ import { DataTable } from '../../components/Common/DataTable';
 import { supabase } from '../../lib/supabase';
 import { useAutoSync } from '../../hooks/useAutoSync';
 import { Plus, DollarSign, TrendingUp, TrendingDown, Calculator, Building2 } from 'lucide-react';
+import { formatDateMX } from '../../utils/timezone';
 
 interface MovimientoEfectivo {
   id: string;
@@ -177,7 +178,7 @@ export function MovimientosEfectivo() {
       key: 'fecha', 
       label: 'Fecha', 
       sortable: true,
-      render: (value: string) => new Date(value).toLocaleDateString('es-MX')
+      render: (value: string) => formatDateMX(value)
     },
     {
       key: 'tipo',

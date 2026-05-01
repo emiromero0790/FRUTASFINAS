@@ -4,6 +4,7 @@ import { DataTable } from '../../components/Common/DataTable';
 import { useSales } from '../../hooks/useSales';
 import { supabase } from '../../lib/supabase';
 import { FileText, Truck, Printer, ChevronLeft, ChevronRight, SkipForward, Download } from 'lucide-react';
+import { formatDateMX } from '../../utils/timezone';
 
 interface Remision {
   id: string;
@@ -248,7 +249,7 @@ export function ListadoRemisiones() {
               </div>
               <div class="info-item">
                 <span class="info-label">Fecha de Emisión:</span>
-                <span class="info-value">${new Date(remision.fecha_emision).toLocaleDateString('es-MX')}</span>
+                <span class="info-value">${formatDateMX(remision.fecha_emision)}</span>
               </div>
             </div>
 
@@ -360,7 +361,7 @@ export function ListadoRemisiones() {
           <strong>Resumen del Reporte:</strong><br>
           • Total de remisiones: ${remisionesFiltradas.length}<br>
           • Monto total: $${remisionesFiltradas.reduce((sum, r) => sum + r.total, 0).toLocaleString('es-MX')}<br>
-          • Período: ${remisionesFiltradas.length > 0 ? `${new Date(Math.min(...remisionesFiltradas.map(r => new Date(r.fecha_emision).getTime()))).toLocaleDateString('es-MX')} - ${new Date(Math.max(...remisionesFiltradas.map(r => new Date(r.fecha_emision).getTime()))).toLocaleDateString('es-MX')}` : 'N/A'}
+          • Período: ${remisionesFiltradas.length > 0 ? `${formatDateMX(new Date(Math.min(...remisionesFiltradas.map(r => new Date(r.fecha_emision).getTime()))))} - ${formatDateMX(new Date(Math.max(...remisionesFiltradas.map(r => new Date(r.fecha_emision).getTime()))))}` : 'N/A'}
         </div>
         
         <table>
@@ -383,7 +384,7 @@ export function ListadoRemisiones() {
                 <td>${remision.folio}</td>
                 <td>${remision.sucursal}</td>
                 <td>${remision.cliente}</td>
-                <td>${new Date(remision.fecha_emision).toLocaleDateString('es-MX')}</td>
+                <td>${formatDateMX(remision.fecha_emision)}</td>
                 <td class="total">$${remision.total.toLocaleString('es-MX')}</td>
                 <td>${remision.factura}</td>
                 <td>${remision.tipo}</td>
@@ -430,7 +431,7 @@ export function ListadoRemisiones() {
       key: 'fecha_emision', 
       label: 'Fecha Emisión', 
       sortable: true,
-      render: (value: string) => new Date(value).toLocaleDateString('es-MX')
+      render: (value: string) => formatDateMX(value)
     },
     { 
       key: 'total', 
@@ -710,7 +711,7 @@ export function ListadoRemisiones() {
                 <div className="space-y-3">
                   <div>
                     <span className="text-sm font-medium text-gray-600">Fecha Emisión:</span>
-                    <p className="text-gray-900">{new Date(selectedRemision.fecha_emision).toLocaleDateString('es-MX')}</p>
+                    <p className="text-gray-900">{formatDateMX(selectedRemision.fecha_emision)}</p>
                   </div>
                   <div>
                     <span className="text-sm font-medium text-gray-600">Total:</span>

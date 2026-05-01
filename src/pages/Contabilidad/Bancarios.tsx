@@ -4,6 +4,7 @@ import { DataTable } from '../../components/Common/DataTable';
 import { useBankMovements } from '../../hooks/useBankMovements';
 import { useCatalogos } from '../../hooks/useCatalogos';
 import { Plus, TrendingUp, TrendingDown, CreditCard, BarChart3 } from 'lucide-react';
+import { formatDateMX } from '../../utils/timezone';
 
 export function MovimientosBancarios() {
   const { movimientos, loading, error, createMovement } = useBankMovements();
@@ -60,7 +61,7 @@ export function MovimientosBancarios() {
       key: 'fecha', 
       label: 'Fecha', 
       sortable: true,
-      render: (value: string) => new Date(value).toLocaleDateString('es-MX')
+      render: (value: string) => formatDateMX(value)
     },
     { key: 'banco', label: 'Banco', sortable: true },
     { key: 'cuenta', label: 'Cuenta', sortable: true },

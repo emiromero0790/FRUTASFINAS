@@ -28,6 +28,7 @@ import { POSProduct, POSClient } from '../../types/pos';
 import { queueOfflineSale, clearPendingSales } from '../../db/indexeddb';
 import { v4 as uuidv4 } from 'uuid';
 import { useAuth } from '../../context/AuthContext';
+import { formatDateMX } from '../../utils/timezone';
 
 // Helper function to upload ticket to Supabase Storage
 const uploadTicketToStorage = async (saleId: string, ticketContent: string, ticketType: 'regular' | 'credit_client' | 'credit_caja' | 'pre' = 'regular') => {
@@ -1120,7 +1121,7 @@ PRE-TICKET (PEDIDO GUARDADO)
 
 ID VENTA: ${savedOrder.id}
 FOLIO: ${savedOrder.id.slice(-6).toUpperCase()}
-FECHA: ${new Date().toLocaleDateString('es-MX')}
+FECHA: ${formatDateMX(new Date())}
 HORA: ${new Date().toLocaleTimeString('es-MX')}
 
 CLIENTE: ${savedOrder.client_name}

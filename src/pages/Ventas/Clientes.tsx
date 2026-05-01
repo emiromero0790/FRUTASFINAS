@@ -8,6 +8,7 @@ import { AutocompleteInput } from '../../components/Common/AutocompleteInput';
 import { PermissionModal } from '../../components/Common/PermissionModal';
 import { useAuth } from '../../context/AuthContext';
 import { Plus, MapPin, Phone, Mail, CreditCard, Edit, Trash2, Eye, X } from 'lucide-react';
+import { formatDateMX } from '../../utils/timezone';
 
 export function Clientes() {
   const { clients, loading, error, createClient, updateClient, deleteClient } = useClients();
@@ -796,7 +797,7 @@ export function Clientes() {
                             index % 2 === 0 ? 'bg-white' : 'bg-gray-50'
                           }`}>
                             <td className="p-3 text-gray-900">
-                              {new Date(sale.date).toLocaleDateString('es-MX')}
+                              {formatDateMX(sale.date)}
                             </td>
                             <td className="p-3 font-mono text-blue-600">
                               #{sale.id.slice(-6).toUpperCase()}

@@ -6,6 +6,7 @@ import { useProducts } from '../../hooks/useProducts';
 import { useSublineas } from '../../hooks/useSublineas';
 import { Product } from '../../types';
 import { Plus, Edit, Trash2, Eye, X, FileSpreadsheet, FileText, Filter, Search } from 'lucide-react';
+import { formatDateMX } from '../../utils/timezone';
 
 export function Inventario() {
   const { products, loading, error, createProduct, updateProduct, deleteProduct } = useProducts();
@@ -97,7 +98,7 @@ export function Inventario() {
       <body>
         <h1>Reporte de Inventario DURAN ERP</h1>
         <div class="info">
-          Fecha: ${new Date().toLocaleDateString('es-MX')} | 
+          Fecha: ${formatDateMX(new Date())} | 
           ${filterStockPositive ? 'Filtro: Solo productos con stock > 0' : 'Todos los productos'} |
           Total productos: ${filteredProducts.length}
         </div>

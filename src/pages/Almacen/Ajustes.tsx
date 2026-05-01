@@ -7,6 +7,7 @@ import { useWarehouseTransfers } from '../../hooks/useWarehouseTransfers';
 import { useAuth } from '../../context/AuthContext';
 import { AutocompleteInput } from '../../components/Common/AutocompleteInput';
 import { Plus, Package, TrendingUp, TrendingDown, AlertTriangle, Lock, X } from 'lucide-react';
+import { formatDateMX } from '../../utils/timezone';
 
 export function AjustesInventario() {
   const { movements, createMovement, loading } = useInventoryMovements();
@@ -115,7 +116,7 @@ export function AjustesInventario() {
       key: 'date', 
       label: 'Fecha', 
       sortable: true,
-      render: (value: string) => new Date(value).toLocaleDateString('es-MX')
+      render: (value: string) => formatDateMX(value)
     },
     { key: 'product_name', label: 'Producto', sortable: true },
     {

@@ -5,6 +5,7 @@ import { useExpenses } from '../../hooks/useExpenses';
 import { useCatalogos } from '../../hooks/useCatalogos';
 import { Expense } from '../../types';
 import { Plus, TrendingDown, DollarSign, Calendar, Edit, Trash2, X } from 'lucide-react';
+import { formatDateMX } from '../../utils/timezone';
 
 export function Gastos() {
   const { expenses, loading, error, createExpense, updateExpense, deleteExpense } = useExpenses();
@@ -109,7 +110,7 @@ export function Gastos() {
       key: 'date', 
       label: 'Fecha', 
       sortable: true,
-      render: (value: string) => new Date(value).toLocaleDateString('es-MX')
+      render: (value: string) => formatDateMX(value)
     },
     { key: 'concept', label: 'Concepto', sortable: true },
     { key: 'category', label: 'Categoría', sortable: true },

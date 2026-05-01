@@ -7,6 +7,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useAutoSync } from '../../hooks/useAutoSync';
 import { Calculator, DollarSign, TrendingUp, Eye, Download, Calendar, User } from 'lucide-react';
 import { getTicketDataForSale } from '../../utils/ticketParser';
+import { formatDateMX } from '../../utils/timezone';
 
 interface CashRegisterReport {
   id: string;
@@ -347,7 +348,7 @@ REPORTE DETALLADO DE CAJA - ${reporte.caja}
 ================================================
 
 INFORMACIÓN GENERAL:
-- Fecha: ${new Date(reporte.fecha).toLocaleDateString('es-MX')}
+- Fecha: ${formatDateMX(reporte.fecha)}
 - Usuario: ${reporte.usuario}
 - Caja: ${reporte.caja}
 
@@ -431,7 +432,7 @@ Generado el ${new Date().toLocaleString('es-MX')}
             <img src="${window.location.origin}/logoduran2.png" alt="DURAN" />
           </div>
           <div class="header">REPORTE DE CAJA: ${reporte.caja}</div>
-          <div class="header">FECHA: ${new Date(reporte.fecha).toLocaleDateString('es-MX')}</div>
+          <div class="header">FECHA: ${formatDateMX(reporte.fecha)}</div>
           <div class="header">USUARIO: ${reporte.usuario}</div>
           <br>
           <div class="separator">=====================================</div>
@@ -486,7 +487,7 @@ Generado el ${new Date().toLocaleString('es-MX')}
       key: 'fecha', 
       label: 'Fecha', 
       sortable: true,
-      render: (value: string) => new Date(value).toLocaleDateString('es-MX')
+      render: (value: string) => formatDateMX(value)
     },
     { 
       key: 'apertura', 
@@ -825,7 +826,7 @@ Generado el ${new Date().toLocaleString('es-MX')}
                     </div>
                     <div className="flex justify-between">
                       <span className="text-gray-600">Fecha:</span>
-                      <span>{new Date(selectedReport.fecha).toLocaleDateString('es-MX')}</span>
+                      <span>{formatDateMX(selectedReport.fecha)}</span>
                     </div>
                   </div>
                 </div>

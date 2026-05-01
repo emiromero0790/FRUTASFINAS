@@ -6,6 +6,7 @@ import { useWarehouseTransfers, type WarehouseTransfer } from '../../hooks/useWa
 import { AutocompleteInput } from '../../components/Common/AutocompleteInput';
 import { useAuth } from '../../context/AuthContext';
 import { Plus, ArrowRightLeft, Package, CheckCircle, Clock, XCircle } from 'lucide-react';
+import { formatDateMX } from '../../utils/timezone';
 
 export function EstadoTraspaso() {
   const { user } = useAuth();
@@ -149,7 +150,7 @@ export function EstadoTraspaso() {
       key: 'date', 
       label: 'Fecha', 
       sortable: true,
-      render: (value: string) => new Date(value).toLocaleDateString('es-MX')
+      render: (value: string) => formatDateMX(value)
     },
     { key: 'from_warehouse_name', label: 'Almacén Origen', sortable: true },
     { key: 'to_warehouse_name', label: 'Almacén Destino', sortable: true },

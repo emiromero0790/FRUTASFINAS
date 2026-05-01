@@ -3,6 +3,7 @@ import { Card } from '../../components/Common/Card';
 import { DataTable } from '../../components/Common/DataTable';
 import { useExpenses } from '../../hooks/useExpenses';
 import { DollarSign, TrendingUp, TrendingDown, Calculator, Download, Calendar } from 'lucide-react';
+import { formatDateMX } from '../../utils/timezone';
 
 interface CorteCaja {
   fecha: string;
@@ -104,7 +105,7 @@ export function CorteCaja() {
 
   const exportarCorte = (corte: CorteCaja) => {
     const contenido = `
-CORTE DE CAJA - ${new Date(corte.fecha).toLocaleDateString('es-MX')}
+CORTE DE CAJA - ${formatDateMX(corte.fecha)}
 ================================================
 
 INGRESOS:
@@ -143,7 +144,7 @@ Generado el ${new Date().toLocaleString('es-MX')}
       key: 'fecha', 
       label: 'Fecha', 
       sortable: true,
-      render: (value: string) => new Date(value).toLocaleDateString('es-MX')
+      render: (value: string) => formatDateMX(value)
     },
     { 
       key: 'ventas_total', 
@@ -292,7 +293,7 @@ Generado el ${new Date().toLocaleString('es-MX')}
               <div className="bg-blue-50 p-3 rounded-lg">
                 <div className="flex items-center justify-between">
                   <span className="font-medium text-blue-900">Fecha:</span>
-                  <span className="text-blue-700">{new Date(fechaCorte).toLocaleDateString('es-MX')}</span>
+                  <span className="text-blue-700">{formatDateMX(fechaCorte)}</span>
                 </div>
               </div>
 

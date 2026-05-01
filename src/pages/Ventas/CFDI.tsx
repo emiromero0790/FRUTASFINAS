@@ -5,6 +5,7 @@ import { useCFDI, CFDI as CFDIInterface } from '../../hooks/useCFDI';
 import { useClients } from '../../hooks/useClients';
 import { useProducts } from '../../hooks/useProducts';
 import { Plus, FileText, Download, Eye, CheckCircle, Edit, X, Trash2 } from 'lucide-react';
+import { formatDateMX } from '../../utils/timezone';
 
 export function CFDI() {
   const { facturas, loading, error, createCFDI, timbrarFactura, cancelarFactura, updateCFDI } = useCFDI();
@@ -135,7 +136,7 @@ export function CFDI() {
       key: 'fecha', 
       label: 'Fecha', 
       sortable: true,
-      render: (value: string) => new Date(value).toLocaleDateString('es-MX')
+      render: (value: string) => formatDateMX(value)
     },
     { key: 'cliente_nombre', label: 'Cliente', sortable: true },
     { key: 'cliente_rfc', label: 'RFC', sortable: true },

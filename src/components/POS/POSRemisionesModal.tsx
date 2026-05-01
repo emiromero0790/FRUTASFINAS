@@ -3,7 +3,7 @@ import { X, FileText, Search, Truck, Printer, History, Calendar, Package, Check,
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../context/AuthContext';
 import { useSales } from '../../hooks/useSales';
-import { getMexicoCityDate, getMexicoCityDateString } from '../../utils/timezone';
+import { getMexicoCityDate, getMexicoCityDateString, formatDateMX } from '../../utils/timezone';
 
 interface Remision {
   id: string;
@@ -587,7 +587,7 @@ export function POSRemisionesModal({ onClose }: POSRemisionesModalProps) {
                             {sale.client_name}
                           </td>
                           <td className="p-2 sm:p-3 text-gray-600 hidden md:table-cell">
-                            {new Date(sale.date).toLocaleDateString('es-MX')}
+                            {formatDateMX(sale.date)}
                           </td>
                           <td className="p-2 sm:p-3 text-center hidden sm:table-cell">
                             <span className="bg-gray-100 text-gray-700 px-2 py-1 rounded-full text-xs">

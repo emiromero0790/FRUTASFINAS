@@ -3,6 +3,7 @@ import { Card } from '../../components/Common/Card';
 import { DataTable } from '../../components/Common/DataTable';
 import { useSublineas, Sublinea } from '../../hooks/useSublineas';
 import { Plus, Edit, Trash2, Search, Tag, X } from 'lucide-react';
+import { formatDateMX } from '../../utils/timezone';
 
 export function ListadoSublineas() {
   const { sublineas, loading, error, createSublinea, updateSublinea, deleteSublinea } = useSublineas();
@@ -102,7 +103,7 @@ export function ListadoSublineas() {
       key: 'created_at', 
       label: 'Fecha de Alta', 
       sortable: true,
-      render: (value: string) => new Date(value).toLocaleDateString('es-MX')
+      render: (value: string) => formatDateMX(value)
     },
     {
       key: 'actions',
@@ -273,7 +274,7 @@ export function ListadoSublineas() {
                   </div>
                   <div className="text-right">
                     <div className="text-xs text-gray-500">
-                      {new Date(sublinea.created_at).toLocaleDateString('es-MX')}
+                      {formatDateMX(sublinea.created_at)}
                     </div>
                   </div>
                 </div>

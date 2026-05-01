@@ -3,6 +3,7 @@ import { Card } from '../../components/Common/Card';
 import { DataTable } from '../../components/Common/DataTable';
 import { useTaras, Tara } from '../../hooks/useTaras';
 import { Plus, Edit, Trash2, Search, Scale, X } from 'lucide-react';
+import { formatDateMX } from '../../utils/timezone';
 
 export function ListadoTaras() {
   const { taras, loading, error, createTara, updateTara, deleteTara } = useTaras();
@@ -110,7 +111,7 @@ export function ListadoTaras() {
       key: 'created_at', 
       label: 'Fecha de Alta', 
       sortable: true,
-      render: (value: string) => new Date(value).toLocaleDateString('es-MX')
+      render: (value: string) => formatDateMX(value)
     },
     {
       key: 'actions',

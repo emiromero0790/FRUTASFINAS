@@ -7,6 +7,7 @@ import { BarChart3, TrendingUp, DollarSign, ShoppingCart, Eye, X, User, FileText
 import { Link } from 'react-router-dom';
 import { useAutoSync } from '../../hooks/useAutoSync';
 import { getTicketDataForSale, ParsedTicketData } from '../../utils/ticketParser';
+import { formatDateMX } from '../../utils/timezone';
 
 export function ReportesVentas() {
   const { sales, loading, error } = useSales();
@@ -154,7 +155,7 @@ export function ReportesVentas() {
       key: 'fecha', 
       label: 'Fecha', 
       sortable: true,
-      render: (value: string) => new Date(value).toLocaleDateString('es-MX')
+      render: (value: string) => formatDateMX(value)
     },
     { key: 'cliente', label: 'Cliente', sortable: true },
     { key: 'razon_social', label: 'Razón Social', sortable: true },
@@ -232,7 +233,7 @@ export function ReportesVentas() {
       key: 'date', 
       label: 'Fecha', 
       sortable: true,
-      render: (value: string) => new Date(value).toLocaleDateString('es-MX')
+      render: (value: string) => formatDateMX(value)
     },
     { key: 'client_name', label: 'Cliente', sortable: true },
     { 
@@ -307,7 +308,7 @@ export function ReportesVentas() {
       key: 'last_sale_date', 
       label: 'Última Venta', 
       sortable: true,
-      render: (value: string) => new Date(value).toLocaleDateString('es-MX')
+      render: (value: string) => formatDateMX(value)
     },
     {
       key: 'average',
@@ -727,7 +728,7 @@ export function ReportesVentas() {
                     </div>
                     <div className="flex justify-between">
                       <span className="text-gray-600">Fecha:</span>
-                      <span>{new Date(selectedSale.date).toLocaleDateString('es-MX')}</span>
+                      <span>{formatDateMX(selectedSale.date)}</span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-gray-600">Estado:</span>

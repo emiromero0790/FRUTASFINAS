@@ -5,6 +5,7 @@ import { useExpenses } from '../../hooks/useExpenses';
 import { useSales } from '../../hooks/useSales';
 import { useClients } from '../../hooks/useClients';
 import { supabase } from '../../lib/supabase';
+import { formatDateMX } from '../../utils/timezone';
 import { 
   DollarSign, 
   TrendingUp, 
@@ -300,7 +301,7 @@ export function Dashboard() {
                 <div>
                   <div className="font-medium text-gray-900">{sale.client_name}</div>
                   <div className="text-sm text-gray-500">
-                    {new Date(sale.date).toLocaleDateString('es-MX')}
+                    {formatDateMX(sale.date)}
                   </div>
                 </div>
                 <div className="text-right">
@@ -331,7 +332,7 @@ export function Dashboard() {
                     ${expense.amount.toLocaleString('es-MX')}
                   </div>
                   <div className="text-xs text-gray-500">
-                    {new Date(expense.date).toLocaleDateString('es-MX')}
+                    {formatDateMX(expense.date)}
                   </div>
                 </div>
               </div>

@@ -4,6 +4,7 @@ import { DataTable } from '../../components/Common/DataTable';
 import { useInventoryMovements } from '../../hooks/useInventoryMovements';
 import { useProducts } from '../../hooks/useProducts';
 import { InventoryMovement } from '../../types';
+import { formatDateMX } from '../../utils/timezone';
 
 export function Kardex() {
   const { movements, loading, error } = useInventoryMovements();
@@ -51,7 +52,7 @@ export function Kardex() {
       key: 'date', 
       label: 'Fecha', 
       sortable: true,
-      render: (value: string) => new Date(value).toLocaleDateString('es-MX')
+      render: (value: string) => formatDateMX(value)
     },
     { key: 'product_name', label: 'Producto', sortable: true },
     {
