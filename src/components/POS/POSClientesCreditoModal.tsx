@@ -226,9 +226,9 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
         // Format folio as R + last 6 digits
         const folio = `R${venta.id.slice(-6).toUpperCase()}`;
 
-        // Format date as DD/MM/YY HH:MM
-        const fechaObj = new Date(venta.date);
-        const fechaFormatted = `${String(fechaObj.getDate()).padStart(2, '0')}/${String(fechaObj.getMonth() + 1).padStart(2, '0')}/${String(fechaObj.getFullYear()).slice(-2)} ${String(fechaObj.getHours()).padStart(2, '0')}:${String(fechaObj.getMinutes()).padStart(2, '0')}`;
+        // Format date as DD/MM/YY — parse components directly to avoid UTC midnight off-by-one
+        const [fy, fm, fd] = venta.date.split('-').map(Number);
+        const fechaFormatted = `${String(fd).padStart(2, '0')}/${String(fm).padStart(2, '0')}/${String(fy).slice(-2)} 00:00`;
 
         return { folio, fecha: fechaFormatted, total: totalVenta, abonos: amountPaid, saldo: saldoVenta, status: rowStatus };
       });
