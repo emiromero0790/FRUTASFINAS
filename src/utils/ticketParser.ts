@@ -131,7 +131,7 @@ export function parseTicketContent(ticketContent: string): ParsedTicketData {
       if (match) result.cashReceived = parseFloat(match[1].replace(',', ''));
     }
 
-    if ((lineUpper.includes('CAMBIO:') || lineUpper.includes('EFECTIVO EN CAJA:')) && !lineUpper.includes('RECIBIDO')) {
+    if (lineUpper.startsWith('CAMBIO:')) {
       const match = line.match(/\$?([\d,]+\.?\d*)/);
       if (match) result.change = parseFloat(match[1].replace(',', ''));
     }
