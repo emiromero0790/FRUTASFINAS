@@ -1398,10 +1398,33 @@ return (
                     </div>
                   </div>
                 ) : (
-                  <div className="text-center text-gray-500 py-4">
-                    <FileText className="w-8 h-8 mx-auto mb-2 text-gray-400" />
-                    <p>No se encontró ticket para esta venta</p>
-                    <p className="text-xs mt-1">El ticket puede no estar disponible si la venta fue creada antes de la implementación del almacenamiento</p>
+                  <div className="space-y-2">
+                    <div className="flex justify-between">
+                      <span className="text-gray-600">Método de Pago:</span>
+                      <span className="font-semibold text-blue-600">
+                        {selectedOrderDetail.payment_method === 'mixed' ? 'MIXTO'
+                          : selectedOrderDetail.payment_method === 'cash' ? 'EFECTIVO'
+                          : selectedOrderDetail.payment_method === 'card' ? 'TARJETA'
+                          : selectedOrderDetail.payment_method === 'transfer' ? 'TRANSFERENCIA'
+                          : selectedOrderDetail.payment_method === 'credit' ? 'CRÉDITO'
+                          : (selectedOrderDetail.payment_method || 'N/A').toUpperCase()}
+                      </span>
+                    </div>
+                    {selectedOrderDetail.payments && selectedOrderDetail.payments.length > 0 && (() => {
+                      const pmMap: Record<string, string> = { cash: 'Efectivo', card: 'Tarjeta', transfer: 'Transferencia', credit: 'Crédito' };
+                      const totals: Record<string, number> = {};
+                      for (const p of selectedOrderDetail.payments) {
+                        const m = p.payment_method || 'otros';
+                        totals[m] = (totals[m] || 0) + p.amount;
+                      }
+                      return Object.entries(totals).map(([method, amount]) => (
+                        <div key={method} className="flex justify-between">
+                          <span className="text-gray-600">{pmMap[method] || method}:</span>
+                          <span className="font-mono">${amount.toFixed(2)}</span>
+                        </div>
+                      ));
+                    })()}
+                    <p className="text-xs text-gray-400 pt-2">Ticket original no disponible (venta anterior al almacenamiento)</p>
                   </div>
                 )}
               </div>
@@ -1415,19 +1438,21 @@ return (
                 </div>
                 <div className="p-4">
                   <div className="space-y-3">
-                    {selectedOrderDetail.payments.map((payment, index) => (
-                      <div key={index} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
-                        <div>
-                          <div className="font-medium text-gray-900">Pago #{payment.reference}</div>
-                          <div className="text-sm text-gray-500">
-                            Crédito
+                    {selectedOrderDetail.payments.map((payment, index) => {
+                      const pmLabels: Record<string, string> = { cash: 'Efectivo', card: 'Tarjeta', transfer: 'Transferencia', credit: 'Crédito', mixed: 'Mixto' };
+                      const pmLabel = pmLabels[payment.payment_method] || (payment.payment_method || 'Pago').charAt(0).toUpperCase() + (payment.payment_method || 'pago').slice(1);
+                      return (
+                        <div key={index} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                          <div>
+                            <div className="font-medium text-gray-900">Pago #{payment.reference}</div>
+                            <div className="text-sm text-gray-500">{pmLabel}</div>
+                          </div>
+                          <div className="text-right">
+                            <div className="font-bold text-green-600">${payment.amount.toFixed(2)}</div>
                           </div>
                         </div>
-                        <div className="text-right">
-                          <div className="font-bold text-green-600">${payment.amount.toFixed(2)}</div>
-                        </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 </div>
               </div>

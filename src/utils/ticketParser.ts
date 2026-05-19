@@ -124,37 +124,39 @@ export function parseTicketContent(ticketContent: string): ParsedTicketData {
       if (match) result.discount = parseFloat(match[1].replace(',', ''));
     }
 
-    if (line.includes('EFECTIVO RECIBIDO:') || line.includes('Efectivo:')) {
+    const lineUpper = line.toUpperCase();
+
+    if (lineUpper.includes('EFECTIVO RECIBIDO:') || lineUpper.startsWith('EFECTIVO:')) {
       const match = line.match(/\$?([\d,]+\.?\d*)/);
       if (match) result.cashReceived = parseFloat(match[1].replace(',', ''));
     }
 
-    if (line.includes('CAMBIO:') || line.includes('Cambio:')) {
+    if ((lineUpper.includes('CAMBIO:') || lineUpper.includes('EFECTIVO EN CAJA:')) && !lineUpper.includes('RECIBIDO')) {
       const match = line.match(/\$?([\d,]+\.?\d*)/);
       if (match) result.change = parseFloat(match[1].replace(',', ''));
     }
 
-    if (line.includes('Tarjeta:')) {
+    if (lineUpper.startsWith('TARJETA:') || lineUpper.startsWith('TARJETAS:')) {
       const match = line.match(/\$?([\d,]+\.?\d*)/);
       if (match) result.cardAmount = parseFloat(match[1].replace(',', ''));
     }
 
-    if (line.includes('Transferencia:') && !line.includes('METODO')) {
+    if ((lineUpper.startsWith('TRANSFERENCIA:') || lineUpper.startsWith('TRANSFERENCIAS:')) && !lineUpper.includes('METODO')) {
       const match = line.match(/\$?([\d,]+\.?\d*)/);
       if (match) result.transferAmount = parseFloat(match[1].replace(',', ''));
     }
 
-    if (line.includes('Anticipo:') || line.includes('ANTICIPO:')) {
+    if (lineUpper.startsWith('ANTICIPO:') || lineUpper.startsWith('ANTICIPOS:')) {
       const match = line.match(/\$?([\d,]+\.?\d*)/);
       if (match) result.anticipoAmount = parseFloat(match[1].replace(',', ''));
     }
 
-    if (line.includes('Vale:') || line.includes('VALE:')) {
+    if (lineUpper.startsWith('VALE:') || lineUpper.startsWith('VALES:')) {
       const match = line.match(/\$?([\d,]+\.?\d*)/);
       if (match) result.valeAmount = parseFloat(match[1].replace(',', ''));
     }
 
-    if (line.includes('A CREDITO:') || line.includes('Crédito:')) {
+    if (lineUpper.startsWith('A CREDITO:') || lineUpper.startsWith('CREDITO:')) {
       const match = line.match(/\$?([\d,]+\.?\d*)/);
       if (match) result.creditAmount = parseFloat(match[1].replace(',', ''));
     }
