@@ -112,7 +112,7 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
 
   const clientesCreditoData: ClienteCreditoData[] = useMemo(() => {
     return clients
-      .filter(c => c.credit_limit > 0)
+      .filter(c => c.credit_limit > 0 || (Number(c.balance) || 0) > 0)
       .map(client => {
         const saldo = Number(client.balance) || 0;
         return {

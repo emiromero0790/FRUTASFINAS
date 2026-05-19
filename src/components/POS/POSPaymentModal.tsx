@@ -1648,7 +1648,7 @@ DURAN ERP - PUNTO DE VENTA
 ==========================
 
 COMPROBANTE DE VENTA A CREDITO
-*** COPIA CLIENTE ***
+*** COPIA CAJA ***
 
 ID VENTA: ${order.id}
 FOLIO: ${order.id.slice(-6).toUpperCase()}
@@ -1699,6 +1699,13 @@ TOTAL LIQUIDACION, PAGADERO CONJUNTAMENTE CON
 EL PRINCIPAL.
 
 FECHA DE VENCIMIENTO: ${dueDateStr.toUpperCase()}
+
+________________________________
+FIRMA
+
+${order.client_name}
+${client?.address ? client.address : ''}
+${client?.email ? client.email : ''}
 ==================================================
 
 ==========================
@@ -1712,7 +1719,7 @@ DURAN ERP - PUNTO DE VENTA
 ==========================
 
 COMPROBANTE DE VENTA A CREDITO
-*** COPIA CAJA ***
+*** COPIA CLIENTE ***
 
 ID VENTA: ${order.id}
 FOLIO: ${order.id.slice(-6).toUpperCase()}

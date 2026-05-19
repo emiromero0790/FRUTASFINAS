@@ -128,7 +128,9 @@ export function usePOS() {
         credit_limit: Number(client.credit_limit) || 0,
         balance: Number(client.balance) || 0,
         default_price_level: client.default_price_level || 1,
-        zone: client.zone
+        zone: client.zone,
+        address: client.address || '',
+        email: client.email || ''
       }));
 
       console.log('Formatted POS clients:', posClients);

@@ -104,4 +104,6 @@ export interface POSClient {
   balance: number;
   default_price_level: 1 | 2 | 3 | 4 | 5;
   zone: string;
+  address?: string;
+  email?: string;
 }
