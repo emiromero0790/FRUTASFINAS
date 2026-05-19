@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { X, Search, Eye, Trash2, CreditCard, Edit, FileText, Save, List, Printer, Loader2, Calendar, Ban } from 'lucide-react';
 import { POSOrder } from '../../types/pos';
 import { useAuth } from '../../context/AuthContext';
@@ -43,6 +43,9 @@ export function POSOrdersModal({ orders, onClose, onSelectOrder, onEditOrder, on
   const [deletedSales, setDeletedSales] = useState<any[]>([]);
   const [loadingDeletedSales, setLoadingDeletedSales] = useState(false);
   const [deletedSearchTerm, setDeletedSearchTerm] = useState('');
+  const [selectedOrderIdx, setSelectedOrderIdx] = useState(0);
+  const ordersBodyRef = useRef<HTMLTableSectionElement>(null);
+  const filteredOrdersRef = useRef<POSOrder[]>([]);
   
   // Helper function to get date range based on filter
   const getDateRange = (filter: DateFilter): { start: Date; end: Date } | null => {
@@ -443,10 +446,36 @@ export function POSOrdersModal({ orders, onClose, onSelectOrder, onEditOrder, on
   if (userFilter === 'mine') {
     filteredOrders = filteredOrders.filter(order => order.created_by === user?.id);
   }
+  filteredOrdersRef.current = filteredOrders;
   
   // Count orders by type for the tabs
   const savedOrdersCount = orders.filter(o => o.status === 'saved' || o.status === 'draft').length;
   const allOrdersCount = orders.length;
+
+  // Reset idx on filter change
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { setSelectedOrderIdx(0); }, [filteredOrders.length, searchTerm, viewMode, statusFilter]);
+
+  // Auto-scroll
+  useEffect(() => {
+    if (!ordersBodyRef.current) return;
+    const row = ordersBodyRef.current.querySelector(`[data-order-idx="${selectedOrderIdx}"]`);
+    if (row) row.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }, [selectedOrderIdx]);
+
+  // Keyboard nav — capture phase so it fires before other handlers
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (showDetailModal || showEditSaleModal || viewMode === 'canceladas') return;
+      const list = filteredOrdersRef.current;
+      if (e.key === 'ArrowDown') { e.preventDefault(); e.stopImmediatePropagation(); setSelectedOrderIdx(prev => Math.min(prev + 1, list.length - 1)); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); e.stopImmediatePropagation(); setSelectedOrderIdx(prev => Math.max(prev - 1, 0)); }
+      else if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); onClose(); }
+    };
+    window.addEventListener('keydown', handleKeyDown, true);
+    return () => window.removeEventListener('keydown', handleKeyDown, true);
+  }, [showDetailModal, showEditSaleModal, viewMode]);
+
   const handleViewDetails = (order: POSOrder) => {
     setSelectedOrderDetail(order);
     setShowDetailModal(true);
@@ -918,12 +947,13 @@ return (
               <th className="text-center p-1 sm:p-2 lg:p-3 text-gray-700 font-semibold">Acciones</th>
             </tr>
           </thead>
-          <tbody>
+          <tbody ref={ordersBodyRef}>
             {filteredOrders.map((order, index) => (
               <tr
                 key={order.id}
-                className={`border-b border-gray-200 hover:bg-gray-50 cursor-pointer ${
-                  index % 2 === 0 ? 'bg-white' : 'bg-gray-50'
+                data-order-idx={index}
+                className={`border-b border-gray-200 cursor-pointer transition-colors ${
+                  index === selectedOrderIdx ? 'bg-blue-100 border-blue-300' : index % 2 === 0 ? 'bg-white hover:bg-gray-50' : 'bg-gray-50 hover:bg-gray-100'
                 }`}
                 onClick={() => onSelectOrder(order)}
               >

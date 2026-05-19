@@ -1,4 +1,4 @@
-import { useState, useEffect, Fragment } from 'react';
+import { useState, useEffect, useRef, Fragment } from 'react';
 import { X, FileText, Search, Plus, DollarSign, ShoppingCart, Calendar, Filter, Trash2, ChevronDown, ChevronRight, Package } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../context/AuthContext';
@@ -741,6 +741,10 @@ ${separator}
     }
   };
 
+  const [selectedValeIdx, setSelectedValeIdx] = useState(0);
+  const valesBodyRef = useRef<HTMLTableSectionElement>(null);
+  const filteredValesRef = useRef<Vale[]>([]);
+
   const filteredVales = vales.filter(vale => {
     const matchesSearch = vale.cliente.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          vale.folio_vale.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -756,6 +760,31 @@ ${separator}
     
     return matchesSearch && matchesStatus && matchesDate;
   });
+  filteredValesRef.current = filteredVales;
+
+  // Reset idx on filter change
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { setSelectedValeIdx(0); }, [filteredVales.length, searchTerm, statusFilter]);
+
+  // Auto-scroll
+  useEffect(() => {
+    if (!valesBodyRef.current) return;
+    const row = valesBodyRef.current.querySelector(`[data-vale-idx="${selectedValeIdx}"]`);
+    if (row) row.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }, [selectedValeIdx]);
+
+  // Keyboard nav
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (showForm) return;
+      const list = filteredValesRef.current;
+      if (e.key === 'ArrowDown') { e.preventDefault(); e.stopImmediatePropagation(); setSelectedValeIdx(prev => Math.min(prev + 1, list.length - 1)); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); e.stopImmediatePropagation(); setSelectedValeIdx(prev => Math.max(prev - 1, 0)); }
+      else if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); onClose(); }
+    };
+    window.addEventListener('keydown', handleKeyDown, true);
+    return () => window.removeEventListener('keydown', handleKeyDown, true);
+  }, [showForm]);
 
   const totalDisponible = filteredVales.reduce((sum, v) => sum + v.disponible, 0);
   const valesHabilitados = filteredVales.filter(v => v.estatus === 'HABILITADO').length;
@@ -939,7 +968,7 @@ ${separator}
                   <th className="text-center p-3 text-gray-700 font-semibold">Acc.</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody ref={valesBodyRef}>
                 {loading ? (
                   <tr>
                     <td colSpan={10} className="p-8 text-center text-gray-500">
@@ -960,7 +989,8 @@ ${separator}
                     return (
                       <Fragment key={vale.id}>
                         <tr
-                          className={`border-b border-gray-200 ${rowBg} transition`}
+                          data-vale-idx={index}
+                          className={`border-b border-gray-200 transition ${index === selectedValeIdx ? 'bg-blue-100 border-blue-300' : rowBg}`}
                         >
                           <td className="p-3 font-mono text-orange-600 font-bold">{vale.folio_vale}</td>
                           <td className="p-3 font-mono text-blue-600">{vale.folio_remision}</td>

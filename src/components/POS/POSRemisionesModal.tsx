@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { X, FileText, Search, Truck, Printer, History, Calendar, Package, Check, Filter } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../context/AuthContext';
@@ -404,6 +404,37 @@ export function POSRemisionesModal({ onClose }: POSRemisionesModalProps) {
     return matchesSearch && matchesStatus && matchesTipoVenta;
   });
 
+  const [selectedIdx, setSelectedIdx] = useState(0);
+  const salesBodyRef = useRef<HTMLTableSectionElement>(null);
+  const remisionesBodyRef = useRef<HTMLTableSectionElement>(null);
+  const filteredSalesRef = useRef<typeof filteredSales>([]);
+  const filteredRemisionesRef = useRef<typeof filteredRemisiones>([]);
+  filteredSalesRef.current = filteredSales;
+  filteredRemisionesRef.current = filteredRemisiones;
+
+  // Reset idx on filter change
+  useEffect(() => { setSelectedIdx(0); }, [filteredSales.length, filteredRemisiones.length, showHistorial]);
+
+  // Auto-scroll
+  useEffect(() => {
+    const bodyRef = showHistorial ? remisionesBodyRef : salesBodyRef;
+    if (!bodyRef.current) return;
+    const row = bodyRef.current.querySelector(`[data-row-idx="${selectedIdx}"]`);
+    if (row) row.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }, [selectedIdx, showHistorial]);
+
+  // Keyboard nav
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const list = showHistorial ? filteredRemisionesRef.current : filteredSalesRef.current;
+      if (e.key === 'ArrowDown') { e.preventDefault(); e.stopImmediatePropagation(); setSelectedIdx(prev => Math.min(prev + 1, list.length - 1)); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); e.stopImmediatePropagation(); setSelectedIdx(prev => Math.max(prev - 1, 0)); }
+      else if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); onClose(); }
+    };
+    window.addEventListener('keydown', handleKeyDown, true);
+    return () => window.removeEventListener('keydown', handleKeyDown, true);
+  }, [showHistorial]);
+
   const getHistorialFilterLabel = (filter: DateFilterType) => {
     switch (filter) {
       case 'today': return 'Hoy';
@@ -560,7 +591,7 @@ export function POSRemisionesModal({ onClose }: POSRemisionesModalProps) {
                     <th className="text-center p-2 sm:p-3 text-gray-700 font-semibold">Estado</th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody ref={salesBodyRef}>
                   {filteredSales.length === 0 ? (
                     <tr>
                       <td colSpan={6} className="p-8 text-center text-gray-500">
@@ -572,10 +603,12 @@ export function POSRemisionesModal({ onClose }: POSRemisionesModalProps) {
                     filteredSales.map((sale, index) => (
                       <React.Fragment key={sale.id}>
                         <tr
+                          data-row-idx={index}
                           onClick={() => handleRowClick(sale.id)}
                           className={`border-b border-gray-100 cursor-pointer transition ${
                             selectedSaleId === sale.id 
                               ? 'bg-orange-100 border-l-4 border-l-orange-500' 
+                              : index === selectedIdx && !showHistorial ? 'bg-blue-100 border-blue-300'
                               : index % 2 === 0 ? 'bg-white hover:bg-orange-50' : 'bg-gray-50 hover:bg-orange-50'
                           }`}
                           title="Clic: ver detalles | Doble-clic: crear remisión"
@@ -901,7 +934,7 @@ export function POSRemisionesModal({ onClose }: POSRemisionesModalProps) {
                     <th className="text-center p-3 text-gray-700 font-semibold">Acciones</th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody ref={remisionesBodyRef}>
                   {loading ? (
                     <tr>
                       <td colSpan={9} className="p-8 text-center text-gray-500">
@@ -919,9 +952,10 @@ export function POSRemisionesModal({ onClose }: POSRemisionesModalProps) {
                     filteredRemisiones.map((remision, index) => (
                       <tr
                         key={remision.id}
-                        className={`border-b border-gray-200 ${
-                          index % 2 === 0 ? 'bg-white' : 'bg-gray-50'
-                        } hover:bg-blue-50 transition`}
+                        data-row-idx={index}
+                        className={`border-b border-gray-200 transition ${
+                          index === selectedIdx && showHistorial ? 'bg-blue-100 border-blue-300' : index % 2 === 0 ? 'bg-white hover:bg-blue-50' : 'bg-gray-50 hover:bg-blue-50'
+                        }`}
                       >
                         <td className="p-3 font-mono text-blue-600 font-semibold">
                           {remision.folio}

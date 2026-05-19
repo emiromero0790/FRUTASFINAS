@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { X, Search, DollarSign, User, AlertCircle, Eye } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../context/AuthContext';
@@ -327,6 +327,34 @@ export function POSCreditPaymentsModal({ onClose, onPaymentProcessed }: POSCredi
       client.client_name.toLowerCase().includes(searchTerm.toLowerCase())
     );
   }, [clientDebts, searchTerm]);
+
+  const [selectedClientIdx, setSelectedClientIdx] = useState(0);
+  const clientsBodyRef = useRef<HTMLTableSectionElement>(null);
+  const filteredClientsRef = useRef<ClientDebt[]>([]);
+  filteredClientsRef.current = filteredClients;
+
+  // Reset idx on filter change
+  useEffect(() => { setSelectedClientIdx(0); }, [filteredClients.length, searchTerm]);
+
+  // Auto-scroll
+  useEffect(() => {
+    if (!clientsBodyRef.current) return;
+    const row = clientsBodyRef.current.querySelector(`[data-client-idx="${selectedClientIdx}"]`);
+    if (row) row.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }, [selectedClientIdx]);
+
+  // Keyboard nav
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (selectedClient !== null) return;
+      const list = filteredClientsRef.current;
+      if (e.key === 'ArrowDown') { e.preventDefault(); e.stopImmediatePropagation(); setSelectedClientIdx(prev => Math.min(prev + 1, list.length - 1)); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); e.stopImmediatePropagation(); setSelectedClientIdx(prev => Math.max(prev - 1, 0)); }
+      else if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); onClose(); }
+    };
+    window.addEventListener('keydown', handleKeyDown, true);
+    return () => window.removeEventListener('keydown', handleKeyDown, true);
+  }, [selectedClient]);
 
   const totalDebt = clientDebts.reduce((sum, c) => sum + c.total_debt, 0);
   const totalOverdue = clientDebts.filter(c => c.max_days_overdue > 0).reduce((sum, c) => sum + c.total_debt, 0);
@@ -955,7 +983,7 @@ Atendio: ${user?.name || 'Usuario POS'}
                       <th className="text-center p-2 sm:p-3 text-gray-700 font-semibold">Acciones</th>
                     </tr>
                   </thead>
-                  <tbody>
+                  <tbody ref={clientsBodyRef}>
                     {loading ? (
                       <tr>
                         <td colSpan={5} className="p-8 text-center text-gray-500">
@@ -972,7 +1000,8 @@ Atendio: ${user?.name || 'Usuario POS'}
                       filteredClients.map((client, index) => (
                         <tr
                           key={client.client_id}
-                          className={`border-b border-gray-200 ${index % 2 === 0 ? 'bg-white' : 'bg-gray-50'} hover:bg-orange-50 transition`}
+                          data-client-idx={index}
+                          className={`border-b border-gray-200 transition ${index === selectedClientIdx ? 'bg-blue-100 border-blue-300' : index % 2 === 0 ? 'bg-white hover:bg-orange-50' : 'bg-gray-50 hover:bg-orange-50'}`}
                         >
                           <td className="p-2 sm:p-3">
                             <div className="font-medium text-gray-900">{client.client_name}</div>

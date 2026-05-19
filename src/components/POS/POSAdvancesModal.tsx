@@ -867,6 +867,10 @@ ${separator}
     return advanceDate >= dateRange.start && advanceDate < dateRange.end;
   });
 
+  const [selectedAdvanceIdx, setSelectedAdvanceIdx] = useState(0);
+  const advancesBodyRef = useRef<HTMLTableSectionElement>(null);
+  const filteredAdvancesRef = useRef<Advance[]>([]);
+
   const filteredAdvances = dateFilteredAdvances.filter(advance => {
     // Hide advances with 0 balance unless explicitly filtering for 'applied' status
     if (advance.remaining_amount <= 0 && statusFilter !== 'applied') {
@@ -877,6 +881,30 @@ ${separator}
     const matchesStatus = !statusFilter || advance.status === statusFilter;
     return matchesSearch && matchesStatus;
   });
+  filteredAdvancesRef.current = filteredAdvances;
+
+  // Reset idx on filter change
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { setSelectedAdvanceIdx(0); }, [filteredAdvances.length, searchTerm, statusFilter]);
+
+  // Auto-scroll
+  useEffect(() => {
+    if (!advancesBodyRef.current) return;
+    const row = advancesBodyRef.current.querySelector(`[data-advance-idx="${selectedAdvanceIdx}"]`);
+    if (row) row.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }, [selectedAdvanceIdx]);
+
+  // Keyboard nav
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const list = filteredAdvancesRef.current;
+      if (e.key === 'ArrowDown') { e.preventDefault(); e.stopImmediatePropagation(); setSelectedAdvanceIdx(prev => Math.min(prev + 1, list.length - 1)); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); e.stopImmediatePropagation(); setSelectedAdvanceIdx(prev => Math.max(prev - 1, 0)); }
+      else if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); onClose(); }
+    };
+    window.addEventListener('keydown', handleKeyDown, true);
+    return () => window.removeEventListener('keydown', handleKeyDown, true);
+  }, []);
 
   const totalActive = dateFilteredAdvances.filter(a => a.status === 'active' || a.status === 'partial').reduce((sum, a) => sum + a.remaining_amount, 0);
   const totalApplied = dateFilteredAdvances.reduce((sum, a) => sum + (a.original_amount - a.remaining_amount), 0);
@@ -1117,7 +1145,7 @@ ${separator}
                         <th className="text-center p-3 text-gray-700 font-semibold">Acciones</th>
                       </tr>
                     </thead>
-                    <tbody>
+                    <tbody ref={advancesBodyRef}>
                       {loading ? (
                         <tr>
                           <td colSpan={7} className="p-8 text-center text-gray-500">
@@ -1135,9 +1163,10 @@ ${separator}
                         filteredAdvances.map((advance, index) => (
                           <tr
                             key={advance.id}
-                            className={`border-b border-gray-200 ${
-                              index % 2 === 0 ? 'bg-white' : 'bg-gray-50'
-                            } hover:bg-green-50 transition`}
+                            data-advance-idx={index}
+                            className={`border-b border-gray-200 transition ${
+                              index === selectedAdvanceIdx ? 'bg-blue-100 border-blue-300' : index % 2 === 0 ? 'bg-white hover:bg-green-50' : 'bg-gray-50 hover:bg-green-50'
+                            }`}
                           >
                             <td className="p-3 font-mono text-green-600 font-semibold">
                               {advance.ticket_number}
