@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useRef } from 'react';
 import { X, Users, DollarSign, Eye, Download, FileSpreadsheet, Calendar, Filter, Printer } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useClients } from '../../hooks/useClients';
@@ -128,6 +128,7 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
 
   const [showOnlyWithDebt, setShowOnlyWithDebt] = useState(false);
   const [selectedClientIndex, setSelectedClientIndex] = useState(0);
+  const tableBodyRef = useRef<HTMLTableSectionElement>(null);
 
   const clientesFiltrados = useMemo(() => {
     return clientesCreditoData.filter(c => {
@@ -139,6 +140,13 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
 
   // Reset selection when list changes
   useEffect(() => { setSelectedClientIndex(0); }, [clientesFiltrados.length, searchTerm]);
+
+  // Auto-scroll selected row into view
+  useEffect(() => {
+    if (!tableBodyRef.current) return;
+    const row = tableBodyRef.current.querySelector(`[data-index="${selectedClientIndex}"]`);
+    if (row) row.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }, [selectedClientIndex]);
 
   // Arrow key navigation for client list
   useEffect(() => {
@@ -797,7 +805,7 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
                     <th className="text-center p-3 text-gray-700 font-semibold">Acciones</th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody ref={tableBodyRef}>
                   {clientesFiltrados.length === 0 ? (
                     <tr>
                       <td colSpan={6} className="p-8 text-center text-gray-500">
@@ -806,7 +814,7 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
                     </tr>
                   ) : (
                     clientesFiltrados.map((cliente, index) => (
-                      <tr key={cliente.id} className={`border-b cursor-pointer transition-colors ${index === selectedClientIndex ? 'bg-blue-100 border-blue-300' : index % 2 === 0 ? 'bg-white hover:bg-blue-50' : 'bg-gray-50 hover:bg-blue-50'}`}>
+                      <tr key={cliente.id} data-index={index} className={`border-b cursor-pointer transition-colors ${index === selectedClientIndex ? 'bg-blue-100 border-blue-300' : index % 2 === 0 ? 'bg-white hover:bg-blue-50' : 'bg-gray-50 hover:bg-blue-50'}`}>
                         <td className="p-3 font-medium">{cliente.nombre}</td>
                         <td className="p-3 text-right font-mono">${cliente.credito_limite.toLocaleString('es-MX')}</td>
                         <td className="p-3 text-right font-mono text-red-600 font-semibold">${cliente.credito_usado.toLocaleString('es-MX')}</td>
