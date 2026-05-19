@@ -127,6 +127,7 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
   }, [clients]);
 
   const [showOnlyWithDebt, setShowOnlyWithDebt] = useState(false);
+  const [selectedClientIndex, setSelectedClientIndex] = useState(0);
 
   const clientesFiltrados = useMemo(() => {
     return clientesCreditoData.filter(c => {
@@ -135,6 +136,35 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
       return matchesSearch && matchesDebt;
     });
   }, [clientesCreditoData, searchTerm, showOnlyWithDebt]);
+
+  // Reset selection when list changes
+  useEffect(() => { setSelectedClientIndex(0); }, [clientesFiltrados.length, searchTerm]);
+
+  // Arrow key navigation for client list
+  useEffect(() => {
+    if (showDetailModal || showTicketsModal) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        setSelectedClientIndex(prev => Math.min(prev + 1, clientesFiltrados.length - 1));
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        setSelectedClientIndex(prev => Math.max(prev - 1, 0));
+      } else if (e.key === 'Enter' && clientesFiltrados[selectedClientIndex]) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        handleViewDetail(clientesFiltrados[selectedClientIndex]);
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown, true);
+    return () => window.removeEventListener('keydown', handleKeyDown, true);
+  }, [clientesFiltrados, selectedClientIndex, showDetailModal, showTicketsModal]);
 
   const handleViewDetail = async (cliente: ClienteCreditoData) => {
     setSelectedCliente(cliente);
@@ -776,7 +806,7 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
                     </tr>
                   ) : (
                     clientesFiltrados.map((cliente, index) => (
-                      <tr key={cliente.id} className={`border-b ${index % 2 === 0 ? 'bg-white' : 'bg-gray-50'} hover:bg-blue-50`}>
+                      <tr key={cliente.id} className={`border-b cursor-pointer transition-colors ${index === selectedClientIndex ? 'bg-blue-100 border-blue-300' : index % 2 === 0 ? 'bg-white hover:bg-blue-50' : 'bg-gray-50 hover:bg-blue-50'}`}>
                         <td className="p-3 font-medium">{cliente.nombre}</td>
                         <td className="p-3 text-right font-mono">${cliente.credito_limite.toLocaleString('es-MX')}</td>
                         <td className="p-3 text-right font-mono text-red-600 font-semibold">${cliente.credito_usado.toLocaleString('es-MX')}</td>

@@ -59,6 +59,9 @@ export function POSProductPanel({
   // Keyboard navigation
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      // Skip ALL shortcuts when any modal/overlay is open
+      if (document.querySelector('.fixed.inset-0')) return;
+
       if (e.key === 'F5') {
         e.preventDefault();
         searchInputRef.current?.focus();
@@ -237,8 +240,7 @@ export function POSProductPanel({
                   <tr
                     key={product.id}
                     data-index={index}
-                    onClick={() => onProductSelect(product)}
-                    onDoubleClick={() => onAddProduct(product)}
+                    onDoubleClick={() => { onProductSelect(product); onAddProduct(product); }}
                     className={`border-b border-orange-100 cursor-pointer transition-all duration-200 ${
                       isSelected 
                         ? ' bg-gradient-to-br from-orange-400 via-red-500 to-red-400 text-white shadow-sm' 
