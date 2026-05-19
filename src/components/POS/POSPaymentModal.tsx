@@ -1777,7 +1777,7 @@ SISTEMA ERP DURAN
     const clientUrl = window.URL.createObjectURL(clientBlob);
     const clientA = document.createElement('a');
     clientA.href = clientUrl;
-    clientA.download = `Ticket_Credito_Cliente_${order.id.slice(-6).toUpperCase()}_ffd.txt`;
+    clientA.download = `Ticket_Credito_Caja_${order.id.slice(-6).toUpperCase()}_ffd.txt`;
     document.body.appendChild(clientA);
     clientA.click();
     document.body.removeChild(clientA);
@@ -1790,7 +1790,7 @@ SISTEMA ERP DURAN
       const cajaUrl = window.URL.createObjectURL(cajaBlob);
       const cajaA = document.createElement('a');
       cajaA.href = cajaUrl;
-      cajaA.download = `Ticket_Credito_Caja_${order.id.slice(-6).toUpperCase()}_ffd.txt`;
+      cajaA.download = `Ticket_Credito_Cliente_${order.id.slice(-6).toUpperCase()}_ffd.txt`;
       document.body.appendChild(cajaA);
       cajaA.click();
       document.body.removeChild(cajaA);
