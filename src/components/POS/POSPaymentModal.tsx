@@ -1520,6 +1520,11 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
     const ticketContent = `
 DURAN ERP - PUNTO DE VENTA
 ==========================
+CAJA: ${user?.name || 'POS'}
+PEPINO 18-19, CENTRAL DE ABASTOS,
+MORELIA, MICHOACAN CP 58118
+4433336812 Y 4434270991 WHATS: 4437334131
+EMAIL: administracion@duranfrutasfinas.com
 
 TICKET DE PAGO
 
@@ -1646,6 +1651,11 @@ SISTEMA ERP DURAN
     const clientTicketContent = `
 DURAN ERP - PUNTO DE VENTA
 ==========================
+CAJA: ${user?.name || 'POS'}
+PEPINO 18-19, CENTRAL DE ABASTOS,
+MORELIA, MICHOACAN CP 58118
+4433336812 Y 4434270991 WHATS: 4437334131
+EMAIL: administracion@duranfrutasfinas.com
 
 COMPROBANTE DE VENTA A CREDITO
 *** COPIA CAJA ***
@@ -1717,6 +1727,11 @@ SISTEMA ERP DURAN
     const cajaTicketContent = `
 DURAN ERP - PUNTO DE VENTA
 ==========================
+CAJA: ${user?.name || 'POS'}
+PEPINO 18-19, CENTRAL DE ABASTOS,
+MORELIA, MICHOACAN CP 58118
+4433336812 Y 4434270991 WHATS: 4437334131
+EMAIL: administracion@duranfrutasfinas.com
 
 COMPROBANTE DE VENTA A CREDITO
 *** COPIA CLIENTE ***

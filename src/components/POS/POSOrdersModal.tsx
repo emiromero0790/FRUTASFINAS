@@ -488,6 +488,11 @@ export function POSOrdersModal({ orders, onClose, onSelectOrder, onEditOrder, on
 
     const content = `DURAN ERP - PUNTO DE VENTA
 ==========================
+CAJA: ${user?.name || 'POS'}
+PEPINO 18-19, CENTRAL DE ABASTOS,
+MORELIA, MICHOACAN CP 58118
+4433336812 Y 4434270991 WHATS: 4437334131
+EMAIL: administracion@duranfrutasfinas.com
 
 TICKET DE PAGO (REIMPRESION)
 
