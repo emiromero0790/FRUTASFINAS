@@ -1710,8 +1710,14 @@ EL PRINCIPAL.
 
 FECHA DE VENCIMIENTO: ${dueDateStr.toUpperCase()}
 
+
+
+
 ________________________________
 FIRMA
+
+
+
 
 ${order.client_name}
 ${client?.address ? client.address : ''}
