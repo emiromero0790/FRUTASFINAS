@@ -329,6 +329,12 @@ export function POSLayout() {
   const handleAddProduct = (product: POSProduct) => {
     try {
       if (quantity > 0) {
+        // Check if cash register is open
+        if (!cashRegister) {
+          setShowNoCajaAlert(true);
+          return;
+        }
+
         // Check if client is selected
         if (!selectedClient) {
           alert('Debe seleccionar un cliente antes de agregar productos');
