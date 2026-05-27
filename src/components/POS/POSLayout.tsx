@@ -1384,8 +1384,14 @@ SISTEMA ERP DURAN
           }
           setShowCashModal(true);
         }}
-        onOpenCreditPayments={() => setShowCreditPaymentsModal(true)}
-        onOpenAdvances={() => setShowAdvancesModal(true)}
+        onOpenCreditPayments={() => {
+          if (!cashRegister) { setShowNoCajaAlert(true); return; }
+          setShowCreditPaymentsModal(true);
+        }}
+        onOpenAdvances={() => {
+          if (!cashRegister) { setShowNoCajaAlert(true); return; }
+          setShowAdvancesModal(true);
+        }}
         onOpenCashCuts={() => {
           if (!isOnline) {
             setShowOfflineWarningModal(true);
@@ -1393,7 +1399,10 @@ SISTEMA ERP DURAN
           }
           setShowCashCutsModal(true);
         }}
-        onOpenCashMovements={() => setShowCashMovementsModal(true)}
+        onOpenCashMovements={() => {
+          if (!cashRegister) { setShowNoCajaAlert(true); return; }
+          setShowCashMovementsModal(true);
+        }}
         onOpenRemisiones={() => setShowRemisionesModal(true)}
         onOpenVales={() => setShowValesModal(true)}
         onOpenClientesCredito={() => setShowClientesCreditoModal(true)}
