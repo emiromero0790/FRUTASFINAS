@@ -1454,6 +1454,11 @@ SISTEMA ERP DURAN
             onPriceLevelChange={setSelectedPriceLevel}
             onAddProduct={handleAddProduct}
             onProductSelect={(product) => {
+              // Check if cash register is open
+              if (!cashRegister) {
+                setShowNoCajaAlert(true);
+                return;
+              }
               // Check if client is selected
               if (!selectedClient) {
                 alert('Debe seleccionar un cliente antes de agregar productos');
