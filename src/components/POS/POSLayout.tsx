@@ -184,6 +184,15 @@ export function POSLayout() {
   const [pendingAction, setPendingAction] = useState<'save' | 'pay' | null>(null);
   const [pendingPaymentData, setPendingPaymentData] = useState<any>(null);
   const [warehouseDistributions, setWarehouseDistributions] = useState<Record<string, Array<{warehouse_id: string; warehouse_name: string; quantity: number}>>>({});
+  const [showNoCajaAlert, setShowNoCajaAlert] = useState(false);
+
+  const handleOpenPaymentModal = () => {
+    if (!cashRegister) {
+      setShowNoCajaAlert(true);
+      return;
+    }
+    setShowPaymentModal(true);
+  };
 
   // Handle browser back button for POS
   useEffect(() => {
@@ -264,7 +273,7 @@ export function POSLayout() {
           console.log('🚀 Auto-distributed ALL products to BODEGA (offline):', autoDistribution);
           
           // Open payment modal directly
-          setShowPaymentModal(true);
+          handleOpenPaymentModal();
           return;
         }
         
@@ -297,7 +306,7 @@ export function POSLayout() {
       } else if (e.key === 'F12') {
         e.preventDefault();
         if (currentOrder && currentOrder.items.length > 0) {
-          setShowPaymentModal(true);
+          handleOpenPaymentModal();
         }
       } else if (e.key === 'Escape') {
         setShowPaymentModal(false);
@@ -1413,7 +1422,7 @@ SISTEMA ERP DURAN
             onUpdateQuantity={handleUpdateQuantity}
             onUpdateItemPrice={handleUpdateItemPrice}
             onSelectClient={handleSelectClient}
-            onPay={() => setShowPaymentModal(true)}
+            onPay={handleOpenPaymentModal}
             saveOrder={saveOrder}
             markTabAsSaved={markTabAsSaved}
             closeTab={closeTab}
@@ -1592,7 +1601,7 @@ SISTEMA ERP DURAN
               setShowWarehouseModal(false);
               setDistributionProducts([]);
               setCurrentDistributionIndex(0);
-              setShowPaymentModal(true);
+              handleOpenPaymentModal();
             }
           }}
           onPrevious={() => {
@@ -1612,7 +1621,7 @@ SISTEMA ERP DURAN
             setShowWarehouseModal(false);
             setDistributionProducts([]);
             setCurrentDistributionIndex(0);
-            setShowPaymentModal(true);
+            handleOpenPaymentModal();
           }}
         />
       )}
@@ -1774,6 +1783,29 @@ SISTEMA ERP DURAN
                 Entendido
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* No Caja Alert */}
+      {showNoCajaAlert && (
+        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-[9999]">
+          <div className="bg-white rounded-2xl shadow-2xl p-8 max-w-sm w-full mx-4 text-center">
+            <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+              <svg className="w-8 h-8 text-red-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
+              </svg>
+            </div>
+            <h3 className="text-xl font-bold text-gray-900 mb-2">Caja no abierta</h3>
+            <p className="text-gray-600 mb-6">
+              Debes abrir una caja antes de procesar ventas. Abre la caja desde el menú de opciones.
+            </p>
+            <button
+              onClick={() => setShowNoCajaAlert(false)}
+              className="w-full px-4 py-3 bg-red-600 text-white rounded-xl hover:bg-red-700 transition-colors font-semibold text-lg"
+            >
+              Entendido
+            </button>
           </div>
         </div>
       )}
