@@ -72,7 +72,7 @@ export function usePOS() {
         const to = from + PAGE_SIZE - 1;
         const { data: pageData, error: pageError } = await supabase
           .from('products')
-          .select('id, name, code, line, subline, unit, stock, price1, price2, price3, price4, price5, tara, status')
+          .select('id, name, code, line, subline, unit, stock, cost, price1, price2, price3, price4, price5, tara, status')
           .eq('status', 'active')
           .order('name')
           .range(from, to);
@@ -91,6 +91,7 @@ export function usePOS() {
         subline: product.subline,
         unit: product.unit,
         stock: Number(product.stock) || 0,
+        cost: product.cost != null ? Number(product.cost) : undefined,
         prices: {
           price1: product.price1 || 0,
           price2: product.price2 || (product.price1 || 0) * 1.1,

@@ -6,6 +6,7 @@ export interface POSProduct {
   subline: string;
   unit: string;
   stock: number; // Now supports decimal values
+  cost?: number;
   prices: {
     price1: number;
     price2: number;

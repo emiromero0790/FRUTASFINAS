@@ -31,7 +31,9 @@ export function POSEditItemModal({ item, product, onClose, onSave }: POSEditItem
 
   const currentPrice = useCustomPrice ? customPrice : product.prices[`price${priceLevel}`];
   const totalAmount = quantity * currentPrice;
-  const productCost = product.stock > 0 ? (product.prices.price1 * 0.7) : 0; // Estimado del costo
+  const productCost = product.cost != null && product.cost > 0
+    ? product.cost
+    : (product.prices.price1 > 0 ? product.prices.price1 * 0.7 : 0);
   
   // Calculate changes summary
   const originalTotal = item.quantity * item.unit_price;
