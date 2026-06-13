@@ -58,7 +58,13 @@ export function POSEditItemModal({ item, product, onClose, onSave }: POSEditItem
         setShowPermissionModal(true);
         return;
       }
-      setShowPasswordModal(true);
+      // Solo pedir contraseña si el precio es menor al costo
+      if (customPrice < productCost) {
+        setShowPasswordModal(true);
+        return;
+      }
+      // Precio libre pero >= costo: guardar directamente
+      processSave();
       return;
     }
 
