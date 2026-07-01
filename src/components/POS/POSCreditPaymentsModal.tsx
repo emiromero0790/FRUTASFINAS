@@ -1444,10 +1444,14 @@ Atendio: ${user?.name || 'Usuario POS'}
                       <input
                         type="number"
                         value={paymentData.transferencia.monto || ''}
-                        onChange={(e) => setPaymentData(prev => ({
-                          ...prev,
-                          transferencia: { ...prev.transferencia, monto: parseFloat(e.target.value) || 0 }
-                        }))}
+                        onChange={(e) => {
+                          const val = Math.min(parseFloat(e.target.value) || 0, totalToPay);
+                          setPaymentData(prev => ({
+                            ...prev,
+                            transferencia: { ...prev.transferencia, monto: val }
+                          }));
+                        }}
+                        max={totalToPay}
                         className="w-full px-2 py-1 border border-gray-300 rounded text-right"
                         placeholder="0.00"
                       />

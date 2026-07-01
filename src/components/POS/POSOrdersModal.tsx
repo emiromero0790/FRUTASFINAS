@@ -432,7 +432,11 @@ export function POSOrdersModal({ orders, onClose, onSelectOrder, onEditOrder, on
     if (viewMode === 'todos') {
       const dateRange = getDateRange(dateFilter);
       if (dateRange) {
-        const orderDate = new Date(order.date || order.created_at);
+        const rawDate = order.date || order.created_at;
+        // Date-only strings (YYYY-MM-DD) must be parsed as local to avoid UTC midnight shift
+        const orderDate = rawDate && rawDate.length === 10
+          ? new Date(rawDate + 'T00:00:00')
+          : new Date(rawDate);
         if (orderDate < dateRange.start || orderDate > dateRange.end) {
           return false;
         }

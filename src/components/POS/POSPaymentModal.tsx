@@ -371,7 +371,9 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
           const usages = parseUsages(description);
           const totalUsed = usages.reduce((sum, u) => sum + u.amount, 0);
           const totalLiquidated = parseLiquidations(description);
-          const originalAmount = Math.abs(mov.monto);
+          // Use |TOTAL:xxx from description if available (monto in DB is only cash portion)
+          const totalMatch = description.match(/\|TOTAL:([\d.]+)/);
+          const originalAmount = totalMatch ? parseFloat(totalMatch[1]) : Math.abs(mov.monto);
           const remainingAmount = Math.max(0, originalAmount - totalUsed - totalLiquidated);
           const clientName = description.split(' - ')[0] || 'Cliente General';
           
@@ -1519,50 +1521,35 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
 
     const ticketContent = `
 DURAN ERP - PUNTO DE VENTA
-==========================
+------------------------
 CAJA: ${user?.name || 'POS'}
 PEPINO 18-19, CENTRAL DE ABASTOS,
 MORELIA, MICHOACAN CP 58118
-4433336812 Y 4434270991 WHATS: 4437334131
+TEL: 4433336812 / 4434270991
+WHATS: 4437334131
 EMAIL: administracion@duranfrutasfinas.com
-
-TICKET DE PAGO
-
-ID VENTA: ${order.id}
+------------------------
 FOLIO: ${order.id.slice(-6).toUpperCase()}
 FECHA: ${formatDateMX(new Date())}
 HORA: ${new Date().toLocaleTimeString('es-MX')}
-
 CLIENTE: ${order.client_name}
-
-PRODUCTOS:
---------------------------
-CANT. PRODUCTO            P. UNITARIO     TOTAL
+------------------------
+CANT  PRODUCTO          P.U.      TOTAL
 ${order.items.map(item =>
-  `${item.quantity.toFixed(3).padEnd(7)} ${item.product_name.length > 17 ? item.product_name.substring(0, 17) : item.product_name.padEnd(17)} $${item.unit_price.toFixed(2).padStart(8)} $${item.total.toFixed(2).padStart(8)}`
+  `${item.quantity.toFixed(2).padEnd(5)} ${item.product_name.length > 16 ? item.product_name.substring(0, 16) : item.product_name.padEnd(16)} $${item.unit_price.toFixed(2).padStart(7)} $${item.total.toFixed(2).padStart(7)}`
 ).join('\n')}
---------------------------
-
+------------------------
 SUBTOTAL: $${order.items.reduce((s, i) => s + i.total, 0).toFixed(2)}
 ${order.discount_total > 0 ? `DESCUENTO: -$${order.discount_total.toFixed(2)}\n` : ''}TOTAL: $${amountToPay.toFixed(2)}
-
-METODO DE PAGO: ${getPaymentMethodText()}
-${getPaymentDetails()}
-${isAlreadyPaid ? `SALDO ANTERIOR: $${amountPaid.toFixed(2)}\nPAGO ACTUAL: $${amountToPay.toFixed(2)}\n` : ''}
-${paymentMethod === 'vales' && selectedVale ? `\n*** PAGO CON VALE DE DEVOLUCION ***\nVALE: ${selectedVale.folio_vale}\nVALE ANTES: $${selectedVale.disponible.toFixed(2)}\nVALE DESPUES: $${Math.max(0, selectedVale.disponible - Math.min(selectedVale.disponible, amountToPay)).toFixed(2)}\n*** NO SUMA A VENTAS TOTALES ***\n` : ''}${paymentMethod === 'anticipo' && selectedAnticipo ? `\n*** PAGO CON ANTICIPO (VALE) ***\nFOLIO ANTICIPO: ${selectedAnticipo.ticket_number}\nSALDO ANTES: $${selectedAnticipo.remaining_amount.toFixed(2)}\nAPLICADO: $${Math.min(selectedAnticipo.remaining_amount, amountToPay).toFixed(2)}\nSALDO DESPUES: $${Math.max(0, selectedAnticipo.remaining_amount - amountToPay).toFixed(2)}${selectedAnticipo.remaining_amount < amountToPay ? `\nDIFERENCIA EFECTIVO: $${(amountToPay - selectedAnticipo.remaining_amount).toFixed(2)}` : ''}\n*** ANTICIPO YA REGISTRADO COMO INGRESO ***\n` : ''}
-OBSERVACIONES: ${observations || 'ninguna'}
-CHOFER: ${driver || 'Sin chofer'}
-VENDEDOR: ${seller || 'Sin vendedor'}
-RUTA: ${route || 'Sin ruta'}
-
-LE ATENDIO: ${user?.name || 'Usuario'}
-AVATAR: ${userAvatar}
-
+PAGO: ${getPaymentMethodText()}
+${getPaymentDetails()}${isAlreadyPaid ? `SALDO ANT: $${amountPaid.toFixed(2)}\nPAGO ACT: $${amountToPay.toFixed(2)}\n` : ''}${paymentMethod === 'vales' && selectedVale ? `VALE: ${selectedVale.folio_vale}\nVALE ANTES: $${selectedVale.disponible.toFixed(2)}\nVALE DESPUES: $${Math.max(0, selectedVale.disponible - Math.min(selectedVale.disponible, amountToPay)).toFixed(2)}\n` : ''}${paymentMethod === 'anticipo' && selectedAnticipo ? `ANTICIPO: ${selectedAnticipo.ticket_number}\nSALDO ANT: $${selectedAnticipo.remaining_amount.toFixed(2)}\nAPLICADO: $${Math.min(selectedAnticipo.remaining_amount, amountToPay).toFixed(2)}\nSALDO DESP: $${Math.max(0, selectedAnticipo.remaining_amount - amountToPay).toFixed(2)}\n` : ''}OBS: ${observations || 'ninguna'}
+CHOFER: ${driver || '-'}
+VENDEDOR: ${seller || '-'}
+RUTA: ${route || '-'}
+ATIENDE: ${user?.name || 'Usuario'} (${userAvatar})
+------------------------
 GRACIAS POR SU COMPRA
-==========================
 ${new Date().toLocaleString('es-MX')}
-SISTEMA ERP DURAN
-
     `;
 
     // Create and download .txt file automatically
