@@ -299,15 +299,26 @@ ${new Date().toLocaleString('es-MX')}
       }
     }
 
-    // Validate that gastos/boveda don't exceed available expected cash — hard block
-    if (activeTab !== 'ingreso' && currentCashRegisterId) {
+    // Fetch cash register snapshot (opening_amount + total_cash - total_expenses = real available cash)
+    let regSnapshot: { opening_amount: number; total_cash: number; total_expenses: number } | null = null;
+    if (currentCashRegisterId) {
       const { data: regData } = await supabase
         .from('cash_registers')
-        .select('expected_cash, total_expenses')
+        .select('opening_amount, total_cash, total_expenses')
         .eq('id', currentCashRegisterId)
         .single();
-      
-      const availableCash = regData?.expected_cash || 0;
+      if (regData) {
+        regSnapshot = {
+          opening_amount: Number(regData.opening_amount) || 0,
+          total_cash: Number(regData.total_cash) || 0,
+          total_expenses: Number(regData.total_expenses) || 0
+        };
+      }
+    }
+
+    // Hard block: gastos/bóveda cannot exceed available cash in register
+    if (activeTab !== 'ingreso' && regSnapshot) {
+      const availableCash = regSnapshot.opening_amount + regSnapshot.total_cash - regSnapshot.total_expenses;
       if (newMovement.monto > availableCash) {
         const available = availableCash.toLocaleString('es-MX', { minimumFractionDigits: 2 });
         alert(`No se puede registrar el movimiento.\n\nEl monto ($${newMovement.monto.toLocaleString('es-MX', { minimumFractionDigits: 2 })}) supera el efectivo disponible en caja ($${available}).`);
@@ -372,42 +383,20 @@ ${new Date().toLocaleString('es-MX')}
         estatus: true
       };
 
-      // Update total_expenses and expected_cash in cash_registers
-      const gastoTipos = ['gasto', 'deposito_bancario', 'pago_proveedor', 'prestamo', 'otros'];
+      // Update total_expenses and expected_cash using the snapshot fetched earlier
       const isIncomeEntry = activeTab === 'ingreso';
-      
-      if (currentCashRegisterId) {
-        const { data: registerData } = await supabase
+      if (currentCashRegisterId && regSnapshot) {
+        // Expenses: income entries reduce total_expenses, everything else increases it
+        const expenseChange = isIncomeEntry ? -newMovement.monto : newMovement.monto;
+        const newTotalExpenses = Math.max(0, regSnapshot.total_expenses + expenseChange);
+
+        // expected_cash = opening_amount + total_cash - new_total_expenses
+        const newExpectedCash = regSnapshot.opening_amount + regSnapshot.total_cash - newTotalExpenses;
+
+        await supabase
           .from('cash_registers')
-          .select('total_expenses, expected_cash')
-          .eq('id', currentCashRegisterId)
-          .single();
-        
-        if (registerData) {
-          const updates: Record<string, number> = {};
-
-          // Update total_expenses for gasto-type movements
-          if (gastoTipos.includes(tipoMovimiento)) {
-            const currentExpenses = registerData.total_expenses || 0;
-            const expenseChange = isIncomeEntry ? -newMovement.monto : newMovement.monto;
-            updates.total_expenses = Math.max(0, currentExpenses + expenseChange);
-          }
-
-          // Always update expected_cash:
-          // gastos & boveda (caja_mayor) → decrease expected_cash
-          // ingreso → increase expected_cash
-          const currentExpectedCash = registerData.expected_cash || 0;
-          if (isIncomeEntry) {
-            updates.expected_cash = currentExpectedCash + newMovement.monto;
-          } else {
-            updates.expected_cash = Math.max(0, currentExpectedCash - newMovement.monto);
-          }
-
-          await supabase
-            .from('cash_registers')
-            .update(updates)
-            .eq('id', currentCashRegisterId);
-        }
+          .update({ total_expenses: newTotalExpenses, expected_cash: newExpectedCash })
+          .eq('id', currentCashRegisterId);
       }
 
       downloadMovementTicket(formattedMovement, activeTab === 'boveda' ? newMovement.persona_recibio : undefined);
@@ -475,39 +464,32 @@ ${new Date().toLocaleString('es-MX')}
 
       if (updateError) throw updateError;
 
-      // Revert total_expenses and expected_cash
+      // Revert total_expenses and recompute expected_cash
       if (currentCashRegisterId) {
-        const gastoTipos = ['gasto', 'deposito_bancario', 'pago_proveedor', 'prestamo', 'otros'];
         const { data: registerData } = await supabase
           .from('cash_registers')
-          .select('total_expenses, expected_cash')
+          .select('opening_amount, total_cash, total_expenses')
           .eq('id', currentCashRegisterId)
           .single();
 
         if (registerData) {
-          const updates: Record<string, number> = {};
+          const openingAmount = Number(registerData.opening_amount) || 0;
+          const totalCash = Number(registerData.total_cash) || 0;
+          const currentExpenses = Number(registerData.total_expenses) || 0;
+          const movementAmount = Math.abs(movement.monto);
 
-          // Revert total_expenses for gasto-type movements
-          if (gastoTipos.includes(movement.tipo)) {
-            const currentExpenses = registerData.total_expenses || 0;
-            // Cancelling an income entry → add back to expenses; cancelling expense → subtract from expenses
-            const revertAmount = isIncomeEntry ? Math.abs(movement.monto) : -Math.abs(movement.monto);
-            updates.total_expenses = Math.max(0, currentExpenses + revertAmount);
-          }
+          // Cancelling an income entry → restore total_expenses (income had reduced it)
+          // Cancelling a gasto/bóveda → reduce total_expenses (expense had increased it)
+          const newTotalExpenses = isIncomeEntry
+            ? currentExpenses + movementAmount
+            : Math.max(0, currentExpenses - movementAmount);
 
-          // Revert expected_cash:
-          // Cancelling a gasto/boveda → return money to cash (increase expected_cash)
-          // Cancelling an ingreso → remove from cash (decrease expected_cash)
-          const currentExpectedCash = registerData.expected_cash || 0;
-          if (isIncomeEntry) {
-            updates.expected_cash = Math.max(0, currentExpectedCash - Math.abs(movement.monto));
-          } else {
-            updates.expected_cash = currentExpectedCash + Math.abs(movement.monto);
-          }
+          // Recompute expected_cash from reliable columns
+          const newExpectedCash = openingAmount + totalCash - newTotalExpenses;
 
           await supabase
             .from('cash_registers')
-            .update(updates)
+            .update({ total_expenses: newTotalExpenses, expected_cash: newExpectedCash })
             .eq('id', currentCashRegisterId);
         }
       }
