@@ -125,6 +125,7 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
         .from('cash_movements')
         .select('monto, tipo, cargo')
         .eq('numero_caja', cashRegisterId)
+        .eq('estatus', true)
         .in('tipo', ['gasto', 'deposito_bancario', 'pago_proveedor', 'prestamo', 'otros', 'traspaso_caja', 'caja_mayor'])
         .gte('created_at', cashRegister.opened_at);
 

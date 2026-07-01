@@ -1671,6 +1671,8 @@ SISTEMA ERP DURAN
       {showCashMovementsModal && (
         <POSCashMovementsModal
           onClose={() => setShowCashMovementsModal(false)}
+          cashRegisterId={cashRegister?.id ?? null}
+          cashRegisterNumero={cashRegister ? `CAJA-${cashRegister.id.toString().padStart(2, '0')}` : null}
         />
       )}
 

@@ -21,6 +21,8 @@ interface CashMovement {
 
 interface POSCashMovementsModalProps {
   onClose: () => void;
+  cashRegisterId: string | null;
+  cashRegisterNumero: string | null;
 }
 
 type TabType = 'gastos' | 'boveda' | 'ingreso' | 'cancelados';
@@ -79,15 +81,17 @@ const CATEGORIAS_GASTO: string[] = [
   'VELADOR'
 ];
 
-export function POSCashMovementsModal({ onClose }: POSCashMovementsModalProps) {
+export function POSCashMovementsModal({ onClose, cashRegisterId, cashRegisterNumero }: POSCashMovementsModalProps) {
   const { user } = useAuth();
   const [movements, setMovements] = useState<CashMovement[]>([]);
   const [showForm, setShowForm] = useState(false);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<TabType>('gastos');
-  const [currentCashRegister, setCurrentCashRegister] = useState<string | null>(null);
-  const [currentCashRegisterId, setCurrentCashRegisterId] = useState<string | null>(null);
-  const [hasOpenCashRegister, setHasOpenCashRegister] = useState<boolean>(false);
+
+  // Use props from POSLayout so numero_caja always matches what POSCashModal queries
+  const currentCashRegister = cashRegisterNumero;
+  const currentCashRegisterId = cashRegisterId;
+  const hasOpenCashRegister = !!cashRegisterId;
   
   // Date filter states
   const [dateFilter, setDateFilter] = useState<DateFilterType>('today');
@@ -150,37 +154,8 @@ export function POSCashMovementsModal({ onClose }: POSCashMovementsModalProps) {
   };
 
   useEffect(() => {
-    fetchCurrentCashRegister();
     fetchMovements();
-  }, [user?.id]);
-
-  const fetchCurrentCashRegister = async () => {
-    if (!user?.id) return;
-    
-    try {
-      const { data } = await supabase
-        .from('cash_registers')
-        .select('*')
-        .eq('user_id', user.id)
-        .eq('status', 'open')
-        .order('opened_at', { ascending: false })
-        .limit(1)
-        .maybeSingle();
-
-      if (data) {
-        setCurrentCashRegister(`CAJA-${data.id.toString().padStart(2, '0')}`);
-        setCurrentCashRegisterId(data.id);
-        setHasOpenCashRegister(true);
-      } else {
-        setCurrentCashRegister(null);
-        setCurrentCashRegisterId(null);
-        setHasOpenCashRegister(false);
-      }
-    } catch (err) {
-      console.error('Error fetching cash register:', err);
-      setHasOpenCashRegister(false);
-    }
-  };
+  }, []);
 
   const fetchMovements = async () => {
     try {
