@@ -278,6 +278,26 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
     }
   };
 
+  useEffect(() => {
+    if (cashRegister) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key >= '0' && e.key <= '9') {
+        handleKeypadInput(e.key);
+      } else if (e.key === '.') {
+        handleKeypadInput('.');
+      } else if (e.key === 'Backspace') {
+        handleKeypadInput('←');
+      } else if (e.key === 'Escape') {
+        onClose();
+      } else if (e.key === 'Enter') {
+        const amount = parseFloat(openingAmount);
+        if (!isNaN(amount) && amount > 0) handleOpenRegister();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [cashRegister, openingAmount]);
+
   const handleKeypadInput = (input: string) => {
     if (input === 'C') {
       setOpeningAmount('');
