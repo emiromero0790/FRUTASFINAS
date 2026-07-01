@@ -121,30 +121,15 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
     try {
       const cashRegisterId = `CAJA-${cashRegister.id.toString().padStart(2, '0')}`;
       
-      let query = supabase
+      const { data, error } = await supabase
         .from('cash_movements')
-        .select('monto, tipo, cargo')
+        .select('monto')
         .eq('numero_caja', cashRegisterId)
-        .eq('estatus', true)
-        .in('tipo', ['gasto', 'deposito_bancario', 'pago_proveedor', 'prestamo', 'otros', 'traspaso_caja', 'caja_mayor'])
-        .gte('created_at', cashRegister.opened_at);
-
-      if (cashRegister.closed_at) {
-        query = query.lte('created_at', cashRegister.closed_at);
-      }
-
-      const { data, error } = await query;
+        .eq('estatus', true);
       
       if (error) throw error;
       
-      // Filter out 'Pago Vale + Efectivo' and 'Anticipo de Cliente' because those are INCOME entries
-      // already counted in total_cash via updateCashRegisterTotals - they should NOT be subtracted
-      const filteredData = data?.filter(mov => 
-        mov.cargo !== 'Pago Vale + Efectivo' && 
-        mov.cargo !== 'Anticipo de Cliente'
-      ) || [];
-      
-      const total = filteredData.reduce((sum, mov) => sum + mov.monto, 0);
+      const total = (data || []).reduce((sum, mov) => sum + Number(mov.monto), 0);
       setTotalCashMovements(total);
       console.log('💸 Total cash movements for register:', total);
     } catch (err) {
