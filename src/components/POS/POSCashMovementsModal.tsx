@@ -281,7 +281,7 @@ ${new Date().toLocaleString('es-MX')}
     if (currentCashRegisterId && currentCashRegister) {
       const [{ data: regData }, { data: movData }] = await Promise.all([
         supabase.from('cash_registers').select('opening_amount, total_cash').eq('id', currentCashRegisterId).single(),
-        supabase.from('cash_movements').select('monto').eq('numero_caja', currentCashRegister).eq('estatus', true)
+        supabase.from('cash_movements').select('monto').eq('numero_caja', currentCashRegister).neq('estatus', false)
       ]);
       if (regData) {
         const openingAmount = Number(regData.opening_amount) || 0;
@@ -337,7 +337,8 @@ ${new Date().toLocaleString('es-MX')}
           numero_caja: currentCashRegister,
           descripcion: newMovement.descripcion,
           usuario: user?.name || 'Usuario POS',
-          created_at: new Date().toISOString()
+          created_at: new Date().toISOString(),
+          estatus: true
         })
         .select()
         .single();
@@ -437,7 +438,7 @@ ${new Date().toLocaleString('es-MX')}
       if (currentCashRegisterId && currentCashRegister) {
         const [{ data: regData }, { data: movData }] = await Promise.all([
           supabase.from('cash_registers').select('opening_amount, total_cash').eq('id', currentCashRegisterId).single(),
-          supabase.from('cash_movements').select('monto').eq('numero_caja', currentCashRegister).eq('estatus', true)
+          supabase.from('cash_movements').select('monto').eq('numero_caja', currentCashRegister).neq('estatus', false)
         ]);
         if (regData) {
           const openingAmount = Number(regData.opening_amount) || 0;

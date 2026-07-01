@@ -125,7 +125,7 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
         .from('cash_movements')
         .select('monto')
         .eq('numero_caja', cashRegisterId)
-        .eq('estatus', true);
+        .neq('estatus', false);
       
       if (error) throw error;
       
