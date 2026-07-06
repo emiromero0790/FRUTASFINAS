@@ -805,11 +805,14 @@ CLIENTE: ${selectedClient?.client_name}
 ================================================
 
 DEUDAS PAGADAS:
-${paidSales.map((sale, index) => {
-  return `  ${index + 1}. Folio: #${sale.sale_id.slice(-6).toUpperCase()}
-     Original: $${sale.original_balance.toFixed(2)}
-     Pagado: $${sale.amount_to_pay.toFixed(2)}
-     Restante: $${Math.max(0, sale.original_balance - sale.amount_to_pay).toFixed(2)}`;
+FOLIO     ANTERIOR    PAGO     SALDO
+------------------------------------
+${paidSales.map((sale) => {
+  const folio = `#${sale.sale_id.slice(-6).toUpperCase()}`.padEnd(9);
+  const anterior = sale.original_balance.toFixed(2).padStart(9);
+  const pago = sale.amount_to_pay.toFixed(2).padStart(9);
+  const saldo = Math.max(0, sale.original_balance - sale.amount_to_pay).toFixed(2).padStart(8);
+  return `${folio} ${anterior} ${pago} ${saldo}`;
 }).join('\n')}
 
 ------------------------------------------------
@@ -831,9 +834,12 @@ ${totalAnticiposSeleccionados > 0 ? `  Anticipos (${selectedAnticipos.length}): 
 ${cambio > 0 ? `  Cambio: $${cambio.toFixed(2)}` : ''}
 ${unpaidSales.length > 0 ? `
 DEUDAS PENDIENTES:
-${unpaidSales.filter(s => s.original_balance > 0).map((sale, index) => {
-  return `  ${index + 1}. Folio: #${sale.sale_id.slice(-6).toUpperCase()}
-     Debe: $${sale.original_balance.toFixed(2)}`;
+FOLIO           DEBE
+--------------------
+${unpaidSales.filter(s => s.original_balance > 0).map((sale) => {
+  const folio = `#${sale.sale_id.slice(-6).toUpperCase()}`.padEnd(12);
+  const debe = sale.original_balance.toFixed(2).padStart(8);
+  return `${folio} ${debe}`;
 }).join('\n')}
 ` : ''}
 ================================================
