@@ -133,6 +133,15 @@ export function ListadoRemisiones() {
           </div>
     ` : '';
 
+    const originalSaleTotal = items.reduce((sum, item) => sum + item.total, 0);
+    const isCredito = remision.tipo?.toLowerCase().includes('crédito') || remision.tipo?.toLowerCase().includes('credito');
+    const hasAbonos = isCredito && items.length > 0 && Math.abs(originalSaleTotal - remision.total) > 0.5;
+    const previousTotalHtml = hasAbonos ? `
+            <div style="text-align: center; font-size: 14px; color: #6B7280; margin-bottom: 8px;">
+              Total de la venta antes de abonos: <strong style="color:#374151;">$${originalSaleTotal.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</strong>
+            </div>
+    ` : '';
+
     // Create print window with full page format (A4/Letter size) - Same as POS
     const printWindow = window.open('', '_blank');
     if (printWindow) {
@@ -347,6 +356,7 @@ export function ListadoRemisiones() {
             <div style="text-align: center; margin-bottom: 20px;">
               <h3 style="color: #374151; margin-bottom: 15px; font-size: 20px;">INFORMACIÓN FINANCIERA</h3>
             </div>
+            ${previousTotalHtml}
             <div class="total-amount">
               IMPORTE TOTAL: $${remision.total.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
             </div>

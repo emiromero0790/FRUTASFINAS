@@ -136,6 +136,15 @@ export function POSRemisionesModal({ onClose }: POSRemisionesModalProps) {
           </div>
     ` : '';
 
+    const originalSaleTotal = items.reduce((sum, item) => sum + item.total, 0);
+    const isCredito = remision.tipo_pago?.toLowerCase().includes('crédito') || remision.tipo_pago?.toLowerCase().includes('credito');
+    const hasAbonos = isCredito && items.length > 0 && Math.abs(originalSaleTotal - remision.importe) > 0.5;
+    const previousTotalHtml = hasAbonos ? `
+          <div style="text-align: center; font-size: 14px; color: #6B7280; margin-bottom: 8px;">
+            Total de la venta antes de abonos: <strong style="color:#374151;">$${originalSaleTotal.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</strong>
+          </div>
+    ` : '';
+
     const printWindow = window.open('', '_blank');
     if (printWindow) {
       printWindow.document.write(`
@@ -191,6 +200,7 @@ export function POSRemisionesModal({ onClose }: POSRemisionesModalProps) {
             </div>
           </div>
           ${productsTableHtml}
+          ${previousTotalHtml}
           <div class="total-amount">TOTAL: $${remision.importe.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</div>
           ${remision.observaciones ? `<div style="background:#FFFBEB;padding:15px;border-radius:8px;margin:20px 0;"><strong>Observaciones:</strong> ${remision.observaciones}</div>` : ''}
           <div class="signature-section">
