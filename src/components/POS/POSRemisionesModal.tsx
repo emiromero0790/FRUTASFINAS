@@ -21,6 +21,7 @@ interface Remision {
   vendedor: string;
   cajero: string;
   observaciones: string;
+  sale_id: string | null;
 }
 
 interface POSRemisionesModalProps {
@@ -86,7 +87,8 @@ export function POSRemisionesModal({ onClose }: POSRemisionesModalProps) {
         factura: remision.factura,
         vendedor: remision.vendedor,
         cajero: remision.cajero,
-        observaciones: remision.observaciones
+        observaciones: remision.observaciones,
+        sale_id: remision.sale_id || null
       }));
       
       setRemisiones(formattedRemisiones);
@@ -97,7 +99,43 @@ export function POSRemisionesModal({ onClose }: POSRemisionesModalProps) {
     }
   };
 
-  const handlePrintTicket = (remision: Remision) => {
+  const handlePrintTicket = async (remision: Remision) => {
+    let items: { product_name: string; quantity: number; total: number }[] = [];
+    if (remision.sale_id) {
+      const { data: saleItems, error: itemsError } = await supabase
+        .from('sale_items')
+        .select('product_name, quantity, total')
+        .eq('sale_id', remision.sale_id);
+
+      if (!itemsError && saleItems) {
+        items = saleItems;
+      }
+    }
+
+    const productsTableHtml = items.length > 0 ? `
+          <div class="products-section">
+            <div class="info-title">Detalle de Productos</div>
+            <table class="products-table">
+              <thead>
+                <tr>
+                  <th>Producto</th>
+                  <th style="text-align: center;">Cant.</th>
+                  <th style="text-align: right;">Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${items.map(item => `
+                  <tr>
+                    <td>${item.product_name}</td>
+                    <td style="text-align: center;">${item.quantity}</td>
+                    <td style="text-align: right;">$${item.total.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+    ` : '';
+
     const printWindow = window.open('', '_blank');
     if (printWindow) {
       printWindow.document.write(`
@@ -117,6 +155,11 @@ export function POSRemisionesModal({ onClose }: POSRemisionesModalProps) {
             .info-item { margin: 8px 0; display: flex; justify-content: space-between; }
             .info-label { color: #6B7280; font-weight: 500; }
             .info-value { font-weight: bold; color: #1F2937; }
+            .products-section { margin: 20px 0; }
+            .products-table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+            .products-table th { background-color: #3B82F6; color: white; padding: 10px 8px; text-align: left; font-weight: bold; font-size: 13px; }
+            .products-table td { padding: 8px; border-bottom: 1px solid #E5E7EB; font-size: 13px; }
+            .products-table tr:nth-child(even) { background-color: #F9FAFB; }
             .total-amount { font-size: 28px; font-weight: bold; color: #059669; text-align: center; margin: 20px 0; }
             .signature-section { display: flex; justify-content: space-between; margin-top: 60px; }
             .signature-box { text-align: center; width: 200px; }
@@ -147,6 +190,7 @@ export function POSRemisionesModal({ onClose }: POSRemisionesModalProps) {
               <div class="info-item"><span class="info-label">Tipo Pago:</span><span class="info-value">${remision.tipo_pago}</span></div>
             </div>
           </div>
+          ${productsTableHtml}
           <div class="total-amount">TOTAL: $${remision.importe.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</div>
           ${remision.observaciones ? `<div style="background:#FFFBEB;padding:15px;border-radius:8px;margin:20px 0;"><strong>Observaciones:</strong> ${remision.observaciones}</div>` : ''}
           <div class="signature-section">
@@ -217,7 +261,8 @@ export function POSRemisionesModal({ onClose }: POSRemisionesModalProps) {
         factura: data.factura,
         vendedor: data.vendedor,
         cajero: data.cajero,
-        observaciones: data.observaciones
+        observaciones: data.observaciones,
+        sale_id: data.sale_id || null
       };
 
       setRemisiones(prev => [newRemisionData, ...prev]);
@@ -349,7 +394,8 @@ export function POSRemisionesModal({ onClose }: POSRemisionesModalProps) {
         factura: data.factura,
         vendedor: data.vendedor,
         cajero: data.cajero,
-        observaciones: data.observaciones
+        observaciones: data.observaciones,
+        sale_id: data.sale_id || null
       };
 
       setRemisiones(prev => [newRemisionData, ...prev]);
