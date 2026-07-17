@@ -586,7 +586,7 @@ VENTAS REALIZADAS:
 - Ventas con Tarjeta: $${salesByCard.toFixed(2)}
 - Ventas Transferencia: $${salesByTransfer.toFixed(2)}
 - Ventas Crédito: $${salesByCredit.toFixed(2)}
-- Ventas Cheque: $${salesByCheque.toFixed(2)}
+- Ventas Cheque: $${salesByCheque.toFixed(2)}${(() => { const diff = totalSales - (salesByCash + salesByCard + salesByTransfer + salesByCredit + salesByCheque); return Math.abs(diff) > 0.01 ? `\n- Ventas Canceladas (*): $${diff.toFixed(2)}\n  (*) Ajuste por ventas eliminadas.\n      Se RESTA del subtotal para cuadrar el total.` : ''; })()}
 
 SALIDAS DE EFECTIVO:
 - Gastos + Bóveda: -$${totalCashMovements.toFixed(2)}
@@ -662,6 +662,7 @@ ${new Date().toLocaleString('es-MX')}
                         <div>- Ventas Transferencia: $${salesByTransfer.toFixed(2)}</div>
                         <div>- Ventas Crédito: $${salesByCredit.toFixed(2)}</div>
                         <div>- Ventas Cheque: $${salesByCheque.toFixed(2)}</div>
+                        ${(() => { const diff = totalSales - (salesByCash + salesByCard + salesByTransfer + salesByCredit + salesByCheque); return Math.abs(diff) > 0.01 ? `<div style="color:red;font-weight:bold">- Ventas Canceladas (*): $${diff.toFixed(2)}</div><div style="color:red;font-size:10px">  (*) Ajuste por ventas eliminadas.</div><div style="color:red;font-size:10px">  Se RESTA del subtotal para cuadrar el total.</div>` : ''; })()}
                         <br>
                         <div>SALIDAS DE EFECTIVO:</div>
                         <div>- Gastos + Bóveda: -$${totalCashMovements.toFixed(2)}</div>
