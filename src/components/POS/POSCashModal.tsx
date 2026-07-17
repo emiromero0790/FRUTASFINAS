@@ -41,6 +41,7 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
   const [salesByTransfer, setSalesByTransfer] = useState(0);
   const [salesByCredit, setSalesByCredit] = useState(0);
   const [salesByCheque, setSalesByCheque] = useState(0);
+  const [salesByUnknown, setSalesByUnknown] = useState(0);
 
   // Fetch sales and cash movements data when cash register is available
   useEffect(() => {
@@ -52,73 +53,91 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
     }
   }, [cashRegister]);
 
-  // Fetch sales grouped by payment method using caja_id (reliable source of truth)
+  // Fetch sales and classify by payment method using tickets from Storage.
+  // The sales table has no payment_method column; caja_id is also unreliable for older sales.
+  // Strategy: get sales by created_by + time range, then download each ticket to read METODO DE PAGO.
   const fetchSalesByPaymentMethod = async () => {
-    if (!cashRegister) return;
+    if (!cashRegister || !user) return;
 
     try {
-      // 1. Get all non-deleted sales for this cash register via caja_id
-      const { data: cajaSales, error: salesError } = await supabase
+      // 1. Get all non-deleted sales for this user during this cash register's session
+      let salesQuery = supabase
         .from('sales')
-        .select('id, total, payment_method, status')
-        .eq('caja_id', cashRegister.id)
+        .select('id, total, status')
+        .eq('created_by', user.id)
+        .gte('created_at', cashRegister.opened_at)
         .neq('status', 'deleted');
 
-      if (salesError) throw salesError;
-      const sales = cajaSales || [];
-      const cajaSaleIds = sales.map(s => s.id);
-
-      let byCash = 0, byCard = 0, byTransfer = 0, byCredit = 0, byCheque = 0;
-      const mixedSaleIds: string[] = [];
-
-      for (const sale of sales) {
-        const pm = (sale.payment_method || '').toLowerCase();
-        const amount = Number(sale.total || 0);
-        if (pm === 'cash')                          byCash += amount;
-        else if (pm === 'card')                     byCard += amount;
-        else if (pm === 'transfer')                 byTransfer += amount;
-        else if (pm === 'credit')                   byCredit += amount;
-        else if (pm === 'cheque' || pm === 'check') byCheque += amount;
-        else if (pm === 'mixed')                    mixedSaleIds.push(sale.id);
-        else {
-          // payment_method null or unknown — try ticket from Storage
-          try {
-            const { data: ticketFile } = await supabase.storage
-              .from('Tickets')
-              .download(`Ticket_${sale.id}.txt`);
-            if (ticketFile) {
-              const content = await ticketFile.text();
-              const pmMatch = content.match(/METODO DE PAGO:\s*(.+)/i);
-              const pmFromTicket = (pmMatch?.[1] || '').trim().toUpperCase();
-              if (pmFromTicket.includes('TARJETA'))                                              byCard += amount;
-              else if (pmFromTicket.includes('TRANSFERENCIA'))                                   byTransfer += amount;
-              else if (pmFromTicket.includes('CRÉDITO') || pmFromTicket.includes('CREDITO'))    byCredit += amount;
-              else if (pmFromTicket.includes('CHEQUE'))                                          byCheque += amount;
-              else if (pmFromTicket.includes('MIXTO'))                                           mixedSaleIds.push(sale.id);
-              else                                                                               byCash += amount;
-            } else {
-              byCash += amount; // fallback
-            }
-          } catch {
-            byCash += amount; // fallback
-          }
-        }
+      if (cashRegister.closed_at) {
+        salesQuery = salesQuery.lte('created_at', cashRegister.closed_at);
       }
 
-      // For mixed sales, break down by payment sub-records
-      if (mixedSaleIds.length > 0) {
-        const { data: mixedPays } = await supabase
-          .from('payments')
-          .select('sale_id, amount, payment_method')
-          .in('sale_id', mixedSaleIds);
-        for (const p of mixedPays || []) {
-          const amt = Number(p.amount || 0);
-          const pm2 = (p.payment_method || '').toLowerCase();
-          if (pm2 === 'cash')                          byCash += amt;
-          else if (pm2 === 'card')                     byCard += amt;
-          else if (pm2 === 'transfer')                 byTransfer += amt;
-          else if (pm2 === 'credit')                   byCredit += amt;
-          else if (pm2 === 'cheque' || pm2 === 'check') byCheque += amt;
+      const { data: salesData } = await salesQuery;
+      const sales = salesData || [];
+      const saleIds = sales.map(s => s.id);
+
+      console.log(`🎫 Fetching tickets for ${sales.length} sales...`);
+
+      // 2. Download all tickets in parallel from Supabase Storage
+      const ticketFetches = await Promise.allSettled(
+        sales.map(async (sale) => {
+          const { data: blob } = await supabase.storage
+            .from('Tickets')
+            .download(`Ticket_${sale.id}.txt`);
+          return { id: sale.id, total: Number(sale.total || 0), blob };
+        })
+      );
+
+      let byCash = 0, byCard = 0, byTransfer = 0, byCredit = 0, byCheque = 0, byUnknown = 0;
+
+      for (const settled of ticketFetches) {
+        if (settled.status !== 'fulfilled') continue;
+        const { total, blob } = settled.value;
+
+        if (!blob) {
+          // Ticket not in storage — amount unknown, treat as cash for expectedCash safety
+          byUnknown += total;
+          continue;
+        }
+
+        const content = await blob.text();
+        const pmMatch = content.match(/METODO DE PAGO:\s*(.+)/i);
+        const pm = (pmMatch?.[1] || '').trim().toUpperCase();
+
+        if (pm.includes('MIXTO')) {
+          // Mixed payment — parse each component from ticket text
+          const netCashMatch  = content.match(/EFECTIVO EN CAJA:\s*\$?([\d,]+\.?\d*)/i);
+          const cashMatch     = netCashMatch || content.match(/EFECTIVO(?:\s+RECIBIDO)?:\s*\$?([\d,]+\.?\d*)/i);
+          const cambioMatch   = content.match(/^CAMBIO:\s*\$?([\d,]+\.?\d*)/mi);
+          const cardMatch     = content.match(/TARJETA:\s*\$?([\d,]+\.?\d*)/i);
+          const transferMatch = content.match(/TRANSFERENCIA:\s*\$?([\d,]+\.?\d*)/i);
+
+          if (cashMatch) {
+            let cashAmt = parseFloat(cashMatch[1].replace(/,/g, ''));
+            // If we used gross EFECTIVO RECIBIDO (not "EN CAJA"), subtract change
+            if (!netCashMatch && cambioMatch) {
+              cashAmt = Math.max(0, cashAmt - parseFloat(cambioMatch[1].replace(/,/g, '')));
+            }
+            byCash += cashAmt;
+          }
+          if (cardMatch)     byCard     += parseFloat(cardMatch[1].replace(/,/g, ''));
+          if (transferMatch) byTransfer += parseFloat(transferMatch[1].replace(/,/g, ''));
+
+        } else if (pm.includes('TARJETA'))                                           byCard     += total;
+        else if (pm.includes('TRANSFERENCIA'))                                       byTransfer += total;
+        else if (pm.includes('CRÉDITO') || pm.includes('CREDITO'))                  byCredit   += total;
+        else if (pm.includes('CHEQUE'))                                              byCheque   += total;
+        else if (pm.includes('EFECTIVO') || pm === 'CASH') {
+          // Use net cash (efectivo en caja) when available
+          const netCashMatch = content.match(/EFECTIVO EN CAJA:\s*\$?([\d,]+\.?\d*)/i);
+          if (netCashMatch) {
+            byCash += parseFloat(netCashMatch[1].replace(/,/g, ''));
+          } else {
+            byCash += total;
+          }
+        } else {
+          // Unknown method text — treat as unknown
+          byUnknown += total;
         }
       }
 
@@ -127,14 +146,17 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
       setSalesByTransfer(byTransfer);
       setSalesByCredit(byCredit);
       setSalesByCheque(byCheque);
-      console.log('📊 Ventas por método — cash:', byCash, 'card:', byCard, 'transfer:', byTransfer, 'credit:', byCredit, 'cheque:', byCheque);
+      setSalesByUnknown(byUnknown);
+      console.log('📊 Ventas por ticket — cash:', byCash, 'card:', byCard, 'transfer:', byTransfer, 'credit:', byCredit, 'cheque:', byCheque, 'sin ticket:', byUnknown);
 
-      // 2. Abonos = payments made by this user in this time window,
-      //    whose sale_id does NOT belong to this cash register's own sales.
+      // 3. Abonos a crédito = payments made by this user in this time window
+      //    whose sale_id is NOT one of the current session's own sales.
+      const sessionSaleSet = new Set(saleIds);
+
       let abonoQuery = supabase
         .from('payments')
         .select('sale_id, amount, payment_method, created_at')
-        .eq('created_by', user?.id)
+        .eq('created_by', user.id)
         .gte('created_at', cashRegister.opened_at);
 
       if (cashRegister.closed_at) {
@@ -142,8 +164,7 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
       }
 
       const { data: allPayments } = await abonoQuery;
-      const cajaSet = new Set(cajaSaleIds);
-      const abonoPayments = (allPayments || []).filter(p => !cajaSet.has(p.sale_id));
+      const abonoPayments = (allPayments || []).filter(p => !sessionSaleSet.has(p.sale_id));
 
       const totalAbonos = abonoPayments.reduce((sum, p) => sum + Number(p.amount || 0), 0);
       const cashAbonos  = abonoPayments
@@ -152,7 +173,7 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
 
       setTotalCreditPayments(totalAbonos);
       setTotalCashAbonos(cashAbonos);
-      console.log('💳 Abonos crédito — total:', totalAbonos, 'en efectivo:', cashAbonos);
+      console.log('💳 Abonos crédito — total:', totalAbonos, 'efectivo:', cashAbonos);
 
     } catch (err) {
       console.error('Error en fetchSalesByPaymentMethod:', err);
@@ -398,13 +419,12 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
     }
   };
 
-  // Efectivo esperado = Apertura + Ventas en efectivo + Abonos en efectivo + Anticipos - Salidas
-  // salesByCash: efectivo recibido de ventas directas (cash + cash portion of mixed)
-  // totalCashAbonos: efectivo recibido de abonos a crédito
-  // totalAnticipos: anticipos y vales+efectivo
-  // totalCashMovements: salidas (gastos, bóveda)
+  // Efectivo esperado = Apertura + Ventas Efectivo + Ventas sin ticket (desconocidas, tratadas como cash)
+  //                   + Abonos en efectivo + Anticipos - Salidas
+  // salesByUnknown: ventas cuyo ticket no se encontró en Storage; se suman al efectivo esperado
+  //                 para no perder el monto de la fórmula
   const expectedCash = cashRegister
-    ? cashRegister.opening_amount + salesByCash + totalCashAbonos + totalAnticipos - totalCashMovements
+    ? cashRegister.opening_amount + salesByCash + salesByUnknown + totalCashAbonos + totalAnticipos - totalCashMovements
     : 0;
   const difference = closingAmount - expectedCash;
 

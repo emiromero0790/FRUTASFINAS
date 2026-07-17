@@ -1,0 +1,1 @@
+- [Sales table schema](sales-table-schema.md) — `sales` has no `payment_method` column; `caja_id` is often null; use tickets from Storage to determine payment method.
