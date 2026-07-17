@@ -744,7 +744,7 @@ export function POSLayout() {
           // The breakdown contains the actual cash/card/transfer amounts (WITHOUT vales)
           const valesUsed = paymentData.totalValesAmount || 0;
           const paymentAmount = paymentData.breakdown 
-            ? paymentData.breakdown.cash + paymentData.breakdown.card + paymentData.breakdown.transfer + paymentData.breakdown.credit + (paymentData.chequeAmount || 0)
+            ? paymentData.breakdown.cash + paymentData.breakdown.card + paymentData.breakdown.transfer + paymentData.breakdown.credit
             : currentOrder.total - valesUsed;
             
           const result = await processPayment(savedOrder.id, {

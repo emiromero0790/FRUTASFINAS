@@ -54,81 +54,81 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
   }, [cashRegister]);
 
   // Fetch sales breakdown by payment method.
-  // Strategy:
-  //  - Get active (non-deleted) session sales by caja_id (fallback: created_by + time range)
-  //  - Query payments table filtered to those sale IDs → accurate per-method totals that
-  //    already exclude deleted sales and avoid any double-counting from cash_registers
-  //  - Credit = sum of remaining_balance on active session sales
-  //  - Abonos = payments by this user in this time window whose sale_id is NOT in the session
+  // Strategy: read total_cash / total_card / total_transfer directly from cash_registers
+  // (these are kept up-to-date by updateCashRegisterTotals on every payment, including
+  // the correct split for mixed payments).  Only cheques need a separate payments query
+  // because there is no total_cheque column.  Credit = remainder after subtracting the
+  // known methods.  Abonos are identified via the payments table (payments in this
+  // time window whose sale_id is NOT one of the session's own sales).
   const fetchSalesByPaymentMethod = async () => {
     if (!cashRegister || !user) return;
 
     try {
-      // 1. Get active session sales (id + remaining_balance for credit calculation)
-      type SessionSale = { id: string; remaining_balance: number };
-      let sessionSales: SessionSale[] = [];
+      // 1. Read per-method totals straight from cash_registers (the authoritative source)
+      const { data: freshReg } = await supabase
+        .from('cash_registers')
+        .select('total_cash, total_card, total_transfer, total_sales')
+        .eq('id', cashRegister.id)
+        .single();
+
+      const cashFromReg     = Number(freshReg?.total_cash     || 0);
+      const cardFromReg     = Number(freshReg?.total_card     || 0);
+      const transferFromReg = Number(freshReg?.total_transfer || 0);
+      const totalSalesReg   = Number(freshReg?.total_sales    || 0);
+
+      setSalesByCash(cashFromReg);
+      setSalesByCard(cardFromReg);
+      setSalesByTransfer(transferFromReg);
+      setSalesByUnknown(0);
+
+      console.log('📊 Desglose desde cash_registers:', { cash: cashFromReg, card: cardFromReg, transfer: transferFromReg, totalSales: totalSalesReg });
+
+      // 2. Get session sale IDs — caja_id is the most reliable key for current sessions.
+      //    Fall back to created_by + time-range for older registers that predate caja_id.
+      let sessionSaleIds: string[] = [];
 
       const { data: cajaSales } = await supabase
         .from('sales')
-        .select('id, remaining_balance')
+        .select('id')
         .eq('caja_id', cashRegister.id)
         .neq('status', 'deleted');
 
       if (cajaSales && cajaSales.length > 0) {
-        sessionSales = cajaSales.map(s => ({ id: s.id, remaining_balance: Number(s.remaining_balance || 0) }));
+        sessionSaleIds = cajaSales.map(s => s.id);
       } else {
-        // Fallback: older registers where caja_id was not set
         let fallbackQ = supabase
           .from('sales')
-          .select('id, remaining_balance')
+          .select('id')
           .eq('created_by', user.id)
           .gte('created_at', cashRegister.opened_at)
           .neq('status', 'deleted');
         if (cashRegister.closed_at) fallbackQ = fallbackQ.lte('created_at', cashRegister.closed_at);
         const { data: fbSales } = await fallbackQ;
-        sessionSales = (fbSales || []).map(s => ({ id: s.id, remaining_balance: Number(s.remaining_balance || 0) }));
+        sessionSaleIds = (fbSales || []).map(s => s.id);
       }
 
-      const sessionSaleIds = sessionSales.map(s => s.id);
-      const sessionSaleSet = new Set(sessionSaleIds);
+      // 3. Cheques — not tracked in cash_registers, query payments table
+      let chequeTotal = 0;
+      if (sessionSaleIds.length > 0) {
+        const { data: chequePayments } = await supabase
+          .from('payments')
+          .select('amount')
+          .in('sale_id', sessionSaleIds)
+          .eq('payment_method', 'cheque');
+        chequeTotal = (chequePayments || []).reduce((s, p) => s + Number(p.amount || 0), 0);
+      }
+      setSalesByCheque(chequeTotal);
 
-      // 2. Credit = sum of remaining_balance on active session sales
-      //    (0 for paid/cheque/cash/card sales; > 0 only for credit/mixed-credit sales)
-      const creditTotal = sessionSales.reduce((s, sale) => s + sale.remaining_balance, 0);
+      // 4. Credit = total_sales − cash − card − transfer − cheque (the remainder)
+      const creditTotal = Math.max(0, totalSalesReg - cashFromReg - cardFromReg - transferFromReg - chequeTotal);
       setSalesByCredit(creditTotal);
 
-      // 3. Per-method totals from payments table (already filtered to active session sales)
-      //    This is the authoritative source: no deleted sales, no double-counting.
-      let byCash = 0, byCard = 0, byTransfer = 0, byCheque = 0;
+      console.log('📊 Desglose final — cheque:', chequeTotal, 'crédito:', creditTotal);
 
-      if (sessionSaleIds.length > 0) {
-        const { data: sessionPayments } = await supabase
-          .from('payments')
-          .select('amount, payment_method')
-          .in('sale_id', sessionSaleIds);
+      // 5. Abonos a crédito = payments made by this user in this time window
+      //    whose sale_id does NOT belong to this session's own sales.
+      const sessionSaleSet = new Set(sessionSaleIds);
 
-        for (const p of sessionPayments || []) {
-          const amt = Number(p.amount || 0);
-          switch ((p.payment_method || '').toLowerCase()) {
-            case 'cash':     byCash     += amt; break;
-            case 'card':     byCard     += amt; break;
-            case 'transfer': byTransfer += amt; break;
-            case 'cheque':   byCheque   += amt; break;
-            // 'mixed' (legacy single-record format): skip to avoid double-counting
-            // 'credit': skip — already captured via remaining_balance above
-          }
-        }
-      }
-
-      setSalesByCash(byCash);
-      setSalesByCard(byCard);
-      setSalesByTransfer(byTransfer);
-      setSalesByCheque(byCheque);
-      setSalesByUnknown(0);
-
-      console.log('📊 Desglose desde payments (activas):', { cash: byCash, card: byCard, transfer: byTransfer, cheque: byCheque, credit: creditTotal });
-
-      // 4. Abonos = payments by this user in this time window whose sale_id is NOT in session
       let abonoQuery = supabase
         .from('payments')
         .select('sale_id, amount, payment_method, created_at')
@@ -392,10 +392,10 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
     }
   };
 
-  // Efectivo esperado = Apertura + Ventas Efectivo (desde payments, solo ventas activas — ya excluye eliminadas)
-  //                   + Abonos en efectivo + Anticipos - Salidas
+  // Efectivo esperado = Apertura + Ventas Efectivo (desde cash_registers.total_cash, ya neto de mixtos)
+  //                   - Ventas Efectivo eliminadas + Abonos en efectivo + Anticipos - Salidas
   const expectedCash = cashRegister
-    ? cashRegister.opening_amount + salesByCash + totalCashAbonos + totalAnticipos - totalCashMovements
+    ? cashRegister.opening_amount + salesByCash - deletedCashTotal + totalCashAbonos + totalAnticipos - totalCashMovements
     : 0;
   const difference = closingAmount - expectedCash;
 
