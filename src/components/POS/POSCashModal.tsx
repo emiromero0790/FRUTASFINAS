@@ -33,6 +33,8 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
   const [totalAnticipos, setTotalAnticipos] = useState(0);
   const [totalCreditPayments, setTotalCreditPayments] = useState(0);
   const [freshTotalCash, setFreshTotalCash] = useState(0); // Fresh total_cash from DB
+  const [freshTotalCard, setFreshTotalCard] = useState(0); // Fresh total_card from DB
+  const [freshTotalTransfer, setFreshTotalTransfer] = useState(0); // Fresh total_transfer from DB
   const [deletedSalesTotal, setDeletedSalesTotal] = useState(0); // Sum of ALL deleted/edited sales (for totalSales)
   const [deletedCashTotal, setDeletedCashTotal] = useState(0);   // Sum of CASH-only deleted/edited sales (for expectedCash)
 
@@ -146,13 +148,15 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
       // 1. Fetch fresh cash register totals
       const { data: freshRegister } = await supabase
         .from('cash_registers')
-        .select('total_cash, total_sales')
+        .select('total_cash, total_card, total_transfer, total_sales')
         .eq('id', cashRegister.id)
         .single();
       
       const freshTotalCashValue = freshRegister?.total_cash || 0;
       const cashRegisterSalesTotal = Number(freshRegister?.total_sales || 0);
       setFreshTotalCash(freshTotalCashValue);
+      setFreshTotalCard(Number(freshRegister?.total_card || 0));
+      setFreshTotalTransfer(Number(freshRegister?.total_transfer || 0));
 
       // 2. Fetch ALL deleted/edited sales for THIS cash register (filtered by caja_id).
       //    This is the reliable key — no UUID mismatch possible.
@@ -504,9 +508,9 @@ VENTAS REALIZADAS:
 - Total de Ventas: $${totalSales.toFixed(2)}
 - Número de Tickets: ${loadingSales ? 'Calculando...' : 'N/A'}
 - Ticket Promedio: $${loadingSales ? 'Calculando...' : 'N/A'}
-- Ventas en Efectivo: $${cashRegister.total_cash.toFixed(2)}
-- Ventas con Tarjeta: $${cashRegister.total_card.toFixed(2)}
-- Ventas Transferencia: $${cashRegister.total_transfer.toFixed(2)}
+- Ventas en Efectivo: $${freshTotalCash.toFixed(2)}
+- Ventas con Tarjeta: $${freshTotalCard.toFixed(2)}
+- Ventas Transferencia: $${freshTotalTransfer.toFixed(2)}
 
 SALIDAS DE EFECTIVO:
 - Gastos + Bóveda: -$${totalCashMovements.toFixed(2)}
@@ -573,9 +577,9 @@ ${new Date().toLocaleString('es-MX')}
                         <br>
                         <div>VENTAS REALIZADAS:</div>
                         <div>- Total de Ventas: $${totalSales.toFixed(2)}</div>
-                        <div>- Ventas en Efectivo: $${cashRegister.total_cash.toFixed(2)}</div>
-                        <div>- Ventas con Tarjeta: $${cashRegister.total_card.toFixed(2)}</div>
-                        <div>- Ventas Transferencia: $${cashRegister.total_transfer.toFixed(2)}</div>
+                        <div>- Ventas en Efectivo: $${freshTotalCash.toFixed(2)}</div>
+                        <div>- Ventas con Tarjeta: $${freshTotalCard.toFixed(2)}</div>
+                        <div>- Ventas Transferencia: $${freshTotalTransfer.toFixed(2)}</div>
                         <br>
                         <div>SALIDAS DE EFECTIVO:</div>
                         <div>- Gastos + Bóveda: -$${totalCashMovements.toFixed(2)}</div>
