@@ -194,54 +194,6 @@ const syncSingleSale = async (sale: OfflineSale): Promise<void> => {
   await markSaleAsSynced(sale.uuid);
   console.log(`✅ Venta ${sale.uuid} sincronizada exitosamente`);
 
-  // Update the cash register totals for this offline sale.
-  // The RPC creates the sale record but never touches cash_registers, so
-  // total_sales (and total_cash/card/transfer) must be updated here so the
-  // pre-corte shows the correct amounts.
-  if (sale.user_id) {
-    try {
-      const { data: register } = await supabase
-        .from('cash_registers')
-        .select('id, total_sales, total_cash, total_card, total_transfer')
-        .eq('created_by', sale.user_id)
-        .lte('opened_at', sale.created_at)
-        .or(`closed_at.is.null,closed_at.gte.${sale.created_at}`)
-        .order('opened_at', { ascending: false })
-        .limit(1)
-        .maybeSingle();
-
-      if (register) {
-        const updatePayload: Record<string, number> = {
-          total_sales: (Number(register.total_sales) || 0) + sale.total
-        };
-        const pm = (sale.payment_method || '').toLowerCase();
-        if (pm === 'cash') {
-          updatePayload.total_cash = (Number(register.total_cash) || 0) + sale.total;
-        } else if (pm === 'card') {
-          updatePayload.total_card = (Number(register.total_card) || 0) + sale.total;
-        } else if (pm === 'transfer') {
-          updatePayload.total_transfer = (Number(register.total_transfer) || 0) + sale.total;
-        }
-        // 'credit', 'cheque', 'mixed', 'vales', 'anticipo' → only total_sales, not total_cash/card/transfer
-
-        const { error: regError } = await supabase
-          .from('cash_registers')
-          .update(updatePayload)
-          .eq('id', register.id);
-
-        if (regError) {
-          console.error('❌ Error actualizando cash_register totals:', regError);
-        } else {
-          console.log(`✅ cash_registers actualizado para venta offline ${sale.uuid}:`, updatePayload);
-        }
-      } else {
-        console.warn(`⚠️ No se encontró caja activa para la venta offline ${sale.uuid} (user: ${sale.user_id}, created_at: ${sale.created_at})`);
-      }
-    } catch (error) {
-      console.error('❌ Error buscando/actualizando cash_register para venta offline:', error);
-    }
-  }
-
   // For credit sales, update client balance in Supabase
   if (sale.payment_method === 'credit' && sale.client_id) {
     try {

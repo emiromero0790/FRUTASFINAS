@@ -101,14 +101,9 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
       const netTransfer = Math.max(0, transferFromReg - deletedTransferAmt);
       const netTotalSales = Math.max(0, totalSalesReg - totalDeletedAmt);
 
-      setSalesByCash(netCash);
-      setSalesByCard(netCard);
-      setSalesByTransfer(netTransfer);
-      setSalesByUnknown(0);
+      console.log('📊 Neto online (después de eliminadas):', { cash: netCash, card: netCard, transfer: netTransfer, total: netTotalSales });
 
-      console.log('📊 Neto (después de eliminadas):', { cash: netCash, card: netCard, transfer: netTransfer, total: netTotalSales });
-
-      // 3. Get session sale IDs for cheque query
+      // 3. Get session sale IDs — caja_id-based (online) + offline-synced (caja_id IS NULL)
       let sessionSaleIds: string[] = [];
 
       const { data: cajaSales } = await supabase
@@ -131,28 +126,68 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
         sessionSaleIds = (fbSales || []).map(s => s.id);
       }
 
-      // 4. Cheques — not tracked in cash_registers, query payments table
+      // 3b. Also fetch offline-synced sales (caja_id IS NULL) for this user in the session window.
+      //     These were created offline and synced via RPC — they never update cash_registers.
+      let offlineQ = supabase
+        .from('sales')
+        .select('id, total, status, payment_method, remaining_balance')
+        .is('caja_id', null)
+        .eq('created_by', user.id)
+        .gte('created_at', cashRegister.opened_at)
+        .neq('status', 'deleted');
+      if (cashRegister.closed_at) offlineQ = offlineQ.lte('created_at', cashRegister.closed_at);
+      const { data: offlineSynced } = await offlineQ;
+
+      // Add offline IDs to sessionSaleIds (for cheque query)
+      const offlineSaleIds = (offlineSynced || []).map(s => s.id);
+      const allSessionSaleIds = [...sessionSaleIds, ...offlineSaleIds];
+
+      // Compute offline totals by method
+      const offlineTotalSales = (offlineSynced || []).reduce((s, sale) => s + Number(sale.total || 0), 0);
+      const offlineCashAmt    = (offlineSynced || []).filter(s => s.payment_method === 'cash').reduce((s, sale) => s + Number(sale.total || 0), 0);
+      const offlineCardAmt    = (offlineSynced || []).filter(s => s.payment_method === 'card').reduce((s, sale) => s + Number(sale.total || 0), 0);
+      const offlineTransferAmt= (offlineSynced || []).filter(s => s.payment_method === 'transfer').reduce((s, sale) => s + Number(sale.total || 0), 0);
+      // Offline credit = pending sales with remaining_balance > 0
+      const offlineCreditAmt  = (offlineSynced || [])
+        .filter(s => s.status === 'pending' && Number(s.remaining_balance || 0) > 0)
+        .reduce((s, sale) => s + Number(sale.total || 0), 0);
+
+      console.log('📊 Ventas offline sincronizadas:', { total: offlineTotalSales, cash: offlineCashAmt, card: offlineCardAmt, transfer: offlineTransferAmt, credit: offlineCreditAmt });
+
+      // Effective NET totals = online (cash_registers) + offline (direct query)
+      // cash_registers only tracks online sales; offline-synced never update cash_registers
+      const effectiveNetCash     = netCash     + offlineCashAmt;
+      const effectiveNetCard     = netCard     + offlineCardAmt;
+      const effectiveNetTransfer = netTransfer + offlineTransferAmt;
+      const effectiveNetTotal    = netTotalSales + offlineTotalSales;
+
+      setSalesByCash(effectiveNetCash);
+      setSalesByCard(effectiveNetCard);
+      setSalesByTransfer(effectiveNetTransfer);
+      setSalesByUnknown(0);
+
+      // 4. Cheques — not tracked in cash_registers, query payments table (all session IDs)
       let chequeTotal = 0;
-      if (sessionSaleIds.length > 0) {
+      if (allSessionSaleIds.length > 0) {
         const { data: chequePayments } = await supabase
           .from('payments')
           .select('amount')
-          .in('sale_id', sessionSaleIds)
+          .in('sale_id', allSessionSaleIds)
           .eq('payment_method', 'cheque');
         chequeTotal = (chequePayments || []).reduce((s, p) => s + Number(p.amount || 0), 0);
       }
       setSalesByCheque(chequeTotal);
 
-      // 5. Credit = net_total_sales − net_cash − net_card − net_transfer − cheque
-      //    This ensures the breakdown always sums to the displayed Total de Ventas
-      const creditTotal = Math.max(0, netTotalSales - netCash - netCard - netTransfer - chequeTotal);
+      // 5. Credit = online credit (remainder from cash_registers) + offline credit (direct query)
+      const onlineCreditTotal = Math.max(0, netTotalSales - netCash - netCard - netTransfer - chequeTotal);
+      const creditTotal = onlineCreditTotal + offlineCreditAmt;
       setSalesByCredit(creditTotal);
 
-      console.log('📊 Desglose final — cheque:', chequeTotal, 'crédito:', creditTotal);
+      console.log('📊 Desglose final — cheque:', chequeTotal, 'crédito online:', onlineCreditTotal, 'crédito offline:', offlineCreditAmt, 'total crédito:', creditTotal);
 
-      // 5. Abonos a crédito = payments made by this user in this time window
+      // 6. Abonos a crédito = payments made by this user in this time window
       //    whose sale_id does NOT belong to this session's own sales.
-      const sessionSaleSet = new Set(sessionSaleIds);
+      const sessionSaleSet = new Set(allSessionSaleIds);
 
       let abonoQuery = supabase
         .from('payments')
@@ -287,6 +322,20 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
         const { data: salesData } = await salesQuery;
         displayTotalSales = (salesData || []).reduce((sum, s) => sum + Number(s.total || 0), 0);
       }
+
+      // 3b. Add offline-synced sales (caja_id IS NULL) — these never touch cash_registers.
+      //     This ensures Total de Ventas includes sales made while offline and later synced.
+      let offlineTotalQ = supabase
+        .from('sales')
+        .select('total')
+        .is('caja_id', null)
+        .eq('created_by', user.id)
+        .gte('created_at', cashRegister.opened_at)
+        .neq('status', 'deleted');
+      if (cashRegister.closed_at) offlineTotalQ = offlineTotalQ.lte('created_at', cashRegister.closed_at);
+      const { data: offlineSalesForTotal } = await offlineTotalQ;
+      const offlineTotalAmount = (offlineSalesForTotal || []).reduce((sum, s) => sum + Number(s.total || 0), 0);
+      displayTotalSales += offlineTotalAmount;
 
       // 4. Efectivo Esperado: only subtract the CASH portion of deleted sales.
       //    - payment_method = 'cash'  → subtract full total
