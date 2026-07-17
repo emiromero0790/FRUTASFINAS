@@ -1,0 +1,1002 @@
+[
+  {
+    "id": "d6c274bb-dcc4-4f58-93d1-cf378394779e",
+    "sale_id": "d597e8a7-e892-4660-85d3-a9fb5bc4e5c6",
+    "amount": "80.00",
+    "payment_method": "cash",
+    "reference": "PAY-084169",
+    "date": "2025-10-25",
+    "created_by": "53a848f1-2e48-4fd4-8d1f-c90943585970",
+    "created_at": "2025-10-25 14:04:45.617926+00"
+  },
+  {
+    "id": "fad3d8bb-3a79-40bc-81a7-70a4034ed94b",
+    "sale_id": "43381364-afd0-4e77-ae3c-fc647fde8987",
+    "amount": "1880.00",
+    "payment_method": "cash",
+    "reference": "PAY-161356",
+    "date": "2025-10-25",
+    "created_by": "53a848f1-2e48-4fd4-8d1f-c90943585970",
+    "created_at": "2025-10-25 14:06:02.646545+00"
+  },
+  {
+    "id": "80250680-4ae9-44ad-9e8f-60e863d63284",
+    "sale_id": "553e9465-0099-4788-bcc5-bbca37b5ac3a",
+    "amount": "190.00",
+    "payment_method": "cash",
+    "reference": "PAY-224947",
+    "date": "2025-11-04",
+    "created_by": "53a848f1-2e48-4fd4-8d1f-c90943585970",
+    "created_at": "2025-11-04 16:37:03.573851+00"
+  },
+  {
+    "id": "c2e10ab6-70dd-4048-b0c5-fea1f3310c43",
+    "sale_id": "69589f33-72c5-4836-9476-d29e243683f3",
+    "amount": "4340.00",
+    "payment_method": "cash",
+    "reference": "PAY-453927",
+    "date": "2025-11-04",
+    "created_by": "53a848f1-2e48-4fd4-8d1f-c90943585970",
+    "created_at": "2025-11-04 16:40:52.302227+00"
+  },
+  {
+    "id": "ec2a627c-8cde-4047-9643-3fc37ffad920",
+    "sale_id": "945ef935-f64c-49aa-a145-5096e1ad7fe6",
+    "amount": "330.00",
+    "payment_method": "cash",
+    "reference": "PAY-728857",
+    "date": "2025-11-07",
+    "created_by": "53a848f1-2e48-4fd4-8d1f-c90943585970",
+    "created_at": "2025-11-07 01:08:49.560216+00"
+  },
+  {
+    "id": "78f4053f-20fd-477b-a210-44ae4341d21f",
+    "sale_id": "1408eb19-b84b-45bc-aaeb-e2546cbe3013",
+    "amount": "15.60",
+    "payment_method": "cash",
+    "reference": "PAY-414982",
+    "date": "2025-11-12",
+    "created_by": "53a848f1-2e48-4fd4-8d1f-c90943585970",
+    "created_at": "2025-11-12 03:33:35.092624+00"
+  },
+  {
+    "id": "b0b197d8-5901-4fa7-a4f3-44f46dba9426",
+    "sale_id": "09d5f00c-cb59-48ec-a966-788b4f1d07f7",
+    "amount": "18.00",
+    "payment_method": "cash",
+    "reference": "PAY-534609",
+    "date": "2025-11-12",
+    "created_by": "53a848f1-2e48-4fd4-8d1f-c90943585970",
+    "created_at": "2025-11-12 03:35:34.671236+00"
+  },
+  {
+    "id": "7eaaf72f-db25-4a7c-bb58-ea67f93842ef",
+    "sale_id": "58876a08-45d8-49e8-a43b-947605035e1d",
+    "amount": "310.80",
+    "payment_method": "cash",
+    "reference": "PAY-966411",
+    "date": "2025-11-12",
+    "created_by": "53a848f1-2e48-4fd4-8d1f-c90943585970",
+    "created_at": "2025-11-12 04:00:56.339162+00"
+  },
+  {
+    "id": "1ff6c572-a06d-4932-9364-df5c070b6b9c",
+    "sale_id": "992f80b8-eda0-4a0a-967d-2877fd363414",
+    "amount": "95.00",
+    "payment_method": "cash",
+    "reference": "PAY-157552",
+    "date": "2025-11-12",
+    "created_by": "53a848f1-2e48-4fd4-8d1f-c90943585970",
+    "created_at": "2025-11-12 04:04:07.380017+00"
+  },
+  {
+    "id": "8b9c1b71-c08e-4d72-9a7f-ccfe4f8dec23",
+    "sale_id": "89a0016f-4afa-46db-95e4-fa013dedbaae",
+    "amount": "610.00",
+    "payment_method": "cash",
+    "reference": "PAY-464074",
+    "date": "2025-11-12",
+    "created_by": "53a848f1-2e48-4fd4-8d1f-c90943585970",
+    "created_at": "2025-11-12 04:09:13.911294+00"
+  },
+  {
+    "id": "af2365b1-8c34-4da7-9ea9-0df85fbdb8f8",
+    "sale_id": "6a841e59-66bf-4caf-8a7b-cf20bf3caf06",
+    "amount": "110.00",
+    "payment_method": "cash",
+    "reference": "PAY-131590",
+    "date": "2025-11-12",
+    "created_by": "f034bbc8-5c4f-47c2-a0af-b37669ff942d",
+    "created_at": "2025-11-12 04:18:49.026488+00"
+  },
+  {
+    "id": "68e1d01e-f35a-4414-8cc3-6afaead922ec",
+    "sale_id": "f7b50898-8af2-4703-9cb5-c2fd7ceea81b",
+    "amount": "110.00",
+    "payment_method": "cash",
+    "reference": "PAY-244875",
+    "date": "2025-11-12",
+    "created_by": "f034bbc8-5c4f-47c2-a0af-b37669ff942d",
+    "created_at": "2025-11-12 04:20:42.298672+00"
+  },
+  {
+    "id": "edc24c53-51d7-40eb-99a5-4c3a7df9db49",
+    "sale_id": "7b9f36cd-fecd-49d1-a051-db646ec28441",
+    "amount": "78.00",
+    "payment_method": "cash",
+    "reference": "PAY-458771",
+    "date": "2025-11-12",
+    "created_by": "f034bbc8-5c4f-47c2-a0af-b37669ff942d",
+    "created_at": "2025-11-12 04:40:56.242929+00"
+  },
+  {
+    "id": "2f18055c-becc-4e76-b79d-71df1feb71fa",
+    "sale_id": "4480465c-af3c-4df2-b84c-df176eaa54d4",
+    "amount": "150.00",
+    "payment_method": "cash",
+    "reference": "PAY-372062",
+    "date": "2025-11-12",
+    "created_by": "53a848f1-2e48-4fd4-8d1f-c90943585970",
+    "created_at": "2025-11-12 04:41:01.92613+00"
+  },
+  {
+    "id": "8882caf6-a3d5-45c7-b699-577839cddb07",
+    "sale_id": "8ffcd1f9-d332-4ac1-84a6-726642e221dd",
+    "amount": "160.00",
+    "payment_method": "cash",
+    "reference": "PAY-388976",
+    "date": "2025-11-12",
+    "created_by": "53a848f1-2e48-4fd4-8d1f-c90943585970",
+    "created_at": "2025-11-12 04:41:18.854243+00"
+  },
+  {
+    "id": "1fa09c43-1c6a-4ba0-af91-a6c039c17a08",
+    "sale_id": "5fde90ae-d2fe-44c1-a297-3bb89be585e4",
+    "amount": "20.00",
+    "payment_method": "cash",
+    "reference": "PAY-501277",
+    "date": "2025-11-12",
+    "created_by": "f034bbc8-5c4f-47c2-a0af-b37669ff942d",
+    "created_at": "2025-11-12 04:41:38.735735+00"
+  },
+  {
+    "id": "dc919ef4-cd17-480a-ab34-cd3c241c4b46",
+    "sale_id": "f4e9cf15-7835-46f8-8974-7f96f8f4892b",
+    "amount": "380.00",
+    "payment_method": "card",
+    "reference": "PAY-448911",
+    "date": "2025-11-12",
+    "created_by": "53a848f1-2e48-4fd4-8d1f-c90943585970",
+    "created_at": "2025-11-12 04:42:18.752374+00"
+  },
+  {
+    "id": "8917c50e-3a95-41c2-b7a2-5dbd4df244f4",
+    "sale_id": "b94a372c-a9c4-41b6-9ebe-d1e4fbace766",
+    "amount": "630.00",
+    "payment_method": "cash",
+    "reference": "PAY-528578",
+    "date": "2025-11-12",
+    "created_by": "53a848f1-2e48-4fd4-8d1f-c90943585970",
+    "created_at": "2025-11-12 04:43:38.449514+00"
+  },
+  {
+    "id": "aff0a667-1985-4989-bf14-850938e2e5ad",
+    "sale_id": "e8fcac14-3738-4d0d-ba60-ced5f8cae090",
+    "amount": "524.50",
+    "payment_method": "cash",
+    "reference": "PAY-868852",
+    "date": "2025-11-12",
+    "created_by": "53a848f1-2e48-4fd4-8d1f-c90943585970",
+    "created_at": "2025-11-12 05:05:58.810352+00"
+  },
+  {
+    "id": "2b532125-7ced-4867-a5d2-1e759cb8c8d5",
+    "sale_id": "b6b28416-004f-4cb1-a1cb-05231f54edba",
+    "amount": "1570.00",
+    "payment_method": "cash",
+    "reference": "PAY-014357",
+    "date": "2025-11-12",
+    "created_by": "53a848f1-2e48-4fd4-8d1f-c90943585970",
+    "created_at": "2025-11-12 05:08:24.209028+00"
+  },
+  {
+    "id": "09f31b63-73d4-422f-b306-45685b914dec",
+    "sale_id": "d9c629f1-e775-4676-9320-8475f35f0061",
+    "amount": "110.00",
+    "payment_method": "cash",
+    "reference": "PAY-553761",
+    "date": "2025-11-13",
+    "created_by": "53a848f1-2e48-4fd4-8d1f-c90943585970",
+    "created_at": "2025-11-13 03:47:23.498066+00"
+  },
+  {
+    "id": "96cb8e72-1c04-4cfb-b329-981f559bb406",
+    "sale_id": "eebb4670-1750-487e-a92b-61f6fbc2f04f",
+    "amount": "110.00",
+    "payment_method": "cash",
+    "reference": "PAY-640893",
+    "date": "2025-11-13",
+    "created_by": "53a848f1-2e48-4fd4-8d1f-c90943585970",
+    "created_at": "2025-11-13 03:48:50.520637+00"
+  },
+  {
+    "id": "36c35fb9-90a1-4269-95fb-9562ddf50440",
+    "sale_id": "e51e92f5-df9c-4b26-ae1a-a15fba33ed66",
+    "amount": "110.00",
+    "payment_method": "cash",
+    "reference": "PAY-546439",
+    "date": "2025-11-13",
+    "created_by": "53a848f1-2e48-4fd4-8d1f-c90943585970",
+    "created_at": "2025-11-13 04:37:16.065589+00"
+  },
+  {
+    "id": "9cf4b73c-fa23-4d5b-b43b-381c8c36b117",
+    "sale_id": "8362830c-03c9-4b5d-bf90-d7be7cb37f40",
+    "amount": "310.80",
+    "payment_method": "cash",
+    "reference": "PAY-641536",
+    "date": "2025-11-13",
+    "created_by": "53a848f1-2e48-4fd4-8d1f-c90943585970",
+    "created_at": "2025-11-13 04:38:51.170118+00"
+  },
+  {
+    "id": "6e581e45-059c-411b-8bcd-9e5d32212338",
+    "sale_id": "52dd5a6f-f685-413d-b017-3e7c9bb0b1e2",
+    "amount": "128.00",
+    "payment_method": "cash",
+    "reference": "PAY-785151",
+    "date": "2025-11-13",
+    "created_by": "53a848f1-2e48-4fd4-8d1f-c90943585970",
+    "created_at": "2025-11-13 05:14:34.802192+00"
+  },
+  {
+    "id": "95fc5dfe-75aa-452f-8c92-3b5c7b20d21e",
+    "sale_id": "4899612f-6a40-410e-a139-59542d1fa320",
+    "amount": "90.00",
+    "payment_method": "cash",
+    "reference": "PAY-810978",
+    "date": "2025-11-13",
+    "created_by": "53a848f1-2e48-4fd4-8d1f-c90943585970",
+    "created_at": "2025-11-13 05:15:00.618297+00"
+  },
+  {
+    "id": "780514ce-07e3-4fcc-8353-d95f5f2d86ce",
+    "sale_id": "235f2bf1-c60f-4e48-a97c-4068bf9a8551",
+    "amount": "338.00",
+    "payment_method": "cash",
+    "reference": "PAY-164149",
+    "date": "2025-11-13",
+    "created_by": "53a848f1-2e48-4fd4-8d1f-c90943585970",
+    "created_at": "2025-11-13 05:20:53.789237+00"
+  },
+  {
+    "id": "ebbfebce-453a-4ea5-827c-754a4a0334ca",
+    "sale_id": "215cb437-1133-4919-86e9-68bf72b70bc1",
+    "amount": "310.80",
+    "payment_method": "cash",
+    "reference": "PAY-404989",
+    "date": "2025-11-18",
+    "created_by": "53a848f1-2e48-4fd4-8d1f-c90943585970",
+    "created_at": "2025-11-18 02:54:54.620338+00"
+  },
+  {
+    "id": "10ce092a-a67e-489a-bcf5-43d9105c44e2",
+    "sale_id": "a534760b-3cfc-42ba-b4cf-8f4a13e4b002",
+    "amount": "110.00",
+    "payment_method": "cash",
+    "reference": "PAY-632849",
+    "date": "2025-11-18",
+    "created_by": "53a848f1-2e48-4fd4-8d1f-c90943585970",
+    "created_at": "2025-11-18 03:13:53.272858+00"
+  },
+  {
+    "id": "bb9679cb-1713-47ad-bf20-8bb078d188b3",
+    "sale_id": "292f574c-b53b-4bbd-97bf-8bb059b6c9be",
+    "amount": "610.00",
+    "payment_method": "cash",
+    "reference": "PAY-577727",
+    "date": "2025-11-18",
+    "created_by": "53a848f1-2e48-4fd4-8d1f-c90943585970",
+    "created_at": "2025-11-18 03:31:07.465353+00"
+  },
+  {
+    "id": "c2d48678-fc5f-4a5c-85f6-38cf4f03144c",
+    "sale_id": "75cb854b-fd29-4bac-a834-501b433c237e",
+    "amount": "110.00",
+    "payment_method": "mixed",
+    "reference": "PAY-767157",
+    "date": "2025-11-18",
+    "created_by": "53a848f1-2e48-4fd4-8d1f-c90943585970",
+    "created_at": "2025-11-18 03:34:16.811166+00"
+  },
+  {
+    "id": "740133e6-90a7-43be-84ff-2d8cf2aa2e2f",
+    "sale_id": "971426b9-0d5e-4cda-b1c9-636777d67402",
+    "amount": "1030.00",
+    "payment_method": "cash",
+    "reference": "PAY-431418",
+    "date": "2025-11-18",
+    "created_by": "53a848f1-2e48-4fd4-8d1f-c90943585970",
+    "created_at": "2025-11-18 03:45:21.06306+00"
+  },
+  {
+    "id": "c8cedb86-0779-4d1c-af1a-30368e3ebe45",
+    "sale_id": "73c05e75-4120-47ce-a5ba-748a4d0acfbc",
+    "amount": "1530.00",
+    "payment_method": "card",
+    "reference": "PAY-147566",
+    "date": "2025-11-18",
+    "created_by": "f034bbc8-5c4f-47c2-a0af-b37669ff942d",
+    "created_at": "2025-11-18 03:55:47.065216+00"
+  },
+  {
+    "id": "c95fb7e8-e69c-406f-9d5a-4b113e1c2bab",
+    "sale_id": "5a71572d-e1ea-4e19-a54a-e3c3d9eca1d3",
+    "amount": "5600.00",
+    "payment_method": "transfer",
+    "reference": "PAY-251541",
+    "date": "2025-11-18",
+    "created_by": "f034bbc8-5c4f-47c2-a0af-b37669ff942d",
+    "created_at": "2025-11-18 03:57:31.020201+00"
+  },
+  {
+    "id": "762f739e-125f-486e-9871-17edd5915615",
+    "sale_id": "d9f04e64-7183-4499-b9ab-eb393aa0e888",
+    "amount": "150.00",
+    "payment_method": "cash",
+    "reference": "PAY-189380",
+    "date": "2025-11-18",
+    "created_by": "53a848f1-2e48-4fd4-8d1f-c90943585970",
+    "created_at": "2025-11-18 03:57:59.175457+00"
+  },
+  {
+    "id": "d49cdf50-e932-47f2-b66a-042c3efdcd77",
+    "sale_id": "5eb361f8-1c11-4963-9846-6b52b36911e6",
+    "amount": "120.00",
+    "payment_method": "cash",
+    "reference": "PAY-293591",
+    "date": "2025-11-18",
+    "created_by": "f034bbc8-5c4f-47c2-a0af-b37669ff942d",
+    "created_at": "2025-11-18 03:58:13.073156+00"
+  },
+  {
+    "id": "9f88832c-9fd3-410c-a382-8de81a19e09d",
+    "sale_id": "2f4ffb35-55b9-40f2-a97c-37b361789a2a",
+    "amount": "362.99",
+    "payment_method": "mixed",
+    "reference": "PAY-457848",
+    "date": "2025-11-18",
+    "created_by": "f034bbc8-5c4f-47c2-a0af-b37669ff942d",
+    "created_at": "2025-11-18 04:00:57.331101+00"
+  },
+  {
+    "id": "e926487b-b26c-4f26-adce-5aa278eeac27",
+    "sale_id": "c2d770e4-6b53-4900-9d41-ffef82801951",
+    "amount": "1720.00",
+    "payment_method": "transfer",
+    "reference": "PAY-504922",
+    "date": "2025-11-18",
+    "created_by": "f034bbc8-5c4f-47c2-a0af-b37669ff942d",
+    "created_at": "2025-11-18 04:01:44.407092+00"
+  },
+  {
+    "id": "5c3a7fa1-c078-4f8e-97df-4d70cc23cc43",
+    "sale_id": "47c78f8b-967d-4d77-91bd-76bda1319f43",
+    "amount": "8182.45",
+    "payment_method": "cash",
+    "reference": "PAY-542682",
+    "date": "2025-11-28",
+    "created_by": "53a848f1-2e48-4fd4-8d1f-c90943585970",
+    "created_at": "2025-11-28 19:02:23.046131+00"
+  },
+  {
+    "id": "98f17b9b-6162-482f-a636-54a4c43a55af",
+    "sale_id": "b3820844-c7cd-4e9e-9d29-aa8ad35eff2a",
+    "amount": "335.00",
+    "payment_method": "cash",
+    "reference": "PAY-935627",
+    "date": "2025-12-10",
+    "created_by": "53a848f1-2e48-4fd4-8d1f-c90943585970",
+    "created_at": "2025-12-10 19:12:15.792541+00"
+  },
+  {
+    "id": "f68262ae-e3b6-470d-91e6-b8ab2093fb7a",
+    "sale_id": "6b95e7a2-aa6a-4453-811d-58b50ff1ace1",
+    "amount": "413.00",
+    "payment_method": "cash",
+    "reference": "PAY-189588",
+    "date": "2025-12-10",
+    "created_by": "53a848f1-2e48-4fd4-8d1f-c90943585970",
+    "created_at": "2025-12-10 19:16:29.666831+00"
+  },
+  {
+    "id": "e2f6ab29-dba4-496d-94d3-78b12db24efc",
+    "sale_id": "ce2ae5a4-adf6-43f3-ba52-fa99e2ad52e8",
+    "amount": "78.00",
+    "payment_method": "transfer",
+    "reference": "PAY-463020",
+    "date": "2025-12-10",
+    "created_by": "53a848f1-2e48-4fd4-8d1f-c90943585970",
+    "created_at": "2025-12-10 19:37:43.123889+00"
+  },
+  {
+    "id": "16b45fe6-e37c-4a37-bf22-51a807229aea",
+    "sale_id": "ff52e9da-a3ec-48ba-bc2c-5361b0eb23fa",
+    "amount": "310.80",
+    "payment_method": "transfer",
+    "reference": "PAY-484642",
+    "date": "2025-12-13",
+    "created_by": "53a848f1-2e48-4fd4-8d1f-c90943585970",
+    "created_at": "2025-12-13 03:28:05.721483+00"
+  },
+  {
+    "id": "816db4fd-f1b5-4630-be49-8209ede3dc85",
+    "sale_id": "8d8e20c9-4d9e-4e2a-9ec8-34d6529b5dff",
+    "amount": "685.80",
+    "payment_method": "cash",
+    "reference": "PAY-329675",
+    "date": "2025-12-13",
+    "created_by": "53a848f1-2e48-4fd4-8d1f-c90943585970",
+    "created_at": "2025-12-13 03:42:10.745671+00"
+  },
+  {
+    "id": "b8fba962-d4cf-405b-a85e-38f09ad11a7d",
+    "sale_id": "0730d19f-0bc0-4e35-80b1-2f559f8c106c",
+    "amount": "310.80",
+    "payment_method": "cash",
+    "reference": "PAY-345530",
+    "date": "2025-12-13",
+    "created_by": "53a848f1-2e48-4fd4-8d1f-c90943585970",
+    "created_at": "2025-12-13 03:42:26.580282+00"
+  },
+  {
+    "id": "026e7b82-032e-4b8d-8ec4-bc1805d8645e",
+    "sale_id": "5b34c601-cf53-42d2-bf9e-1948ad5f3eb0",
+    "amount": "310.80",
+    "payment_method": "cash",
+    "reference": "PAY-375462",
+    "date": "2025-12-13",
+    "created_by": "53a848f1-2e48-4fd4-8d1f-c90943585970",
+    "created_at": "2025-12-13 03:42:56.514554+00"
+  },
+  {
+    "id": "54b40bc3-311b-448a-9849-d408ed031f84",
+    "sale_id": "90680376-7f41-414b-b05e-d633c2cb1094",
+    "amount": "683.80",
+    "payment_method": "cash",
+    "reference": "PAY-098755",
+    "date": "2025-12-13",
+    "created_by": "53a848f1-2e48-4fd4-8d1f-c90943585970",
+    "created_at": "2025-12-13 03:54:59.858315+00"
+  },
+  {
+    "id": "155ef86e-0c98-45d7-890c-15ad433290b7",
+    "sale_id": "ef997603-ba45-4f70-883d-9d9800a5e0ad",
+    "amount": "573.80",
+    "payment_method": "cash",
+    "reference": "PAY-036594",
+    "date": "2025-12-13",
+    "created_by": "53a848f1-2e48-4fd4-8d1f-c90943585970",
+    "created_at": "2025-12-13 04:10:37.70976+00"
+  },
+  {
+    "id": "0f4e8e54-a040-4036-91a8-ddcfd05f7977",
+    "sale_id": "295026cf-1e12-462c-be7b-089afbf4d764",
+    "amount": "498.80",
+    "payment_method": "cash",
+    "reference": "PAY-169488",
+    "date": "2025-12-13",
+    "created_by": "53a848f1-2e48-4fd4-8d1f-c90943585970",
+    "created_at": "2025-12-13 04:12:50.617081+00"
+  },
+  {
+    "id": "b0e51452-fec8-4ece-93dc-af4f558dbe9b",
+    "sale_id": "0695b052-fcc2-4f9b-9e15-cf3a98f2a2a5",
+    "amount": "388.80",
+    "payment_method": "cash",
+    "reference": "PAY-452694",
+    "date": "2025-12-13",
+    "created_by": "53a848f1-2e48-4fd4-8d1f-c90943585970",
+    "created_at": "2025-12-13 04:17:33.825831+00"
+  },
+  {
+    "id": "682de9a5-6d7c-45b4-a3d7-e606cce4eef1",
+    "sale_id": "d1059da9-7bfb-4ecb-bbde-c70c76b5b388",
+    "amount": "420.80",
+    "payment_method": "cash",
+    "reference": "PAY-467556",
+    "date": "2025-12-13",
+    "created_by": "53a848f1-2e48-4fd4-8d1f-c90943585970",
+    "created_at": "2025-12-13 04:17:48.680493+00"
+  },
+  {
+    "id": "2d0ab606-3f0f-46f8-9d12-b9e54d9f174f",
+    "sale_id": "8c212247-38de-4953-8399-18e3f7037a2f",
+    "amount": "310.80",
+    "payment_method": "cash",
+    "reference": "PAY-760245",
+    "date": "2025-12-13",
+    "created_by": "53a848f1-2e48-4fd4-8d1f-c90943585970",
+    "created_at": "2025-12-13 04:22:41.408406+00"
+  },
+  {
+    "id": "d2d8581e-a681-4aeb-8e75-a7619324e0c2",
+    "sale_id": "bdd075f6-92fd-4b67-80f6-cc2d4e7696b3",
+    "amount": "40.00",
+    "payment_method": "transfer",
+    "reference": "PAY-163754",
+    "date": "2025-12-13",
+    "created_by": "53a848f1-2e48-4fd4-8d1f-c90943585970",
+    "created_at": "2025-12-13 05:02:44.99282+00"
+  },
+  {
+    "id": "90366e46-3fd5-4d1b-9846-a87f82ad46fc",
+    "sale_id": "ad896a84-a000-45ff-bcfe-d451f67b6059",
+    "amount": "537.00",
+    "payment_method": "transfer",
+    "reference": "PAY-068339",
+    "date": "2025-12-15",
+    "created_by": "53a848f1-2e48-4fd4-8d1f-c90943585970",
+    "created_at": "2025-12-15 02:34:27.724797+00"
+  },
+  {
+    "id": "b825d3e6-f465-4d31-8ae6-cb251cdb187b",
+    "sale_id": "d97cfb05-3d8e-4078-8e7d-9e50566681d7",
+    "amount": "1554.00",
+    "payment_method": "cash",
+    "reference": "PAY-100799",
+    "date": "2025-12-15",
+    "created_by": "53a848f1-2e48-4fd4-8d1f-c90943585970",
+    "created_at": "2025-12-15 02:35:00.130893+00"
+  },
+  {
+    "id": "9de8271d-0045-428b-80ff-3accc869e800",
+    "sale_id": "beaca875-9863-4ee2-befd-a4b9bc8cf45e",
+    "amount": "1243.20",
+    "payment_method": "cash",
+    "reference": "PAY-133232",
+    "date": "2025-12-15",
+    "created_by": "53a848f1-2e48-4fd4-8d1f-c90943585970",
+    "created_at": "2025-12-15 02:35:32.564941+00"
+  },
+  {
+    "id": "1ca25156-117f-4e22-ba10-e4e530dd53a3",
+    "sale_id": "f1afa7cc-b98d-4cb5-92d8-51dc8de8f039",
+    "amount": "18.00",
+    "payment_method": "cash",
+    "reference": "PAY-348865",
+    "date": "2025-12-15",
+    "created_by": "53a848f1-2e48-4fd4-8d1f-c90943585970",
+    "created_at": "2025-12-15 02:39:08.206104+00"
+  },
+  {
+    "id": "cdb70c7b-1c1d-4cbf-91ba-3c3cd2f91739",
+    "sale_id": "dd670de0-82ef-4e5a-b291-73a929c51c84",
+    "amount": "375.00",
+    "payment_method": "cash",
+    "reference": "PAY-051196",
+    "date": "2025-12-15",
+    "created_by": "53a848f1-2e48-4fd4-8d1f-c90943585970",
+    "created_at": "2025-12-15 03:07:30.595843+00"
+  },
+  {
+    "id": "32edd70d-7867-41a5-860a-3a13c284a336",
+    "sale_id": "debdd0ea-55c8-4353-b272-9a88795321c0",
+    "amount": "110.00",
+    "payment_method": "cash",
+    "reference": "PAY-834350",
+    "date": "2025-12-15",
+    "created_by": "53a848f1-2e48-4fd4-8d1f-c90943585970",
+    "created_at": "2025-12-15 03:20:33.760886+00"
+  },
+  {
+    "id": "6214a33c-4498-49b7-a1c6-2fae6dc9ed9e",
+    "sale_id": "20a19c95-0596-4978-ae9c-094d7a4ae198",
+    "amount": "321.80",
+    "payment_method": "cash",
+    "reference": "PAY-853195",
+    "date": "2025-12-15",
+    "created_by": "6dc5a46c-2f36-4ed8-b289-4fe32da868f7",
+    "created_at": "2025-12-15 03:22:42.521616+00"
+  },
+  {
+    "id": "5a724b2a-1536-4072-8b0a-482f76af9ab6",
+    "sale_id": "f24ce067-56e5-48a8-adb7-a729eaf6baa2",
+    "amount": "685.80",
+    "payment_method": "cash",
+    "reference": "PAY-992710",
+    "date": "2025-12-15",
+    "created_by": "092b8186-ff29-4ef9-84fe-dcd8536725b8",
+    "created_at": "2025-12-15 03:23:12.132602+00"
+  },
+  {
+    "id": "70921122-3ee5-4265-b5be-d24a7cfc44a0",
+    "sale_id": "636d2bcc-f437-406c-a911-019a46931094",
+    "amount": "750.00",
+    "payment_method": "transfer",
+    "reference": "PAY-294541",
+    "date": "2025-12-15",
+    "created_by": "092b8186-ff29-4ef9-84fe-dcd8536725b8",
+    "created_at": "2025-12-15 03:28:13.975489+00"
+  },
+  {
+    "id": "2086392e-d05f-4e68-88d9-5cbae59a1fd4",
+    "sale_id": "e8fcac14-3738-4d0d-ba60-ced5f8cae090",
+    "amount": "524.50",
+    "payment_method": "cash",
+    "reference": "PAY-337165",
+    "date": "2025-12-15",
+    "created_by": "6dc5a46c-2f36-4ed8-b289-4fe32da868f7",
+    "created_at": "2025-12-15 03:30:46.424592+00"
+  },
+  {
+    "id": "b9882c42-4c41-4415-b7c4-bbd3782d4c3d",
+    "sale_id": "6a95d870-e7d6-42af-a5a1-9ba820cd044e",
+    "amount": "928.00",
+    "payment_method": "cash",
+    "reference": "PAY-350308",
+    "date": "2025-12-15",
+    "created_by": "6dc5a46c-2f36-4ed8-b289-4fe32da868f7",
+    "created_at": "2025-12-15 03:30:59.567698+00"
+  },
+  {
+    "id": "c38ee56b-27d2-421d-8407-12259868dfde",
+    "sale_id": "571148e9-c533-4d21-9e84-7221817ab425",
+    "amount": "1580.00",
+    "payment_method": "cash",
+    "reference": "PAY-786005",
+    "date": "2025-12-15",
+    "created_by": "6dc5a46c-2f36-4ed8-b289-4fe32da868f7",
+    "created_at": "2025-12-15 03:38:15.276554+00"
+  },
+  {
+    "id": "183ff12a-65b6-4e66-ba29-ac8d686daad3",
+    "sale_id": "a093154c-d5df-4f6b-b9bc-fc3796484944",
+    "amount": "413.00",
+    "payment_method": "cash",
+    "reference": "PAY-966140",
+    "date": "2025-12-15",
+    "created_by": "53a848f1-2e48-4fd4-8d1f-c90943585970",
+    "created_at": "2025-12-15 03:39:28.75834+00"
+  },
+  {
+    "id": "770ee03a-4e0a-425e-a886-ab797c1e337f",
+    "sale_id": "dc9b04b3-5314-4697-9865-d22ec4bb5113",
+    "amount": "321.80",
+    "payment_method": "transfer",
+    "reference": "PAY-076740",
+    "date": "2025-12-15",
+    "created_by": "6dc5a46c-2f36-4ed8-b289-4fe32da868f7",
+    "created_at": "2025-12-15 03:43:06.17026+00"
+  },
+  {
+    "id": "70ca0308-b916-4f47-b0bb-53d0606ecbfa",
+    "sale_id": "35417af4-1470-4d99-847f-5673030249f7",
+    "amount": "321.80",
+    "payment_method": "cash",
+    "reference": "PAY-136710",
+    "date": "2025-12-15",
+    "created_by": "6dc5a46c-2f36-4ed8-b289-4fe32da868f7",
+    "created_at": "2025-12-15 03:44:05.972783+00"
+  },
+  {
+    "id": "26b341d5-ce3d-4266-8a35-80b3c20d7dc7",
+    "sale_id": "6125b6c3-053d-466c-b041-4ac7852a32de",
+    "amount": "110.00",
+    "payment_method": "cash",
+    "reference": "PAY-210804",
+    "date": "2025-12-15",
+    "created_by": "6dc5a46c-2f36-4ed8-b289-4fe32da868f7",
+    "created_at": "2025-12-15 03:45:20.069131+00"
+  },
+  {
+    "id": "583230c2-32f8-4cf5-b419-2e1dc65973b3",
+    "sale_id": "b2be4054-4eba-4b30-944b-3fd2d466079f",
+    "amount": "2673.53",
+    "payment_method": "cash",
+    "reference": "PAY-419103",
+    "date": "2025-12-16",
+    "created_by": "53a848f1-2e48-4fd4-8d1f-c90943585970",
+    "created_at": "2025-12-16 17:33:40.541028+00"
+  },
+  {
+    "id": "6fc374b3-2ec2-4c24-8baf-580100f25b8e",
+    "sale_id": "25e9a8b3-eb12-44a9-86b6-3435e758860f",
+    "amount": "610.00",
+    "payment_method": "cash",
+    "reference": "PAY-518581",
+    "date": "2025-12-16",
+    "created_by": "53a848f1-2e48-4fd4-8d1f-c90943585970",
+    "created_at": "2025-12-16 17:35:19.079119+00"
+  },
+  {
+    "id": "5a38383a-e00b-4be4-9ec3-58ea9a8b2982",
+    "sale_id": "44d67e62-d31c-4cef-b7bc-69a4b2e9dc5a",
+    "amount": "3070.00",
+    "payment_method": "cash",
+    "reference": "PAY-658218",
+    "date": "2025-12-16",
+    "created_by": "53a848f1-2e48-4fd4-8d1f-c90943585970",
+    "created_at": "2025-12-16 17:37:39.595043+00"
+  },
+  {
+    "id": "067c7b6b-6cc5-4e8f-bfd1-0a17ce88f4f9",
+    "sale_id": "3efcfff0-876d-4a2c-8311-1c8998cbccfe",
+    "amount": "760.00",
+    "payment_method": "cash",
+    "reference": "PAY-959981",
+    "date": "2025-12-16",
+    "created_by": "53a848f1-2e48-4fd4-8d1f-c90943585970",
+    "created_at": "2025-12-16 17:42:41.32818+00"
+  },
+  {
+    "id": "1db8a20a-2ab1-4780-8ddc-dd0a66454275",
+    "sale_id": "3a5be93e-e552-44d7-99dd-0d3659b1029f",
+    "amount": "1540.00",
+    "payment_method": "transfer",
+    "reference": "PAY-020946",
+    "date": "2025-12-16",
+    "created_by": "53a848f1-2e48-4fd4-8d1f-c90943585970",
+    "created_at": "2025-12-16 18:00:22.234308+00"
+  },
+  {
+    "id": "88a543ac-0ce1-43fc-b67a-ad85956a5f66",
+    "sale_id": "0c0503da-bd2c-4b09-90f3-c6202b183744",
+    "amount": "755.80",
+    "payment_method": "cash",
+    "reference": "PAY-144007",
+    "date": "2025-12-17",
+    "created_by": "53a848f1-2e48-4fd4-8d1f-c90943585970",
+    "created_at": "2025-12-17 16:49:03.268659+00"
+  },
+  {
+    "id": "c9410d77-0f0e-4076-a42c-120a7f3abc20",
+    "sale_id": "98d968e3-34eb-4357-aa03-99a9b58b1f17",
+    "amount": "694.80",
+    "payment_method": "cash",
+    "reference": "PAY-929688",
+    "date": "2025-12-17",
+    "created_by": "53a848f1-2e48-4fd4-8d1f-c90943585970",
+    "created_at": "2025-12-17 17:35:28.974675+00"
+  },
+  {
+    "id": "fec27bff-8240-4690-bb8e-1f4affba7347",
+    "sale_id": "234c5b48-c817-4790-b2b2-11eb3eb27153",
+    "amount": "310.80",
+    "payment_method": "cash",
+    "reference": "PAY-947070",
+    "date": "2025-12-17",
+    "created_by": "53a848f1-2e48-4fd4-8d1f-c90943585970",
+    "created_at": "2025-12-17 17:35:46.277784+00"
+  },
+  {
+    "id": "4ae0d8b6-2f96-44cf-b41b-39407f3e4c60",
+    "sale_id": "90e91495-7a6d-46fd-884e-b01933439678",
+    "amount": "932.40",
+    "payment_method": "anticipo",
+    "reference": "PAY-683826",
+    "date": "2025-12-18",
+    "created_by": "53a848f1-2e48-4fd4-8d1f-c90943585970",
+    "created_at": "2025-12-18 04:21:25.447742+00"
+  },
+  {
+    "id": "f3782fda-b89a-41ce-a8f3-32bec724616b",
+    "sale_id": "b76c0ffa-f302-4b1f-9b57-72a513b9a60e",
+    "amount": "621.60",
+    "payment_method": "anticipo",
+    "reference": "PAY-400088",
+    "date": "2025-12-18",
+    "created_by": "53a848f1-2e48-4fd4-8d1f-c90943585970",
+    "created_at": "2025-12-18 04:33:21.672678+00"
+  },
+  {
+    "id": "c59d3c77-6372-4d8c-84a1-ae0e295bd05f",
+    "sale_id": "8b3e8933-dfe2-44f3-b766-3317cb64a3a7",
+    "amount": "310.80",
+    "payment_method": "anticipo",
+    "reference": "PAY-930663",
+    "date": "2025-12-18",
+    "created_by": "53a848f1-2e48-4fd4-8d1f-c90943585970",
+    "created_at": "2025-12-18 04:42:12.28622+00"
+  },
+  {
+    "id": "07d22fad-dbfa-4b9f-8e83-d9d92293f63c",
+    "sale_id": "3d738ef8-49d7-4db4-b865-3d1a4020574c",
+    "amount": "310.80",
+    "payment_method": "anticipo",
+    "reference": "PAY-007983",
+    "date": "2025-12-18",
+    "created_by": "53a848f1-2e48-4fd4-8d1f-c90943585970",
+    "created_at": "2025-12-18 04:43:29.593081+00"
+  },
+  {
+    "id": "e2f2a7d8-13d1-45fd-a4a6-ac8458b948d3",
+    "sale_id": "9e2afdcd-b9f6-44c0-90b9-70de90c8152c",
+    "amount": "1243.20",
+    "payment_method": "anticipo",
+    "reference": "PAY-056869",
+    "date": "2025-12-18",
+    "created_by": "53a848f1-2e48-4fd4-8d1f-c90943585970",
+    "created_at": "2025-12-18 04:44:18.466604+00"
+  },
+  {
+    "id": "d208ac3b-218c-4c07-9407-38e9b14a6a74",
+    "sale_id": "e04c6f3e-5186-4b70-89b7-0367c553e8c0",
+    "amount": "310.80",
+    "payment_method": "cash",
+    "reference": "PAY-299329",
+    "date": "2025-12-18",
+    "created_by": "53a848f1-2e48-4fd4-8d1f-c90943585970",
+    "created_at": "2025-12-18 05:21:39.475173+00"
+  },
+  {
+    "id": "0ad8dad0-a997-4974-b897-3ee119479bcd",
+    "sale_id": "40c2fcaf-e350-401c-a842-f3acad214617",
+    "amount": "621.60",
+    "payment_method": "anticipo",
+    "reference": "PAY-380568",
+    "date": "2025-12-18",
+    "created_by": "53a848f1-2e48-4fd4-8d1f-c90943585970",
+    "created_at": "2025-12-18 15:06:20.757329+00"
+  },
+  {
+    "id": "65f23c62-19f9-49f2-9e91-bc6e75ad9cbc",
+    "sale_id": "12c14f05-ffc7-47ff-9599-3aaff2cc3e73",
+    "amount": "310.80",
+    "payment_method": "cash",
+    "reference": "PAY-423101",
+    "date": "2025-12-18",
+    "created_by": "53a848f1-2e48-4fd4-8d1f-c90943585970",
+    "created_at": "2025-12-18 15:07:03.246849+00"
+  },
+  {
+    "id": "1745f93f-0802-45f1-bfa0-80b8bdefb86f",
+    "sale_id": "2d50f9a3-2c59-4539-8571-70436f61380c",
+    "amount": "310.80",
+    "payment_method": "cash",
+    "reference": "PAY-440227",
+    "date": "2025-12-18",
+    "created_by": "53a848f1-2e48-4fd4-8d1f-c90943585970",
+    "created_at": "2025-12-18 15:07:20.36599+00"
+  },
+  {
+    "id": "8304dd92-2690-4ce0-b1f8-1c1ea10d179a",
+    "sale_id": "764e28ba-cf91-4b30-84c2-220fec10d560",
+    "amount": "420.80",
+    "payment_method": "cash",
+    "reference": "PAY-631095",
+    "date": "2025-12-18",
+    "created_by": "53a848f1-2e48-4fd4-8d1f-c90943585970",
+    "created_at": "2025-12-18 15:10:31.249365+00"
+  },
+  {
+    "id": "1ecf1c45-042a-4bf5-975f-44863b180977",
+    "sale_id": "73949e88-0edf-4f3a-883b-6f00eed361aa",
+    "amount": "310.80",
+    "payment_method": "cash",
+    "reference": "PAY-678475",
+    "date": "2025-12-18",
+    "created_by": "53a848f1-2e48-4fd4-8d1f-c90943585970",
+    "created_at": "2025-12-18 15:11:18.628469+00"
+  },
+  {
+    "id": "5b7c285d-a368-4a35-8c08-e41ddf719b25",
+    "sale_id": "faf55220-f1dc-40ad-aef6-e641d1dede57",
+    "amount": "310.80",
+    "payment_method": "cash",
+    "reference": "PAY-724711",
+    "date": "2025-12-18",
+    "created_by": "53a848f1-2e48-4fd4-8d1f-c90943585970",
+    "created_at": "2025-12-18 15:12:04.866425+00"
+  },
+  {
+    "id": "a8423b68-0250-4f75-9419-95ff7edb06e3",
+    "sale_id": "ac0e8b2f-4158-415d-b2e7-b7a6fedda42a",
+    "amount": "110.00",
+    "payment_method": "cash",
+    "reference": "PAY-219936",
+    "date": "2025-12-18",
+    "created_by": "53a848f1-2e48-4fd4-8d1f-c90943585970",
+    "created_at": "2025-12-18 15:20:20.094244+00"
+  },
+  {
+    "id": "ab7d23ee-0bb7-43f2-98be-d15ef11d0dfe",
+    "sale_id": "846dd85c-ba54-4590-9280-dd9079ef3bcc",
+    "amount": "310.80",
+    "payment_method": "anticipo",
+    "reference": "PAY-317608",
+    "date": "2025-12-18",
+    "created_by": "53a848f1-2e48-4fd4-8d1f-c90943585970",
+    "created_at": "2025-12-18 15:21:57.775081+00"
+  },
+  {
+    "id": "ff1b9340-174c-40bf-afd6-3e5d889a3b1c",
+    "sale_id": "74c8324c-896c-43eb-818e-e88007fd4181",
+    "amount": "310.80",
+    "payment_method": "anticipo",
+    "reference": "PAY-345240",
+    "date": "2025-12-18",
+    "created_by": "53a848f1-2e48-4fd4-8d1f-c90943585970",
+    "created_at": "2025-12-18 15:22:25.406729+00"
+  },
+  {
+    "id": "bca282da-1ef2-4043-b37a-61b835df9f95",
+    "sale_id": "e511ee9b-ec26-45ea-973f-3af3f70369c7",
+    "amount": "310.80",
+    "payment_method": "cash",
+    "reference": "PAY-710436",
+    "date": "2025-12-18",
+    "created_by": "53a848f1-2e48-4fd4-8d1f-c90943585970",
+    "created_at": "2025-12-18 15:28:30.629034+00"
+  },
+  {
+    "id": "14256da8-4882-45cc-a889-757d54ff518a",
+    "sale_id": "5e05e3af-7529-4fc5-96b1-f360eef48c53",
+    "amount": "310.80",
+    "payment_method": "anticipo",
+    "reference": "PAY-743917",
+    "date": "2025-12-18",
+    "created_by": "53a848f1-2e48-4fd4-8d1f-c90943585970",
+    "created_at": "2025-12-18 15:29:04.093556+00"
+  },
+  {
+    "id": "3f4f47d5-63a2-4db8-88a4-5ad8200f3016",
+    "sale_id": "a077a9c4-71f4-4e50-a9a0-432c5fe7e5f7",
+    "amount": "310.80",
+    "payment_method": "anticipo",
+    "reference": "PAY-991451",
+    "date": "2025-12-18",
+    "created_by": "53a848f1-2e48-4fd4-8d1f-c90943585970",
+    "created_at": "2025-12-18 15:33:11.63792+00"
+  },
+  {
+    "id": "9bfdf966-4cd4-4b18-bd03-50eadae4f2ce",
+    "sale_id": "afc219e3-a0ae-4d34-8adf-6e7af43235e3",
+    "amount": "310.80",
+    "payment_method": "cash",
+    "reference": "PAY-012379",
+    "date": "2025-12-18",
+    "created_by": "53a848f1-2e48-4fd4-8d1f-c90943585970",
+    "created_at": "2025-12-18 15:33:32.561675+00"
+  },
+  {
+    "id": "e30df34d-816a-4636-bbb7-7c9253039865",
+    "sale_id": "c0db57b6-b7af-46f0-b371-ddfe9266ec74",
+    "amount": "932.40",
+    "payment_method": "anticipo",
+    "reference": "PAY-052791",
+    "date": "2025-12-18",
+    "created_by": "53a848f1-2e48-4fd4-8d1f-c90943585970",
+    "created_at": "2025-12-18 15:34:12.983236+00"
+  },
+  {
+    "id": "0422ab41-00a5-43a5-abcf-a4bd247225a1",
+    "sale_id": "d57c6780-b493-4e10-a4d9-dc34e2b41ecb",
+    "amount": "1554.00",
+    "payment_method": "anticipo",
+    "reference": "PAY-112338",
+    "date": "2025-12-18",
+    "created_by": "53a848f1-2e48-4fd4-8d1f-c90943585970",
+    "created_at": "2025-12-18 15:35:12.525066+00"
+  },
+  {
+    "id": "97428d76-f11a-4dbc-82c6-fd0aa5f356ed",
+    "sale_id": "869ada45-d973-4b7b-9681-b7d7c6588974",
+    "amount": "932.40",
+    "payment_method": "anticipo",
+    "reference": "PAY-561709",
+    "date": "2025-12-18",
+    "created_by": "53a848f1-2e48-4fd4-8d1f-c90943585970",
+    "created_at": "2025-12-18 15:42:41.912381+00"
+  },
+  {
+    "id": "00c4de1a-e03e-488e-b15d-d09ebc151522",
+    "sale_id": "7473ffce-40b3-4348-8eb8-ac33258c3296",
+    "amount": "310.80",
+    "payment_method": "anticipo",
+    "reference": "PAY-643594",
+    "date": "2025-12-18",
+    "created_by": "53a848f1-2e48-4fd4-8d1f-c90943585970",
+    "created_at": "2025-12-18 15:44:03.793467+00"
+  }
+]
