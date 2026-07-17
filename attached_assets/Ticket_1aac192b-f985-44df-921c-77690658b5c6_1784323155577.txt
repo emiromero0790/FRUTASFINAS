@@ -1,0 +1,42 @@
+
+DURAN ERP - PUNTO DE VENTA
+==========================
+
+TICKET DE PAGO
+
+ID VENTA: temp-1772674088913
+FOLIO: 088913
+FECHA: 4/3/2026
+HORA: 7:28:25 p.m.
+
+CLIENTE: Cliente General
+
+PRODUCTOS:
+--------------------------
+CANT. PRODUCTO            P. UNITARIO     TOTAL
+1.000   MANZ. GOLDEN 138  $  660.00 $  660.00
+--------------------------
+
+SUBTOTAL: $660.00
+TOTAL: $660.00
+
+METODO DE PAGO: EFECTIVO
+EFECTIVO RECIBIDO: $660.00
+CAMBIO: $0.00
+
+
+
+OBSERVACIONES: ninguna
+CHOFER: Sin chofer
+VENDEDOR: Sin vendedor
+RUTA: Sin ruta
+
+LE ATENDIO: Emiliano
+AVATAR: Sin avatar
+
+GRACIAS POR SU COMPRA
+==========================
+4/3/2026, 7:28:25 p.m.
+SISTEMA ERP DURAN
+
+    
