@@ -481,7 +481,7 @@ export function usePOS() {
   };
 
   // Helper function to update cash register totals by payment method
-  const updateCashRegisterTotals = async (paymentMethod: string, amount: number, breakdown?: { cash: number; card: number; transfer: number; credit: number }, saleTotal?: number) => {
+  const updateCashRegisterTotals = async (paymentMethod: string, amount: number, breakdown?: { cash: number; card: number; transfer: number; credit: number; cheque?: number }, saleTotal?: number) => {
     if (!cashRegister) return;
     
     // Debug: capture stack trace to find duplicate calls
@@ -907,10 +907,11 @@ export function usePOS() {
 
       // Handle mixed payment with credit
       if (paymentData.method === 'mixed' && paymentData.breakdown && paymentData.breakdown.credit > 0) {
-        const cashCardTransferTotal = paymentData.breakdown.cash + paymentData.breakdown.card + paymentData.breakdown.transfer;
+        const chequeAmount = paymentData.breakdown.cheque || 0;
+        const cashCardTransferTotal = paymentData.breakdown.cash + paymentData.breakdown.card + paymentData.breakdown.transfer + chequeAmount;
         const creditAmount = paymentData.breakdown.credit;
 
-        // Process the cash/card/transfer portion first — store individual records so deletion can reverse correctly
+        // Process the cash/card/transfer/cheque portion first — store individual records so deletion can reverse correctly
         const refBase = paymentData.reference || `MIX-${Date.now().toString().slice(-6)}`;
         if (paymentData.breakdown.cash > 0) {
           await supabase.from('payments').insert({ sale_id: orderId, amount: paymentData.breakdown.cash, payment_method: 'cash', reference: refBase, created_by: user?.id });
@@ -921,8 +922,11 @@ export function usePOS() {
         if (paymentData.breakdown.transfer > 0) {
           await supabase.from('payments').insert({ sale_id: orderId, amount: paymentData.breakdown.transfer, payment_method: 'transfer', reference: refBase, created_by: user?.id });
         }
+        if (chequeAmount > 0) {
+          await supabase.from('payments').insert({ sale_id: orderId, amount: chequeAmount, payment_method: 'cheque', reference: refBase, created_by: user?.id });
+        }
 
-        // Update sale: status = pending, amount_paid = cash+card+transfer, remaining_balance = credit
+        // Update sale: status = pending, amount_paid = cash+card+transfer+cheque, remaining_balance = credit
         const { error: updateError } = await supabase
           .from('sales')
           .update({
@@ -993,7 +997,7 @@ export function usePOS() {
         // Mixed payment WITHOUT credit - mark as paid
         console.log('🔍 DEBUG usePOS - Mixed payment WITHOUT credit route taken');
         console.log('🔍 DEBUG breakdown received:', paymentData.breakdown);
-        const totalPaid = paymentData.breakdown.cash + paymentData.breakdown.card + paymentData.breakdown.transfer;
+        const totalPaid = paymentData.breakdown.cash + paymentData.breakdown.card + paymentData.breakdown.transfer + (paymentData.breakdown.cheque || 0);
         console.log('🔍 DEBUG totalPaid calculated:', totalPaid);
         
         try {
@@ -1011,6 +1015,10 @@ export function usePOS() {
           }
           if (paymentData.breakdown.transfer > 0) {
             const { error: e } = await supabase.from('payments').insert({ sale_id: orderId, amount: paymentData.breakdown.transfer, payment_method: 'transfer', reference: refBase2, created_by: user?.id });
+            if (e) insertErrors.push(e);
+          }
+          if ((paymentData.breakdown.cheque || 0) > 0) {
+            const { error: e } = await supabase.from('payments').insert({ sale_id: orderId, amount: paymentData.breakdown.cheque, payment_method: 'cheque', reference: refBase2, created_by: user?.id });
             if (e) insertErrors.push(e);
           }
           if (insertErrors.length > 0) {

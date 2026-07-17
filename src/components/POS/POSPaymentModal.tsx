@@ -1230,7 +1230,8 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
         cash: netCashAmount,  // Use NET cash, not received amount
         card: unifiedPayments.tarjeta,
         transfer: unifiedPayments.transferencia,
-        credit: unifiedPayments.credito
+        credit: unifiedPayments.credito,
+        cheque: unifiedPayments.cheque
       };
       
       console.log('🔍 DEBUG POSPaymentModal - Building paymentData:', {
@@ -1325,6 +1326,17 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
       if (hasValesOrAnticipos && hasOtherPayments) {
         return 'MIXTO';
       }
+
+      // Detect effective method from unified payments (paymentMethod state doesn't track 'cheque')
+      const activeMethods = [
+        unifiedPayments.efectivo > 0,
+        unifiedPayments.tarjeta > 0,
+        unifiedPayments.transferencia > 0,
+        unifiedPayments.credito > 0,
+        unifiedPayments.cheque > 0
+      ].filter(Boolean).length;
+      if (unifiedPayments.cheque > 0 && activeMethods === 1) return 'CHEQUE';
+      if (activeMethods > 1) return 'MIXTO';
       
       switch (paymentMethod) {
         case 'cash': return 'EFECTIVO';

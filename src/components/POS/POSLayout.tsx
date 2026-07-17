@@ -517,7 +517,7 @@ export function POSLayout() {
       if (isExistingOrder) {
         // For existing orders, use processPayment
         const paymentAmount = paymentData.method === 'mixed' 
-          ? paymentData.breakdown.cash + paymentData.breakdown.card + paymentData.breakdown.transfer + paymentData.breakdown.credit
+          ? paymentData.breakdown.cash + paymentData.breakdown.card + paymentData.breakdown.transfer + paymentData.breakdown.credit + (paymentData.breakdown.cheque || 0)
           : currentOrder.total;
           
         // For vale payments, calculate the amounts
@@ -744,7 +744,7 @@ export function POSLayout() {
           // The breakdown contains the actual cash/card/transfer amounts (WITHOUT vales)
           const valesUsed = paymentData.totalValesAmount || 0;
           const paymentAmount = paymentData.breakdown 
-            ? paymentData.breakdown.cash + paymentData.breakdown.card + paymentData.breakdown.transfer + paymentData.breakdown.credit
+            ? paymentData.breakdown.cash + paymentData.breakdown.card + paymentData.breakdown.transfer + paymentData.breakdown.credit + (paymentData.breakdown.cheque || 0)
             : currentOrder.total - valesUsed;
             
           const result = await processPayment(savedOrder.id, {
