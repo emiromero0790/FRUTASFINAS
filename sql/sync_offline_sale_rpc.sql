@@ -21,9 +21,12 @@ DECLARE
   result JSONB;
   resolved_warehouse_id UUID;
   bodega_id UUID;
+  is_credit BOOLEAN;
+  sale_total DECIMAL;
 BEGIN
   -- Obtener el ID del almacén BODEGA para resolver 'BODEGA_OFFLINE'
   SELECT id INTO bodega_id FROM almacenes WHERE nombre = 'BODEGA' AND activo = true LIMIT 1;
+
   -- Verificar si la venta ya existe (por UUID)
   IF EXISTS (SELECT 1 FROM sales WHERE id = (sale_data->>'id')::UUID) THEN
     RETURN jsonb_build_object(
@@ -34,7 +37,13 @@ BEGIN
     );
   END IF;
 
+  -- Determinar si es venta a crédito
+  is_credit := COALESCE(sale_data->>'payment_method', 'cash') = 'credit';
+  sale_total := (sale_data->>'total')::DECIMAL;
+
   -- Insertar la venta
+  -- Para crédito: amount_paid = 0, remaining_balance = total, status = 'pending'
+  -- Para otros:   amount_paid = total, remaining_balance = 0, status según sale_data
   INSERT INTO sales (
     id,
     client_id,
@@ -51,10 +60,10 @@ BEGIN
     NULLIF(sale_data->>'client_id', '')::UUID,
     COALESCE(sale_data->>'client_name', 'Cliente General'),
     COALESCE((sale_data->>'created_at')::TIMESTAMPTZ, NOW())::DATE,
-    (sale_data->>'total')::DECIMAL,
-    (sale_data->>'total')::DECIMAL,
-    0,
-    COALESCE(sale_data->>'status', 'paid'),
+    sale_total,
+    CASE WHEN is_credit THEN 0 ELSE sale_total END,
+    CASE WHEN is_credit THEN sale_total ELSE 0 END,
+    CASE WHEN is_credit THEN 'pending' ELSE COALESCE(sale_data->>'status', 'paid') END,
     NULLIF(sale_data->>'user_id', '')::UUID,
     COALESCE((sale_data->>'created_at')::TIMESTAMPTZ, NOW())
   )
@@ -183,22 +192,25 @@ BEGIN
     END IF;
   END LOOP;
 
-  -- Insertar pago
-  INSERT INTO payments (
-    sale_id,
-    amount,
-    payment_method,
-    reference,
-    created_by,
-    created_at
-  ) VALUES (
-    new_sale_id,
-    (sale_data->>'total')::DECIMAL,
-    COALESCE(sale_data->>'payment_method', 'cash'),
-    COALESCE(sale_data->>'payment_reference', 'OFFLINE-SYNC-' || new_sale_id::TEXT),
-    NULLIF(sale_data->>'user_id', '')::UUID,
-    COALESCE((sale_data->>'created_at')::TIMESTAMPTZ, NOW())
-  );
+  -- Insertar pago solo si NO es venta a crédito
+  -- Las ventas a crédito no tienen pago inicial; el saldo queda pendiente en remaining_balance
+  IF NOT is_credit THEN
+    INSERT INTO payments (
+      sale_id,
+      amount,
+      payment_method,
+      reference,
+      created_by,
+      created_at
+    ) VALUES (
+      new_sale_id,
+      sale_total,
+      COALESCE(sale_data->>'payment_method', 'cash'),
+      COALESCE(sale_data->>'payment_reference', 'OFFLINE-SYNC-' || new_sale_id::TEXT),
+      NULLIF(sale_data->>'user_id', '')::UUID,
+      COALESCE((sale_data->>'created_at')::TIMESTAMPTZ, NOW())
+    );
+  END IF;
 
   RETURN jsonb_build_object(
     'success', true,
@@ -226,4 +238,4 @@ END;
 $$;
 
 -- Comentario explicativo
-COMMENT ON FUNCTION sync_offline_sale IS 'Sincroniza una venta creada offline de forma atómica. Inserta la venta, los items, actualiza el stock y crea los movimientos de inventario.';
+COMMENT ON FUNCTION sync_offline_sale IS 'Sincroniza una venta creada offline de forma atómica. Para ventas a crédito: amount_paid=0, remaining_balance=total, sin registro de pago. Para otros métodos: amount_paid=total, remaining_balance=0, con registro de pago.';
