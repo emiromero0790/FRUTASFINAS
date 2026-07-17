@@ -31,48 +31,105 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
   const [totalCashMovements, setTotalCashMovements] = useState(0);
   const [anticipos, setAnticipos] = useState<Anticipo[]>([]);
   const [totalAnticipos, setTotalAnticipos] = useState(0);
-  const [totalCreditPayments, setTotalCreditPayments] = useState(0);
-  const [freshTotalCash, setFreshTotalCash] = useState(0); // Fresh total_cash from DB
-  const [freshTotalCard, setFreshTotalCard] = useState(0); // Fresh total_card from DB
-  const [freshTotalTransfer, setFreshTotalTransfer] = useState(0); // Fresh total_transfer from DB
-  const [deletedSalesTotal, setDeletedSalesTotal] = useState(0); // Sum of ALL deleted/edited sales (for totalSales)
-  const [deletedCashTotal, setDeletedCashTotal] = useState(0);   // Sum of CASH-only deleted/edited sales (for expectedCash)
+  const [totalCreditPayments, setTotalCreditPayments] = useState(0); // cash abonos from cash_movements
+  const [salesByCash, setSalesByCash] = useState(0);
+  const [salesByCard, setSalesByCard] = useState(0);
+  const [salesByTransfer, setSalesByTransfer] = useState(0);
+  const [salesByCredit, setSalesByCredit] = useState(0);
 
   // Fetch sales and cash movements data when cash register is available
   useEffect(() => {
     if (cashRegister) {
-      fetchSalesForCashRegister();
+      fetchSalesBreakdown();
       fetchCashMovementsForRegister();
       fetchAnticiposForRegister();
       fetchCreditPaymentsForRegister();
     }
   }, [cashRegister]);
 
+  // Fetch cash abonos (credit payment installments) from cash_movements
   const fetchCreditPaymentsForRegister = async () => {
     if (!cashRegister || !user) return;
-    
     try {
       let query = supabase
-        .from('payments')
-        .select('amount, payment_method, created_at, created_by')
-        .in('payment_method', ['cash'])
-        .eq('created_by', user.id)
+        .from('cash_movements')
+        .select('monto')
+        .eq('cargo', 'Abono a Crédito')
+        .eq('tipo', 'ingreso')
         .gte('created_at', cashRegister.opened_at);
-
       if (cashRegister.closed_at) {
         query = query.lte('created_at', cashRegister.closed_at);
       }
-
-      const { data, error } = await query;
-      
-      if (error) throw error;
-      
-      const total = data?.reduce((sum, p) => sum + (p.amount || 0), 0) || 0;
+      const { data } = await query;
+      const total = (data || []).reduce((sum, p) => sum + Math.abs(Number(p.monto || 0)), 0);
       setTotalCreditPayments(total);
-      console.log('💵 Total cash payments for user:', total);
+      console.log('💵 Abonos a crédito (efectivo):', total);
     } catch (err) {
-      console.error('Error fetching credit payments:', err);
+      console.error('Error fetching credit abonos:', err);
       setTotalCreditPayments(0);
+    }
+  };
+
+  // Compute per-method sales totals by reading each active sale directly
+  const fetchSalesBreakdown = async () => {
+    if (!cashRegister || !user) return;
+    setLoadingSales(true);
+    try {
+      let salesQuery = supabase
+        .from('sales')
+        .select('id, total, payment_method')
+        .eq('created_by', user.id)
+        .gte('created_at', cashRegister.opened_at);
+      if (cashRegister.closed_at) {
+        salesQuery = salesQuery.lte('created_at', cashRegister.closed_at);
+      }
+      const { data: salesData } = await salesQuery;
+      const sales = salesData || [];
+
+      let cash = 0, card = 0, transfer = 0, credit = 0;
+      const mixedIds: string[] = [];
+
+      for (const sale of sales) {
+        const amount = Number(sale.total || 0);
+        switch (sale.payment_method) {
+          case 'cash':     cash     += amount; break;
+          case 'card':     card     += amount; break;
+          case 'transfer': transfer += amount; break;
+          case 'credit':   credit   += amount; break;
+          case 'mixed':    mixedIds.push(sale.id); break;
+          default: break;
+        }
+      }
+
+      // For mixed sales, get the per-method breakdown from the payments table
+      if (mixedIds.length > 0) {
+        const { data: paymentsData } = await supabase
+          .from('payments')
+          .select('sale_id, amount, payment_method')
+          .in('sale_id', mixedIds);
+        for (const p of paymentsData || []) {
+          const amt = Number(p.amount || 0);
+          switch (p.payment_method) {
+            case 'cash':     cash     += amt; break;
+            case 'card':     card     += amt; break;
+            case 'transfer': transfer += amt; break;
+            default: break;
+          }
+        }
+      }
+
+      const grandTotal = cash + card + transfer + credit;
+      setSalesByCash(cash);
+      setSalesByCard(card);
+      setSalesByTransfer(transfer);
+      setSalesByCredit(credit);
+      setTotalSales(grandTotal);
+      console.log(`📊 Ventas breakdown — efectivo:${cash} tarjeta:${card} transferencia:${transfer} crédito:${credit} total:${grandTotal}`);
+    } catch (err) {
+      console.error('Error fetching sales breakdown:', err);
+      setSalesByCash(0); setSalesByCard(0); setSalesByTransfer(0); setSalesByCredit(0); setTotalSales(0);
+    } finally {
+      setLoadingSales(false);
     }
   };
 
@@ -140,121 +197,6 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
     }
   };
 
-  const fetchSalesForCashRegister = async () => {
-    if (!cashRegister || !user) return;
-    
-    setLoadingSales(true);
-    try {
-      // 1. Fetch fresh cash register totals
-      const { data: freshRegister } = await supabase
-        .from('cash_registers')
-        .select('total_cash, total_card, total_transfer, total_sales')
-        .eq('id', cashRegister.id)
-        .single();
-      
-      const freshTotalCashValue = freshRegister?.total_cash || 0;
-      const cashRegisterSalesTotal = Number(freshRegister?.total_sales || 0);
-      setFreshTotalCash(freshTotalCashValue);
-      setFreshTotalCard(Number(freshRegister?.total_card || 0));
-      setFreshTotalTransfer(Number(freshRegister?.total_transfer || 0));
-
-      // 2. Fetch ALL deleted/edited sales for THIS cash register (filtered by caja_id).
-      //    This is the reliable key — no UUID mismatch possible.
-      let deletedQuery = supabase
-        .from('deleted_sales')
-        .select('total, payment_method, original_sale_id')
-        .eq('caja_id', cashRegister.id);
-      const { data: deletedData } = await deletedQuery;
-      const allDeleted = deletedData || [];
-
-      // 3. Total Ventas = gross total_sales − ALL deleted (any payment method)
-      const totalDeletedAmount = allDeleted.reduce((sum, s) => sum + Number(s.total || 0), 0);
-
-      let displayTotalSales: number;
-      if (cashRegisterSalesTotal > 0) {
-        // total_sales is incremented per sale, never decremented → subtract deletions manually
-        displayTotalSales = cashRegisterSalesTotal - totalDeletedAmount;
-      } else {
-        // Fallback for legacy registers (total_sales = 0): query active sales table
-        let salesQuery = supabase
-          .from('sales')
-          .select('total')
-          .eq('created_by', user.id)
-          .gte('created_at', cashRegister.opened_at);
-        if (cashRegister.closed_at) {
-          salesQuery = salesQuery.lte('created_at', cashRegister.closed_at);
-        }
-        const { data: salesData } = await salesQuery;
-        displayTotalSales = (salesData || []).reduce((sum, s) => sum + Number(s.total || 0), 0);
-      }
-
-      // 4. Efectivo Esperado: only subtract the CASH portion of deleted sales.
-      //    - payment_method = 'cash'  → subtract full total
-      //    - payment_method = 'mixed' → parse ticket for EFECTIVO line; subtract only that amount
-      //    - any other method         → do NOT subtract from expected cash
-      let deletedCash = 0;
-      for (const s of allDeleted) {
-        const amount = Number(s.total || 0);
-        if (s.payment_method === 'cash') {
-          deletedCash += amount;
-        } else if (s.payment_method === 'mixed') {
-          // First try to read individual payment records (new format stores cash/transfer separately)
-          try {
-            const { data: mixedPayments } = await supabase
-              .from('payments')
-              .select('amount, payment_method')
-              .eq('sale_id', s.original_sale_id);
-            const cashFromPayments = (mixedPayments || [])
-              .filter((p: any) => p.payment_method === 'cash')
-              .reduce((sum: number, p: any) => sum + Number(p.amount || 0), 0);
-            if (cashFromPayments > 0) {
-              deletedCash += cashFromPayments;
-              console.log(`💳 Mixed sale individual cash for ${s.original_sale_id}: $${cashFromPayments}`);
-            } else {
-              // Fall back to ticket parsing for old sales stored as single 'mixed' record
-              const { data: ticketFile } = await supabase.storage
-                .from('Tickets')
-                .download(`Ticket_${s.original_sale_id}.txt`);
-              if (ticketFile) {
-                const content = await ticketFile.text();
-                // Prefer 'EFECTIVO EN CAJA' (net cash) over 'EFECTIVO RECIBIDO' (gross)
-                const netCashMatch = content.match(/^EFECTIVO EN CAJA:\s*\$?([\d,]+\.?\d*)/m);
-                const grossCashMatch = content.match(/^EFECTIVO(?:\s+RECIBIDO)?:\s*\$?([\d,]+\.?\d*)/m);
-                const changeMatch = content.match(/^CAMBIO:\s*\$?([\d,]+\.?\d*)/m);
-                const matchToUse = netCashMatch || grossCashMatch;
-                if (matchToUse) {
-                  let cashAmount = parseFloat(matchToUse[1].replace(/,/g, ''));
-                  if (!netCashMatch && changeMatch) {
-                    cashAmount = Math.max(0, cashAmount - parseFloat(changeMatch[1].replace(/,/g, '')));
-                  }
-                  if (!isNaN(cashAmount) && cashAmount > 0) {
-                    deletedCash += cashAmount;
-                    console.log(`🎫 Mixed ticket cash for ${s.original_sale_id}: $${cashAmount}`);
-                  }
-                }
-              }
-            }
-          } catch (e) {
-            console.warn(`🎫 Could not fetch cash for mixed sale ${s.original_sale_id}:`, e);
-          }
-        }
-        // card, transfer, credit, vales, etc. → no cash impact
-      }
-
-      console.log(`📊 Cash register ${cashRegister.id} — gross total_sales: ${cashRegisterSalesTotal}, deleted: ${totalDeletedAmount}, net Total Ventas: ${displayTotalSales}, deletedCash (for expectedCash): ${deletedCash}, freshTotalCash: ${freshTotalCashValue}`);
-
-      setTotalSales(displayTotalSales);
-      setDeletedSalesTotal(totalDeletedAmount);
-      setDeletedCashTotal(deletedCash);
-    } catch (err) {
-      console.error('Error fetching sales for cash register:', err);
-      setTotalSales(0);
-      setDeletedSalesTotal(0);
-      setDeletedCashTotal(0);
-    } finally {
-      setLoadingSales(false);
-    }
-  };
 
   const handleOpenRegister = async () => {
     setIsOpening(true);
@@ -318,9 +260,8 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
   };
 
   // Efectivo esperado = Apertura + Ventas en efectivo - Ventas canceladas/editadas EN EFECTIVO - Salidas
-  // deletedCashTotal: only cash-paid deleted/edited sales that still inflate freshTotalCash
-  // Card/transfer deleted sales do NOT affect expectedCash, only totalSales
-  const expectedCash = cashRegister ? cashRegister.opening_amount + freshTotalCash - deletedCashTotal - totalCashMovements : 0;
+  // expectedCash = opening + cash sales + cash abonos (credit installments) - cash outflows
+  const expectedCash = cashRegister ? cashRegister.opening_amount + salesByCash + totalCreditPayments - totalCashMovements : 0;
   const difference = closingAmount - expectedCash;
 
   return (
@@ -506,16 +447,16 @@ APERTURA DE CAJA:
 
 VENTAS REALIZADAS:
 - Total de Ventas: $${totalSales.toFixed(2)}
-- Ventas en Efectivo: $${Math.max(0, freshTotalCash - totalCreditPayments).toFixed(2)}
-- Ventas con Tarjeta: $${freshTotalCard.toFixed(2)}
-- Ventas Transferencia: $${freshTotalTransfer.toFixed(2)}
+- Ventas en Efectivo: $${salesByCash.toFixed(2)}
+- Ventas con Tarjeta: $${salesByCard.toFixed(2)}
+- Ventas Transferencia: $${salesByTransfer.toFixed(2)}${salesByCredit > 0 ? `\n- Ventas a Crédito: $${salesByCredit.toFixed(2)}` : ''}
 
 SALIDAS DE EFECTIVO:
 - Gastos + Bóveda: -$${totalCashMovements.toFixed(2)}
 
 EFECTIVO ESPERADO:
 - Apertura: $${cashRegister.opening_amount.toFixed(2)}
-- + Ventas Efectivo: $${Math.max(0, freshTotalCash - totalCreditPayments).toFixed(2)}
+- + Ventas Efectivo: $${salesByCash.toFixed(2)}
 - + Abonos Crédito: $${totalCreditPayments.toFixed(2)}
 - - Salidas: $${totalCashMovements.toFixed(2)}
 - = Efectivo Esperado: $${expectedCash.toFixed(2)}
@@ -575,16 +516,17 @@ ${new Date().toLocaleString('es-MX')}
                         <br>
                         <div>VENTAS REALIZADAS:</div>
                         <div>- Total de Ventas: $${totalSales.toFixed(2)}</div>
-                        <div>- Ventas en Efectivo: $${Math.max(0, freshTotalCash - totalCreditPayments).toFixed(2)}</div>
-                        <div>- Ventas con Tarjeta: $${freshTotalCard.toFixed(2)}</div>
-                        <div>- Ventas Transferencia: $${freshTotalTransfer.toFixed(2)}</div>
+                        <div>- Ventas en Efectivo: $${salesByCash.toFixed(2)}</div>
+                        <div>- Ventas con Tarjeta: $${salesByCard.toFixed(2)}</div>
+                        <div>- Ventas Transferencia: $${salesByTransfer.toFixed(2)}</div>
+                        ${salesByCredit > 0 ? `<div>- Ventas a Crédito: $${salesByCredit.toFixed(2)}</div>` : ''}
                         <br>
                         <div>SALIDAS DE EFECTIVO:</div>
                         <div>- Gastos + Bóveda: -$${totalCashMovements.toFixed(2)}</div>
                         <br>
                         <div>EFECTIVO ESPERADO:</div>
                         <div>- Apertura: $${cashRegister.opening_amount.toFixed(2)}</div>
-                        <div>- + Ventas Efectivo: $${Math.max(0, freshTotalCash - totalCreditPayments).toFixed(2)}</div>
+                        <div>- + Ventas Efectivo: $${salesByCash.toFixed(2)}</div>
                         <div>- + Abonos Crédito: $${totalCreditPayments.toFixed(2)}</div>
                         <div>- - Salidas: $${totalCashMovements.toFixed(2)}</div>
                         <div class="total">- = Efectivo Esperado: $${expectedCash.toFixed(2)}</div>
