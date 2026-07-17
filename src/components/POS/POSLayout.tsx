@@ -1019,53 +1019,41 @@ export function POSLayout() {
       
       console.log(`✅ Original sale ${order.id} deleted completely`);
 
-      // Step 3c: Subtract deleted sale from the open cash register
-      // Use fullSaleForArchive.created_by and fullSaleForArchive.total (exact DB values as numbers)
-      const editCreatedBy = fullSaleForArchive?.created_by || order.created_by;
-      const editSaleTotal = Number(fullSaleForArchive?.total || 0);
-      console.log('🏦 Step 3c — editCreatedBy:', editCreatedBy, '| editSaleTotal:', editSaleTotal, '| editCashPaid:', editCashPaid);
-
-      if (editCreatedBy) {
-        const { data: cashReg } = await supabase
+      // Step 3c: Update expected_cash in the cash register that owns this sale.
+      // total_sales/total_cash/total_card/total_transfer stay GROSS — the pre-corte display
+      // computes NET amounts by subtracting deleted_sales at read time.
+      // Look up by caja_id (most reliable), then fallback to user_id.
+      const editSaleRegId = fullSaleForArchive?.caja_id || null;
+      let cashRegEdit: any = null;
+      if (editSaleRegId) {
+        const { data } = await supabase
           .from('cash_registers')
-          .select('id, opened_at, opening_amount, total_sales, total_cash, total_card, total_transfer, users!cash_registers_user_id_fkey(name)')
-          .eq('user_id', editCreatedBy)
+          .select('id, opening_amount, total_cash')
+          .eq('id', editSaleRegId)
           .eq('status', 'open')
           .maybeSingle();
-
-        console.log('🏦 cashReg found:', cashReg ? `id=${cashReg.id}, total_sales=${cashReg.total_sales}` : 'NULL');
-
-        if (cashReg) {
-          // Subtract the edited sale's totals directly from current register values
-          const newTotalSales = Math.max(0, Number(cashReg.total_sales || 0) - editSaleTotal);
-          const newTotalCash = Math.max(0, (cashReg.total_cash || 0) - editCashPaid);
-          const newTotalCard = Math.max(0, (cashReg.total_card || 0) - editCardPaid);
-          const newTotalTransfer = Math.max(0, (cashReg.total_transfer || 0) - editTransferPaid);
-
-          // Recalculate expected_cash with updated total_cash
-          const gastosTipos = ['gasto', 'deposito_bancario', 'pago_proveedor', 'prestamo', 'otros', 'traspaso_caja'];
-          const userName = (cashReg.users as any)?.name || '';
-          const [{ data: abonosData }, { data: gastosData }] = await Promise.all([
-            supabase.from('cash_movements').select('monto').eq('cargo', 'Abono a Crédito').eq('tipo', 'ingreso').gte('created_at', cashReg.opened_at),
-            supabase.from('cash_movements').select('monto').in('tipo', gastosTipos).eq('usuario', userName).gte('created_at', cashReg.opened_at)
-          ]);
-          const totalAbonosCredito = ((abonosData || []) as any[]).reduce((sum: number, a: any) => sum + Math.abs(Number(a.monto) || 0), 0);
-          const totalGastos = ((gastosData || []) as any[]).reduce((sum: number, g: any) => sum + Math.abs(Number(g.monto) || 0), 0);
-          const newExpectedCash = (cashReg.opening_amount || 0) + newTotalCash + totalAbonosCredito - totalGastos;
-
-          await supabase
+        cashRegEdit = data;
+      }
+      if (!cashRegEdit) {
+        const editCreatedBy = fullSaleForArchive?.created_by || order.created_by;
+        if (editCreatedBy) {
+          const { data } = await supabase
             .from('cash_registers')
-            .update({
-              total_sales: newTotalSales,
-              total_cash: newTotalCash,
-              total_card: newTotalCard,
-              total_transfer: newTotalTransfer,
-              expected_cash: newExpectedCash
-            })
-            .eq('id', cashReg.id);
-
-          console.log(`✅ Cash register updated after edit — total_sales: ${cashReg.total_sales} → ${newTotalSales}, expected_cash: ${newExpectedCash}`);
+            .select('id, opening_amount, total_cash')
+            .eq('user_id', editCreatedBy)
+            .eq('status', 'open')
+            .maybeSingle();
+          cashRegEdit = data;
         }
+      }
+
+      if (cashRegEdit) {
+        const newExpCash = Math.max(0, (cashRegEdit.opening_amount || 0) + (cashRegEdit.total_cash || 0) - editCashPaid);
+        await supabase
+          .from('cash_registers')
+          .update({ expected_cash: newExpCash })
+          .eq('id', cashRegEdit.id);
+        console.log(`✅ Cash register expected_cash updated after edit — register: ${cashRegEdit.id}, editCashPaid: ${editCashPaid}`);
       }
 
       // Step 4: Create new order in tab with reference to original

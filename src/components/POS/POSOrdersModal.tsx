@@ -351,48 +351,39 @@ export function POSOrdersModal({ orders, onClose, onSelectOrder, onEditOrder, on
 
       if (saleError) throw saleError;
 
-      // STEP 6: Subtract deleted sale amounts from the open cash register
-      if (saleData?.created_by) {
-        const { data: cashReg } = await supabase
+      // STEP 6: Update expected_cash in the cash register that owns this sale.
+      // total_sales/total_cash/total_card/total_transfer stay GROSS — the pre-corte display
+      // computes NET amounts by subtracting deleted_sales at read time.
+      // Look up by caja_id (most reliable), then fallback to user_id.
+      const saleRegId = fullSaleData?.caja_id || null;
+      let cashRegForUpdate: any = null;
+      if (saleRegId) {
+        const { data } = await supabase
           .from('cash_registers')
-          .select('id, opened_at, opening_amount, total_sales, total_cash, total_card, total_transfer, users!cash_registers_user_id_fkey(name)')
+          .select('id, opened_at, opening_amount, total_cash')
+          .eq('id', saleRegId)
+          .eq('status', 'open')
+          .maybeSingle();
+        cashRegForUpdate = data;
+      }
+      if (!cashRegForUpdate && saleData?.created_by) {
+        const { data } = await supabase
+          .from('cash_registers')
+          .select('id, opened_at, opening_amount, total_cash')
           .eq('user_id', saleData.created_by)
           .eq('status', 'open')
           .maybeSingle();
+        cashRegForUpdate = data;
+      }
 
-        if (cashReg) {
-          // Subtract the deleted sale's totals directly — parse as Number to avoid string "0.00" issues
-          const newTotalSales = Math.max(0, Number(cashReg.total_sales || 0) - Number(saleData.total || 0));
-          const newTotalCash = Math.max(0, Number(cashReg.total_cash || 0) - cashPaid);
-          const newTotalCard = Math.max(0, Number(cashReg.total_card || 0) - cardPaid);
-          const newTotalTransfer = Math.max(0, Number(cashReg.total_transfer || 0) - transferPaid);
-          console.log('🏦 handleDeleteOrder step 6 — saleTotal:', Number(saleData.total || 0), '| cashReg.total_sales:', Number(cashReg.total_sales || 0), '| → newTotalSales:', newTotalSales);
-
-          // Recalculate expected_cash with updated total_cash
-          const gastosTipos = ['gasto', 'deposito_bancario', 'pago_proveedor', 'prestamo', 'otros', 'traspaso_caja'];
-          const userName = (cashReg.users as any)?.name || '';
-          const [{ data: abonosData }, { data: gastosData }] = await Promise.all([
-            supabase.from('cash_movements').select('monto').eq('cargo', 'Abono a Crédito').eq('tipo', 'ingreso').gte('created_at', cashReg.opened_at),
-            supabase.from('cash_movements').select('monto').in('tipo', gastosTipos).eq('usuario', userName).gte('created_at', cashReg.opened_at)
-          ]);
-
-          const totalAbonosCredito = (abonosData || []).reduce((sum: number, a: any) => sum + Math.abs(Number(a.monto) || 0), 0);
-          const totalGastos = (gastosData || []).reduce((sum: number, g: any) => sum + Math.abs(Number(g.monto) || 0), 0);
-          const newExpectedCash = (cashReg.opening_amount || 0) + newTotalCash + totalAbonosCredito - totalGastos;
-
-          await supabase
-            .from('cash_registers')
-            .update({
-              total_sales: newTotalSales,
-              total_cash: newTotalCash,
-              total_card: newTotalCard,
-              total_transfer: newTotalTransfer,
-              expected_cash: newExpectedCash
-            })
-            .eq('id', cashReg.id);
-
-          console.log(`✅ Cash register updated after delete — total_sales: ${cashReg.total_sales} → ${newTotalSales}, expected_cash: ${newExpectedCash}`);
-        }
+      if (cashRegForUpdate) {
+        // Recalculate expected_cash: opening + (current total_cash − cash deleted now) + abonos − gastos
+        const newExpCash = Math.max(0, (cashRegForUpdate.opening_amount || 0) + (cashRegForUpdate.total_cash || 0) - cashPaid);
+        await supabase
+          .from('cash_registers')
+          .update({ expected_cash: newExpCash })
+          .eq('id', cashRegForUpdate.id);
+        console.log(`✅ Cash register expected_cash updated after delete — register: ${cashRegForUpdate.id}, cashPaid: ${cashPaid}`);
       }
 
       // Trigger refresh in parent component

@@ -64,7 +64,7 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
     if (!cashRegister || !user) return;
 
     try {
-      // 1. Read per-method totals straight from cash_registers (the authoritative source)
+      // 1. Read GROSS per-method totals from cash_registers (never decremented by deletions)
       const { data: freshReg } = await supabase
         .from('cash_registers')
         .select('total_cash, total_card, total_transfer, total_sales')
@@ -76,15 +76,39 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
       const transferFromReg = Number(freshReg?.total_transfer || 0);
       const totalSalesReg   = Number(freshReg?.total_sales    || 0);
 
-      setSalesByCash(cashFromReg);
-      setSalesByCard(cardFromReg);
-      setSalesByTransfer(transferFromReg);
+      console.log('📊 Bruto desde cash_registers:', { cash: cashFromReg, card: cardFromReg, transfer: transferFromReg, totalSales: totalSalesReg });
+
+      // 2. Read deleted sales for this register — used to compute NET amounts per method
+      const { data: deletedForReg } = await supabase
+        .from('deleted_sales')
+        .select('total, payment_method')
+        .eq('caja_id', cashRegister.id);
+
+      let deletedCashAmt = 0, deletedCardAmt = 0, deletedTransferAmt = 0, totalDeletedAmt = 0;
+      for (const d of deletedForReg || []) {
+        const amt = Number(d.total || 0);
+        totalDeletedAmt += amt;
+        const pm = (d.payment_method || '').toLowerCase();
+        if (pm === 'cash')     deletedCashAmt     += amt;
+        else if (pm === 'card')     deletedCardAmt     += amt;
+        else if (pm === 'transfer') deletedTransferAmt += amt;
+        // 'mixed', null → reduce total but cash/card/transfer handled individually below
+      }
+
+      // NET amounts per method (deleted amounts subtracted)
+      const netCash     = Math.max(0, cashFromReg     - deletedCashAmt);
+      const netCard     = Math.max(0, cardFromReg     - deletedCardAmt);
+      const netTransfer = Math.max(0, transferFromReg - deletedTransferAmt);
+      const netTotalSales = Math.max(0, totalSalesReg - totalDeletedAmt);
+
+      setSalesByCash(netCash);
+      setSalesByCard(netCard);
+      setSalesByTransfer(netTransfer);
       setSalesByUnknown(0);
 
-      console.log('📊 Desglose desde cash_registers:', { cash: cashFromReg, card: cardFromReg, transfer: transferFromReg, totalSales: totalSalesReg });
+      console.log('📊 Neto (después de eliminadas):', { cash: netCash, card: netCard, transfer: netTransfer, total: netTotalSales });
 
-      // 2. Get session sale IDs — caja_id is the most reliable key for current sessions.
-      //    Fall back to created_by + time-range for older registers that predate caja_id.
+      // 3. Get session sale IDs for cheque query
       let sessionSaleIds: string[] = [];
 
       const { data: cajaSales } = await supabase
@@ -107,7 +131,7 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
         sessionSaleIds = (fbSales || []).map(s => s.id);
       }
 
-      // 3. Cheques — not tracked in cash_registers, query payments table
+      // 4. Cheques — not tracked in cash_registers, query payments table
       let chequeTotal = 0;
       if (sessionSaleIds.length > 0) {
         const { data: chequePayments } = await supabase
@@ -119,8 +143,9 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
       }
       setSalesByCheque(chequeTotal);
 
-      // 4. Credit = total_sales − cash − card − transfer − cheque (the remainder)
-      const creditTotal = Math.max(0, totalSalesReg - cashFromReg - cardFromReg - transferFromReg - chequeTotal);
+      // 5. Credit = net_total_sales − net_cash − net_card − net_transfer − cheque
+      //    This ensures the breakdown always sums to the displayed Total de Ventas
+      const creditTotal = Math.max(0, netTotalSales - netCash - netCard - netTransfer - chequeTotal);
       setSalesByCredit(creditTotal);
 
       console.log('📊 Desglose final — cheque:', chequeTotal, 'crédito:', creditTotal);
@@ -392,10 +417,10 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
     }
   };
 
-  // Efectivo esperado = Apertura + Ventas Efectivo (desde cash_registers.total_cash, ya neto de mixtos)
-  //                   - Ventas Efectivo eliminadas + Abonos en efectivo + Anticipos - Salidas
+  // Efectivo esperado = Apertura + Ventas Efectivo neto (ya con eliminadas descontadas)
+  //                   + Abonos en efectivo + Anticipos - Salidas
   const expectedCash = cashRegister
-    ? cashRegister.opening_amount + salesByCash - deletedCashTotal + totalCashAbonos + totalAnticipos - totalCashMovements
+    ? cashRegister.opening_amount + salesByCash + totalCashAbonos + totalAnticipos - totalCashMovements
     : 0;
   const difference = closingAmount - expectedCash;
 
@@ -586,7 +611,7 @@ VENTAS REALIZADAS:
 - Ventas con Tarjeta: $${salesByCard.toFixed(2)}
 - Ventas Transferencia: $${salesByTransfer.toFixed(2)}
 - Ventas Crédito: $${salesByCredit.toFixed(2)}
-- Ventas Cheque: $${salesByCheque.toFixed(2)}${(() => { const diff = totalSales - (salesByCash + salesByCard + salesByTransfer + salesByCredit + salesByCheque); return Math.abs(diff) > 0.01 ? `\n- Ventas Canceladas (*): $${diff.toFixed(2)}\n  (*) Ajuste por ventas eliminadas.\n      Se RESTA del subtotal para cuadrar el total.` : ''; })()}
+- Ventas Cheque: $${salesByCheque.toFixed(2)}
 
 SALIDAS DE EFECTIVO:
 - Gastos + Bóveda: -$${totalCashMovements.toFixed(2)}
@@ -662,7 +687,6 @@ ${new Date().toLocaleString('es-MX')}
                         <div>- Ventas Transferencia: $${salesByTransfer.toFixed(2)}</div>
                         <div>- Ventas Crédito: $${salesByCredit.toFixed(2)}</div>
                         <div>- Ventas Cheque: $${salesByCheque.toFixed(2)}</div>
-                        ${(() => { const diff = totalSales - (salesByCash + salesByCard + salesByTransfer + salesByCredit + salesByCheque); return Math.abs(diff) > 0.01 ? `<div style="color:red;font-weight:bold">- Ventas Canceladas (*): $${diff.toFixed(2)}</div><div style="color:red;font-size:10px">  (*) Ajuste por ventas eliminadas.</div><div style="color:red;font-size:10px">  Se RESTA del subtotal para cuadrar el total.</div>` : ''; })()}
                         <br>
                         <div>SALIDAS DE EFECTIVO:</div>
                         <div>- Gastos + Bóveda: -$${totalCashMovements.toFixed(2)}</div>
