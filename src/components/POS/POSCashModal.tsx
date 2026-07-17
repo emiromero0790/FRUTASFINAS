@@ -506,9 +506,7 @@ APERTURA DE CAJA:
 
 VENTAS REALIZADAS:
 - Total de Ventas: $${totalSales.toFixed(2)}
-- Número de Tickets: ${loadingSales ? 'Calculando...' : 'N/A'}
-- Ticket Promedio: $${loadingSales ? 'Calculando...' : 'N/A'}
-- Ventas en Efectivo: $${freshTotalCash.toFixed(2)}
+- Ventas en Efectivo: $${Math.max(0, freshTotalCash - totalCreditPayments).toFixed(2)}
 - Ventas con Tarjeta: $${freshTotalCard.toFixed(2)}
 - Ventas Transferencia: $${freshTotalTransfer.toFixed(2)}
 
@@ -517,7 +515,7 @@ SALIDAS DE EFECTIVO:
 
 EFECTIVO ESPERADO:
 - Apertura: $${cashRegister.opening_amount.toFixed(2)}
-- + Ventas: $${totalSales.toFixed(2)}
+- + Ventas Efectivo: $${Math.max(0, freshTotalCash - totalCreditPayments).toFixed(2)}
 - + Abonos Crédito: $${totalCreditPayments.toFixed(2)}
 - - Salidas: $${totalCashMovements.toFixed(2)}
 - = Efectivo Esperado: $${expectedCash.toFixed(2)}
@@ -577,7 +575,7 @@ ${new Date().toLocaleString('es-MX')}
                         <br>
                         <div>VENTAS REALIZADAS:</div>
                         <div>- Total de Ventas: $${totalSales.toFixed(2)}</div>
-                        <div>- Ventas en Efectivo: $${freshTotalCash.toFixed(2)}</div>
+                        <div>- Ventas en Efectivo: $${Math.max(0, freshTotalCash - totalCreditPayments).toFixed(2)}</div>
                         <div>- Ventas con Tarjeta: $${freshTotalCard.toFixed(2)}</div>
                         <div>- Ventas Transferencia: $${freshTotalTransfer.toFixed(2)}</div>
                         <br>
@@ -586,7 +584,7 @@ ${new Date().toLocaleString('es-MX')}
                         <br>
                         <div>EFECTIVO ESPERADO:</div>
                         <div>- Apertura: $${cashRegister.opening_amount.toFixed(2)}</div>
-                        <div>- + Ventas: $${totalSales.toFixed(2)}</div>
+                        <div>- + Ventas Efectivo: $${Math.max(0, freshTotalCash - totalCreditPayments).toFixed(2)}</div>
                         <div>- + Abonos Crédito: $${totalCreditPayments.toFixed(2)}</div>
                         <div>- - Salidas: $${totalCashMovements.toFixed(2)}</div>
                         <div class="total">- = Efectivo Esperado: $${expectedCash.toFixed(2)}</div>
