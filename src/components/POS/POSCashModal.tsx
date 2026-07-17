@@ -87,9 +87,10 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
       //    Fall back to created_by + time-range for older registers that predate caja_id.
       let sessionSaleIds: string[] = [];
 
+      // Fetch session sales with remaining_balance for credit calculation
       const { data: cajaSales } = await supabase
         .from('sales')
-        .select('id')
+        .select('id, remaining_balance')
         .eq('caja_id', cashRegister.id)
         .neq('status', 'deleted');
 
@@ -98,16 +99,24 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
       } else {
         let fallbackQ = supabase
           .from('sales')
-          .select('id')
+          .select('id, remaining_balance')
           .eq('created_by', user.id)
           .gte('created_at', cashRegister.opened_at)
           .neq('status', 'deleted');
         if (cashRegister.closed_at) fallbackQ = fallbackQ.lte('created_at', cashRegister.closed_at);
         const { data: fbSales } = await fallbackQ;
         sessionSaleIds = (fbSales || []).map(s => s.id);
+        // Use fbSales for credit calculation
+        const creditTotal = (fbSales || []).reduce((s, sale) => s + Number(sale.remaining_balance || 0), 0);
+        setSalesByCredit(creditTotal);
       }
 
-      // 3. Cheques — not tracked in cash_registers, query payments table
+      // 3. Credit — sum remaining_balance from session sales (direct, no arithmetic assumptions)
+      //    remaining_balance = 0 for paid/cheque sales, > 0 for credit/mixed-credit sales.
+      const creditFromSales = (cajaSales || []).reduce((s, sale) => s + Number((sale as any).remaining_balance || 0), 0);
+      if (cajaSales && cajaSales.length > 0) setSalesByCredit(creditFromSales);
+
+      // 4. Cheques — not tracked in cash_registers, query payments table
       let chequeTotal = 0;
       if (sessionSaleIds.length > 0) {
         const { data: chequePayments } = await supabase
@@ -119,11 +128,7 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
       }
       setSalesByCheque(chequeTotal);
 
-      // 4. Credit = total_sales − cash − card − transfer − cheque (the remainder)
-      const creditTotal = Math.max(0, totalSalesReg - cashFromReg - cardFromReg - transferFromReg - chequeTotal);
-      setSalesByCredit(creditTotal);
-
-      console.log('📊 Desglose final — cheque:', chequeTotal, 'crédito:', creditTotal);
+      console.log('📊 Desglose final — cheque:', chequeTotal, 'crédito (remaining_balance):', creditFromSales);
 
       // 5. Abonos a crédito = payments made by this user in this time window
       //    whose sale_id does NOT belong to this session's own sales.
