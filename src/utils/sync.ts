@@ -3,6 +3,7 @@ import {
   getPendingSales, 
   markSaleAsSynced, 
   markSaleSyncFailed,
+  resetSyncAttempts,
   OfflineSale,
   OfflineClient,
   db,
@@ -45,7 +46,7 @@ const updateStatus = (updates: Partial<SyncStatus>) => {
   notifyListeners();
 };
 
-export const syncPendingSales = async (): Promise<{ success: number; failed: number }> => {
+export const syncPendingSales = async (forceRetry = false): Promise<{ success: number; failed: number }> => {
   if (isSyncing) {
     console.log('⏳ Ya hay una sincronización en progreso');
     return { success: 0, failed: 0 };
@@ -71,13 +72,19 @@ export const syncPendingSales = async (): Promise<{ success: number; failed: num
       return { success: 0, failed: 0 };
     }
 
-    console.log(`🔄 Sincronizando ${pendingSales.length} ventas pendientes...`);
+    console.log(`🔄 Sincronizando ${pendingSales.length} ventas pendientes... (forceRetry=${forceRetry})`);
 
     for (const sale of pendingSales) {
-      if (sale.sync_attempts >= 5) {
-        console.log(`⚠️ Venta ${sale.uuid} ha fallado demasiadas veces, saltando...`);
+      if (!forceRetry && sale.sync_attempts >= 5) {
+        console.log(`⚠️ Venta ${sale.uuid} ha fallado demasiadas veces, saltando... (usa forceRetry para reintentar)`);
         failedCount++;
         continue;
+      }
+
+      // Reset attempts on forced retry so the sale gets a clean slate
+      if (forceRetry && sale.sync_attempts >= 5) {
+        console.log(`🔁 Reintentando venta ${sale.uuid} (sync_attempts reseteado desde ${sale.sync_attempts})`);
+        sale.sync_attempts = 0;
       }
 
       try {
@@ -89,6 +96,7 @@ export const syncPendingSales = async (): Promise<{ success: number; failed: num
         const errorMessage = error instanceof Error ? error.message : 'Error desconocido';
         await markSaleSyncFailed(sale.uuid, errorMessage);
         updateStatus({ lastError: errorMessage });
+        console.error(`❌ Error sincronizando venta ${sale.uuid}:`, errorMessage);
       }
 
       await new Promise(resolve => setTimeout(resolve, 100));

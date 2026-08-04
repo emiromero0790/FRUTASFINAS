@@ -139,6 +139,13 @@ export const markSaleAsSynced = async (uuid: string): Promise<void> => {
   console.log('✅ Venta sincronizada:', uuid);
 };
 
+export const resetSyncAttempts = async (): Promise<void> => {
+  const pendingSales = await db.sales.where('synced').equals(0).toArray();
+  for (const sale of pendingSales) {
+    await db.sales.where('uuid').equals(sale.uuid).modify({ sync_attempts: 0, last_error: null });
+  }
+};
+
 export const markSaleSyncFailed = async (uuid: string, error: string): Promise<void> => {
   const sale = await db.sales.where('uuid').equals(uuid).first();
   if (sale) {

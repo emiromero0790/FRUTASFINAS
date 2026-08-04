@@ -107,7 +107,8 @@ export const OnlineStatusProvider: React.FC<OnlineStatusProviderProps> = ({ chil
 
   const triggerSync = async () => {
     if (isOnline) {
-      const result = await syncPendingSales();
+      // Manual trigger always forces retry — resets attempts so stalled sales try again
+      const result = await syncPendingSales(true);
       const count = await getPendingSalesCount();
       setPendingSalesCount(count);
       
