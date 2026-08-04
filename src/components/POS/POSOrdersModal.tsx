@@ -1666,11 +1666,11 @@ return (
             if (m) products.push({ qty: m[1], name: m[2].trim(), unitPrice: m[3], total: m[4] });
           }
         }
-        // Capture everything from the METODO DE PAGO line to the end of the payment block.
+        // Capture everything from the METODO DE PAGO / PAGO line to the end of the payment block.
         // This grabs DESGLOSE DE PAGO, VALES APLICADOS, VAL-XXXXX, TOTAL VALES, TARJETA, etc.
         const paymentLines: string[] = [];
         const paymentStartIdx = lines.findIndex(l =>
-          /^(METODO DE PAGO|FORMA DE PAGO|DESGLOSE DE PAGO)/i.test(l)
+          /^(METODO DE PAGO|FORMA DE PAGO|DESGLOSE DE PAGO|PAGO:)/i.test(l)
         );
         if (paymentStartIdx !== -1) {
           // Skip the "METODO DE PAGO: X" line itself (already in `metodo`); start after it
@@ -1698,7 +1698,7 @@ return (
           subtotal: getAmt('SUBTOTAL:'),
           descuento: getAmt('DESCUENTO:'),
           total: getAmt('TOTAL:'),
-          metodo: get('METODO DE PAGO:') || get('FORMA DE PAGO:'),
+          metodo: get('METODO DE PAGO:') || get('FORMA DE PAGO:') || get('PAGO:'),
           observaciones: get('OBSERVACIONES:'),
           chofer: get('CHOFER:'),
           vendedor: get('VENDEDOR:'),
@@ -1838,7 +1838,7 @@ return (
                   const methodLabel = rows.length > 0
                     ? (uniqueMethods.length > 1 ? 'MIXTO' : (pmMap[uniqueMethods[0]] || uniqueMethods[0].toUpperCase()))
                     : (t.metodo || null);
-                  const hasData = methodLabel || rows.length > 0;
+                  const hasData = methodLabel || rows.length > 0 || (t && t.paymentLines.length > 0);
                   if (!hasData) return null;
                   return (
                     <div className="bg-blue-50 rounded-xl p-4">
