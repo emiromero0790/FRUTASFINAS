@@ -1653,13 +1653,25 @@ return (
             if (m) products.push({ qty: m[1], name: m[2].trim(), unitPrice: m[3], total: m[4] });
           }
         }
+        // Capture everything from the METODO DE PAGO line to the end of the payment block.
+        // This grabs DESGLOSE DE PAGO, VALES APLICADOS, VAL-XXXXX, TOTAL VALES, TARJETA, etc.
         const paymentLines: string[] = [];
-        // Match any line that starts with a payment keyword followed by ':' or ' '
-        // Covers: EFECTIVO:, EFECTIVO RECIBIDO:, TARJETA:, TRANSFERENCIA:, CHEQUE:, CAMBIO:, etc.
-        const paymentKeywords = ['EFECTIVO RECIBIDO','EFECTIVO','TARJETA','TRANSFERENCIA','CREDITO','ANTICIPO','VALE','CHEQUE','MIXTO','CAMBIO','MONTO ANTICIPO','APLICADO','METODO COMPLEMENTO'];
-        lines.forEach(l => {
-          if (paymentKeywords.some(k => l.toUpperCase().startsWith(k + ':'))) paymentLines.push(l);
-        });
+        const paymentStartIdx = lines.findIndex(l =>
+          /^(METODO DE PAGO|FORMA DE PAGO|DESGLOSE DE PAGO)/i.test(l)
+        );
+        if (paymentStartIdx !== -1) {
+          // Skip the "METODO DE PAGO: X" line itself (already in `metodo`); start after it
+          for (let i = paymentStartIdx + 1; i < lines.length; i++) {
+            const l = lines[i];
+            // Stop at final footer lines
+            if (/^(GRACIAS|SISTEMA|NO ES EL CORTE|REIMPRESION|TICKET DE PAGO \(REIMP|\*\*\* REIMP|\*\*\* VENTA CANCEL)/i.test(l)) break;
+            // Skip pure separator lines
+            if (/^[-=*]{3,}$/.test(l)) continue;
+            // Skip blank lines at the very start but include them mid-block for readability
+            if (!l && paymentLines.length === 0) continue;
+            paymentLines.push(l);
+          }
+        }
         // Strip leading $ sign from amount strings so we don't double-print it
         const getAmt = (prefix: string) => get(prefix).replace(/^\$\s*/, '');
         return {
