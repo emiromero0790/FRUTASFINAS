@@ -1,0 +1,134 @@
+📥 Resultado RPC: {message: 'column "payment_method" of relation "sales" does not exist', sale_id: null, success: false, error_code: '42703'} Error: null
+sync.ts:196 ❌ RPC retornó error: column "payment_method" of relation "sales" does not exist
+(anonymous) @ sync.ts:196
+await in (anonymous)
+(anonymous) @ sync.ts:91
+await in (anonymous)
+(anonymous) @ OnlineStatusContext.tsx:111
+callCallback2 @ chunk-3IHV7RO6.js?v=202abdae:3674
+invokeGuardedCallbackDev @ chunk-3IHV7RO6.js?v=202abdae:3699
+invokeGuardedCallback @ chunk-3IHV7RO6.js?v=202abdae:3733
+invokeGuardedCallbackAndCatchFirstError @ chunk-3IHV7RO6.js?v=202abdae:3736
+executeDispatch @ chunk-3IHV7RO6.js?v=202abdae:7014
+processDispatchQueueItemsInOrder @ chunk-3IHV7RO6.js?v=202abdae:7034
+processDispatchQueue @ chunk-3IHV7RO6.js?v=202abdae:7043
+dispatchEventsForPlugins @ chunk-3IHV7RO6.js?v=202abdae:7051
+(anonymous) @ chunk-3IHV7RO6.js?v=202abdae:7174
+batchedUpdates$1 @ chunk-3IHV7RO6.js?v=202abdae:18913
+batchedUpdates @ chunk-3IHV7RO6.js?v=202abdae:3579
+dispatchEventForPluginEventSystem @ chunk-3IHV7RO6.js?v=202abdae:7173
+dispatchEventWithEnableCapturePhaseSelectiveHydrationWithoutDiscreteEventReplay @ chunk-3IHV7RO6.js?v=202abdae:5478
+dispatchEvent @ chunk-3IHV7RO6.js?v=202abdae:5472
+dispatchDiscreteEvent @ chunk-3IHV7RO6.js?v=202abdae:5449
+indexeddb.ts:165 ❌ Error sincronizando venta: 16351c0c-8ae8-40f4-a091-09b487a6fcea column "payment_method" of relation "sales" does not exist
+(anonymous) @ indexeddb.ts:165
+await in (anonymous)
+(anonymous) @ sync.ts:97
+await in (anonymous)
+(anonymous) @ OnlineStatusContext.tsx:111
+callCallback2 @ chunk-3IHV7RO6.js?v=202abdae:3674
+invokeGuardedCallbackDev @ chunk-3IHV7RO6.js?v=202abdae:3699
+invokeGuardedCallback @ chunk-3IHV7RO6.js?v=202abdae:3733
+invokeGuardedCallbackAndCatchFirstError @ chunk-3IHV7RO6.js?v=202abdae:3736
+executeDispatch @ chunk-3IHV7RO6.js?v=202abdae:7014
+processDispatchQueueItemsInOrder @ chunk-3IHV7RO6.js?v=202abdae:7034
+processDispatchQueue @ chunk-3IHV7RO6.js?v=202abdae:7043
+dispatchEventsForPlugins @ chunk-3IHV7RO6.js?v=202abdae:7051
+(anonymous) @ chunk-3IHV7RO6.js?v=202abdae:7174
+batchedUpdates$1 @ chunk-3IHV7RO6.js?v=202abdae:18913
+batchedUpdates @ chunk-3IHV7RO6.js?v=202abdae:3579
+dispatchEventForPluginEventSystem @ chunk-3IHV7RO6.js?v=202abdae:7173
+dispatchEventWithEnableCapturePhaseSelectiveHydrationWithoutDiscreteEventReplay @ chunk-3IHV7RO6.js?v=202abdae:5478
+dispatchEvent @ chunk-3IHV7RO6.js?v=202abdae:5472
+dispatchDiscreteEvent @ chunk-3IHV7RO6.js?v=202abdae:5449
+sync.ts:99 ❌ Error sincronizando venta 16351c0c-8ae8-40f4-a091-09b487a6fcea: column "payment_method" of relation "sales" does not exist
+(anonymous) @ sync.ts:99
+await in (anonymous)
+(anonymous) @ OnlineStatusContext.tsx:111
+callCallback2 @ chunk-3IHV7RO6.js?v=202abdae:3674
+invokeGuardedCallbackDev @ chunk-3IHV7RO6.js?v=202abdae:3699
+invokeGuardedCallback @ chunk-3IHV7RO6.js?v=202abdae:3733
+invokeGuardedCallbackAndCatchFirstError @ chunk-3IHV7RO6.js?v=202abdae:3736
+executeDispatch @ chunk-3IHV7RO6.js?v=202abdae:7014
+processDispatchQueueItemsInOrder @ chunk-3IHV7RO6.js?v=202abdae:7034
+processDispatchQueue @ chunk-3IHV7RO6.js?v=202abdae:7043
+dispatchEventsForPlugins @ chunk-3IHV7RO6.js?v=202abdae:7051
+(anonymous) @ chunk-3IHV7RO6.js?v=202abdae:7174
+batchedUpdates$1 @ chunk-3IHV7RO6.js?v=202abdae:18913
+batchedUpdates @ chunk-3IHV7RO6.js?v=202abdae:3579
+dispatchEventForPluginEventSystem @ chunk-3IHV7RO6.js?v=202abdae:7173
+dispatchEventWithEnableCapturePhaseSelectiveHydrationWithoutDiscreteEventReplay @ chunk-3IHV7RO6.js?v=202abdae:5478
+dispatchEvent @ chunk-3IHV7RO6.js?v=202abdae:5472
+dispatchDiscreteEvent @ chunk-3IHV7RO6.js?v=202abdae:5449
+POSOrderPanel.tsx:145 Client credit info: {client: 'Cliente General', credit_limit: 0, balance: 0, creditUsed: 0, creditAvailable: 0, …}
+POSOrderPanel.tsx:145 Client credit info: {client: 'Cliente General', credit_limit: 0, balance: 0, creditUsed: 0, creditAvailable: 0, …}
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1
+sync.ts:110 ✅ Sincronización completada: 0 exitosas, 1 fallidas
+POSOrderPanel.tsx:145 Client credit info: {client: 'Cliente General', credit_limit: 0, balance: 0, creditUsed: 0, creditAvailable: 0, …}
+POSOrderPanel.tsx:145 Client credit info: {client: 'Cliente General', credit_limit: 0, balance: 0, creditUsed: 0, creditAvailable: 0, …}
+POSLayout.tsx:114 🔄 Sincronización automática completada - refrescando productos...
+usePOS.ts:115 Fetching clients for POS...
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=id%2Cname%2Ccode%2Cline%2Csubline%2Cunit%2Cstock%2Ccost%2Cprice1%2Cprice2%2Cprice3%2Cprice4%2Cprice5%2Ctara%2Cstatus&status=eq.active&order=name.asc&offset=0&limit=1000
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=*&order=name.asc
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=*%2Csale_items%28id%2Cproduct_id%2Cproduct_name%2Cquantity%2Cprice%2Ctotal%29%2Cpayments%28id%2Camount%2Cpayment_method%2Creference%2Cdate%2Ccreated_at%29%2Cusers%3Acreated_by%28id%2Cname%2Cemail%29&order=created_at.desc
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=id%2Cname%2Ccode%2Cline%2Csubline%2Cunit%2Cstock%2Ccost%2Cprice1%2Cprice2%2Cprice3%2Cprice4%2Cprice5%2Ctara%2Cstatus&status=eq.active&order=name.asc&offset=0&limit=1000'
+POSOrderPanel.tsx:145 Client credit info: {client: 'Cliente General', credit_limit: 0, balance: 0, creditUsed: 0, creditAvailable: 0, …}
+POSOrderPanel.tsx:145 Client credit info: {client: 'Cliente General', credit_limit: 0, balance: 0, creditUsed: 0, creditAvailable: 0, …}
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=*&order=name.asc'
+usePOS.ts:123 Raw client data from database: (562) [{…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, …]
+usePOS.ts:137 Formatted POS clients: (562) [{…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, …]
+POSOrderPanel.tsx:145 Client credit info: {client: 'Cliente General', credit_limit: 0, balance: 0, creditUsed: 0, creditAvailable: 0, …}
+POSOrderPanel.tsx:145 Client credit info: {client: 'Cliente General', credit_limit: 0, balance: 0, creditUsed: 0, creditAvailable: 0, …}
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1'
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=*%2Csale_items%28id%2Cproduct_id%2Cproduct_name%2Cquantity%2Cprice%2Ctotal%29%2Cpayments%28id%2Camount%2Cpayment_method%2Creference%2Cdate%2Ccreated_at%29%2Cusers%3Acreated_by%28id%2Cname%2Cemail%29&order=created_at.desc'
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1'
+POSOrderPanel.tsx:145 Client credit info: {client: 'Cliente General', credit_limit: 0, balance: 0, creditUsed: 0, creditAvailable: 0, …}
+POSOrderPanel.tsx:145 Client credit info: {client: 'Cliente General', credit_limit: 0, balance: 0, creditUsed: 0, creditAvailable: 0, …}
+POSOrderPanel.tsx:145 Client credit info: {client: 'Cliente General', credit_limit: 0, balance: 0, creditUsed: 0, creditAvailable: 0, …}
+POSOrderPanel.tsx:145 Client credit info: {client: 'Cliente General', credit_limit: 0, balance: 0, creditUsed: 0, creditAvailable: 0, …}
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/users?select=id&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Using NetworkFirst to respond to 'https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/sales?select=updated_at&order=updated_at.desc&limit=1'
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/clients?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Router is responding to: https://qihyadwezpghlqqizcyp.supabase.co/rest/v1/products?select=updated_at&order=updated_at.desc&limit=1
+workbox-137dedbd.js:44 workbox Using Network
