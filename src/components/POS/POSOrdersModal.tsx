@@ -1579,53 +1579,217 @@ return (
     )}
 
     {/* Cancelled sale ticket viewer modal */}
-    {selectedCancelledSale && (
+    {selectedCancelledSale && (() => {
+      // ── Parse raw ticket text into structured data ──
+      const parseTicket = (raw: string) => {
+        const lines = raw.split('\n').map(l => l.trim());
+        const get = (prefix: string) => {
+          const l = lines.find(l => l.toUpperCase().startsWith(prefix.toUpperCase()));
+          return l ? l.slice(prefix.length).trim() : '';
+        };
+        // Products: lines after "CANT.   PRODUCTO" header until empty/separator
+        const prodHeaderIdx = lines.findIndex(l => /^CANT\.?\s+PRODUCTO/i.test(l));
+        const products: { qty: string; name: string; unitPrice: string; total: string }[] = [];
+        if (prodHeaderIdx !== -1) {
+          for (let i = prodHeaderIdx + 1; i < lines.length; i++) {
+            const l = lines[i];
+            if (!l || /^[-=*]+$/.test(l) || /^(SUBTOTAL|TOTAL|DESCUENTO|METODO|FORMA|EFECTIVO|TARJETA|CAMBIO|GRACIAS|SISTEMA)/i.test(l)) break;
+            // Format: "1.000   NECTARIN BLANCO G $  390.00 $  390.00"
+            const m = l.match(/^(\S+)\s+(.+?)\s+\$?\s*([\d,.]+)\s+\$?\s*([\d,.]+)\s*$/);
+            if (m) products.push({ qty: m[1], name: m[2].trim(), unitPrice: m[3], total: m[4] });
+          }
+        }
+        const paymentLines: string[] = [];
+        const paymentKeywords = ['EFECTIVO','TARJETA','TRANSFERENCIA','CREDITO','ANTICIPO','VALE','CHEQUE','MIXTO','CAMBIO'];
+        lines.forEach(l => {
+          if (paymentKeywords.some(k => l.toUpperCase().startsWith(k + ':'))) paymentLines.push(l);
+        });
+        return {
+          caja: get('CAJA:'),
+          tipo: lines.find(l => /COMPROBANTE|RECIBO|TICKET DE PAGO|PREVENTA|CREDITO/i.test(l) && !l.includes('ID')) || '',
+          idVenta: get('ID VENTA:'),
+          folio: get('FOLIO:'),
+          fecha: get('FECHA:'),
+          hora: get('HORA:'),
+          cliente: get('CLIENTE:'),
+          subtotal: get('SUBTOTAL:'),
+          descuento: get('DESCUENTO:'),
+          total: get('TOTAL:'),
+          metodo: get('METODO DE PAGO:') || get('FORMA DE PAGO:'),
+          observaciones: get('OBSERVACIONES:'),
+          chofer: get('CHOFER:'),
+          vendedor: get('VENDEDOR:'),
+          ruta: get('RUTA:'),
+          products,
+          paymentLines,
+          isFallback: raw.includes('SIN ARCHIVO ORIGINAL'),
+        };
+      };
+
+      const t = cancelledTicketText ? parseTicket(cancelledTicketText) : null;
+      const folio = (selectedCancelledSale.original_sale_id || '').slice(-6).toUpperCase();
+
+      return (
       <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/60 p-4">
-        <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg flex flex-col max-h-[90vh]">
-          {/* Header */}
-          <div className="flex items-center justify-between px-5 py-4 border-b border-gray-200">
-            <div>
-              <h3 className="font-bold text-gray-800 text-lg">
-                Ticket Cancelado — #{(selectedCancelledSale.original_sale_id || '').slice(-6).toUpperCase()}
-              </h3>
-              <p className="text-xs text-gray-400 mt-0.5">{selectedCancelledSale.client_name || 'Cliente General'}</p>
+        <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md flex flex-col max-h-[92vh]">
+
+          {/* Modal header */}
+          <div className="flex items-center justify-between px-5 py-4 bg-gradient-to-r from-red-600 to-red-500 rounded-t-2xl">
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-full bg-white/20 flex items-center justify-center shrink-0">
+                <Ban size={16} className="text-white" />
+              </div>
+              <div>
+                <h3 className="font-bold text-white text-base leading-tight">Venta Cancelada</h3>
+                <p className="text-red-100 text-xs">Folio #{folio}</p>
+              </div>
             </div>
             <button
               onClick={() => { setSelectedCancelledSale(null); setCancelledTicketText(null); }}
-              className="p-2 rounded-lg hover:bg-gray-100 text-gray-500"
+              className="p-1.5 rounded-lg bg-white/20 hover:bg-white/30 text-white transition-colors"
             >
-              <X size={18} />
+              <X size={16} />
             </button>
           </div>
 
           {/* Body */}
-          <div className="flex-1 overflow-y-auto p-5">
+          <div className="flex-1 overflow-y-auto">
             {loadingCancelledTicket ? (
-              <div className="flex justify-center items-center py-16">
-                <Loader2 size={28} className="animate-spin text-gray-400" />
+              <div className="flex justify-center items-center py-20">
+                <Loader2 size={28} className="animate-spin text-red-400" />
                 <span className="ml-3 text-gray-500">Cargando ticket...</span>
               </div>
-            ) : cancelledTicketText ? (
-              <pre className="font-mono text-xs text-gray-700 whitespace-pre-wrap bg-gray-50 rounded-xl p-4 border border-gray-200 leading-relaxed">
-                {cancelledTicketText}
-              </pre>
-            ) : (
-              <p className="text-center text-gray-400 py-10">No se pudo cargar el ticket.</p>
-            )}
+            ) : !cancelledTicketText ? (
+              <p className="text-center text-gray-400 py-16">No se pudo cargar el ticket.</p>
+            ) : t ? (
+              <div className="p-5 space-y-4">
+
+                {/* Store header */}
+                <div className="text-center pb-3 border-b border-dashed border-gray-200">
+                  <p className="font-bold text-gray-800 text-base">DURAN ERP</p>
+                  <p className="text-xs text-gray-500">Pepino 18-19, Central de Abastos, Morelia, Mich.</p>
+                  {t.caja && <p className="text-xs text-gray-400 mt-1">Caja: <span className="font-medium text-gray-600">{t.caja}</span></p>}
+                </div>
+
+                {/* Cancelled banner */}
+                <div className="flex items-center justify-center gap-2 bg-red-50 border border-red-200 rounded-xl py-2.5">
+                  <Ban size={14} className="text-red-500" />
+                  <span className="text-red-600 font-semibold text-sm">VENTA CANCELADA</span>
+                </div>
+
+                {/* Sale info grid */}
+                <div className="bg-gray-50 rounded-xl p-4 space-y-2">
+                  {[
+                    { label: 'Folio', value: t.folio || `#${folio}` },
+                    { label: 'Fecha', value: t.fecha },
+                    { label: 'Hora', value: t.hora },
+                    { label: 'Cliente', value: t.cliente || selectedCancelledSale.client_name },
+                    t.vendedor ? { label: 'Vendedor', value: t.vendedor } : null,
+                    t.chofer   ? { label: 'Chofer',   value: t.chofer }   : null,
+                    t.ruta     ? { label: 'Ruta',     value: t.ruta }     : null,
+                  ].filter(Boolean).map((row: any) => (
+                    <div key={row.label} className="flex justify-between items-start gap-2">
+                      <span className="text-xs text-gray-400 shrink-0 w-20">{row.label}</span>
+                      <span className="text-xs font-medium text-gray-700 text-right">{row.value || '—'}</span>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Products */}
+                {t.products.length > 0 && (
+                  <div>
+                    <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Productos</p>
+                    <div className="rounded-xl border border-gray-200 overflow-hidden">
+                      <table className="w-full text-xs">
+                        <thead className="bg-gray-100">
+                          <tr>
+                            <th className="text-left px-3 py-2 text-gray-500 font-semibold">Cant.</th>
+                            <th className="text-left px-3 py-2 text-gray-500 font-semibold">Producto</th>
+                            <th className="text-right px-3 py-2 text-gray-500 font-semibold">P.U.</th>
+                            <th className="text-right px-3 py-2 text-gray-500 font-semibold">Total</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {t.products.map((p, i) => (
+                            <tr key={i} className={i % 2 === 0 ? 'bg-white' : 'bg-gray-50'}>
+                              <td className="px-3 py-2 font-mono text-gray-600">{p.qty}</td>
+                              <td className="px-3 py-2 text-gray-700">{p.name}</td>
+                              <td className="px-3 py-2 text-right font-mono text-gray-600">${p.unitPrice}</td>
+                              <td className="px-3 py-2 text-right font-mono font-semibold text-gray-800">${p.total}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                )}
+
+                {/* Totals */}
+                <div className="bg-gray-50 rounded-xl p-4 space-y-2">
+                  {t.subtotal && (
+                    <div className="flex justify-between text-sm text-gray-600">
+                      <span>Subtotal</span><span className="font-mono">${t.subtotal}</span>
+                    </div>
+                  )}
+                  {t.descuento && (
+                    <div className="flex justify-between text-sm text-green-600">
+                      <span>Descuento</span><span className="font-mono">-${t.descuento}</span>
+                    </div>
+                  )}
+                  {t.total && (
+                    <div className="flex justify-between text-base font-bold text-gray-800 border-t border-gray-200 pt-2 mt-1">
+                      <span>Total</span><span className="font-mono">${t.total}</span>
+                    </div>
+                  )}
+                </div>
+
+                {/* Payment method */}
+                {(t.metodo || t.paymentLines.length > 0) && (
+                  <div className="bg-blue-50 rounded-xl p-4">
+                    <p className="text-xs font-semibold text-blue-600 uppercase tracking-wide mb-2">Método de pago</p>
+                    {t.metodo && <p className="text-sm font-semibold text-blue-800">{t.metodo}</p>}
+                    {t.paymentLines.filter(l => !l.toUpperCase().startsWith((t.metodo || '').toUpperCase())).map((l, i) => (
+                      <p key={i} className="text-xs text-blue-600 mt-1">{l}</p>
+                    ))}
+                  </div>
+                )}
+
+                {/* Observations */}
+                {t.observaciones && (
+                  <div className="bg-yellow-50 rounded-xl p-3">
+                    <p className="text-xs font-semibold text-yellow-700 mb-1">Observaciones</p>
+                    <p className="text-xs text-yellow-800">{t.observaciones}</p>
+                  </div>
+                )}
+
+                {/* Cancellation info */}
+                {selectedCancelledSale.deleted_at && (
+                  <div className="flex items-center gap-2 text-xs text-red-400 border-t border-dashed border-gray-200 pt-3">
+                    <Ban size={12} />
+                    <span>Cancelada el {new Date(selectedCancelledSale.deleted_at).toLocaleString('es-MX', { dateStyle: 'medium', timeStyle: 'short' })}</span>
+                  </div>
+                )}
+
+                {t.isFallback && (
+                  <p className="text-center text-xs text-gray-400 italic">Sin archivo original — datos reconstruidos desde la base de datos</p>
+                )}
+              </div>
+            ) : null}
           </div>
 
           {/* Footer */}
           <div className="px-5 py-3 border-t border-gray-200 flex justify-end">
             <button
               onClick={() => { setSelectedCancelledSale(null); setCancelledTicketText(null); }}
-              className="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg text-sm font-medium transition-colors"
+              className="px-5 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-sm font-medium transition-colors"
             >
               Cerrar
             </button>
           </div>
         </div>
       </div>
-    )}
+      );
+    })()}
   </div>
 );
 }
