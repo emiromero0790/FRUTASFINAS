@@ -116,6 +116,7 @@ export function POSOrdersModal({ orders, onClose, onSelectOrder, onEditOrder, on
 
       let enrichedMap: Record<string, string> = {};
       if (nullPmIds.length > 0) {
+        // Pass 1: payments table — cash/card/transfer/etc.
         const { data: pmRows } = await supabase
           .from('payments')
           .select('sale_id, payment_method')
@@ -129,6 +130,35 @@ export function POSOrdersModal({ orders, onClose, onSelectOrder, onEditOrder, on
         }
         for (const [saleId, methods] of Object.entries(grouped)) {
           enrichedMap[saleId] = methods.size > 1 ? 'mixed' : [...methods][0];
+        }
+
+        // Pass 2: payment_details — catches cheque, anticipo, vales, mixed, etc.
+        const stillNull = nullPmIds.filter(id => !enrichedMap[id]);
+        if (stillNull.length > 0) {
+          const { data: pdRows } = await supabase
+            .from('payment_details')
+            .select('sale_id, payment_type, is_credit, is_transfer, complemento_method')
+            .in('sale_id', stillNull);
+
+          for (const pd of pdRows || []) {
+            if (!pd.sale_id || enrichedMap[pd.sale_id]) continue;
+            const cm = (pd.complemento_method || '').toLowerCase();
+            if (pd.is_credit) { enrichedMap[pd.sale_id] = 'credit'; continue; }
+            if (cm === 'mixto' || cm === 'mixed') { enrichedMap[pd.sale_id] = 'mixed'; continue; }
+            if (pd.is_transfer) { enrichedMap[pd.sale_id] = 'transfer'; continue; }
+            const pt = (pd.payment_type || '').toLowerCase();
+            const ptMap: Record<string, string> = {
+              cash: 'cash', efectivo: 'cash',
+              card: 'card', tarjeta: 'card',
+              transfer: 'transfer', transferencia: 'transfer',
+              credit: 'credit', credito: 'credit',
+              mixed: 'mixed', mixto: 'mixed',
+              cheque: 'cheque',
+              vale: 'vales', vales: 'vales',
+              anticipo: 'anticipo',
+            };
+            if (ptMap[pt]) enrichedMap[pd.sale_id] = ptMap[pt];
+          }
         }
       }
 
