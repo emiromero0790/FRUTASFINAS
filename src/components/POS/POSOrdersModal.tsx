@@ -956,7 +956,12 @@ return (
                   {order.id.slice(-6).toUpperCase()}
                 </td>
                 <td className="p-1 sm:p-2 lg:p-3 text-gray-700">
-                  {formatDateMX(order.date)}
+                  <div>{formatDateMX(order.date)}</div>
+                  {order.created_at && (
+                    <div className="text-xs text-gray-400">
+                      {new Date(order.created_at).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', hour12: true })}
+                    </div>
+                  )}
                 </td>
                 <td className="p-1 sm:p-2 lg:p-3 text-right font-mono text-green-600 font-bold">
                   ${order.total.toLocaleString('es-MX', { minimumFractionDigits: 2 })}

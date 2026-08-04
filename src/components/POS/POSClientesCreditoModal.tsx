@@ -193,13 +193,13 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
       const [pendingResult, paidResult] = await Promise.all([
         supabase
           .from('sales')
-          .select('id, date, total, remaining_balance, amount_paid, status')
+          .select('id, date, created_at, total, remaining_balance, amount_paid, status')
           .eq('client_name', cliente.nombre)
           .eq('status', 'pending')
           .order('date', { ascending: true }),
         supabase
           .from('sales')
-          .select('id, date, total, remaining_balance, amount_paid, status')
+          .select('id, date, created_at, total, remaining_balance, amount_paid, status')
           .eq('client_name', cliente.nombre)
           .eq('status', 'paid')
           .gt('amount_paid', 0)
@@ -266,7 +266,10 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
 
         // Format date as DD/MM/YY — parse components directly to avoid UTC midnight off-by-one
         const [fy, fm, fd] = venta.date.split('-').map(Number);
-        const fechaFormatted = `${String(fd).padStart(2, '0')}/${String(fm).padStart(2, '0')}/${String(fy).slice(-2)} 00:00`;
+        const timeStr = venta.created_at
+          ? new Date(venta.created_at).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', hour12: true })
+          : '';
+        const fechaFormatted = `${String(fd).padStart(2, '0')}/${String(fm).padStart(2, '0')}/${String(fy).slice(-2)}${timeStr ? `|${timeStr}` : ''}`;
 
         return { folio, fecha: fechaFormatted, total: totalVenta, abonos: amountPaid, saldo: saldoVenta, status: rowStatus };
       });
@@ -981,7 +984,12 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
                       {ventasCreditoFiltradas.map((venta, index) => (
                         <tr key={index} className={`border-b border-gray-200 ${index % 2 === 0 ? 'bg-white' : 'bg-gray-50'}`}>
                           <td className="p-2 font-mono text-sm text-blue-700 font-semibold">#{venta.folio}</td>
-                          <td className="p-2 text-sm">{venta.fecha}</td>
+                          <td className="p-2 text-sm">
+                            <div>{venta.fecha.split('|')[0]}</div>
+                            {venta.fecha.includes('|') && (
+                              <div className="text-xs text-gray-400">{venta.fecha.split('|')[1]}</div>
+                            )}
+                          </td>
                           <td className="p-2 text-right font-mono">${venta.total.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</td>
                           <td className="p-2 text-right font-mono text-green-600">
                             ${venta.abonos.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
