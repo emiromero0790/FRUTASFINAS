@@ -1098,10 +1098,10 @@ return (
                   </div>
                   <button
                     onClick={(e) => { e.stopPropagation(); handleViewCancelledTicket(sale); }}
-                    className="p-1.5 rounded-lg bg-gray-100 hover:bg-blue-100 text-gray-500 hover:text-blue-600 transition-colors"
+                    className="p-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white shadow-sm hover:shadow-md transition-all"
                     title="Ver ticket"
                   >
-                    <Eye size={15} />
+                    <Eye size={18} />
                   </button>
                 </div>
               </div>
