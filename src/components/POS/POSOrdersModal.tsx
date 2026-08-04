@@ -1663,11 +1663,11 @@ return (
           // Skip the "METODO DE PAGO: X" line itself (already in `metodo`); start after it
           for (let i = paymentStartIdx + 1; i < lines.length; i++) {
             const l = lines[i];
-            // Stop at final footer lines
-            if (/^(GRACIAS|SISTEMA|NO ES EL CORTE|REIMPRESION|TICKET DE PAGO \(REIMP|\*\*\* REIMP|\*\*\* VENTA CANCEL)/i.test(l)) break;
+            // Stop at non-payment sections
+            if (/^(OBSERVACIONES|CHOFER|VENDEDOR|RUTA|LE ATENDIO|AVATAR|GRACIAS|SISTEMA|NO ES EL CORTE|REIMPRESION|\*\*\* REIMP|\*\*\* VENTA CANCEL|\*\*\* VENTA A CRED|CONSERVE|PAGARE|EXPEDIDO|DEBO Y|FECHA DE VENCIM)/i.test(l)) break;
             // Skip pure separator lines
             if (/^[-=*]{3,}$/.test(l)) continue;
-            // Skip blank lines at the very start but include them mid-block for readability
+            // Skip blank lines at the very start
             if (!l && paymentLines.length === 0) continue;
             paymentLines.push(l);
           }
