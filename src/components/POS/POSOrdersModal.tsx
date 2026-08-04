@@ -46,6 +46,7 @@ export function POSOrdersModal({ orders, onClose, onSelectOrder, onEditOrder, on
   // Cancelled sale ticket viewer
   const [selectedCancelledSale, setSelectedCancelledSale] = useState<any | null>(null);
   const [cancelledTicketText, setCancelledTicketText] = useState<string | null>(null);
+  const [cancelledPaymentRows, setCancelledPaymentRows] = useState<any[]>([]);
   const [loadingCancelledTicket, setLoadingCancelledTicket] = useState(false);
   const [selectedOrderIdx, setSelectedOrderIdx] = useState(0);
   const ordersBodyRef = useRef<HTMLTableSectionElement>(null);
@@ -105,7 +106,38 @@ export function POSOrdersModal({ orders, onClose, onSelectOrder, onEditOrder, on
         .select('*')
         .in('deletion_type', ['deleted', 'edited'])
         .order('deleted_at', { ascending: false });
-      if (!error) setDeletedSales(data || []);
+      if (error || !data) return;
+
+      // Enrich records that have no payment_method by querying the payments table
+      const nullPmIds = data
+        .filter(s => !s.payment_method)
+        .map(s => s.original_sale_id)
+        .filter(Boolean);
+
+      let enrichedMap: Record<string, string> = {};
+      if (nullPmIds.length > 0) {
+        const { data: pmRows } = await supabase
+          .from('payments')
+          .select('sale_id, payment_method')
+          .in('sale_id', nullPmIds);
+
+        const grouped: Record<string, Set<string>> = {};
+        for (const p of pmRows || []) {
+          if (!p.sale_id || !p.payment_method) continue;
+          if (!grouped[p.sale_id]) grouped[p.sale_id] = new Set();
+          grouped[p.sale_id].add(p.payment_method);
+        }
+        for (const [saleId, methods] of Object.entries(grouped)) {
+          enrichedMap[saleId] = methods.size > 1 ? 'mixed' : [...methods][0];
+        }
+      }
+
+      const enriched = data.map(s =>
+        (!s.payment_method && enrichedMap[s.original_sale_id])
+          ? { ...s, payment_method: enrichedMap[s.original_sale_id] }
+          : s
+      );
+      setDeletedSales(enriched);
     } catch (e) {
       console.error('Error loading deleted sales:', e);
     } finally {
@@ -638,9 +670,19 @@ SISTEMA ERP DURAN
   const handleViewCancelledTicket = async (sale: any) => {
     setSelectedCancelledSale(sale);
     setCancelledTicketText(null);
+    setCancelledPaymentRows([]);
     setLoadingCancelledTicket(true);
     try {
       const saleId = sale.original_sale_id || '';
+
+      // Always fetch live payment rows — these are the authoritative breakdown
+      const { data: pmRows } = await supabase
+        .from('payments')
+        .select('payment_method, amount')
+        .eq('sale_id', saleId);
+      setCancelledPaymentRows(pmRows || []);
+
+      // Try to find ticket file in Storage
       const possibleFileNames = [
         `Ticket_${saleId}.txt`,
         `Ticket_Credito_Cliente_${saleId}.txt`,
@@ -657,26 +699,13 @@ SISTEMA ERP DURAN
         }
       }
       if (!found) {
-        // Query payments table to get per-method breakdown
-        const { data: pmRows } = await supabase
-          .from('payments')
-          .select('payment_method, amount')
-          .eq('sale_id', saleId);
-
+        // Build fallback text from deleted_sales + payments rows
         const folio = saleId.slice(-6).toUpperCase();
         const pmMap: Record<string, string> = {
           cash: 'EFECTIVO', card: 'TARJETA', transfer: 'TRANSFERENCIA',
           credit: 'CREDITO', mixed: 'MIXTO', vales: 'VALE',
           anticipo: 'ANTICIPO', cheque: 'CHEQUE'
         };
-
-        // Build payment breakdown lines (e.g. "EFECTIVO: $200.00")
-        const paymentBreakdownLines: string[] = (pmRows || []).map((p: any) => {
-          const label = pmMap[(p.payment_method || '').toLowerCase()] || (p.payment_method || 'OTRO').toUpperCase();
-          return `${label}: $${Number(p.amount || 0).toFixed(2)}`;
-        });
-
-        // Derive payment method label
         const uniqueMethods = [...new Set((pmRows || []).map((p: any) => (p.payment_method || '').toLowerCase()))];
         const methodLabel = uniqueMethods.length > 1
           ? 'MIXTO'
@@ -696,8 +725,6 @@ SISTEMA ERP DURAN
           `TOTAL: $${Number(sale.total || 0).toFixed(2)}`,
           ``,
           `METODO DE PAGO: ${methodLabel}`,
-          ...paymentBreakdownLines,
-          ``,
           `*** VENTA CANCELADA ***`,
         ].join('\n');
         setCancelledTicketText(fallback);
@@ -1774,16 +1801,41 @@ return (
                   )}
                 </div>
 
-                {/* Payment method */}
-                {(t.metodo || t.paymentLines.length > 0) && (
-                  <div className="bg-blue-50 rounded-xl p-4">
-                    <p className="text-xs font-semibold text-blue-600 uppercase tracking-wide mb-2">Método de pago</p>
-                    {t.metodo && <p className="text-sm font-semibold text-blue-800">{t.metodo}</p>}
-                    {t.paymentLines.filter(l => !t.metodo || !l.toUpperCase().startsWith(t.metodo.toUpperCase())).map((l, i) => (
-                      <p key={i} className="text-xs text-blue-600 mt-1">{l}</p>
-                    ))}
-                  </div>
-                )}
+                {/* Payment method — always use live payments table rows */}
+                {(() => {
+                  const pmMap: Record<string, string> = {
+                    cash: 'EFECTIVO', card: 'TARJETA', transfer: 'TRANSFERENCIA',
+                    credit: 'CRÉDITO', mixed: 'MIXTO', vales: 'VALE',
+                    anticipo: 'ANTICIPO', cheque: 'CHEQUE'
+                  };
+                  const rows = cancelledPaymentRows;
+                  const uniqueMethods = [...new Set(rows.map((p: any) => (p.payment_method || '').toLowerCase()))];
+                  const methodLabel = rows.length > 0
+                    ? (uniqueMethods.length > 1 ? 'MIXTO' : (pmMap[uniqueMethods[0]] || uniqueMethods[0].toUpperCase()))
+                    : (t.metodo || null);
+                  const hasData = methodLabel || rows.length > 0;
+                  if (!hasData) return null;
+                  return (
+                    <div className="bg-blue-50 rounded-xl p-4">
+                      <p className="text-xs font-semibold text-blue-600 uppercase tracking-wide mb-2">Método de pago</p>
+                      {methodLabel && <p className="text-sm font-semibold text-blue-800 mb-2">{methodLabel}</p>}
+                      {rows.length > 0 ? (
+                        <div className="space-y-1">
+                          {rows.map((p: any, i: number) => (
+                            <div key={i} className="flex justify-between text-xs text-blue-700">
+                              <span>{pmMap[(p.payment_method || '').toLowerCase()] || (p.payment_method || '').toUpperCase()}</span>
+                              <span className="font-mono font-semibold">${Number(p.amount || 0).toLocaleString('es-MX', { minimumFractionDigits: 2 })}</span>
+                            </div>
+                          ))}
+                        </div>
+                      ) : t.paymentLines.length > 0 ? (
+                        t.paymentLines.map((l: string, i: number) => (
+                          <p key={i} className="text-xs text-blue-600 mt-1">{l}</p>
+                        ))
+                      ) : null}
+                    </div>
+                  );
+                })()}
 
                 {/* Observations */}
                 {t.observaciones && (
