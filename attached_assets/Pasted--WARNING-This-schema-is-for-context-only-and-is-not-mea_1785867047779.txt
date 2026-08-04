@@ -1,0 +1,433 @@
+-- WARNING: This schema is for context only and is not meant to be run.
+-- Table order and constraints may not be valid for execution.
+
+CREATE TABLE public.users (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  auth_id uuid,
+  name text NOT NULL,
+  email text NOT NULL UNIQUE,
+  role text NOT NULL CHECK (role = ANY (ARRAY['Admin'::text, 'Vendedor'::text, 'Empleado'::text, 'Chofer'::text, 'Almacen'::text, 'Ventas'::text, 'Punto de Venta'::text, 'Administrador'::text])),
+  avatar text,
+  created_at timestamp with time zone DEFAULT now(),
+  updated_at timestamp with time zone DEFAULT now(),
+  rfc text DEFAULT ''::text,
+  curp text DEFAULT ''::text,
+  telefono text DEFAULT ''::text,
+  permiso_corte_normal boolean DEFAULT false,
+  permiso_des_reimpresion_remisiones boolean DEFAULT false,
+  permiso_cancelaciones boolean DEFAULT false,
+  permiso_cobro_directo boolean DEFAULT false,
+  permiso_precio_libre boolean DEFAULT false,
+  permiso_venta_sin_existencia boolean DEFAULT false,
+  permiso_ventas_credito boolean DEFAULT false,
+  permiso_ventas_especiales boolean DEFAULT false,
+  permiso_antipos boolean DEFAULT false,
+  permiso_ver_imprimir_cortes boolean DEFAULT false,
+  permiso_agregar_clientes boolean DEFAULT false,
+  editar_ventas_pagadas boolean,
+  CONSTRAINT users_pkey PRIMARY KEY (id),
+  CONSTRAINT users_auth_id_fkey FOREIGN KEY (auth_id) REFERENCES auth.users(id)
+);
+CREATE TABLE public.products (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  name text NOT NULL,
+  code text NOT NULL,
+  line text NOT NULL,
+  subline text DEFAULT ''::text,
+  unit text DEFAULT ''::text,
+  stock numeric DEFAULT 0,
+  cost numeric DEFAULT 0,
+  status text DEFAULT 'active'::text CHECK (status = ANY (ARRAY['active'::text, 'disabled'::text])),
+  created_at timestamp with time zone DEFAULT now(),
+  updated_at timestamp with time zone DEFAULT now(),
+  price1 numeric DEFAULT 0,
+  price2 numeric DEFAULT 0,
+  price3 numeric DEFAULT 0,
+  price4 numeric DEFAULT 0,
+  price5 numeric DEFAULT 0,
+  tara boolean DEFAULT false,
+  CONSTRAINT products_pkey PRIMARY KEY (id)
+);
+CREATE TABLE public.suppliers (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  name text NOT NULL,
+  rfc text NOT NULL,
+  address text DEFAULT ''::text,
+  phone text DEFAULT ''::text,
+  email text DEFAULT ''::text,
+  contact text DEFAULT ''::text,
+  created_at timestamp with time zone DEFAULT now(),
+  updated_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT suppliers_pkey PRIMARY KEY (id)
+);
+CREATE TABLE public.clients (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  name text NOT NULL,
+  rfc text NOT NULL,
+  address text DEFAULT ''::text,
+  phone text DEFAULT ''::text,
+  email text DEFAULT ''::text,
+  zone text DEFAULT ''::text,
+  credit_limit numeric DEFAULT 0,
+  balance numeric DEFAULT 0,
+  created_at timestamp with time zone DEFAULT now(),
+  updated_at timestamp with time zone DEFAULT now(),
+  default_price_level integer DEFAULT 1 CHECK (default_price_level >= 1 AND default_price_level <= 5),
+  CONSTRAINT clients_pkey PRIMARY KEY (id)
+);
+CREATE TABLE public.sales (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  client_id uuid,
+  client_name text NOT NULL,
+  date date DEFAULT CURRENT_DATE,
+  total numeric DEFAULT 0,
+  status text DEFAULT 'pending'::text CHECK (status = ANY (ARRAY['pending'::text, 'paid'::text, 'overdue'::text, 'saved'::text])),
+  created_by uuid,
+  created_at timestamp with time zone DEFAULT now(),
+  updated_at timestamp with time zone DEFAULT now(),
+  amount_paid numeric DEFAULT 0,
+  remaining_balance numeric DEFAULT 0,
+  caja_id uuid,
+  CONSTRAINT sales_pkey PRIMARY KEY (id),
+  CONSTRAINT sales_caja_id_fkey FOREIGN KEY (caja_id) REFERENCES public.cash_registers(id),
+  CONSTRAINT sales_client_id_fkey FOREIGN KEY (client_id) REFERENCES public.clients(id),
+  CONSTRAINT sales_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.users(id)
+);
+CREATE TABLE public.sale_items (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  sale_id uuid,
+  product_id uuid,
+  product_name text NOT NULL,
+  quantity numeric NOT NULL DEFAULT 1,
+  price numeric NOT NULL DEFAULT 0,
+  total numeric NOT NULL DEFAULT 0,
+  created_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT sale_items_pkey PRIMARY KEY (id),
+  CONSTRAINT sale_items_sale_id_fkey FOREIGN KEY (sale_id) REFERENCES public.sales(id),
+  CONSTRAINT sale_items_product_id_fkey FOREIGN KEY (product_id) REFERENCES public.products(id)
+);
+CREATE TABLE public.expenses (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  concept text NOT NULL,
+  amount numeric NOT NULL DEFAULT 0,
+  date date DEFAULT CURRENT_DATE,
+  category text NOT NULL,
+  bank_account text DEFAULT ''::text,
+  description text DEFAULT ''::text,
+  created_by uuid,
+  created_at timestamp with time zone DEFAULT now(),
+  updated_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT expenses_pkey PRIMARY KEY (id),
+  CONSTRAINT expenses_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.users(id)
+);
+CREATE TABLE public.inventory_movements (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  product_id uuid,
+  product_name text NOT NULL,
+  type text NOT NULL CHECK (type = ANY (ARRAY['entrada'::text, 'salida'::text, 'ajuste'::text, 'merma'::text])),
+  quantity numeric NOT NULL DEFAULT 0,
+  date date DEFAULT CURRENT_DATE,
+  reference text DEFAULT ''::text,
+  user_name text NOT NULL,
+  created_by uuid,
+  created_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT inventory_movements_pkey PRIMARY KEY (id),
+  CONSTRAINT inventory_movements_product_id_fkey FOREIGN KEY (product_id) REFERENCES public.products(id),
+  CONSTRAINT inventory_movements_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.users(id)
+);
+CREATE TABLE public.purchase_orders (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  supplier_id uuid,
+  supplier_name text NOT NULL,
+  date date DEFAULT CURRENT_DATE,
+  total numeric DEFAULT 0,
+  status text DEFAULT 'pending'::text CHECK (status = ANY (ARRAY['pending'::text, 'approved'::text, 'received'::text, 'cancelled'::text])),
+  created_at timestamp with time zone DEFAULT now(),
+  updated_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT purchase_orders_pkey PRIMARY KEY (id),
+  CONSTRAINT purchase_orders_supplier_id_fkey FOREIGN KEY (supplier_id) REFERENCES public.suppliers(id)
+);
+CREATE TABLE public.purchase_order_items (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  purchase_order_id uuid,
+  product_id uuid,
+  product_name text NOT NULL,
+  quantity numeric DEFAULT 1,
+  cost numeric DEFAULT 0,
+  total numeric DEFAULT 0,
+  created_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT purchase_order_items_pkey PRIMARY KEY (id),
+  CONSTRAINT purchase_order_items_purchase_order_id_fkey FOREIGN KEY (purchase_order_id) REFERENCES public.purchase_orders(id),
+  CONSTRAINT purchase_order_items_product_id_fkey FOREIGN KEY (product_id) REFERENCES public.products(id)
+);
+CREATE TABLE public.bank_movements (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  fecha date DEFAULT CURRENT_DATE,
+  banco text NOT NULL,
+  cuenta text NOT NULL,
+  tipo text NOT NULL CHECK (tipo = ANY (ARRAY['deposito'::text, 'retiro'::text, 'transferencia'::text, 'comision'::text])),
+  concepto text NOT NULL,
+  monto numeric NOT NULL,
+  saldo_anterior numeric DEFAULT 0,
+  saldo_nuevo numeric DEFAULT 0,
+  referencia text DEFAULT ''::text,
+  created_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT bank_movements_pkey PRIMARY KEY (id)
+);
+CREATE TABLE public.expense_concepts (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  nombre text NOT NULL,
+  categoria text NOT NULL,
+  descripcion text DEFAULT ''::text,
+  activo boolean DEFAULT true,
+  created_at timestamp with time zone DEFAULT now(),
+  updated_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT expense_concepts_pkey PRIMARY KEY (id)
+);
+CREATE TABLE public.cash_registers (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  user_id uuid,
+  opening_amount numeric DEFAULT 0,
+  closing_amount numeric,
+  total_sales numeric DEFAULT 0,
+  total_cash numeric DEFAULT 0,
+  total_card numeric DEFAULT 0,
+  total_transfer numeric DEFAULT 0,
+  opened_at timestamp with time zone DEFAULT now(),
+  closed_at timestamp with time zone,
+  status text DEFAULT 'open'::text CHECK (status = ANY (ARRAY['open'::text, 'closed'::text])),
+  created_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT cash_registers_pkey PRIMARY KEY (id),
+  CONSTRAINT cash_registers_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id)
+);
+CREATE TABLE public.order_locks (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  order_id uuid NOT NULL,
+  user_id uuid NOT NULL,
+  user_name text NOT NULL,
+  locked_at timestamp with time zone DEFAULT now(),
+  expires_at timestamp with time zone DEFAULT (now() + '00:10:00'::interval),
+  session_id text NOT NULL,
+  created_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT order_locks_pkey PRIMARY KEY (id),
+  CONSTRAINT order_locks_order_id_fkey FOREIGN KEY (order_id) REFERENCES public.sales(id),
+  CONSTRAINT order_locks_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id)
+);
+CREATE TABLE public.payments (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  sale_id uuid NOT NULL,
+  amount numeric NOT NULL DEFAULT 0,
+  payment_method text NOT NULL DEFAULT 'cash'::text,
+  reference text DEFAULT ''::text,
+  date date DEFAULT CURRENT_DATE,
+  created_by uuid,
+  created_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT payments_pkey PRIMARY KEY (id),
+  CONSTRAINT payments_sale_id_fkey FOREIGN KEY (sale_id) REFERENCES public.sales(id),
+  CONSTRAINT payments_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.users(id)
+);
+CREATE TABLE public.almacenes (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  nombre text NOT NULL UNIQUE,
+  ubicacion text DEFAULT ''::text,
+  activo boolean DEFAULT true,
+  created_at timestamp with time zone DEFAULT now(),
+  updated_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT almacenes_pkey PRIMARY KEY (id)
+);
+CREATE TABLE public.stock_almacenes (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  almacen_id uuid NOT NULL,
+  product_id uuid NOT NULL,
+  stock numeric DEFAULT 0,
+  created_at timestamp with time zone DEFAULT now(),
+  updated_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT stock_almacenes_pkey PRIMARY KEY (id),
+  CONSTRAINT stock_almacenes_almacen_id_fkey FOREIGN KEY (almacen_id) REFERENCES public.almacenes(id),
+  CONSTRAINT stock_almacenes_product_id_fkey FOREIGN KEY (product_id) REFERENCES public.products(id)
+);
+CREATE TABLE public.traspasos_almacenes (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  almacen_origen_id uuid NOT NULL,
+  almacen_destino_id uuid NOT NULL,
+  product_id uuid NOT NULL,
+  cantidad numeric NOT NULL,
+  fecha date DEFAULT CURRENT_DATE,
+  referencia text DEFAULT ''::text,
+  notas text DEFAULT ''::text,
+  estatus text DEFAULT 'pendiente'::text CHECK (estatus = ANY (ARRAY['pendiente'::text, 'en_transito'::text, 'completado'::text, 'cancelado'::text])),
+  created_by uuid,
+  created_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT traspasos_almacenes_pkey PRIMARY KEY (id),
+  CONSTRAINT traspasos_almacenes_almacen_origen_id_fkey FOREIGN KEY (almacen_origen_id) REFERENCES public.almacenes(id),
+  CONSTRAINT traspasos_almacenes_almacen_destino_id_fkey FOREIGN KEY (almacen_destino_id) REFERENCES public.almacenes(id),
+  CONSTRAINT traspasos_almacenes_product_id_fkey FOREIGN KEY (product_id) REFERENCES public.products(id),
+  CONSTRAINT traspasos_almacenes_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.users(id)
+);
+CREATE TABLE public.cash_movements (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  fecha date DEFAULT CURRENT_DATE,
+  tipo text NOT NULL CHECK (tipo = ANY (ARRAY['caja_mayor'::text, 'deposito_bancario'::text, 'gasto'::text, 'pago_proveedor'::text, 'prestamo'::text, 'traspaso_caja'::text, 'otros'::text])),
+  monto numeric NOT NULL DEFAULT 0,
+  cargo text NOT NULL,
+  numero_caja text NOT NULL,
+  descripcion text DEFAULT ''::text,
+  usuario text NOT NULL,
+  created_at timestamp with time zone DEFAULT now(),
+  estatus boolean NOT NULL DEFAULT true,
+  CONSTRAINT cash_movements_pkey PRIMARY KEY (id)
+);
+CREATE TABLE public.vales_devolucion (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  folio_vale text NOT NULL UNIQUE,
+  folio_remision text NOT NULL,
+  fecha_expedicion date DEFAULT CURRENT_DATE,
+  cliente text NOT NULL,
+  importe numeric NOT NULL DEFAULT 0,
+  disponible numeric NOT NULL DEFAULT 0,
+  estatus text NOT NULL DEFAULT 'HABILITADO'::text CHECK (estatus = ANY (ARRAY['HABILITADO'::text, 'USADO'::text, 'VENCIDO'::text])),
+  tipo text NOT NULL DEFAULT 'Devolución'::text,
+  factura text NOT NULL,
+  created_at timestamp with time zone DEFAULT now(),
+  updated_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT vales_devolucion_pkey PRIMARY KEY (id)
+);
+CREATE TABLE public.remisiones (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  folio text NOT NULL UNIQUE,
+  folio_remision text NOT NULL UNIQUE,
+  sale_id uuid,
+  fecha date DEFAULT CURRENT_DATE,
+  importe numeric DEFAULT 0,
+  cliente text NOT NULL,
+  estatus text DEFAULT 'CERRADA'::text,
+  tipo_pago text DEFAULT 'Contado'::text,
+  forma_pago text DEFAULT 'Efectivo'::text,
+  caja text DEFAULT 'CAJA-01'::text,
+  dev text DEFAULT 'NO'::text,
+  factura text DEFAULT ''::text,
+  vendedor text DEFAULT ''::text,
+  cajero text DEFAULT ''::text,
+  observaciones text DEFAULT ''::text,
+  created_at timestamp with time zone DEFAULT now(),
+  updated_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT remisiones_pkey PRIMARY KEY (id),
+  CONSTRAINT remisiones_sale_id_fkey FOREIGN KEY (sale_id) REFERENCES public.sales(id)
+);
+CREATE TABLE public.admin_notifications (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  type text NOT NULL,
+  title text NOT NULL,
+  message text NOT NULL,
+  data jsonb DEFAULT '{}'::jsonb,
+  read boolean DEFAULT false,
+  created_at timestamp with time zone DEFAULT now(),
+  updated_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT admin_notifications_pkey PRIMARY KEY (id)
+);
+CREATE TABLE public.taras (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  nombre text NOT NULL,
+  peso numeric DEFAULT 0,
+  created_at timestamp with time zone DEFAULT now(),
+  updated_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT taras_pkey PRIMARY KEY (id)
+);
+CREATE TABLE public.sublineas (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  clave text NOT NULL UNIQUE,
+  nombre text NOT NULL,
+  created_at timestamp with time zone DEFAULT now(),
+  updated_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT sublineas_pkey PRIMARY KEY (id)
+);
+CREATE TABLE public.bank_accounts (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  banco text NOT NULL,
+  numero_cuenta text NOT NULL,
+  tipo text NOT NULL DEFAULT 'Ahorro'::text,
+  saldo numeric DEFAULT 0,
+  activa boolean DEFAULT true,
+  created_at timestamp with time zone DEFAULT now(),
+  updated_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT bank_accounts_pkey PRIMARY KEY (id)
+);
+CREATE TABLE public.empleados (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  nombre character varying NOT NULL,
+  apellido_paterno character varying NOT NULL,
+  apellido_materno character varying,
+  rfc character varying,
+  curp character varying,
+  empresa character varying,
+  telefono character varying,
+  usuario_asociado uuid,
+  created_at timestamp with time zone DEFAULT now(),
+  updated_at timestamp with time zone DEFAULT now(),
+  puesto character varying,
+  CONSTRAINT empleados_pkey PRIMARY KEY (id)
+);
+CREATE TABLE public.payment_details (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  sale_id uuid NOT NULL,
+  payment_type character varying NOT NULL,
+  anticipo_folio character varying,
+  anticipo_monto_original numeric,
+  anticipo_monto_aplicado numeric,
+  anticipo_saldo_despues numeric,
+  vale_folio character varying,
+  vale_monto_original numeric,
+  vale_monto_aplicado numeric,
+  vale_saldo_despues numeric,
+  is_credit boolean DEFAULT false,
+  is_transfer boolean DEFAULT false,
+  banco_destino character varying,
+  cuenta_destino character varying,
+  tipo_cuenta character varying,
+  banco_emisor character varying,
+  complemento_method character varying,
+  complemento_efectivo numeric,
+  complemento_transfer numeric,
+  efectivo_recibido numeric,
+  cambio numeric,
+  monto_efectivo numeric,
+  monto_transferencia numeric,
+  ticket_payment_text text,
+  created_at timestamp with time zone DEFAULT now(),
+  created_by uuid,
+  CONSTRAINT payment_details_pkey PRIMARY KEY (id),
+  CONSTRAINT payment_details_sale_id_fkey FOREIGN KEY (sale_id) REFERENCES public.sales(id),
+  CONSTRAINT payment_details_created_by_fkey FOREIGN KEY (created_by) REFERENCES auth.users(id)
+);
+CREATE TABLE public.deleted_sales (
+  id uuid NOT NULL DEFAULT gen_random_uuid(),
+  original_sale_id uuid,
+  client_id uuid,
+  client_name text,
+  date date,
+  total numeric DEFAULT 0,
+  subtotal numeric DEFAULT 0,
+  discount_total numeric DEFAULT 0,
+  amount_paid numeric DEFAULT 0,
+  remaining_balance numeric DEFAULT 0,
+  amount_for_total numeric,
+  status text,
+  payment_method text,
+  is_credit boolean DEFAULT false,
+  is_invoice boolean DEFAULT false,
+  is_quote boolean DEFAULT false,
+  is_external boolean DEFAULT false,
+  observations text DEFAULT ''::text,
+  driver text DEFAULT ''::text,
+  seller text DEFAULT ''::text,
+  route text DEFAULT ''::text,
+  created_by uuid,
+  created_at timestamp with time zone,
+  updated_at timestamp with time zone,
+  deleted_at timestamp with time zone DEFAULT now(),
+  deleted_by uuid,
+  deletion_type text DEFAULT 'deleted'::text CHECK (deletion_type = ANY (ARRAY['deleted'::text, 'edited'::text])),
+  caja_id uuid,
+  CONSTRAINT deleted_sales_pkey PRIMARY KEY (id),
+  CONSTRAINT deleted_sales_caja_id_fkey FOREIGN KEY (caja_id) REFERENCES public.cash_registers(id)
+);

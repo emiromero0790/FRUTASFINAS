@@ -53,6 +53,7 @@ BEGIN
     amount_paid,
     remaining_balance,
     status,
+    payment_method,
     created_by,
     created_at
   ) VALUES (
@@ -64,6 +65,7 @@ BEGIN
     CASE WHEN is_credit THEN 0 ELSE sale_total END,
     CASE WHEN is_credit THEN sale_total ELSE 0 END,
     CASE WHEN is_credit THEN 'pending' ELSE COALESCE(sale_data->>'status', 'paid') END,
+    COALESCE(sale_data->>'payment_method', 'cash'),
     NULLIF(sale_data->>'user_id', '')::UUID,
     COALESCE((sale_data->>'created_at')::TIMESTAMPTZ, NOW())
   )
