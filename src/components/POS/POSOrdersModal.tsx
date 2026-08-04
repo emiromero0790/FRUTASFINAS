@@ -132,11 +132,17 @@ export function POSOrdersModal({ orders, onClose, onSelectOrder, onEditOrder, on
         }
       }
 
-      const enriched = data.map(s =>
-        (!s.payment_method && enrichedMap[s.original_sale_id])
-          ? { ...s, payment_method: enrichedMap[s.original_sale_id] }
-          : s
-      );
+      const enriched = data.map(s => {
+        if (s.payment_method) return s;
+        // Credit sales have no payments table entry — detect from flags
+        if (s.is_credit || (s.status === 'pending' && s.remaining_balance > 0)) {
+          return { ...s, payment_method: 'credit' };
+        }
+        if (enrichedMap[s.original_sale_id]) {
+          return { ...s, payment_method: enrichedMap[s.original_sale_id] };
+        }
+        return s;
+      });
       setDeletedSales(enriched);
     } catch (e) {
       console.error('Error loading deleted sales:', e);
