@@ -193,7 +193,7 @@ export function POSRemisionesModal({ onClose }: POSRemisionesModalProps) {
               <div class="info-title">Documento</div>
               <div class="info-item"><span class="info-label">Folio:</span><span class="info-value">${remision.folio}</span></div>
               <div class="info-item"><span class="info-label">Folio Remisión:</span><span class="info-value">${remision.folio_remision}</span></div>
-              <div class="info-item"><span class="info-label">Fecha:</span><span class="info-value">${remision.fecha}</span></div>
+              <div class="info-item"><span class="info-label">Fecha:</span><span class="info-value">${remision.fecha}${remision.created_at ? ' · ' + new Date(remision.created_at).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', hour12: true }) : ''}</span></div>
             </div>
             <div class="info-section">
               <div class="info-title">Cliente</div>
