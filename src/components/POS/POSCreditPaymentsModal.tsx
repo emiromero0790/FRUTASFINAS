@@ -9,6 +9,7 @@ interface CreditSale {
   client_id: string;
   client_name: string;
   date: string;
+  created_at?: string;
   total: number;
   balance: number;
   status: 'pending' | 'partial' | 'paid';
@@ -160,6 +161,7 @@ export function POSCreditPaymentsModal({ onClose, onPaymentProcessed }: POSCredi
           client_id: sale.client_id,
           client_name: sale.client_name,
           date: sale.date,
+          created_at: sale.created_at,
           total: sale.total,
           balance: remainingBalance,
           amount_paid: amountPaid,
@@ -1099,7 +1101,12 @@ Atendio: ${user?.name || 'Usuario POS'}
                     {selectedClient.sales.map((sale, index) => (
                       <tr key={sale.id} className={`border-b ${index % 2 === 0 ? 'bg-white' : 'bg-gray-50'}`}>
                         <td className="p-3 font-mono text-orange-600">#{sale.id.slice(-6).toUpperCase()}</td>
-                        <td className="p-3 text-gray-700">{formatDateMX(sale.date)}</td>
+                        <td className="p-3 text-gray-700">
+                          <div>{formatDateMX(sale.date)}</div>
+                          {sale.created_at && (
+                            <div className="text-xs text-gray-400">{new Date(sale.created_at).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', hour12: true })}</div>
+                          )}
+                        </td>
                         <td className="p-3 text-right font-mono">${sale.original_total.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</td>
                         <td className="p-3 text-right font-mono text-green-600">${sale.amount_paid.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</td>
                         <td className="p-3 text-right font-mono font-bold text-red-600">${sale.balance.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</td>
@@ -1237,7 +1244,12 @@ Atendio: ${user?.name || 'Usuario POS'}
                               />
                             </td>
                             <td className="p-3 font-mono text-orange-600">#{sale.id.slice(-6).toUpperCase()}</td>
-                            <td className="p-3 text-gray-700">{formatDateMX(sale.date)}</td>
+                            <td className="p-3 text-gray-700">
+                              <div>{formatDateMX(sale.date)}</div>
+                              {sale.created_at && (
+                                <div className="text-xs text-gray-400">{new Date(sale.created_at).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', hour12: true })}</div>
+                              )}
+                            </td>
                             <td className="p-3 text-right font-mono text-red-600">${selection.original_balance.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</td>
                             <td className="p-3 text-right">
                               <input

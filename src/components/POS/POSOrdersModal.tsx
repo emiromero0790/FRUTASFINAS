@@ -43,6 +43,10 @@ export function POSOrdersModal({ orders, onClose, onSelectOrder, onEditOrder, on
   const [deletedSales, setDeletedSales] = useState<any[]>([]);
   const [loadingDeletedSales, setLoadingDeletedSales] = useState(false);
   const [deletedSearchTerm, setDeletedSearchTerm] = useState('');
+  // Cancelled sale ticket viewer
+  const [selectedCancelledSale, setSelectedCancelledSale] = useState<any | null>(null);
+  const [cancelledTicketText, setCancelledTicketText] = useState<string | null>(null);
+  const [loadingCancelledTicket, setLoadingCancelledTicket] = useState(false);
   const [selectedOrderIdx, setSelectedOrderIdx] = useState(0);
   const ordersBodyRef = useRef<HTMLTableSectionElement>(null);
   const filteredOrdersRef = useRef<POSOrder[]>([]);
@@ -626,6 +630,59 @@ SISTEMA ERP DURAN
     }
   };
 
+  const handleViewCancelledTicket = async (sale: any) => {
+    setSelectedCancelledSale(sale);
+    setCancelledTicketText(null);
+    setLoadingCancelledTicket(true);
+    try {
+      const saleId = sale.original_sale_id || '';
+      const possibleFileNames = [
+        `Ticket_${saleId}.txt`,
+        `Ticket_Credito_Cliente_${saleId}.txt`,
+        `Ticket_Credito_Caja_${saleId}.txt`,
+        `PreTicket_${saleId}.txt`,
+      ];
+      let found = false;
+      for (const fileName of possibleFileNames) {
+        const { data: fileData, error } = await supabase.storage.from('Tickets').download(fileName);
+        if (!error && fileData) {
+          setCancelledTicketText(await fileData.text());
+          found = true;
+          break;
+        }
+      }
+      if (!found) {
+        // Generate a fallback display from the deleted_sales row data
+        const folio = saleId.slice(-6).toUpperCase();
+        const pmMap: Record<string, string> = {
+          cash: 'EFECTIVO', card: 'TARJETA', transfer: 'TRANSFERENCIA',
+          credit: 'CREDITO', mixed: 'MIXTO', vales: 'VALE',
+          anticipo: 'ANTICIPO', cheque: 'CHEQUE'
+        };
+        const fallback = [
+          `DURAN ERP - PUNTO DE VENTA`,
+          `==========================`,
+          `TICKET CANCELADO (SIN ARCHIVO ORIGINAL)`,
+          ``,
+          `FOLIO: ${folio}`,
+          `FECHA VENTA: ${sale.date ? formatDateMX(sale.date) : '—'}`,
+          `CANCELADO: ${sale.deleted_at ? new Date(sale.deleted_at).toLocaleString('es-MX') : '—'}`,
+          `CLIENTE: ${sale.client_name || 'Cliente General'}`,
+          `MÉTODO DE PAGO: ${pmMap[sale.payment_method] || sale.payment_method || '—'}`,
+          `TOTAL: $${Number(sale.total || 0).toFixed(2)}`,
+          ``,
+          `*** VENTA CANCELADA ***`,
+        ].join('\n');
+        setCancelledTicketText(fallback);
+      }
+    } catch (e) {
+      console.error('Error al cargar ticket cancelado:', e);
+      setCancelledTicketText('Error al cargar el ticket.');
+    } finally {
+      setLoadingCancelledTicket(false);
+    }
+  };
+
   const getStatusColor = (status: string) => {
     switch (status) {
       case 'paid': return 'text-green-400';
@@ -916,10 +973,19 @@ return (
                     </span>
                   </div>
                 </div>
-                <div className="text-right shrink-0">
-                  <div className="font-mono font-bold text-base text-red-600">
-                    ${(Number(sale.total) || 0).toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                <div className="flex items-center gap-2 shrink-0">
+                  <div className="text-right">
+                    <div className="font-mono font-bold text-base text-red-600">
+                      ${(Number(sale.total) || 0).toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                    </div>
                   </div>
+                  <button
+                    onClick={(e) => { e.stopPropagation(); handleViewCancelledTicket(sale); }}
+                    className="p-1.5 rounded-lg bg-gray-100 hover:bg-blue-100 text-gray-500 hover:text-blue-600 transition-colors"
+                    title="Ver ticket"
+                  >
+                    <Eye size={15} />
+                  </button>
                 </div>
               </div>
             </div>
@@ -1510,6 +1576,55 @@ return (
         }}
         cashRegisterId={cashRegisterId}
       />
+    )}
+
+    {/* Cancelled sale ticket viewer modal */}
+    {selectedCancelledSale && (
+      <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/60 p-4">
+        <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg flex flex-col max-h-[90vh]">
+          {/* Header */}
+          <div className="flex items-center justify-between px-5 py-4 border-b border-gray-200">
+            <div>
+              <h3 className="font-bold text-gray-800 text-lg">
+                Ticket Cancelado — #{(selectedCancelledSale.original_sale_id || '').slice(-6).toUpperCase()}
+              </h3>
+              <p className="text-xs text-gray-400 mt-0.5">{selectedCancelledSale.client_name || 'Cliente General'}</p>
+            </div>
+            <button
+              onClick={() => { setSelectedCancelledSale(null); setCancelledTicketText(null); }}
+              className="p-2 rounded-lg hover:bg-gray-100 text-gray-500"
+            >
+              <X size={18} />
+            </button>
+          </div>
+
+          {/* Body */}
+          <div className="flex-1 overflow-y-auto p-5">
+            {loadingCancelledTicket ? (
+              <div className="flex justify-center items-center py-16">
+                <Loader2 size={28} className="animate-spin text-gray-400" />
+                <span className="ml-3 text-gray-500">Cargando ticket...</span>
+              </div>
+            ) : cancelledTicketText ? (
+              <pre className="font-mono text-xs text-gray-700 whitespace-pre-wrap bg-gray-50 rounded-xl p-4 border border-gray-200 leading-relaxed">
+                {cancelledTicketText}
+              </pre>
+            ) : (
+              <p className="text-center text-gray-400 py-10">No se pudo cargar el ticket.</p>
+            )}
+          </div>
+
+          {/* Footer */}
+          <div className="px-5 py-3 border-t border-gray-200 flex justify-end">
+            <button
+              onClick={() => { setSelectedCancelledSale(null); setCancelledTicketText(null); }}
+              className="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg text-sm font-medium transition-colors"
+            >
+              Cerrar
+            </button>
+          </div>
+        </div>
+      </div>
     )}
   </div>
 );
