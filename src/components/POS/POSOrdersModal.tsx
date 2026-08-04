@@ -177,12 +177,17 @@ export function POSOrdersModal({ orders, onClose, onSelectOrder, onEditOrder, on
           const m = (p as any).payment_method || 'unknown';
           pmTotals[m] = (pmTotals[m] || 0) + Number((p as any).amount || 0);
         }
-        const pmKeys = Object.keys(pmTotals);
-        const derivedPM = pmKeys.length > 1
-          ? 'mixed'
-          : pmKeys.length === 1
-            ? pmKeys[0]
-            : (fullSaleData.payment_method || null);
+        const pmKeys = Object.keys(pmTotals).filter(k => k !== 'unknown');
+        // Prefer the payment_method already stored on the sale (set at POS time).
+        // Only fall back to deriving from payments table when the sale field is empty.
+        const derivedPM =
+          fullSaleData.payment_method
+            ? fullSaleData.payment_method
+            : pmKeys.length > 1
+              ? 'mixed'
+              : pmKeys.length === 1
+                ? pmKeys[0]
+                : null;
 
         const { error: archiveError } = await supabase.from('deleted_sales').insert({
           original_sale_id: fullSaleData.id,
@@ -1604,6 +1609,8 @@ return (
         lines.forEach(l => {
           if (paymentKeywords.some(k => l.toUpperCase().startsWith(k + ':'))) paymentLines.push(l);
         });
+        // Strip leading $ sign from amount strings so we don't double-print it
+        const getAmt = (prefix: string) => get(prefix).replace(/^\$\s*/, '');
         return {
           caja: get('CAJA:'),
           tipo: lines.find(l => /COMPROBANTE|RECIBO|TICKET DE PAGO|PREVENTA|CREDITO/i.test(l) && !l.includes('ID')) || '',
@@ -1612,9 +1619,9 @@ return (
           fecha: get('FECHA:'),
           hora: get('HORA:'),
           cliente: get('CLIENTE:'),
-          subtotal: get('SUBTOTAL:'),
-          descuento: get('DESCUENTO:'),
-          total: get('TOTAL:'),
+          subtotal: getAmt('SUBTOTAL:'),
+          descuento: getAmt('DESCUENTO:'),
+          total: getAmt('TOTAL:'),
           metodo: get('METODO DE PAGO:') || get('FORMA DE PAGO:'),
           observaciones: get('OBSERVACIONES:'),
           chofer: get('CHOFER:'),
