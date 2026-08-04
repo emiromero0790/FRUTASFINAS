@@ -259,11 +259,18 @@ export function POSRemisionesModal({ onClose }: POSRemisionesModalProps) {
 
       if (error) throw error;
 
+      // Supabase ignores created_at on INSERT — patch it immediately with the sale's timestamp
+      const saleCreatedAt = selectedSale.created_at;
+      if (saleCreatedAt) {
+        await supabase.from('remisiones').update({ created_at: saleCreatedAt }).eq('id', data.id);
+      }
+
       const newRemisionData: Remision = {
         id: data.id,
         folio: data.folio,
         folio_remision: uniqueRemisionFolio,
         fecha: data.fecha,
+        created_at: saleCreatedAt || data.created_at,
         importe: data.importe,
         cliente: data.cliente,
         estatus: data.estatus,
@@ -393,11 +400,18 @@ export function POSRemisionesModal({ onClose }: POSRemisionesModalProps) {
 
       if (error) throw error;
 
+      // Supabase ignores created_at on INSERT — patch it immediately with the sale's timestamp
+      const saleCreatedAt = sale.created_at;
+      if (saleCreatedAt) {
+        await supabase.from('remisiones').update({ created_at: saleCreatedAt }).eq('id', data.id);
+      }
+
       const newRemisionData: Remision = {
         id: data.id,
         folio: data.folio,
         folio_remision: uniqueRemisionFolio,
         fecha: data.fecha,
+        created_at: saleCreatedAt || data.created_at,
         importe: data.importe,
         cliente: data.cliente,
         estatus: data.estatus,
