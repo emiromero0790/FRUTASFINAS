@@ -65,6 +65,7 @@ export interface Sale {
   client_id: string;
   client_name: string;
   date: string;
+  created_at?: string;
   total: number;
   amount_for_total?: number; // For anticipo/vale payments, only this amount counts as new revenue
   payment_method?: string;

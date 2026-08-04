@@ -32,6 +32,7 @@ export function useSales() {
         client_id: item.client_id,
         client_name: item.client_name,
         date: item.date,
+        created_at: item.created_at,
         total: item.total,
         amount_for_total: item.amount_for_total, // For anticipo/vale payments, only this amount counts as new revenue
         status: item.status,

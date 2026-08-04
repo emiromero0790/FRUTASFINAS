@@ -238,7 +238,7 @@ export function POSRemisionesModal({ onClose }: POSRemisionesModalProps) {
           folio: `VTA-${Date.now().toString().slice(-6)}`,
           folio_remision: uniqueRemisionFolio,
           sale_id: selectedSaleId,
-          fecha: getMexicoCityDateString(),
+          fecha: selectedSale.created_at || getMexicoCityDateString(),
           importe: selectedSale.total,
           cliente: selectedSale.client_name,
           estatus: 'CERRADA',
@@ -371,7 +371,7 @@ export function POSRemisionesModal({ onClose }: POSRemisionesModalProps) {
           folio: `VTA-${Date.now().toString().slice(-6)}`,
           folio_remision: uniqueRemisionFolio,
           sale_id: saleId,
-          fecha: getMexicoCityDateString(),
+          fecha: sale.created_at || getMexicoCityDateString(),
           importe: sale.total,
           cliente: sale.client_name,
           estatus: 'CERRADA',
@@ -676,7 +676,12 @@ export function POSRemisionesModal({ onClose }: POSRemisionesModalProps) {
                             {sale.client_name}
                           </td>
                           <td className="p-2 sm:p-3 text-gray-600 hidden md:table-cell">
-                            {formatDateMX(sale.date)}
+                            <div>{formatDateMX(sale.date)}</div>
+                            {sale.created_at && (
+                              <div className="text-xs text-gray-400">
+                                {new Date(sale.created_at).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', hour12: true })}
+                              </div>
+                            )}
                           </td>
                           <td className="p-2 sm:p-3 text-center hidden sm:table-cell">
                             <span className="bg-gray-100 text-gray-700 px-2 py-1 rounded-full text-xs">
@@ -1023,7 +1028,12 @@ export function POSRemisionesModal({ onClose }: POSRemisionesModalProps) {
                           {remision.cliente}
                         </td>
                         <td className="p-3 text-gray-700">
-                          {remision.fecha}
+                          <div>{formatDateMX(remision.fecha.slice(0, 10))}</div>
+                          {remision.fecha.length > 10 && (
+                            <div className="text-xs text-gray-400">
+                              {new Date(remision.fecha).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', hour12: true })}
+                            </div>
+                          )}
                         </td>
                         <td className="p-3 text-right font-mono font-bold text-green-600">
                           ${remision.importe.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
