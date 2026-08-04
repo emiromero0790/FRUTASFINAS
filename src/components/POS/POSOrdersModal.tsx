@@ -657,13 +657,33 @@ SISTEMA ERP DURAN
         }
       }
       if (!found) {
-        // Generate a fallback display from the deleted_sales row data
+        // Query payments table to get per-method breakdown
+        const { data: pmRows } = await supabase
+          .from('payments')
+          .select('payment_method, amount')
+          .eq('sale_id', saleId);
+
         const folio = saleId.slice(-6).toUpperCase();
         const pmMap: Record<string, string> = {
           cash: 'EFECTIVO', card: 'TARJETA', transfer: 'TRANSFERENCIA',
           credit: 'CREDITO', mixed: 'MIXTO', vales: 'VALE',
           anticipo: 'ANTICIPO', cheque: 'CHEQUE'
         };
+
+        // Build payment breakdown lines (e.g. "EFECTIVO: $200.00")
+        const paymentBreakdownLines: string[] = (pmRows || []).map((p: any) => {
+          const label = pmMap[(p.payment_method || '').toLowerCase()] || (p.payment_method || 'OTRO').toUpperCase();
+          return `${label}: $${Number(p.amount || 0).toFixed(2)}`;
+        });
+
+        // Derive payment method label
+        const uniqueMethods = [...new Set((pmRows || []).map((p: any) => (p.payment_method || '').toLowerCase()))];
+        const methodLabel = uniqueMethods.length > 1
+          ? 'MIXTO'
+          : uniqueMethods.length === 1
+            ? (pmMap[uniqueMethods[0]] || uniqueMethods[0].toUpperCase())
+            : (pmMap[sale.payment_method] || sale.payment_method || '—');
+
         const fallback = [
           `DURAN ERP - PUNTO DE VENTA`,
           `==========================`,
@@ -673,8 +693,10 @@ SISTEMA ERP DURAN
           `FECHA VENTA: ${sale.date ? formatDateMX(sale.date) : '—'}`,
           `CANCELADO: ${sale.deleted_at ? new Date(sale.deleted_at).toLocaleString('es-MX') : '—'}`,
           `CLIENTE: ${sale.client_name || 'Cliente General'}`,
-          `MÉTODO DE PAGO: ${pmMap[sale.payment_method] || sale.payment_method || '—'}`,
           `TOTAL: $${Number(sale.total || 0).toFixed(2)}`,
+          ``,
+          `METODO DE PAGO: ${methodLabel}`,
+          ...paymentBreakdownLines,
           ``,
           `*** VENTA CANCELADA ***`,
         ].join('\n');
