@@ -1627,7 +1627,9 @@ return (
           }
         }
         const paymentLines: string[] = [];
-        const paymentKeywords = ['EFECTIVO','TARJETA','TRANSFERENCIA','CREDITO','ANTICIPO','VALE','CHEQUE','MIXTO','CAMBIO'];
+        // Match any line that starts with a payment keyword followed by ':' or ' '
+        // Covers: EFECTIVO:, EFECTIVO RECIBIDO:, TARJETA:, TRANSFERENCIA:, CHEQUE:, CAMBIO:, etc.
+        const paymentKeywords = ['EFECTIVO RECIBIDO','EFECTIVO','TARJETA','TRANSFERENCIA','CREDITO','ANTICIPO','VALE','CHEQUE','MIXTO','CAMBIO','MONTO ANTICIPO','APLICADO','METODO COMPLEMENTO'];
         lines.forEach(l => {
           if (paymentKeywords.some(k => l.toUpperCase().startsWith(k + ':'))) paymentLines.push(l);
         });
@@ -1777,7 +1779,7 @@ return (
                   <div className="bg-blue-50 rounded-xl p-4">
                     <p className="text-xs font-semibold text-blue-600 uppercase tracking-wide mb-2">Método de pago</p>
                     {t.metodo && <p className="text-sm font-semibold text-blue-800">{t.metodo}</p>}
-                    {t.paymentLines.filter(l => !l.toUpperCase().startsWith((t.metodo || '').toUpperCase())).map((l, i) => (
+                    {t.paymentLines.filter(l => !t.metodo || !l.toUpperCase().startsWith(t.metodo.toUpperCase())).map((l, i) => (
                       <p key={i} className="text-xs text-blue-600 mt-1">{l}</p>
                     ))}
                   </div>
