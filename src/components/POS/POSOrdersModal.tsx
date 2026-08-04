@@ -1861,9 +1861,54 @@ return (
           </div>
 
           {/* Footer */}
-          <div className="px-5 py-3 border-t border-gray-200 flex justify-end">
+          <div className="px-5 py-3 border-t border-gray-200 flex items-center justify-between gap-3">
+            <div className="flex gap-2">
+              {/* Download raw ticket file */}
+              {cancelledTicketText && (
+                <button
+                  onClick={() => {
+                    const folio = (selectedCancelledSale?.original_sale_id || '').slice(-6).toUpperCase();
+                    const blob = new Blob([cancelledTicketText], { type: 'text/plain;charset=utf-8' });
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `Ticket_Cancelado_${folio}.txt`;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    window.URL.revokeObjectURL(url);
+                  }}
+                  className="flex items-center gap-1.5 px-4 py-2 bg-blue-50 hover:bg-blue-100 text-blue-700 rounded-xl text-sm font-medium transition-colors border border-blue-200"
+                  title="Descargar archivo de ticket .txt"
+                >
+                  <FileText size={14} />
+                  Descargar .txt
+                </button>
+              )}
+              {/* Print styled view */}
+              {cancelledTicketText && (
+                <button
+                  onClick={() => {
+                    const folio = (selectedCancelledSale?.original_sale_id || '').slice(-6).toUpperCase();
+                    const printWin = window.open('', '_blank', 'width=400,height=700');
+                    if (!printWin) return;
+                    printWin.document.write(`<html><head><title>Ticket Cancelado #${folio}</title>
+                      <style>body{font-family:monospace;font-size:12px;white-space:pre-wrap;padding:16px;} </style>
+                      </head><body>${cancelledTicketText.replace(/</g,'&lt;').replace(/>/g,'&gt;')}</body></html>`);
+                    printWin.document.close();
+                    printWin.focus();
+                    printWin.print();
+                  }}
+                  className="flex items-center gap-1.5 px-4 py-2 bg-gray-50 hover:bg-gray-100 text-gray-700 rounded-xl text-sm font-medium transition-colors border border-gray-200"
+                  title="Imprimir ticket"
+                >
+                  <Printer size={14} />
+                  Imprimir
+                </button>
+              )}
+            </div>
             <button
-              onClick={() => { setSelectedCancelledSale(null); setCancelledTicketText(null); }}
+              onClick={() => { setSelectedCancelledSale(null); setCancelledTicketText(null); setCancelledPaymentRows([]); }}
               className="px-5 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-sm font-medium transition-colors"
             >
               Cerrar
