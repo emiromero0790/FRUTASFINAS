@@ -134,6 +134,10 @@ export function POSOrdersModal({ orders, onClose, onSelectOrder, onEditOrder, on
 
       const enriched = data.map(s => {
         if (s.payment_method) return s;
+        // Saved/draft orders — cancelled before payment was collected
+        if (s.status === 'saved' || s.status === 'draft') {
+          return { ...s, payment_method: 'saved' };
+        }
         // Credit sales have no payments table entry — detect from flags
         if (s.is_credit || (s.status === 'pending' && s.remaining_balance > 0)) {
           return { ...s, payment_method: 'credit' };
@@ -941,18 +945,19 @@ return (
       const map: Record<string, string> = {
         cash: 'Efectivo', card: 'Tarjeta', transfer: 'Transferencia',
         credit: 'Crédito', mixed: 'Mixto', vales: 'Vale',
-        anticipo: 'Anticipo', cheque: 'Cheque'
+        anticipo: 'Anticipo', cheque: 'Cheque', saved: 'Guardado', draft: 'Guardado'
       };
-      return pm ? (map[pm] || pm) : '—';
+      return pm ? (map[pm] || pm) : null;
     };
     const pmColor = (pm: string | null) => {
       const map: Record<string, string> = {
         cash: 'bg-green-100 text-green-800', card: 'bg-blue-100 text-blue-800',
         transfer: 'bg-purple-100 text-purple-800', credit: 'bg-yellow-100 text-yellow-800',
         mixed: 'bg-indigo-100 text-indigo-800', vales: 'bg-teal-100 text-teal-800',
-        anticipo: 'bg-cyan-100 text-cyan-800', cheque: 'bg-pink-100 text-pink-800'
+        anticipo: 'bg-cyan-100 text-cyan-800', cheque: 'bg-pink-100 text-pink-800',
+        saved: 'bg-gray-100 text-gray-600', draft: 'bg-gray-100 text-gray-600'
       };
-      return pm ? (map[pm] || 'bg-gray-100 text-gray-700') : 'bg-gray-100 text-gray-400';
+      return pm ? (map[pm] || 'bg-gray-100 text-gray-700') : '';
     };
     const filtered = deletedSales.filter(s =>
       !searchTerm ||
@@ -1016,9 +1021,11 @@ return (
                     <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-700 border border-red-200">
                       Cancelada
                     </span>
-                    <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${pmColor(sale.payment_method)}`}>
-                      {pmLabel(sale.payment_method)}
-                    </span>
+                    {pmLabel(sale.payment_method) && (
+                      <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${pmColor(sale.payment_method)}`}>
+                        {pmLabel(sale.payment_method)}
+                      </span>
+                    )}
                   </div>
                   <div className="text-gray-800 text-sm font-medium mt-1 truncate">
                     {sale.client_name || 'Cliente General'}
