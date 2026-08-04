@@ -1076,11 +1076,6 @@ return (
                     <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-700 border border-red-200">
                       Cancelada
                     </span>
-                    {pmLabel(sale.payment_method) && (
-                      <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${pmColor(sale.payment_method)}`}>
-                        {pmLabel(sale.payment_method)}
-                      </span>
-                    )}
                   </div>
                   <div className="text-gray-800 text-sm font-medium mt-1 truncate">
                     {sale.client_name || 'Cliente General'}
