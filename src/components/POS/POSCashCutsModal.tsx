@@ -485,7 +485,10 @@ export function POSCashCutsModal({ onClose, isOnline = true }: POSCashCutsModalP
 
 
 
-      // Fetch sales for this cash register session
+      // Fetch sales for this cash register session.
+      // Use a 1-hour buffer before opened_at to capture offline sales whose
+      // created_at timestamp may be slightly earlier than the register opening.
+      const openedAtBuffered = new Date(new Date(openRegister.opened_at).getTime() - 60 * 60 * 1000).toISOString();
 
       const { data: salesData, error: salesError } = await supabase
 
@@ -495,7 +498,7 @@ export function POSCashCutsModal({ onClose, isOnline = true }: POSCashCutsModalP
 
         .eq('created_by', user?.id)
 
-        .gte('created_at', openRegister.opened_at)
+        .gte('created_at', openedAtBuffered)
 
         .lte('created_at', new Date().toISOString());
 

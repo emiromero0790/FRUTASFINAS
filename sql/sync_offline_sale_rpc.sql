@@ -53,6 +53,7 @@ BEGIN
     amount_paid,
     remaining_balance,
     status,
+    payment_method,
     created_by,
     created_at
   ) VALUES (
@@ -64,6 +65,7 @@ BEGIN
     CASE WHEN is_credit THEN 0 ELSE sale_total END,
     CASE WHEN is_credit THEN sale_total ELSE 0 END,
     CASE WHEN is_credit THEN 'pending' ELSE COALESCE(sale_data->>'status', 'paid') END,
+    COALESCE(sale_data->>'payment_method', 'cash'),
     NULLIF(sale_data->>'user_id', '')::UUID,
     COALESCE((sale_data->>'created_at')::TIMESTAMPTZ, NOW())
   )
@@ -210,6 +212,17 @@ BEGIN
       NULLIF(sale_data->>'user_id', '')::UUID,
       COALESCE((sale_data->>'created_at')::TIMESTAMPTZ, NOW())
     );
+
+    -- Actualizar los totales de la caja abierta del usuario para que el corte
+    -- refleje correctamente esta venta offline sincronizada.
+    UPDATE cash_registers
+    SET
+      total_cash     = total_cash     + CASE WHEN COALESCE(sale_data->>'payment_method', 'cash') = 'cash'     THEN sale_total ELSE 0 END,
+      total_card     = total_card     + CASE WHEN COALESCE(sale_data->>'payment_method', 'cash') = 'card'     THEN sale_total ELSE 0 END,
+      total_transfer = total_transfer + CASE WHEN COALESCE(sale_data->>'payment_method', 'cash') = 'transfer' THEN sale_total ELSE 0 END,
+      total_sales    = total_sales    + sale_total
+    WHERE user_id = NULLIF(sale_data->>'user_id', '')::UUID
+      AND status   = 'open';
   END IF;
 
   RETURN jsonb_build_object(
