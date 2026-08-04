@@ -729,12 +729,37 @@ SISTEMA ERP DURAN
         `Ticket_Credito_Caja_${saleId}.txt`,
         `PreTicket_${saleId}.txt`,
       ];
+      // Maps ticket text labels → internal payment_method codes
+      const ticketPmMap: Record<string, string> = {
+        efectivo: 'cash', tarjeta: 'card', transferencia: 'transfer',
+        credito: 'credit', mixto: 'mixed', vale: 'vales', vales: 'vales',
+        anticipo: 'anticipo', cheque: 'cheque',
+      };
+
       let found = false;
       for (const fileName of possibleFileNames) {
         const { data: fileData, error } = await supabase.storage.from('Tickets').download(fileName);
         if (!error && fileData) {
-          setCancelledTicketText(await fileData.text());
+          const ticketText = await fileData.text();
+          setCancelledTicketText(ticketText);
           found = true;
+
+          // Parse the payment method from the ticket and update the list badge
+          const ticketLines = ticketText.split('\n').map((l: string) => l.trim());
+          const pmLine = ticketLines.find((l: string) =>
+            /^(METODO DE PAGO|FORMA DE PAGO|PAGO):/i.test(l)
+          );
+          if (pmLine) {
+            const rawMethod = pmLine.replace(/^[^:]+:\s*/i, '').trim().toLowerCase();
+            const internalCode = ticketPmMap[rawMethod] || rawMethod;
+            if (internalCode && internalCode !== sale.payment_method) {
+              setDeletedSales(prev => prev.map(s =>
+                s.original_sale_id === saleId
+                  ? { ...s, payment_method: internalCode }
+                  : s
+              ));
+            }
+          }
           break;
         }
       }
