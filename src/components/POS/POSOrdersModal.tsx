@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { X, Search, Eye, Trash2, CreditCard, Edit, Save, List, Printer, Loader2, Calendar, Ban } from 'lucide-react';
+import { X, Search, Eye, Trash2, CreditCard, Edit, FileText, Save, List, Printer, Loader2, Calendar, Ban } from 'lucide-react';
 import { POSOrder } from '../../types/pos';
 import { useAuth } from '../../context/AuthContext';
 import { supabase } from '../../lib/supabase';
