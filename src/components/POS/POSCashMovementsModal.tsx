@@ -60,7 +60,6 @@ const CATEGORIAS_GASTO: string[] = [
   'EQUIPO DE OFICINA',
   'EQUIPO DE VIDEO VIGILANCIA',
   'ESTACIONAMIENTOS',
-  'FLETE',
   'HERRAMIENTA',
   'INTERNET',
   'LONAS PARA VEHÍCULOS DE CARGA',
@@ -78,7 +77,8 @@ const CATEGORIAS_GASTO: string[] = [
   'TAXI',
   'TELÉFONOS',
   'UNIFORMES',
-  'VELADOR'
+  'VELADOR',
+  'FLETE'
 ];
 
 export function POSCashMovementsModal({ onClose, cashRegisterId, cashRegisterNumero }: POSCashMovementsModalProps) {
@@ -101,13 +101,26 @@ export function POSCashMovementsModal({ onClose, cashRegisterId, cashRegisterNum
 
   const [newMovement, setNewMovement] = useState({
     monto: 0,
-    tipo_movimiento: '' as TipoMovimiento | '',
+    tipo_movimiento: 'gasto' as TipoMovimiento | '',
     tipo_ingreso: '' as TipoIngreso | '',
     categoria_gasto: '',
     cargo: '',
     descripcion: '',
     persona_recibio: ''
   });
+
+  const openMovementForm = () => {
+    setNewMovement({
+      monto: 0,
+      tipo_movimiento: activeTab === 'gastos' ? 'gasto' : '',
+      tipo_ingreso: '',
+      categoria_gasto: '',
+      cargo: '',
+      descripcion: '',
+      persona_recibio: ''
+    });
+    setShowForm(true);
+  };
   
   // Helper function to get date range based on filter type
   const getDateRange = (filter: DateFilterType): { start: Date; end: Date } | null => {
@@ -374,7 +387,7 @@ ${new Date().toLocaleString('es-MX')}
       setMovements(prev => [formattedMovement, ...prev]);
       setNewMovement({
         monto: 0,
-        tipo_movimiento: '',
+        tipo_movimiento: 'gasto',
         tipo_ingreso: '',
         categoria_gasto: '',
         cargo: '',
@@ -805,7 +818,7 @@ ${new Date().toLocaleString('es-MX')}
             </h3>
             {activeTab !== 'cancelados' && (
               <button
-                onClick={() => setShowForm(true)}
+                onClick={openMovementForm}
                 className={`flex items-center space-x-2 px-4 py-2 text-white rounded-lg hover:opacity-90 transition ${
                   activeTab === 'boveda' 
                     ? 'bg-gradient-to-r from-indigo-500 to-purple-500' 
@@ -1002,7 +1015,7 @@ ${new Date().toLocaleString('es-MX')}
                     {newMovement.tipo_movimiento === 'gasto' && (
                       <div>
                         <label className="block text-sm font-medium text-gray-700 mb-2">
-                          Categoría de Gasto
+                          Concepto de Gasto
                         </label>
                         <select
                           value={newMovement.categoria_gasto}
@@ -1010,7 +1023,7 @@ ${new Date().toLocaleString('es-MX')}
                           className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500"
                           required
                         >
-                          <option value="">Seleccione Categoría</option>
+                          <option value="">Seleccione Concepto</option>
                           {CATEGORIAS_GASTO.map(cat => (
                             <option key={cat} value={cat}>{cat}</option>
                           ))}
