@@ -8,7 +8,6 @@ interface POSEditSaleModalProps {
   order: POSOrder;
   onClose: () => void;
   onSaleUpdated: () => void;
-  cashRegisterId?: string;
 }
 
 interface EditableItem extends POSOrderItem {
@@ -16,7 +15,7 @@ interface EditableItem extends POSOrderItem {
   isDeleted: boolean;
 }
 
-export function POSEditSaleModal({ order, onClose, onSaleUpdated, cashRegisterId }: POSEditSaleModalProps) {
+export function POSEditSaleModal({ order, onClose, onSaleUpdated }: POSEditSaleModalProps) {
   const { user, hasPermission } = useAuth();
   const [items, setItems] = useState<EditableItem[]>([]);
   const [showNoPermissionModal, setShowNoPermissionModal] = useState(false);
@@ -217,12 +216,23 @@ export function POSEditSaleModal({ order, onClose, onSaleUpdated, cashRegisterId
       const newTotal = calculateNewTotal();
 
       // Archive original sale to deleted_sales before editing
-      const { data: originalSale } = await supabase
+      const { data: originalSale, error: originalSaleError } = await supabase
         .from('sales')
         .select('*')
         .eq('id', order.id)
         .single();
-      if (originalSale) {
+      if (originalSaleError || !originalSale) throw new Error('No se encontró la venta original');
+      const { data: cashReg, error: registerError } = order.created_by
+        ? await supabase.from('cash_registers')
+          .select('id, opened_at, total_sales')
+          .eq('user_id', order.created_by)
+          .eq('status', 'open')
+          .maybeSingle()
+        : { data: null, error: null };
+      if (registerError) throw registerError;
+      const belongsToOpenRegister = !!cashReg &&
+        new Date(originalSale.created_at).getTime() >= new Date(cashReg.opened_at).getTime() &&
+        (!originalSale.caja_id || originalSale.caja_id === cashReg.id);
         // Fetch payments to get actual payment_method (sales.payment_method is often NULL in POS)
         const { data: origPayments } = await supabase
           .from('payments')
@@ -237,7 +247,7 @@ export function POSEditSaleModal({ order, onClose, onSaleUpdated, cashRegisterId
           ? Object.entries(origPmTotals).sort((a, b) => b[1] - a[1])[0][0]
           : (originalSale.payment_method || null);
 
-        await supabase.from('deleted_sales').insert({
+        const { error: archiveError } = await supabase.from('deleted_sales').insert({
           original_sale_id: originalSale.id,
           client_id: originalSale.client_id || null,
           client_name: originalSale.client_name || '',
@@ -264,9 +274,9 @@ export function POSEditSaleModal({ order, onClose, onSaleUpdated, cashRegisterId
           deleted_at: new Date().toISOString(),
           deleted_by: user?.id || null,
           deletion_type: 'edited',
-          caja_id: cashRegisterId || null
+          caja_id: originalSale.caja_id || (belongsToOpenRegister ? cashReg.id : null)
         });
-      }
+        if (archiveError) throw new Error('No se pudo guardar el historial de la edición');
 
       const { error: saleErr } = await supabase
         .from('sales')
@@ -278,64 +288,20 @@ export function POSEditSaleModal({ order, onClose, onSaleUpdated, cashRegisterId
       
       if (saleErr) throw new Error('Error actualizando total de venta');
 
-      // Recompute cash register totals after edit
-      if (order.created_by) {
-        const { data: cashReg } = await supabase
-          .from('cash_registers')
-          .select('id, opened_at, opening_amount, users!cash_registers_user_id_fkey(name)')
-          .eq('user_id', order.created_by)
-          .eq('status', 'open')
-          .maybeSingle();
-
-        if (cashReg) {
-          // Recompute total_sales from all current sales in this session
-          const { data: salesData } = await supabase
-            .from('sales')
-            .select('id, total')
-            .eq('created_by', order.created_by)
-            .gte('created_at', cashReg.opened_at);
-
-          const recomputedTotal = (salesData || []).reduce((sum, s) => sum + (Number(s.total) || 0), 0);
-          const sessionIds = (salesData || []).map(s => s.id);
-
-          // Recompute payment totals by method
-          let newTotalCash = 0, newTotalCard = 0, newTotalTransfer = 0;
-          if (sessionIds.length > 0) {
-            const { data: paysData } = await supabase
-              .from('payments')
-              .select('amount, payment_method')
-              .in('sale_id', sessionIds);
-            for (const p of paysData || []) {
-              const amt = Number(p.amount) || 0;
-              if (p.payment_method === 'cash') newTotalCash += amt;
-              else if (p.payment_method === 'card') newTotalCard += amt;
-              else if (p.payment_method === 'transfer') newTotalTransfer += amt;
-            }
-          }
-
-          // Recompute expected_cash
-          const gastosTipos = ['gasto', 'deposito_bancario', 'pago_proveedor', 'prestamo', 'otros', 'traspaso_caja'];
-          const userName = (cashReg.users as any)?.name || '';
-          const [{ data: abonosData }, { data: gastosData }] = await Promise.all([
-            supabase.from('cash_movements').select('monto').eq('cargo', 'Abono a Crédito').eq('tipo', 'ingreso').gte('created_at', cashReg.opened_at),
-            supabase.from('cash_movements').select('monto').in('tipo', gastosTipos).eq('usuario', userName).gte('created_at', cashReg.opened_at)
-          ]);
-          const totalAbonosCredito = (abonosData || []).reduce((sum, a) => sum + Math.abs(Number(a.monto) || 0), 0);
-          const totalGastos = (gastosData || []).reduce((sum, g) => sum + Math.abs(Number(g.monto) || 0), 0);
-          const newExpectedCash = (cashReg.opening_amount || 0) + newTotalCash + totalAbonosCredito - totalGastos;
-
-          await supabase
+      // Payments are unchanged by this in-place edit. Rebuilding total_cash from
+      // sale payments would discard advances and credit payments already collected.
+      if (cashReg && belongsToOpenRegister) {
+        // Only the sale amount changed; keep the received cash and other methods
+        // untouched. The archive is audit history, not a refunded payment.
+        // Legacy registers with zero total_sales use the active-sales fallback.
+        if (Number(cashReg.total_sales || 0) > 0) {
+          const newGrossSales = Number(cashReg.total_sales) +
+            newTotal - Number(originalSale.total || 0);
+          const { error: updateError } = await supabase
             .from('cash_registers')
-            .update({
-              total_sales: recomputedTotal,
-              total_cash: newTotalCash,
-              total_card: newTotalCard,
-              total_transfer: newTotalTransfer,
-              expected_cash: newExpectedCash
-            })
+            .update({ total_sales: newGrossSales })
             .eq('id', cashReg.id);
-
-          console.log(`✅ Cash register recomputed after edit — sales: ${recomputedTotal}, cash: ${newTotalCash}, expected: ${newExpectedCash}`);
+          if (updateError) throw updateError;
         }
       }
 

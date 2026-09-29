@@ -1691,7 +1691,6 @@ return (
             onOrderDeleted();
           }
         }}
-        cashRegisterId={cashRegisterId}
       />
     )}
 

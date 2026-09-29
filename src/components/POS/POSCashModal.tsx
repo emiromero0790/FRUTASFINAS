@@ -1,3 +1,4 @@
+import { effectiveDeletedSales } from '../../utils/cashRegisterDeletions';
 import React, { useState } from 'react';
 import { useEffect } from 'react';
 import { X, DollarSign, Calculator, TrendingUp, Clock, Gift } from 'lucide-react';
@@ -78,14 +79,29 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
 
       console.log('📊 Bruto desde cash_registers:', { cash: cashFromReg, card: cardFromReg, transfer: transferFromReg, totalSales: totalSalesReg });
 
+      // A sale edited in place keeps the same ID and the same payment. Its
+      // archive is audit history, not an outgoing cash transaction.
+      let allSalesQ = supabase
+        .from('sales')
+        .select('id, total, status, remaining_balance')
+        .eq('created_by', user.id)
+        .gte('created_at', cashRegister.opened_at)
+        .neq('status', 'deleted');
+      if (cashRegister.closed_at) allSalesQ = allSalesQ.lte('created_at', cashRegister.closed_at);
+      const { data: allSalesData, error: salesError } = await allSalesQ;
+      if (salesError) throw salesError;
+      const allSessionSaleIds = (allSalesData || []).map(s => s.id);
+      const liveSaleIds = new Set(allSessionSaleIds);
+
       // 2. Read deleted sales for this register — used to compute NET amounts per method
-      const { data: deletedForReg } = await supabase
+      const { data: deletedForReg, error: deletedError } = await supabase
         .from('deleted_sales')
-        .select('total, payment_method')
+        .select('total, payment_method, deletion_type, original_sale_id, deleted_at')
         .eq('caja_id', cashRegister.id);
+      if (deletedError) throw deletedError;
 
       let deletedCashAmt = 0, deletedCardAmt = 0, deletedTransferAmt = 0, totalDeletedAmt = 0;
-      for (const d of deletedForReg || []) {
+      for (const d of effectiveDeletedSales(deletedForReg || [], liveSaleIds)) {
         const amt = Number(d.total || 0);
         totalDeletedAmt += amt;
         const pm = (d.payment_method || '').toLowerCase();
@@ -102,19 +118,6 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
       const netTotalSales = Math.max(0, totalSalesReg - totalDeletedAmt);
 
       console.log('📊 Neto online (después de eliminadas):', { cash: netCash, card: netCard, transfer: netTransfer, total: netTotalSales });
-
-      // 3. Get ALL session sale IDs — query by created_by + time window (no caja_id filter).
-      //    This reliably finds both online sales AND offline-synced sales regardless of
-      //    what value caja_id has in the database.
-      let allSalesQ = supabase
-        .from('sales')
-        .select('id, total, status, remaining_balance')
-        .eq('created_by', user.id)
-        .gte('created_at', cashRegister.opened_at)
-        .neq('status', 'deleted');
-      if (cashRegister.closed_at) allSalesQ = allSalesQ.lte('created_at', cashRegister.closed_at);
-      const { data: allSalesData } = await allSalesQ;
-      const allSessionSaleIds = (allSalesData || []).map(s => s.id);
 
       console.log('📊 Total ventas en sesión (con y sin caja_id):', allSessionSaleIds.length);
 
@@ -259,12 +262,21 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
 
       // 2. Fetch ALL deleted/edited sales for THIS cash register (filtered by caja_id).
       //    This is the reliable key — no UUID mismatch possible.
+      const { data: liveSales, error: liveSalesError } = await supabase
+        .from('sales')
+        .select('id')
+        .eq('created_by', user.id)
+        .gte('created_at', cashRegister.opened_at)
+        .neq('status', 'deleted');
+      if (liveSalesError) throw liveSalesError;
+      const liveSaleIds = new Set((liveSales || []).map(s => s.id));
       let deletedQuery = supabase
         .from('deleted_sales')
-        .select('total, payment_method, original_sale_id')
+        .select('total, payment_method, original_sale_id, deletion_type, deleted_at')
         .eq('caja_id', cashRegister.id);
-      const { data: deletedData } = await deletedQuery;
-      const allDeleted = deletedData || [];
+      const { data: deletedData, error: deletedError } = await deletedQuery;
+      if (deletedError) throw deletedError;
+      const allDeleted = effectiveDeletedSales(deletedData || [], liveSaleIds);
 
       // 3. Total Ventas = gross total_sales − ALL deleted (any payment method)
       const totalDeletedAmount = allDeleted.reduce((sum, s) => sum + Number(s.total || 0), 0);
