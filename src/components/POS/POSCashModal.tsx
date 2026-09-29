@@ -219,11 +219,16 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
     try {
       const cashRegisterId = `CAJA-${cashRegister.id.toString().padStart(2, '0')}`;
       
-      const { data, error } = await supabase
+      let movementsQuery = supabase
         .from('cash_movements')
         .select('monto')
         .eq('numero_caja', cashRegisterId)
-        .neq('estatus', false);
+        .neq('estatus', false)
+        .gte('created_at', cashRegister.opened_at);
+      if (cashRegister.closed_at) {
+        movementsQuery = movementsQuery.lte('created_at', cashRegister.closed_at);
+      }
+      const { data, error } = await movementsQuery;
       
       if (error) throw error;
       
@@ -425,10 +430,10 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
     }
   };
 
-  // Efectivo esperado = Apertura + Ventas Efectivo neto (ya con eliminadas descontadas)
-  //                   + Abonos en efectivo + Anticipos - Salidas
+  // total_cash already includes cash sales, cash advances and cash credit payments.
+  // The latter two are shown separately for reference, but must not be added again.
   const expectedCash = cashRegister
-    ? cashRegister.opening_amount + salesByCash + totalCashAbonos + totalAnticipos - totalCashMovements
+    ? Number(cashRegister.opening_amount) + salesByCash - totalCashMovements
     : 0;
   const difference = closingAmount - expectedCash;
 
@@ -567,7 +572,7 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
                     ${expectedCash.toFixed(2)}
                   </div>
                   <div className="text-yellow-500 text-xs mt-1">
-                    (Apertura + Ventas - Salidas)
+                    (Apertura + Efectivo recibido - Salidas)
                   </div>
                 </div>
               </div>
@@ -615,7 +620,7 @@ APERTURA DE CAJA:
 
 VENTAS REALIZADAS:
 - Total de Ventas: $${totalSales.toFixed(2)}
-- Ventas en Efectivo: $${salesByCash.toFixed(2)}
+- Efectivo recibido (ventas, abonos y anticipos): $${salesByCash.toFixed(2)}
 - Ventas con Tarjeta: $${salesByCard.toFixed(2)}
 - Ventas Transferencia: $${salesByTransfer.toFixed(2)}
 - Ventas Crédito: $${salesByCredit.toFixed(2)}
@@ -626,9 +631,9 @@ SALIDAS DE EFECTIVO:
 
 EFECTIVO ESPERADO:
 - Apertura: $${cashRegister.opening_amount.toFixed(2)}
-- + Ventas Efectivo: $${salesByCash.toFixed(2)}
-- + Abonos Crédito (efectivo): $${totalCashAbonos.toFixed(2)}
-- + Anticipos / Vales: $${totalAnticipos.toFixed(2)}
+- + Efectivo recibido (ventas, abonos y anticipos): $${salesByCash.toFixed(2)}
+- Abonos Crédito incluidos: $${totalCashAbonos.toFixed(2)}
+- Anticipos / Vales incluidos: $${totalAnticipos.toFixed(2)}
 - - Salidas: $${totalCashMovements.toFixed(2)}
 - = Efectivo Esperado: $${expectedCash.toFixed(2)}
 
@@ -690,7 +695,7 @@ ${new Date().toLocaleString('es-MX')}
                         <br>
                         <div>VENTAS REALIZADAS:</div>
                         <div>- Total de Ventas: $${totalSales.toFixed(2)}</div>
-                        <div>- Ventas en Efectivo: $${salesByCash.toFixed(2)}</div>
+                        <div>- Efectivo recibido (ventas, abonos y anticipos): $${salesByCash.toFixed(2)}</div>
                         <div>- Ventas con Tarjeta: $${salesByCard.toFixed(2)}</div>
                         <div>- Ventas Transferencia: $${salesByTransfer.toFixed(2)}</div>
                         <div>- Ventas Crédito: $${salesByCredit.toFixed(2)}</div>
@@ -701,9 +706,9 @@ ${new Date().toLocaleString('es-MX')}
                         <br>
                         <div>EFECTIVO ESPERADO:</div>
                         <div>- Apertura: $${cashRegister.opening_amount.toFixed(2)}</div>
-                        <div>- + Ventas Efectivo: $${salesByCash.toFixed(2)}</div>
-                        <div>- + Abonos Crédito (efectivo): $${totalCashAbonos.toFixed(2)}</div>
-                        <div>- + Anticipos / Vales: $${totalAnticipos.toFixed(2)}</div>
+                        <div>- + Efectivo recibido (ventas, abonos y anticipos): $${salesByCash.toFixed(2)}</div>
+                        <div>- Abonos Crédito incluidos: $${totalCashAbonos.toFixed(2)}</div>
+                        <div>- Anticipos / Vales incluidos: $${totalAnticipos.toFixed(2)}</div>
                         <div>- - Salidas: $${totalCashMovements.toFixed(2)}</div>
                         <div class="total">- = Efectivo Esperado: $${expectedCash.toFixed(2)}</div>
                         <br>

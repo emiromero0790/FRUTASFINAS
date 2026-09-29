@@ -509,7 +509,8 @@ export function POSCashCutsModal({ onClose, isOnline = true }: POSCashCutsModalP
       // Anticipos are now added directly to total_cash when created,
       // so they are already included in openRegister.total_cash
 
-      // Fetch credit payments (abonos) in cash during this session from cash_movements
+      // Abonos are already included in cash_registers.total_cash. Fetch for
+      // the informational breakdown only; do not add them again to expected cash.
       const { data: creditPaymentsData } = await supabase
         .from('cash_movements')
         .select('*')
@@ -523,21 +524,20 @@ export function POSCashCutsModal({ onClose, isOnline = true }: POSCashCutsModalP
       
       console.log('Abonos a crédito encontrados:', abonosCredito.length, 'Total:', totalAbonosCredito);
 
-      // Fetch cash movements that take money OUT of the register (gastos)
-      // Includes: gasto, deposito_bancario, pago_proveedor, prestamo, otros, traspaso_caja
-      // Excludes: caja_mayor (just internal vault movement, doesn't affect this register's expected cash)
-      // Filter by user and date range of the cash register session
-      const gastosTipos = ['gasto', 'deposito_bancario', 'pago_proveedor', 'prestamo', 'otros', 'traspaso_caja'];
+      // Use the same register-specific, signed outflow calculation as the
+      // closing dialog. Advances/credit payments use CAJA-01 and are already
+      // in total_cash; POS expenses and vault transfers use this register ID.
+      const numeroCaja = `CAJA-${openRegister.id.toString().padStart(2, '0')}`;
       const { data: gastosData } = await supabase
         .from('cash_movements')
-        .select('*')
-        .in('tipo', gastosTipos)
-        .eq('usuario', openRegister.users?.name || user?.name)
+        .select('monto')
+        .eq('numero_caja', numeroCaja)
+        .neq('estatus', false)
         .gte('created_at', openRegister.opened_at)
         .lte('created_at', new Date().toISOString());
 
       const gastosMovimientos = gastosData || [];
-      const totalGastos = gastosMovimientos.reduce((sum: number, g: any) => sum + Math.abs(g.monto || 0), 0);
+      const totalGastos = gastosMovimientos.reduce((sum: number, g: any) => sum + Number(g.monto || 0), 0);
       
       console.log('Gastos/Movimientos encontrados para usuario', user?.name, ':', gastosMovimientos.length, 'Total:', totalGastos);
 
@@ -547,9 +547,8 @@ export function POSCashCutsModal({ onClose, isOnline = true }: POSCashCutsModalP
 
       const averageTicket = ticketCount > 0 ? totalSales / ticketCount : 0;
 
-      // Expected cash = opening + cash sales + abonos - gastos (all outflows)
-      // Note: Anticipos are already included in total_cash
-      const expectedCash = openRegister.opening_amount + openRegister.total_cash + totalAbonosCredito - totalGastos;
+      // total_cash already includes cash sales, advances and cash credit payments.
+      const expectedCash = Number(openRegister.opening_amount) + Number(openRegister.total_cash) - totalGastos;
 
 
 
@@ -573,7 +572,7 @@ VENTAS REALIZADAS:
 - Total de Ventas: $${totalSales.toFixed(2)}
 - Número de Tickets: ${ticketCount}
 - Ticket Promedio: $${averageTicket.toFixed(2)}
-- Ventas en Efectivo: $${openRegister.total_cash.toFixed(2)}
+- Efectivo recibido (ventas, anticipos y abonos): $${openRegister.total_cash.toFixed(2)}
 - Ventas con Tarjeta: $${openRegister.total_card.toFixed(2)}
 - Ventas Transferencia: $${openRegister.total_transfer.toFixed(2)}
 ${abonosCredito.length > 0 ? `
@@ -584,8 +583,8 @@ ${abonosCredito.map((abono: any, i: number) => `  ${i + 1}. ${abono.descripcion 
 ` : ''}
 EFECTIVO ESPERADO:
 - Apertura: $${openRegister.opening_amount.toFixed(2)}
-- + Ventas Efectivo: $${openRegister.total_cash.toFixed(2)}${totalAbonosCredito > 0 ? `
-- + Abonos Credito: $${totalAbonosCredito.toFixed(2)}` : ''}${totalGastos > 0 ? `
+- + Efectivo recibido: $${openRegister.total_cash.toFixed(2)}${totalAbonosCredito > 0 ? `
+- Abonos Credito incluidos: $${totalAbonosCredito.toFixed(2)}` : ''}${totalGastos > 0 ? `
 - - Salidas: $${totalGastos.toFixed(2)}` : ''}
 - = Efectivo Esperado: $${expectedCash.toFixed(2)}
 
