@@ -122,11 +122,22 @@ export function POSCashCutsModal({ onClose, isOnline = true }: POSCashCutsModalP
 
 
 
-      const formattedCashCuts: CashCut[] = data.map(register => {
+      const formattedCashCuts: CashCut[] = await Promise.all(data.map(async register => {
 
         const openingDate = new Date(register.opened_at).toISOString().split('T')[0];
 
-        const difference = register.closing_amount ? register.closing_amount - (register.opening_amount + register.total_cash) : 0;
+        const numeroCaja = `CAJA-${register.id.toString().padStart(2, '0')}`;
+        let movementsQuery = supabase.from('cash_movements')
+          .select('monto')
+          .eq('numero_caja', numeroCaja)
+          .neq('estatus', false)
+          .gte('created_at', register.opened_at);
+        if (register.closed_at) movementsQuery = movementsQuery.lte('created_at', register.closed_at);
+        const { data: movements, error: movementsError } = await movementsQuery;
+        if (movementsError) throw movementsError;
+        const totalExpenses = (movements || []).reduce((sum, m) => sum + Number(m.monto || 0), 0);
+        const expectedCash = Number(register.opening_amount) + Number(register.total_cash) - totalExpenses;
+        const difference = register.closed_at ? Number(register.closing_amount || 0) - expectedCash : 0;
 
         
 
@@ -147,6 +158,7 @@ export function POSCashCutsModal({ onClose, isOnline = true }: POSCashCutsModalP
           total_transfer: register.total_transfer,
 
           total_sales: register.total_sales || 0,
+          total_expenses: totalExpenses,
 
           difference: difference,
 
@@ -160,7 +172,7 @@ export function POSCashCutsModal({ onClose, isOnline = true }: POSCashCutsModalP
 
         };
 
-      });
+      }));
 
       
 
@@ -679,13 +691,13 @@ VENTAS REALIZADAS:
 - Total de Ventas: $${currentCashRegister.calculated_sales.toFixed(2)}
 - Número de Tickets: ${currentCashRegister.ticket_count}
 - Ticket Promedio: $${currentCashRegister.average_ticket.toFixed(2)}
-- Ventas en Efectivo: $${currentCashRegister.total_cash.toFixed(2)}
+- Efectivo recibido (ventas, anticipos y abonos): $${currentCashRegister.total_cash.toFixed(2)}
 - Ventas con Tarjeta: $${currentCashRegister.total_card.toFixed(2)}
 - Ventas Transferencia: $${currentCashRegister.total_transfer.toFixed(2)}
 
 EFECTIVO ESPERADO:
 - Apertura: $${currentCashRegister.opening_amount.toFixed(2)}
-- + Ventas Efectivo: $${currentCashRegister.total_cash.toFixed(2)}
+- + Efectivo recibido: $${currentCashRegister.total_cash.toFixed(2)}
 - = Efectivo Esperado: $${currentCashRegister.expected_cash.toFixed(2)}
 
 DETALLE DE VENTAS:

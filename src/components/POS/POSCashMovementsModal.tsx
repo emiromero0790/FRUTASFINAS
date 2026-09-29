@@ -292,10 +292,13 @@ ${new Date().toLocaleString('es-MX')}
     // Expense montos are positive (reduce cash); income montos are negative (increase cash)
     let cashInfo: { opening_amount: number; total_cash: number; totalSalidas: number; availableCash: number } | null = null;
     if (currentCashRegisterId && currentCashRegister) {
-      const [{ data: regData }, { data: movData }] = await Promise.all([
-        supabase.from('cash_registers').select('opening_amount, total_cash').eq('id', currentCashRegisterId).single(),
-        supabase.from('cash_movements').select('monto').eq('numero_caja', currentCashRegister).neq('estatus', false)
-      ]);
+      const { data: regData } = await supabase.from('cash_registers')
+        .select('opening_amount, total_cash, opened_at').eq('id', currentCashRegisterId).single();
+      const { data: movData } = regData
+        ? await supabase.from('cash_movements').select('monto')
+          .eq('numero_caja', currentCashRegister).neq('estatus', false)
+          .gte('created_at', regData.opened_at)
+        : { data: null };
       if (regData) {
         const openingAmount = Number(regData.opening_amount) || 0;
         const totalCash = Number(regData.total_cash) || 0;
@@ -449,10 +452,13 @@ ${new Date().toLocaleString('es-MX')}
 
       // Recompute expected_cash from actual active movements (cancelled one is now estatus=false)
       if (currentCashRegisterId && currentCashRegister) {
-        const [{ data: regData }, { data: movData }] = await Promise.all([
-          supabase.from('cash_registers').select('opening_amount, total_cash').eq('id', currentCashRegisterId).single(),
-          supabase.from('cash_movements').select('monto').eq('numero_caja', currentCashRegister).neq('estatus', false)
-        ]);
+        const { data: regData } = await supabase.from('cash_registers')
+          .select('opening_amount, total_cash, opened_at').eq('id', currentCashRegisterId).single();
+        const { data: movData } = regData
+          ? await supabase.from('cash_movements').select('monto')
+            .eq('numero_caja', currentCashRegister).neq('estatus', false)
+            .gte('created_at', regData.opened_at)
+          : { data: null };
         if (regData) {
           const openingAmount = Number(regData.opening_amount) || 0;
           const totalCash = Number(regData.total_cash) || 0;

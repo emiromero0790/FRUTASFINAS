@@ -533,6 +533,7 @@ export function POSAdvancesModal({ onClose, cashRegisterId, isCashRegisterOpen =
             .select('monto, cargo')
             .eq('numero_caja', cashRegisterKey)
             .in('tipo', ['gasto', 'deposito_bancario', 'pago_proveedor', 'prestamo', 'otros', 'traspaso_caja', 'caja_mayor'])
+            .neq('estatus', false)
             .gte('created_at', register.opened_at);
           
           // Filter out income entries

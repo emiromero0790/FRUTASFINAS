@@ -126,23 +126,26 @@ const fetchReportes = useCallback(async () => {
         const actualTicketCount = salesData?.length || 0;
         const actualTicketPromedio = actualTicketCount > 0 ? actualTotalSales / actualTicketCount : 0;
         
-        // Fetch cash movements (solo gastos - bóveda no afecta porque solo mueve el dinero)
+        // Same register-specific, signed movements used by the POS cut.
+        const numeroCaja = `CAJA-${register.id.toString().padStart(2, '0')}`;
         let movementsQuery = supabase
           .from('cash_movements')
           .select('monto')
-          .eq('tipo', 'gasto')
+          .eq('numero_caja', numeroCaja)
+          .neq('estatus', false)
           .gte('created_at', register.opened_at);
 
         if (register.closed_at) {
           movementsQuery = movementsQuery.lte('created_at', register.closed_at);
         }
 
-        const { data: movementsData } = await movementsQuery;
-        const totalMovements = movementsData?.reduce((sum, mov) => sum + mov.monto, 0) || 0;
+        const { data: movementsData, error: movementsError } = await movementsQuery;
+        if (movementsError) throw movementsError;
+        const totalMovements = (movementsData || []).reduce((sum, mov) => sum + Number(mov.monto || 0), 0);
         
         const openingDate = new Date(register.opened_at).toISOString().split('T')[0];
-        const expectedCash = register.opening_amount + register.total_cash - totalMovements;
-        const difference = register.closing_amount ? register.closing_amount - expectedCash : 0;
+        const expectedCash = Number(register.opening_amount) + Number(register.total_cash) - totalMovements;
+        const difference = register.closed_at ? Number(register.closing_amount || 0) - expectedCash : 0;
         
         formattedReports.push({
           id: register.id,
