@@ -23,7 +23,6 @@ import { POSWarehouseModal } from './POSWarehouseModal';
 import { usePOS } from '../../hooks/usePOS';
 import { usePOSTabs } from '../../hooks/usePOSTabs';
 import { useAutoSync } from '../../hooks/useAutoSync';
-import { useOrderLocks } from '../../hooks/useOrderLocks';
 import { POSProduct, POSClient } from '../../types/pos';
 import { queueOfflineSale, clearPendingSales } from '../../db/indexeddb';
 import { v4 as uuidv4 } from 'uuid';
@@ -127,10 +126,11 @@ export function POSLayout() {
     updateActiveOrder,
     markTabAsSaved,
     getActiveOrder,
-    getActiveClient
+    getActiveClient,
+    ensureActiveOrderLock
   } = usePOSTabs();
+  const activeOrderLocked = !!tabs.find(tab => tab.id === activeTabId)?.isLocked;
 
-  const { isOrderLocked } = useOrderLocks();
   
   // Get the actual client data based on the active order
   const getActiveClientData = (): POSClient | null => {
@@ -186,12 +186,12 @@ export function POSLayout() {
   const [warehouseDistributions, setWarehouseDistributions] = useState<Record<string, Array<{warehouse_id: string; warehouse_name: string; quantity: number}>>>({});
   const [showNoCajaAlert, setShowNoCajaAlert] = useState(false);
 
-  const handleOpenPaymentModal = () => {
+  const handleOpenPaymentModal = async () => {
     if (!cashRegister) {
       setShowNoCajaAlert(true);
       return;
     }
-    setShowPaymentModal(true);
+    if (await ensureActiveOrderLock()) setShowPaymentModal(true);
   };
 
   // Handle browser back button for POS
@@ -411,6 +411,7 @@ export function POSLayout() {
   };
   const handlePayOrder = async (paymentData: any) => {
     if (!currentOrder) return;
+    if (!(await ensureActiveOrderLock())) return;
 
     // Prepare products for warehouse distribution with complete product data
     const productsForDistribution = currentOrder.items.map(item => {
@@ -1099,6 +1100,7 @@ export function POSLayout() {
 
   const handleSaveOrder = async () => {
     if (currentOrder) {
+      if (!(await ensureActiveOrderLock())) return;
       try {
         const orderDistributions = Object.keys(warehouseDistributions).length > 0 
           ? warehouseDistributions 
@@ -1180,6 +1182,7 @@ SISTEMA ERP DURAN
   };
 
   const handleCreditAuth = async () => {
+    if (!(await ensureActiveOrderLock())) return;
     if (!validateAdminPassword(adminPassword)) {
       alert('Contraseña de administrador incorrecta');
       setAdminPassword('');
@@ -1413,9 +1416,17 @@ SISTEMA ERP DURAN
         onTabClose={closeTab}
         onNewTab={createNewTab}
       />
+      {activeOrderLocked && (
+        <div role="alert" className="bg-red-50 text-red-800 px-4 py-3">
+          No se puede confirmar el bloqueo de este pedido. La edición está pausada para evitar que dos cajas lo modifiquen.
+          <button className="ml-3 underline font-semibold" onClick={() => void ensureActiveOrderLock()}>
+            Verificar de nuevo
+          </button>
+        </div>
+      )}
 
       {/* Main Content - Responsive Layout */}
-      <div className="flex flex-col md:flex-row flex-1 bg-white shadow-sm overflow-hidden">
+      <fieldset disabled={activeOrderLocked} className="flex flex-col md:flex-row flex-1 min-w-0 bg-white shadow-sm overflow-hidden">
         {/* Left Panel - Order Details */}
         <div className="w-full md:w-2/5 lg:w-1/2 border-b md:border-b-0 md:border-r border-gray-200 bg-white h-1/2 md:h-full overflow-hidden">
           <POSOrderPanel
@@ -1426,7 +1437,10 @@ SISTEMA ERP DURAN
             onUpdateItemPrice={handleUpdateItemPrice}
             onSelectClient={handleSelectClient}
             onPay={handleOpenPaymentModal}
-            saveOrder={saveOrder}
+            saveOrder={async (...args) => {
+              if (!(await ensureActiveOrderLock())) throw new Error('No se puede guardar sin el bloqueo exclusivo del pedido.');
+              return saveOrder(...args);
+            }}
             markTabAsSaved={markTabAsSaved}
             closeTab={closeTab}
             activeTabId={activeTabId}
@@ -1491,13 +1505,14 @@ SISTEMA ERP DURAN
             selectedClient={selectedClient}
           />
         </div>
-      </div>
+      </fieldset>
 
       {/* Modals */}
-      {showPaymentModal && currentOrder && (
+      {showPaymentModal && currentOrder && !activeOrderLocked && (
         <POSPaymentModal
           order={currentOrder}
           client={selectedClient}
+          beforeProcessPayment={ensureActiveOrderLock}
           onClose={() => setShowPaymentModal(false)}
           onConfirm={(paymentData) => {
             // Check credit limit for credit sales

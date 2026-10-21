@@ -59,12 +59,13 @@ interface POSPaymentModalProps {
   onConfirm: (paymentData: any) => void;
 
   onProcessPayment?: (orderId: string, paymentData: any) => Promise<any>;
+  beforeProcessPayment?: () => Promise<boolean>;
 
 }
 
 
 
-export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPayment }: POSPaymentModalProps) {
+export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPayment, beforeProcessPayment }: POSPaymentModalProps) {
   const { products } = useProducts();
   const { user, hasPermission } = useAuth();
 
@@ -848,6 +849,10 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
 
   const processPayment = async (overrideStock = false) => {
     try {
+      if (beforeProcessPayment && !(await beforeProcessPayment())) {
+        setIsProcessingPayment(false);
+        return;
+      }
       // Generate tickets based on payment method and capture content for later upload
       let ticketContent = '';
       let creditTickets: { clientTicket: string; cajaTicket: string } = { clientTicket: '', cajaTicket: '' };

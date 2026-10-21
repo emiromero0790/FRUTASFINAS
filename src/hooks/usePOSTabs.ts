@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { POSOrder, POSOrderItem, POSClient } from '../types/pos';
 import { useAuth } from '../context/AuthContext';
 import { useOrderLocks } from './useOrderLocks';
@@ -15,11 +15,14 @@ interface OrderTab {
 
 export function usePOSTabs() {
   const { user } = useAuth();
-  const { createLock, releaseLock, isOrderLocked, extendLock } = useOrderLocks();
+  const { createLock, releaseLock, extendLock } = useOrderLocks();
   const { saveOrder, initializeOrder } = usePOS();
   
   const [tabs, setTabs] = useState<OrderTab[]>([]);
   const [activeTabId, setActiveTabId] = useState<string>('');
+  const openingOrders = useRef(new Set<string>());
+  const tabsRef = useRef(tabs);
+  tabsRef.current = tabs;
 
   // Initialize with first tab
   useEffect(() => {
@@ -53,25 +56,32 @@ export function usePOSTabs() {
     // Check if order is already open in a tab
     const existingTab = tabs.find(tab => tab.order.id === order.id);
     if (existingTab) {
+      if (!order.id.startsWith('temp-')) {
+        const result = await createLock(order.id);
+        if (!result.acquired) {
+          alert(result.message);
+          return false;
+        }
+      }
+      setTabs(prev => prev.map(tab => ({
+        ...tab, isActive: tab.id === existingTab.id,
+        isLocked: tab.id === existingTab.id ? false : tab.isLocked
+      })));
       setActiveTabId(existingTab.id);
       return true;
     }
 
+    if (openingOrders.current.has(order.id)) return false;
+    openingOrders.current.add(order.id);
+    try {
     // Skip locking for temp orders (new orders or edited orders)
     const isTempOrder = order.id.startsWith('temp-');
     
     if (!isTempOrder) {
-      // Check if order is locked by another user
-      const lockStatus = isOrderLocked(order.id);
-      if (lockStatus.locked) {
-        alert(`Este pedido está siendo modificado por ${lockStatus.lockedBy} y no puede abrirse en este momento.`);
-        return false;
-      }
-
-      // Try to create lock for this order
-      const lockCreated = await createLock(order.id);
-      if (!lockCreated) {
-        alert('No se pudo obtener el bloqueo para este pedido. Puede estar siendo editado por otro usuario.');
+      // Ask the server, not a possibly stale realtime/cache snapshot.
+      const result = await createLock(order.id);
+      if (!result.acquired) {
+        alert(result.message);
         return false;
       }
     }
@@ -93,7 +103,20 @@ export function usePOSTabs() {
     
     setActiveTabId(tabId);
     return true;
-  }, [tabs, isOrderLocked, createLock]);
+    } finally {
+      openingOrders.current.delete(order.id);
+    }
+  }, [tabs, createLock]);
+
+  const ensureActiveOrderLock = useCallback(async (): Promise<boolean> => {
+    const tab = tabs.find(t => t.id === activeTabId);
+    if (!tab || tab.order.id.startsWith('temp-')) return true;
+    const result = await createLock(tab.order.id);
+    setTabs(prev => prev.map(t => t.id === tab.id
+      ? { ...t, isLocked: !result.acquired } : t));
+    if (!result.acquired) alert(result.message);
+    return result.acquired;
+  }, [tabs, activeTabId, createLock]);
 
   const switchTab = useCallback((tabId: string) => {
     setTabs(prev => prev.map(tab => ({
@@ -105,7 +128,9 @@ export function usePOSTabs() {
     // Extend lock for the order if it exists
     const tab = tabs.find(t => t.id === tabId);
     if (tab && tab.order.id && tab.order.id.startsWith('temp-') === false) {
-      extendLock(tab.order.id);
+      void extendLock(tab.order.id).then(retained => {
+        setTabs(prev => prev.map(t => t.id === tabId ? { ...t, isLocked: !retained } : t));
+      });
     }
   }, [tabs, extendLock]);
 
@@ -182,18 +207,28 @@ export function usePOSTabs() {
     return null; // Will be handled by parent component
   }, [getActiveOrder]);
 
-  // Auto-extend locks for active orders every 5 minutes
+  // Every open saved-order tab owns a lease, not just the selected tab.
   useEffect(() => {
-    const interval = setInterval(() => {
-      tabs.forEach(tab => {
-        if (tab.order.id && !tab.order.id.startsWith('temp-') && tab.isActive) {
-          extendLock(tab.order.id);
+    let cancelled = false;
+    const renew = async () => {
+      for (const tab of tabsRef.current) {
+        if (tab.order.id && !tab.order.id.startsWith('temp-') && !tab.isLocked) {
+          const retained = await extendLock(tab.order.id);
+          if (!cancelled && !retained) {
+            setTabs(prev => prev.map(t => t.id === tab.id ? { ...t, isLocked: true } : t));
+          }
         }
-      });
-    }, 5 * 60 * 1000); // 5 minutes
-
-    return () => clearInterval(interval);
-  }, [tabs, extendLock]);
+      }
+    };
+    const interval = setInterval(() => void renew(), 30000);
+    const onFocus = () => void renew();
+    window.addEventListener('focus', onFocus);
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+      window.removeEventListener('focus', onFocus);
+    };
+  }, [extendLock]);
 
   return {
     tabs,
@@ -205,6 +240,7 @@ export function usePOSTabs() {
     updateActiveOrder,
     markTabAsSaved,
     getActiveOrder,
-    getActiveClient
+    getActiveClient,
+    ensureActiveOrderLock
   };
 }

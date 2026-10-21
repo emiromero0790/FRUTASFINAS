@@ -75,7 +75,7 @@ export function POSOrderTabs({ tabs, activeTabId, onTabChange, onTabClose, onNew
             }`} />
             
             {/* Close button */}
-            {!tab.isLocked && (
+            {(
               <button
                 onClick={(e) => {
                   e.stopPropagation();
