@@ -1,3 +1,2 @@
-- [Sales table schema](sales-table-schema.md) — `sales` has no `payment_method` column; `caja_id` is often null; use tickets from Storage to determine payment method.
 - [Pedidos entre cajas](order-transfer-rule.md) — permitir retomar pedidos de otra caja solo si ninguna otra sesión los tiene abiertos.
 - [Supabase connection safety](supabase-connection-safety.md) — el MCP conectado puede apuntar a un proyecto distinto al usado por la app; verificar antes de escribir.
