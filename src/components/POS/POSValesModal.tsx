@@ -231,7 +231,10 @@ export function POSValesModal({ onClose }: POSValesModalProps) {
 
   const handleSelectSale = async (sale: SaleResult) => {
     setSelectedSale(sale);
-    const selectedClient = clients.find(c => c.name === sale.client_name);
+    const isGeneralClient = !sale.client_name || sale.client_name.trim().toLowerCase() === 'cliente general';
+    const selectedClient = isGeneralClient
+      ? { id: 'general', name: 'Cliente General' }
+      : clients.find(c => c.name === sale.client_name);
     setNewVale(prev => ({
       ...prev,
       venta_id: sale.id,
@@ -288,7 +291,9 @@ export function POSValesModal({ onClose }: POSValesModalProps) {
       return;
     }
 
-    const selectedClient = clients.find(c => c.id === newVale.cliente_id);
+    const selectedClient = newVale.cliente_id === 'general'
+      ? { id: 'general', name: 'Cliente General', rfc: 'XAXX010101000' }
+      : clients.find(c => c.id === newVale.cliente_id);
     if (!selectedClient) {
       alert('Debe seleccionar un cliente válido');
       return;
@@ -337,17 +342,19 @@ export function POSValesModal({ onClose }: POSValesModalProps) {
               created_by: user?.id
             });
 
-          const { data: latestClient } = await supabase
-            .from('clients')
-            .select('balance')
-            .eq('id', selectedClient.id)
-            .single();
-          if (latestClient) {
-            const newClientBalance = Math.max(0, latestClient.balance - abonoAmount);
-            await supabase
+          if (selectedClient.id !== 'general') {
+            const { data: latestClient } = await supabase
               .from('clients')
-              .update({ balance: newClientBalance })
-              .eq('id', selectedClient.id);
+              .select('balance')
+              .eq('id', selectedClient.id)
+              .single();
+            if (latestClient) {
+              const newClientBalance = Math.max(0, latestClient.balance - abonoAmount);
+              await supabase
+                .from('clients')
+                .update({ balance: newClientBalance })
+                .eq('id', selectedClient.id);
+            }
           }
         }
 
@@ -1240,6 +1247,9 @@ ${separator}
                   >
                     <option value="">
                       {loadingClients ? 'Cargando clientes...' : 'Seleccionar cliente'}
+                    </option>
+                    <option value="general">
+                      Cliente General - XAXX010101000
                     </option>
                     {clients.map(client => (
                       <option key={client.id} value={client.id}>

@@ -284,11 +284,13 @@ export function usePOS() {
         if (!product) return item;
 
         const unitPrice = customPrice !== undefined ? customPrice : getEffectivePrice(product, newPriceLevel);
+        const priceChanged = Math.abs(unitPrice - item.unit_price) > 0.001 || newPriceLevel !== item.price_level;
         return {
           ...item,
           price_level: newPriceLevel,
           unit_price: unitPrice,
-          total: item.quantity * unitPrice
+          total: item.quantity * unitPrice,
+          price_edited: Boolean(item.price_edited || priceChanged)
         };
       }
       return item;

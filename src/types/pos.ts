@@ -36,6 +36,7 @@ export interface POSOrderItem {
   price_level: 1 | 2 | 3 | 4 | 5;
   unit_price: number;
   total: number;
+  price_edited?: boolean;
   tara_option?: TaraOption;
   discount_percentage?: number;
   discount_amount?: number;

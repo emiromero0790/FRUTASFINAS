@@ -69,6 +69,7 @@ export function POSOrderPanel({
   const [permissionMessage] = useState('');
   const [isRecalculatingPrices, setIsRecalculatingPrices] = useState(false);
   const [showPriceRecalculationMessage, setShowPriceRecalculationMessage] = useState(false);
+  const [pendingClientChange, setPendingClientChange] = useState<POSClient | null>(null);
   const [showOfflineWarningModal, setShowOfflineWarningModal] = useState(false);
 
   // Initialize form values from order if available
@@ -124,10 +125,16 @@ export function POSOrderPanel({
     } else if (e.key === 'Enter') {
       e.preventDefault();
       if (selectedClientIdx === 0) {
-        onSelectClient({ id: null, name: 'Cliente General', rfc: 'XAXX010101000', credit_limit: 0, balance: 0, default_price_level: 1, zone: 'General' });
-        setShowClientModal(false);
-        setSearchClient('');
-        if (onRefreshData) onRefreshData();
+        const clienteGeneral: POSClient = {
+          id: null as any,
+          name: 'Cliente General',
+          rfc: 'XAXX010101000',
+          credit_limit: 0,
+          balance: 0,
+          default_price_level: 1,
+          zone: 'General'
+        };
+        handleClientChange(clienteGeneral);
       } else {
         const c = filteredClients[selectedClientIdx - 1];
         if (c) handleClientChange(c);
@@ -373,40 +380,70 @@ SISTEMA ERP DURAN
     handleClientChange(client);
   };
 
-  const handleClientChange = async (client: POSClient) => {
+  const applyClientChange = async (client: POSClient, mode: 'keep' | 'recalculate') => {
     if (!order || !products) return;
 
+    if (mode === 'keep') {
+      onSelectClient(client);
+
+      const updatedOrder = {
+        ...order,
+        client_id: client.id,
+        client_name: client.name,
+        observations,
+        driver,
+        route
+      };
+
+      if (onUpdateOrder) {
+        onUpdateOrder(updatedOrder);
+      }
+
+      setPendingClientChange(null);
+      setShowClientModal(false);
+      setSearchClient('');
+
+      if (onRefreshData) {
+        onRefreshData();
+      }
+      return;
+    }
+
+    setPendingClientChange(null);
     setShowPriceRecalculationMessage(true);
     setIsRecalculatingPrices(true);
-    
+
     try {
       // Update client in order
       onSelectClient(client);
-      
+
       // Wait a moment for UI feedback
       await new Promise(resolve => setTimeout(resolve, 500));
-      
+
+      const targetPriceLevel = (client.default_price_level || 1) as 1 | 2 | 3 | 4 | 5;
+
       // Recalculate prices for all items in the order
       const updatedItems = order.items.map(item => {
         const product = products.find(p => p.id === item.product_id);
         if (!product) return item;
-        
+
         // Get new price based on client's default price level
-        const newUnitPrice = product.prices[`price${client.default_price_level}`];
+        const newUnitPrice = product.prices[`price${targetPriceLevel}`];
         const newTotal = item.quantity * newUnitPrice;
-        
+
         return {
           ...item,
-          price_level: client.default_price_level,
+          price_level: targetPriceLevel,
           unit_price: newUnitPrice,
-          total: newTotal
+          total: newTotal,
+          price_edited: false
         };
       });
-      
+
       // Calculate new subtotal and total
       const newSubtotal = updatedItems.reduce((sum, item) => sum + item.total, 0);
       const newTotal = newSubtotal - (order.discount_total || 0);
-      
+
       // Update the order with recalculated prices
       const updatedOrder = {
         ...order,
@@ -419,19 +456,19 @@ SISTEMA ERP DURAN
         driver,
         route
       };
-      
+
       if (onUpdateOrder) {
         onUpdateOrder(updatedOrder);
       }
-      
+
       setShowClientModal(false);
       setSearchClient('');
-      
+
       // Trigger refresh to update last order info
       if (onRefreshData) {
         onRefreshData();
       }
-      
+
     } catch (err) {
       console.error('Error recalculating prices:', err);
       alert('Error al recalcular precios');
@@ -439,6 +476,29 @@ SISTEMA ERP DURAN
       setShowPriceRecalculationMessage(false);
       setIsRecalculatingPrices(false);
     }
+  };
+
+  const handleClientChange = async (client: POSClient) => {
+    if (!order || !products) return;
+
+    const currentClientId = order.client_id && order.client_id !== 'general' ? order.client_id : null;
+    const targetClientId = client.id && client.id !== 'general' ? client.id : null;
+
+    if (currentClientId === targetClientId) {
+      setShowClientModal(false);
+      setSearchClient('');
+      return;
+    }
+
+    const hasEditedPrices = order.items.some(item => item.price_edited);
+    if (hasEditedPrices) {
+      setShowClientModal(false);
+      setSearchClient('');
+      setPendingClientChange(client);
+      return;
+    }
+
+    await applyClientChange(client, 'recalculate');
   };
   return (
     <div className="h-full flex flex-col bg-white">
@@ -820,8 +880,8 @@ SISTEMA ERP DURAN
                   <tr
                     data-client-idx="0"
                     onClick={() => {
-                      const clienteGeneral = {
-                        id: null,
+                      const clienteGeneral: POSClient = {
+                        id: null as any,
                         name: 'Cliente General',
                         rfc: 'XAXX010101000',
                         credit_limit: 0,
@@ -829,12 +889,7 @@ SISTEMA ERP DURAN
                         default_price_level: 1,
                         zone: 'General'
                       };
-                      onSelectClient(clienteGeneral);
-                      setShowClientModal(false);
-                      setSearchClient('');
-                      if (onRefreshData) {
-                        onRefreshData();
-                      }
+                      handleClientChange(clienteGeneral);
                     }}
                     className={`border-b border-orange-100 cursor-pointer transition-all duration-200 ${selectedClientIdx === 0 ? 'bg-orange-200' : 'bg-blue-50 hover:bg-gradient-to-r hover:from-orange-50 hover:to-red-50'}`}
                   >
@@ -868,6 +923,47 @@ SISTEMA ERP DURAN
                   ))}
                 </tbody>
               </table>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Client Price Change Confirmation Modal */}
+      {pendingClientChange && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-lg shadow-xl max-w-md w-full mx-4 overflow-hidden">
+            <div className="bg-gradient-to-r from-orange-600 to-red-600 p-4 border-b border-red-700 flex items-center justify-between">
+              <h3 className="text-white font-bold">Cambio de Cliente</h3>
+              <button
+                onClick={() => setPendingClientChange(null)}
+                className="text-orange-50 hover:text-white text-xl font-bold w-7 h-7 flex items-center justify-center rounded-full hover:bg-red-700 transition-colors"
+                aria-label="Cerrar"
+              >
+                ×
+              </button>
+            </div>
+            <div className="p-5 space-y-4">
+              <p className="text-sm text-gray-600">
+                Nuevo cliente: <span className="font-semibold text-gray-900">{pendingClientChange.name}</span>{' '}
+                <span className="text-orange-600 font-medium">(Precio {pendingClientChange.default_price_level || 1})</span>
+              </p>
+              <p className="text-gray-800 font-medium">
+                ¿Deseas mantener estos precios o recalcular los precios al cliente seleccionado?
+              </p>
+              <div className="flex flex-col sm:flex-row gap-2 pt-2">
+                <button
+                  onClick={() => applyClientChange(pendingClientChange, 'keep')}
+                  className="flex-1 px-4 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-800 font-semibold rounded-lg border border-gray-300 transition-colors text-sm"
+                >
+                  Mantener precios
+                </button>
+                <button
+                  onClick={() => applyClientChange(pendingClientChange, 'recalculate')}
+                  className="flex-1 px-4 py-2.5 bg-gradient-to-r from-orange-500 to-red-600 hover:from-orange-600 hover:to-red-700 text-white font-semibold rounded-lg shadow transition-colors text-sm"
+                >
+                  Recalcular precios
+                </button>
+              </div>
             </div>
           </div>
         </div>
