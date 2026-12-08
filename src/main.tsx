@@ -16,6 +16,7 @@ const updateSW = registerSW({
   onRegistered(r) {
     console.log('✅ Service Worker registrado');
     if (r) {
+      r.update();
       setInterval(() => {
         r.update();
       }, 60 * 60 * 1000);
