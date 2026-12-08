@@ -7,6 +7,7 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
+      filename: 'sw-v2.js',
       includeAssets: [],
       manifest: {
         name: 'Sistema ERP DURAN',

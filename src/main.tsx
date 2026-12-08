@@ -4,6 +4,16 @@ import App from './App.tsx';
 import './index.css';
 import { registerSW } from 'virtual:pwa-register';
 
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.getRegistrations().then((registrations) => {
+    registrations.forEach((registration) => {
+      if (registration.active?.scriptURL.endsWith('/sw.js')) {
+        registration.unregister();
+      }
+    });
+  });
+}
+
 const updateSW = registerSW({
   onNeedRefresh() {
     if (confirm('Nueva versión disponible. ¿Actualizar ahora?')) {
