@@ -42,7 +42,7 @@ export function POSProductPanel({
   const tableRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    setQuantityInput(quantity === 0 ? '' : quantity % 1 === 0 ? String(quantity) : quantity.toFixed(1));
+    setQuantityInput(quantity === 0 ? '' : String(Number(quantity.toFixed(3))));
   }, [quantity]);
 
   // Use client's default price level or fallback to selectedPriceLevel
@@ -65,7 +65,23 @@ export function POSProductPanel({
       if (e.key === 'F5') {
         e.preventDefault();
         searchInputRef.current?.focus();
-      } else if (e.key === 'ArrowDown') {
+        return;
+      }
+
+      // Skip catalog shortcuts when user is typing in any input/textarea/select outside catalog search
+      const target = e.target as HTMLElement | null;
+      const isEditable = target && (
+        target.tagName === 'INPUT' ||
+        target.tagName === 'TEXTAREA' ||
+        target.tagName === 'SELECT' ||
+        target.isContentEditable
+      );
+      const isCatalogSearch = target === searchInputRef.current;
+
+      if (isEditable && !isCatalogSearch) return;
+      if (isCatalogSearch && (e.key === '+' || e.key === '-')) return;
+
+      if (e.key === 'ArrowDown') {
         e.preventDefault();
         setSelectedIndex(prev => Math.min(prev + 1, filteredProducts.length - 1));
       } else if (e.key === 'ArrowUp') {
@@ -80,10 +96,10 @@ export function POSProductPanel({
         onAddProduct(filteredProducts[selectedIndex]);
       } else if (e.key === '+') {
         e.preventDefault();
-        onQuantityChange(Math.round((quantity + STEP) * 10) / 10);
+        onQuantityChange(Math.round((quantity + STEP) * 1000) / 1000);
       } else if (e.key === '-') {
         e.preventDefault();
-        onQuantityChange(Math.max(STEP, Math.round((quantity - STEP) * 10) / 10));
+        onQuantityChange(Math.max(0.001, Math.round((quantity - STEP) * 1000) / 1000));
       }
     };
 
@@ -150,21 +166,24 @@ export function POSProductPanel({
                   setQuantityInput(val);
                   return;
                 }
-                // Allow: digits, optional single dot, then only 0 or 5 after dot
-                if (/^\d+(?:\.[05]?)?$/.test(val)) {
+                // Allow any positive decimal up to 3 decimal places (e.g. 0.333, 0.5, 1.25)
+                if (/^\d*(?:\.\d{0,3})?$/.test(val)) {
                   setQuantityInput(val);
+                  const parsed = parseFloat(val);
+                  if (!isNaN(parsed) && parsed > 0) {
+                    onQuantityChange(parsed);
+                  }
                 }
               }}
               onBlur={(e) => {
                 const raw = parseFloat(e.target.value);
-                if (isNaN(raw) || raw < STEP) {
+                if (isNaN(raw) || raw <= 0) {
                   onQuantityChange(1);
                   setQuantityInput('1');
                 } else {
-                  // Round to nearest 0.5
-                  const rounded = Math.round(raw * 2) / 2;
-                  onQuantityChange(rounded);
-                  setQuantityInput(rounded % 1 === 0 ? String(rounded) : rounded.toFixed(1));
+                  const normalized = parseFloat(raw.toFixed(3));
+                  onQuantityChange(normalized);
+                  setQuantityInput(String(normalized));
                 }
               }}
               onFocus={(e) => e.target.select()}

@@ -6,6 +6,7 @@ import { supabase } from '../../lib/supabase';
 import { POSEditSaleModal } from './POSEditSaleModal';
 import { getTicketDataForSale, ParsedTicketData } from '../../utils/ticketParser';
 import { formatDateMX } from '../../utils/timezone';
+import { encodeMixedPaymentMethod } from '../../utils/cashRegisterDeletions';
 
 type DateFilter = 'hoy' | 'semana' | 'mes' | 'todo' | 'rango';
 
@@ -253,10 +254,10 @@ export function POSOrdersModal({ orders, onClose, onSelectOrder, onEditOrder, on
         // Prefer the payment_method already stored on the sale (set at POS time).
         // Only fall back to deriving from payments table when the sale field is empty.
         const derivedPM =
-          fullSaleData.payment_method
-            ? fullSaleData.payment_method
-            : pmKeys.length > 1
-              ? 'mixed'
+          pmKeys.length > 1
+            ? encodeMixedPaymentMethod(pmTotals)
+            : fullSaleData.payment_method
+              ? fullSaleData.payment_method
               : pmKeys.length === 1
                 ? pmKeys[0]
                 : null;
@@ -318,8 +319,10 @@ export function POSOrdersModal({ orders, onClose, onSelectOrder, onEditOrder, on
 
       if (fetchItemsError) throw fetchItemsError;
 
-      // STEP 2: Revert inventory for ALL products (both general stock and warehouse stock)
-      if (saleItems && saleItems.length > 0) {
+      // STEP 2: Revert inventory ONLY if the order was actually charged (paid/pending).
+      // Saved/draft orders never deducted stock, so deleting them must not add stock back (P0-17).
+      const shouldRevertStock = saleData?.status === 'paid' || saleData?.status === 'pending';
+      if (shouldRevertStock && saleItems && saleItems.length > 0) {
         for (const item of saleItems) {
           // 2.1 Get current stock and update atomically
           const { data: product, error: productError } = await supabase

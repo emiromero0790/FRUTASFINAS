@@ -8,6 +8,7 @@ import { useAutoSync } from '../../hooks/useAutoSync';
 import { Calculator, DollarSign, TrendingUp, Eye, Download, Calendar, User } from 'lucide-react';
 import { getTicketDataForSale } from '../../utils/ticketParser';
 import { formatDateMX } from '../../utils/timezone';
+import { summarizeDeletedSales } from '../../utils/cashRegisterDeletions';
 
 interface CashRegisterReport {
   id: string;
@@ -142,9 +143,35 @@ const fetchReportes = useCallback(async () => {
         const { data: movementsData, error: movementsError } = await movementsQuery;
         if (movementsError) throw movementsError;
         const totalMovements = (movementsData || []).reduce((sum, mov) => sum + Number(mov.monto || 0), 0);
-        
+
+        // Subtract deleted/edited sales so Reporte de Cajas matches Corte de Caja exactly (P0-18)
+        let liveSalesQ = supabase
+          .from('sales')
+          .select('id')
+          .eq('created_by', register.user_id)
+          .gte('created_at', register.opened_at)
+          .neq('status', 'deleted');
+        if (register.closed_at) liveSalesQ = liveSalesQ.lte('created_at', register.closed_at);
+        const [{ data: liveSales }, { data: deletedRows }] = await Promise.all([
+          liveSalesQ,
+          supabase
+            .from('deleted_sales')
+            .select('total, payment_method, deletion_type, original_sale_id, deleted_at')
+            .eq('caja_id', register.id)
+        ]);
+        const delSummary = summarizeDeletedSales(
+          deletedRows || [],
+          new Set((liveSales || []).map(s => s.id))
+        );
+        const netTotalCash = Math.max(0, Number(register.total_cash || 0) - delSummary.cash);
+        const netTotalCard = Math.max(0, Number(register.total_card || 0) - delSummary.card);
+        const netTotalTransfer = Math.max(0, Number(register.total_transfer || 0) - delSummary.transfer);
+        const netTotalSales = register.total_sales
+          ? Math.max(0, Number(register.total_sales) - delSummary.total)
+          : actualTotalSales;
+
         const openingDate = new Date(register.opened_at).toISOString().split('T')[0];
-        const expectedCash = Number(register.opening_amount) + Number(register.total_cash) - totalMovements;
+        const expectedCash = Number(register.opening_amount) + netTotalCash - totalMovements;
         const difference = register.closed_at ? Number(register.closing_amount || 0) - expectedCash : 0;
         
         formattedReports.push({
@@ -154,10 +181,10 @@ const fetchReportes = useCallback(async () => {
           fecha: openingDate,
           apertura: register.opening_amount,
           cierre: register.closing_amount || 0,
-          ventas_efectivo: register.total_cash,
-          ventas_tarjeta: register.total_card,
-          ventas_transferencia: register.total_transfer,
-          total_ventas: register.total_sales || actualTotalSales,
+          ventas_efectivo: netTotalCash,
+          ventas_tarjeta: netTotalCard,
+          ventas_transferencia: netTotalTransfer,
+          total_ventas: netTotalSales,
           diferencia: difference,
           numero_tickets: actualTicketCount,
           ticket_promedio: actualTicketPromedio,

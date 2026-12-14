@@ -8,6 +8,7 @@ import { Link } from 'react-router-dom';
 import { useAutoSync } from '../../hooks/useAutoSync';
 import { getTicketDataForSale, ParsedTicketData } from '../../utils/ticketParser';
 import { formatDateMX } from '../../utils/timezone';
+import { supabase } from '../../lib/supabase';
 
 export function ReportesVentas() {
   const { sales, loading, error } = useSales();
@@ -31,18 +32,53 @@ export function ReportesVentas() {
       
       console.log('Loading payment methods for', sales.length, 'sales in parallel');
       
-      // Process in parallel batches of 10 for efficiency
-      const batchSize = 10;
       const methods: Record<string, string> = {};
-      
-      for (let i = 0; i < sales.length; i += batchSize) {
-        const batch = sales.slice(i, i + batchSize);
+
+      // Query real payment methods from payments table first (P1-2)
+      const labelForMethod = (m: string): string => {
+        switch ((m || '').toLowerCase()) {
+          case 'cash': return 'Efectivo';
+          case 'card': return 'Tarjeta';
+          case 'transfer': return 'Transferencia';
+          case 'cheque': return 'Cheque';
+          case 'vales': return 'Vale';
+          case 'anticipo': return 'Anticipo';
+          case 'credit': return 'Crédito';
+          default: return m || 'Efectivo';
+        }
+      };
+
+      const saleIds = sales.map(s => s.id);
+      const { data: paymentRows } = await supabase
+        .from('payments')
+        .select('sale_id, payment_method, amount')
+        .in('sale_id', saleIds);
+
+      const paymentsBySale: Record<string, Set<string>> = {};
+      for (const p of paymentRows || []) {
+        const sid = (p as any).sale_id;
+        const pm = (p as any).payment_method;
+        if (!sid || !pm) continue;
+        if (!paymentsBySale[sid]) paymentsBySale[sid] = new Set();
+        paymentsBySale[sid].add(labelForMethod(pm));
+      }
+
+      for (const [sid, set] of Object.entries(paymentsBySale)) {
+        const arr = Array.from(set);
+        methods[sid] = arr.length > 1 ? `Mixto (${arr.join(' + ')})` : arr[0];
+      }
+      setPaymentMethods(prev => ({ ...prev, ...methods }));
+
+      // Fall back to ticket Storage only for sales without rows in payments table
+      const missingSales = sales.filter(s => !methods[s.id]);
+      const batchSize = 20;
+      for (let i = 0; i < missingSales.length; i += batchSize) {
+        const batch = missingSales.slice(i, i + batchSize);
         const results = await Promise.all(
           batch.map(async (sale) => {
             try {
               const ticketData = await getTicketDataForSale(sale.id);
               if (ticketData && ticketData.paymentMethod) {
-                console.log('Found payment method:', ticketData.paymentMethod, 'for folio:', sale.id.slice(-6).toUpperCase());
                 return { saleId: sale.id, method: ticketData.paymentMethod };
               }
             } catch (e) {
@@ -56,7 +92,6 @@ export function ReportesVentas() {
           if (r) methods[r.saleId] = r.method;
         });
         
-        // Update state progressively for better UX
         setPaymentMethods(prev => ({ ...prev, ...methods }));
       }
       
@@ -99,7 +134,7 @@ export function ReportesVentas() {
       cliente: sale.client_name,
       razon_social: sale.client_name, // En un sistema real vendría de la tabla de clientes
       producto: item.product_name,
-      um: 'PZA', // Unidad de medida - vendría del producto
+      um: products?.find(p => p.id === item.product_id || p.name === item.product_name)?.unit || 'PZA',
       num_precio: `Precio ${item.price_level || 1}`, // Número de precio utilizado
       cantidad: item.quantity,
       precio_unit: item.price,

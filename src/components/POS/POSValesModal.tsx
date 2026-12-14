@@ -65,6 +65,8 @@ export function POSValesModal({ onClose }: POSValesModalProps) {
   const [saleItems, setSaleItems] = useState<SaleItem[]>([]);
   const [loadingSaleItems, setLoadingSaleItems] = useState(false);
   const [returnType, setReturnType] = useState<'vale' | 'efectivo'>('vale');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [alreadyReturnedAmount, setAlreadyReturnedAmount] = useState(0);
   const [currentCashRegister, setCurrentCashRegister] = useState<string | null>(null);
   const [newVale, setNewVale] = useState({
     folio_remision: '',
@@ -245,11 +247,29 @@ export function POSValesModal({ onClose }: POSValesModalProps) {
     setShowSalesDropdown(false);
 
     setLoadingSaleItems(true);
+    setAlreadyReturnedAmount(0);
     try {
-      const { data: items, error } = await supabase
-        .from('sale_items')
-        .select('id, product_id, product_name, quantity, price, total')
-        .eq('sale_id', sale.id);
+      const saleFolio = sale.id.slice(-8).toUpperCase();
+      const [{ data: items, error }, { data: prevVales }, { data: prevCashReturns }] = await Promise.all([
+        supabase
+          .from('sale_items')
+          .select('id, product_id, product_name, quantity, price, total')
+          .eq('sale_id', sale.id),
+        supabase
+          .from('vales_devolucion')
+          .select('importe')
+          .eq('folio_remision', saleFolio),
+        supabase
+          .from('cash_movements')
+          .select('monto')
+          .ilike('cargo', 'DEVOLUCION EFECTIVO:%')
+          .ilike('descripcion', `%Venta: ${saleFolio}%`)
+          .neq('estatus', false)
+      ]);
+
+      const returnedVales = (prevVales || []).reduce((s, v) => s + (Number(v.importe) || 0), 0);
+      const returnedCash = (prevCashReturns || []).reduce((s, m) => s + (Number(m.monto) || 0), 0);
+      setAlreadyReturnedAmount(parseFloat((returnedVales + returnedCash).toFixed(2)));
 
       if (!error && items) {
         setSaleItems(items.map(item => ({ ...item, return_quantity: 0 })));
@@ -281,6 +301,8 @@ export function POSValesModal({ onClose }: POSValesModalProps) {
     .join(', ');
 
   const handleCreateVale = async () => {
+    if (isSubmitting) return;
+
     if (!newVale.cliente_id.trim()) {
       alert('Por favor seleccione un cliente');
       return;
@@ -299,7 +321,37 @@ export function POSValesModal({ onClose }: POSValesModalProps) {
       return;
     }
 
+    setIsSubmitting(true);
     try {
+      // Server-side check against cumulative returns for this sale (prevents returning the same item twice)
+      if (selectedSale) {
+        const saleFolio = selectedSale.id.slice(-8).toUpperCase();
+        const [{ data: existingVales }, { data: existingCashReturns }] = await Promise.all([
+          supabase
+            .from('vales_devolucion')
+            .select('importe')
+            .eq('folio_remision', saleFolio),
+          supabase
+            .from('cash_movements')
+            .select('monto')
+            .ilike('cargo', 'DEVOLUCION EFECTIVO:%')
+            .ilike('descripcion', `%Venta: ${saleFolio}%`)
+            .neq('estatus', false)
+        ]);
+        const prevReturned =
+          (existingVales || []).reduce((s, v) => s + (Number(v.importe) || 0), 0) +
+          (existingCashReturns || []).reduce((s, m) => s + (Number(m.monto) || 0), 0);
+        const maxAllowed = Math.max(0, parseFloat((selectedSale.total - prevReturned).toFixed(2)));
+        setAlreadyReturnedAmount(parseFloat(prevReturned.toFixed(2)));
+        if (returnTotal > maxAllowed + 0.01) {
+          alert(
+            maxAllowed <= 0
+              ? `Esta venta (${saleFolio}) ya fue devuelta en su totalidad ($${prevReturned.toFixed(2)}).`
+              : `El monto a devolver ($${returnTotal.toFixed(2)}) supera el saldo devolvible de esta venta ($${maxAllowed.toFixed(2)} disponibles; ya devuelto: $${prevReturned.toFixed(2)}).`
+          );
+          return;
+        }
+      }
       if (returnType === 'efectivo') {
         const { error: movError } = await supabase
           .from('cash_movements')
@@ -475,6 +527,8 @@ export function POSValesModal({ onClose }: POSValesModalProps) {
     } catch (err) {
       console.error('Error creating vale/refund:', err);
       alert('Error al procesar la devolución');
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -1398,16 +1452,20 @@ ${separator}
                 <div className="flex space-x-3">
                   <button
                     onClick={handleCreateVale}
-                    disabled={!hasReturnItems || !newVale.cliente_id}
+                    disabled={isSubmitting || !hasReturnItems || !newVale.cliente_id}
                     className={`flex-1 px-4 py-3 text-white rounded-lg font-medium transition ${
-                      !hasReturnItems || !newVale.cliente_id 
+                      isSubmitting || !hasReturnItems || !newVale.cliente_id 
                         ? 'bg-gray-300 cursor-not-allowed' 
                         : returnType === 'efectivo'
                           ? 'bg-gradient-to-r from-green-500 to-green-600 hover:opacity-90'
                           : 'bg-gradient-to-r from-orange-500 to-red-500 hover:opacity-90'
                     }`}
                   >
-                    {returnType === 'efectivo' ? 'Devolver en Efectivo' : 'Crear Vale de Devolución'}
+                    {isSubmitting
+                      ? 'Procesando...'
+                      : returnType === 'efectivo'
+                        ? 'Devolver en Efectivo'
+                        : 'Crear Vale de Devolución'}
                   </button>
                   <button
                     onClick={() => setShowForm(false)}

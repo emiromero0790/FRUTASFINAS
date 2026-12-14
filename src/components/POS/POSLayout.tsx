@@ -28,6 +28,7 @@ import { queueOfflineSale, clearPendingSales } from '../../db/indexeddb';
 import { v4 as uuidv4 } from 'uuid';
 import { useAuth } from '../../context/AuthContext';
 import { formatDateMX } from '../../utils/timezone';
+import { encodeMixedPaymentMethod } from '../../utils/cashRegisterDeletions';
 
 // Helper function to upload ticket to Supabase Storage
 const uploadTicketToStorage = async (saleId: string, ticketContent: string, ticketType: 'regular' | 'credit_client' | 'credit_caja' | 'pre' = 'regular') => {
@@ -293,6 +294,7 @@ export function POSLayout() {
         setDistributionProducts(productsForDistribution);
         setCurrentDistributionIndex(0);
         setWarehouseDistributionData({});
+        localStorage.removeItem('warehouseDistribution');
         setShowWarehouseModal(true);
       }
     };
@@ -305,17 +307,22 @@ export function POSLayout() {
         document.getElementById('product-search')?.focus();
       } else if (e.key === 'F12') {
         e.preventDefault();
-        if (currentOrder && currentOrder.items.length > 0) {
-          handleOpenPaymentModal();
+        if (currentOrder && currentOrder.items.length > 0 && !showPaymentModal && !showWarehouseModal) {
+          window.dispatchEvent(new CustomEvent('startWarehouseDistribution', {
+            detail: { order: currentOrder }
+          }));
         }
       } else if (e.key === 'Escape') {
         setShowPaymentModal(false);
         setShowOrdersModal(false);
         setShowCashModal(false);
         setShowTaraModal(false);
+        setShowWarehouseModal(false);
+        setShowCashMovementsModal(false);
         setShowCreditPaymentsModal(false);
         setShowAdvancesModal(false);
         setShowCashCutsModal(false);
+        localStorage.removeItem('warehouseDistribution');
       }
     };
 
@@ -324,7 +331,7 @@ export function POSLayout() {
       document.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('startWarehouseDistribution', handleStartWarehouseDistribution as EventListener);
     };
-  }, [currentOrder]);
+  }, [currentOrder, showPaymentModal, showWarehouseModal]);
 
   const handleAddProduct = (product: POSProduct) => {
     try {
@@ -658,7 +665,7 @@ export function POSLayout() {
           if (paymentData.cashAmount > 0) {
             alert(`✅ Pago con vale procesado - Solo se registró como venta: $${paymentData.cashAmount.toFixed(2)}`);
           } else {
-            alert('✅ Pago con vale procesado - No se registró como venta (vale cubrió el total)');
+            alert('✅ Venta pagada con vale registrada correctamente');
           }
         } else if (paymentData.method === 'anticipo' && paymentData.selectedAnticipo || (paymentData.totalAnticiposAmount && paymentData.totalAnticiposAmount > 0)) {
           // For anticipo payments (legacy or unified design), save order first then process with anticipo data
@@ -944,10 +951,14 @@ export function POSLayout() {
         else if (pm === 'card') editCardPaid += amt;
         else if (pm === 'transfer') editTransferPaid += amt;
       }
-      // Derive dominant payment method from payments table
-      const derivedPaymentMethodEdit = Object.keys(paymentTotalsForArchive).length > 0
-        ? Object.entries(paymentTotalsForArchive).sort((a, b) => b[1] - a[1])[0][0]
-        : null;
+      // Derive payment method from payments table (preserving exact mixed breakdown for cash register reconciliation)
+      const editPmKeys = Object.keys(paymentTotalsForArchive).filter(k => k !== 'unknown');
+      const derivedPaymentMethodEdit =
+        editPmKeys.length > 1
+          ? encodeMixedPaymentMethod(paymentTotalsForArchive)
+          : editPmKeys.length === 1
+            ? editPmKeys[0]
+            : null;
 
       // Step 3: Archive sale to deleted_sales BEFORE deleting (wrapped in try/catch so it doesn't block)
       const { data: fullSaleForArchive } = await supabase
@@ -1057,10 +1068,23 @@ export function POSLayout() {
         console.log(`✅ Cash register expected_cash updated after edit — register: ${cashRegEdit.id}, editCashPaid: ${editCashPaid}`);
       }
 
-      // Step 4: Create new order in tab with reference to original
+      // Step 4: Create new order in tab with reference to original, preserving original item price levels
       const originalRef = order.id.slice(-6).toUpperCase();
+      const preservedItems = (order.items || []).map(item => {
+        if (item.price_level) return item;
+        const catalogProduct = products.find(p => p.id === item.product_id);
+        let inferredLevel: 1 | 2 | 3 | 4 | 5 = 1;
+        if (catalogProduct?.prices) {
+          const matchedLevel = ([1, 2, 3, 4, 5] as const).find(
+            lvl => Math.abs((catalogProduct.prices?.[`price${lvl}` as keyof typeof catalogProduct.prices] || 0) - item.unit_price) < 0.01
+          );
+          if (matchedLevel) inferredLevel = matchedLevel;
+        }
+        return { ...item, price_level: inferredLevel };
+      });
       const editedOrder: POSOrder = {
         ...order,
+        items: preservedItems,
         id: `temp-edit-${Date.now()}`,
         status: 'draft',
         observations: `*** VENTA MODIFICADA *** Venta original: #${originalRef} | Fecha original: ${order.date} | ${order.observations || ''}`.trim(),
@@ -1602,6 +1626,7 @@ SISTEMA ERP DURAN
             setDistributionProducts([]);
             setCurrentDistributionIndex(0);
             setWarehouseDistributionData({});
+            localStorage.removeItem('warehouseDistribution');
           }}
           onConfirm={(product, quantity, warehouseDistribution) => {
             // Store distribution for this product

@@ -284,19 +284,16 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
     }
   }, [amountToPay, loadingOrderData]);
 
-  // Fetch client vales when client changes (always visible in unified view)
+  // Fetch client vales when client changes (including Cliente General)
   React.useEffect(() => {
     const loadVales = async () => {
-      if (!client || client.id === null || client.name === 'Cliente General') {
-        setClientVales([]);
-        return;
-      }
+      const clientNameToSearch = client?.name || 'Cliente General';
       setLoadingVales(true);
       try {
         const { data, error } = await supabase
           .from('vales_devolucion')
           .select('*')
-          .eq('cliente', client.name)
+          .eq('cliente', clientNameToSearch)
           .gt('disponible', 0)
           .order('created_at', { ascending: false });
 
@@ -684,8 +681,32 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
     // Update paymentBreakdown to match unified payments
     setPaymentBreakdown(syncedBreakdown);
     
+    // Reject negative payment amounts (P0-14)
+    if (
+      unifiedPayments.efectivo < 0 ||
+      unifiedPayments.tarjeta < 0 ||
+      unifiedPayments.transferencia < 0 ||
+      unifiedPayments.credito < 0 ||
+      unifiedPayments.cheque < 0
+    ) {
+      alert('No se permiten montos negativos en los métodos de pago');
+      setIsProcessingPayment(false);
+      return;
+    }
+
+    // Reject card/transfer/cheque exceeding remaining balance after vales, anticipos and credit (P0-14)
+    const valesAppliedCheck = Math.min(totalValesAmount, actualAmountToPay);
+    const anticiposAppliedCheck = Math.min(totalAnticiposAmount, Math.max(0, actualAmountToPay - valesAppliedCheck));
+    const maxNonCashAllowed = Math.max(0, actualAmountToPay - valesAppliedCheck - anticiposAppliedCheck - unifiedPayments.credito);
+    const electronicPayments = unifiedPayments.tarjeta + unifiedPayments.transferencia + unifiedPayments.cheque;
+    if (electronicPayments > maxNonCashAllowed + 0.01) {
+      alert(`El pago con tarjeta, transferencia o cheque ($${electronicPayments.toFixed(2)}) no puede superar el saldo por pagar ($${maxNonCashAllowed.toFixed(2)}). Solo el efectivo puede generar cambio.`);
+      setIsProcessingPayment(false);
+      return;
+    }
+
     // Calculate total unified payment (including vales and anticipos)
-    const totalUnifiedPayment = unifiedPayments.efectivo + unifiedPayments.tarjeta + unifiedPayments.transferencia + unifiedPayments.credito + unifiedPayments.cheque + totalValesAmount + totalAnticiposAmount;
+    const totalUnifiedPayment = unifiedPayments.efectivo + unifiedPayments.tarjeta + unifiedPayments.transferencia + unifiedPayments.credito + unifiedPayments.cheque + valesAppliedCheck + anticiposAppliedCheck;
     const unifiedPaymentComplete = totalUnifiedPayment >= actualAmountToPay - 0.01;
     
     // Use unified payment validation for all payment methods
@@ -1569,17 +1590,19 @@ GRACIAS POR SU COMPRA
 ${new Date().toLocaleString('es-MX')}
     `;
 
-    // Create and download .txt file automatically
-    const ticketFinal = ticketContent.trim() + '\n\x0C';
-    const blob = new Blob([ticketFinal], { type: 'text/plain;charset=utf-8' });
-    const url = window.URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `Ticket_${order.id.slice(-6).toUpperCase()}_ffd.txt`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    window.URL.revokeObjectURL(url);
+    // Create and download .txt file only when Imprimir Ticket is checked
+    if (printTicket) {
+      const ticketFinal = ticketContent.trim() + '\n\x0C';
+      const blob = new Blob([ticketFinal], { type: 'text/plain;charset=utf-8' });
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Ticket_${order.id.slice(-6).toUpperCase()}_ffd.txt`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      window.URL.revokeObjectURL(url);
+    }
 
     // Return ticket content for upload with real sale ID in POSLayout
     return ticketContent;
@@ -1781,31 +1804,33 @@ ${new Date().toLocaleString('es-MX')}
 SISTEMA ERP DURAN
     `;
 
-    // Download client ticket
-    const clientFinal = clientTicketContent.trim() + '\n\x0C';
-    const clientBlob = new Blob([clientFinal], { type: 'text/plain;charset=utf-8' });
-    const clientUrl = window.URL.createObjectURL(clientBlob);
-    const clientA = document.createElement('a');
-    clientA.href = clientUrl;
-    clientA.download = `Ticket_Credito_Caja_${order.id.slice(-6).toUpperCase()}_ffd.txt`;
-    document.body.appendChild(clientA);
-    clientA.click();
-    document.body.removeChild(clientA);
-    window.URL.revokeObjectURL(clientUrl);
+    if (printTicket) {
+      // Download client ticket
+      const clientFinal = clientTicketContent.trim() + '\n\x0C';
+      const clientBlob = new Blob([clientFinal], { type: 'text/plain;charset=utf-8' });
+      const clientUrl = window.URL.createObjectURL(clientBlob);
+      const clientA = document.createElement('a');
+      clientA.href = clientUrl;
+      clientA.download = `Ticket_Credito_Caja_${order.id.slice(-6).toUpperCase()}_ffd.txt`;
+      document.body.appendChild(clientA);
+      clientA.click();
+      document.body.removeChild(clientA);
+      window.URL.revokeObjectURL(clientUrl);
 
-    // Download caja ticket after 2 seconds
-    setTimeout(() => {
-      const cajaFinal = cajaTicketContent.trim() + '\n\x0C';
-      const cajaBlob = new Blob([cajaFinal], { type: 'text/plain;charset=utf-8' });
-      const cajaUrl = window.URL.createObjectURL(cajaBlob);
-      const cajaA = document.createElement('a');
-      cajaA.href = cajaUrl;
-      cajaA.download = `Ticket_Credito_Cliente_${order.id.slice(-6).toUpperCase()}_ffd.txt`;
-      document.body.appendChild(cajaA);
-      cajaA.click();
-      document.body.removeChild(cajaA);
-      window.URL.revokeObjectURL(cajaUrl);
-    }, 2000);
+      // Download caja ticket after 2 seconds
+      setTimeout(() => {
+        const cajaFinal = cajaTicketContent.trim() + '\n\x0C';
+        const cajaBlob = new Blob([cajaFinal], { type: 'text/plain;charset=utf-8' });
+        const cajaUrl = window.URL.createObjectURL(cajaBlob);
+        const cajaA = document.createElement('a');
+        cajaA.href = cajaUrl;
+        cajaA.download = `Ticket_Credito_Cliente_${order.id.slice(-6).toUpperCase()}_ffd.txt`;
+        document.body.appendChild(cajaA);
+        cajaA.click();
+        document.body.removeChild(cajaA);
+        window.URL.revokeObjectURL(cajaUrl);
+      }, 2000);
+    }
 
     // Return ticket contents for upload with real sale ID in POSLayout
     return { clientTicket: clientTicketContent, cajaTicket: cajaTicketContent };
@@ -1999,6 +2024,7 @@ SISTEMA ERP DURAN
                       type="number"
                       step="0.01"
                       min="0"
+                      autoFocus
                       value={unifiedPayments.efectivo || ''}
                       onChange={(e) => {
                         const val = parseFloat(e.target.value) || 0;
@@ -2327,9 +2353,16 @@ SISTEMA ERP DURAN
                   {(() => {
                     // Calculate actual total after modal discount (subtract new discount, add back original if any)
                     const actualTotal = Math.max(0, amountToPay - modalDiscount + (order.discount_total || 0));
-                    const totalPagos = unifiedPayments.efectivo + unifiedPayments.tarjeta + unifiedPayments.transferencia + unifiedPayments.credito + unifiedPayments.cheque + totalValesAmount + totalAnticiposAmount;
+                    const valesApplied = Math.min(totalValesAmount, actualTotal);
+                    const valeRemaining = Math.max(0, totalValesAmount - valesApplied);
+                    const anticiposApplied = Math.min(totalAnticiposAmount, Math.max(0, actualTotal - valesApplied));
+                    const anticipoRemaining = Math.max(0, totalAnticiposAmount - anticiposApplied);
+                    const nonCashApplied = unifiedPayments.tarjeta + unifiedPayments.transferencia + unifiedPayments.credito + unifiedPayments.cheque + valesApplied + anticiposApplied;
+                    const totalPagos = unifiedPayments.efectivo + nonCashApplied;
                     const isComplete = totalPagos >= actualTotal - 0.01;
-                    const difference = totalPagos - actualTotal;
+                    const porPagar = Math.max(0, actualTotal - totalPagos);
+                    // Change ONLY comes from cash received over the cash-payable remainder (never from vales/anticipos)
+                    const cashChange = Math.max(0, unifiedPayments.efectivo - Math.max(0, actualTotal - nonCashApplied));
                     return (
                       <>
                         <div className="grid grid-cols-2 gap-2 text-sm">
@@ -2346,12 +2379,24 @@ SISTEMA ERP DURAN
                         </div>
                         <div className="border-t border-orange-200 mt-2 pt-2 flex justify-between items-center">
                           <span className="font-semibold text-gray-800">
-                            {isComplete ? 'CAMBIO:' : 'POR PAGAR:'}
+                            {isComplete ? 'CAMBIO EN EFECTIVO:' : 'POR PAGAR:'}
                           </span>
                           <span className={`text-xl font-bold ${isComplete ? 'text-green-600' : 'text-red-600'}`}>
-                            ${Math.abs(difference).toFixed(2)}
+                            ${(isComplete ? cashChange : porPagar).toFixed(2)}
                           </span>
                         </div>
+                        {valeRemaining > 0 && (
+                          <div className="mt-1 flex justify-between items-center text-xs text-pink-700 font-semibold">
+                            <span>Saldo restante del vale:</span>
+                            <span className="font-mono">${valeRemaining.toFixed(2)}</span>
+                          </div>
+                        )}
+                        {anticipoRemaining > 0 && (
+                          <div className="mt-1 flex justify-between items-center text-xs text-teal-700 font-semibold">
+                            <span>Saldo restante del anticipo:</span>
+                            <span className="font-mono">${anticipoRemaining.toFixed(2)}</span>
+                          </div>
+                        )}
                         <div className="mt-2 pt-2 border-t border-orange-200 text-xs space-y-1">
                           <div className="flex justify-between text-green-700">
                             <span>Efectivo en caja:</span>

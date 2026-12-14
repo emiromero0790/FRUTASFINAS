@@ -40,16 +40,20 @@ export function POSTaraModal({ product, quantity, priceLevel, client, onClose, o
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
         onClose();
       }
       if (e.key === 'Enter' && selectedTara && pesoBruto > 0) {
+        e.preventDefault();
+        e.stopPropagation();
         handleConfirm();
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [selectedTara, pesoBruto]);
+  }, [selectedTara, pesoBruto, cantidadCajas, currentPriceLevel]);
 
   const handleTaraInput = (value: string) => {
     setTaraInputValue(value);

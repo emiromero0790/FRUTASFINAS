@@ -9,6 +9,7 @@ import { useAuth } from '../../context/AuthContext';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { formatDateMX } from '../../utils/timezone';
+import { summarizeDeletedSales } from '../../utils/cashRegisterDeletions';
 
 
 
@@ -136,7 +137,32 @@ export function POSCashCutsModal({ onClose, isOnline = true }: POSCashCutsModalP
         const { data: movements, error: movementsError } = await movementsQuery;
         if (movementsError) throw movementsError;
         const totalExpenses = (movements || []).reduce((sum, m) => sum + Number(m.monto || 0), 0);
-        const expectedCash = Number(register.opening_amount) + Number(register.total_cash) - totalExpenses;
+
+        // Subtract deleted/edited sales so Mis Cortes matches Corte de Caja exactly (P0-18)
+        let liveSalesQ = supabase
+          .from('sales')
+          .select('id')
+          .eq('created_by', register.user_id)
+          .gte('created_at', register.opened_at)
+          .neq('status', 'deleted');
+        if (register.closed_at) liveSalesQ = liveSalesQ.lte('created_at', register.closed_at);
+        const [{ data: liveSales }, { data: deletedRows }] = await Promise.all([
+          liveSalesQ,
+          supabase
+            .from('deleted_sales')
+            .select('total, payment_method, deletion_type, original_sale_id, deleted_at')
+            .eq('caja_id', register.id)
+        ]);
+        const delSummary = summarizeDeletedSales(
+          deletedRows || [],
+          new Set((liveSales || []).map(s => s.id))
+        );
+        const netTotalCash = Math.max(0, Number(register.total_cash || 0) - delSummary.cash);
+        const netTotalCard = Math.max(0, Number(register.total_card || 0) - delSummary.card);
+        const netTotalTransfer = Math.max(0, Number(register.total_transfer || 0) - delSummary.transfer);
+        const netTotalSales = Math.max(0, Number(register.total_sales || 0) - delSummary.total);
+
+        const expectedCash = Number(register.opening_amount) + netTotalCash - totalExpenses;
         const difference = register.closed_at ? Number(register.closing_amount || 0) - expectedCash : 0;
 
         
@@ -151,13 +177,13 @@ export function POSCashCutsModal({ onClose, isOnline = true }: POSCashCutsModalP
 
           closing_amount: register.closing_amount || 0,
 
-          total_cash: register.total_cash,
+          total_cash: netTotalCash,
 
-          total_card: register.total_card,
+          total_card: netTotalCard,
 
-          total_transfer: register.total_transfer,
+          total_transfer: netTotalTransfer,
 
-          total_sales: register.total_sales || 0,
+          total_sales: netTotalSales,
           total_expenses: totalExpenses,
 
           difference: difference,

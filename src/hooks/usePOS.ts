@@ -629,6 +629,137 @@ export function usePOS() {
         selectedAnticipo: paymentData.selectedAnticipo ? 'yes' : 'no'
       });
       
+      // Centralized, validated stock deduction helper (guarantees products.stock === sum(stock_almacenes) for ALL payment methods)
+      const deductItemsStock = async (
+        items: Array<{ product_id: string; product_name: string; quantity: number }>,
+        distMap: Record<string, Array<{ warehouse_id: string; warehouse_name: string; quantity: number }>>,
+        refPrefix: string,
+        saleDate: string
+      ) => {
+        // Look up BODEGA as default fallback warehouse so stock_almacenes always stays in sync
+        let defaultWarehouse: { id: string; nombre: string } | null = null;
+        const getDefaultWarehouse = async () => {
+          if (defaultWarehouse) return defaultWarehouse;
+          const { data: bodega } = await supabase
+            .from('almacenes')
+            .select('id, nombre')
+            .ilike('nombre', 'BODEGA')
+            .limit(1)
+            .maybeSingle();
+          if (bodega) {
+            defaultWarehouse = bodega;
+            return defaultWarehouse;
+          }
+          const { data: firstWh } = await supabase
+            .from('almacenes')
+            .select('id, nombre')
+            .eq('activo', true)
+            .limit(1)
+            .maybeSingle();
+          defaultWarehouse = firstWh || null;
+          return defaultWarehouse;
+        };
+
+        for (const item of items) {
+          const itemQty = Number(item.quantity) || 0;
+          if (itemQty <= 0) continue;
+
+          const rawDist = distMap?.[item.product_id];
+          const distTotal = Array.isArray(rawDist)
+            ? rawDist.reduce((sum, d) => sum + (Number(d.quantity) || 0), 0)
+            : 0;
+          const isValidDist =
+            Array.isArray(rawDist) &&
+            rawDist.length > 0 &&
+            Math.abs(distTotal - itemQty) < 0.01;
+
+          let effectiveDist: Array<{ warehouse_id: string; warehouse_name: string; quantity: number }>;
+          if (isValidDist) {
+            effectiveDist = rawDist;
+          } else {
+            const fallbackWh = await getDefaultWarehouse();
+            effectiveDist = fallbackWh
+              ? [{ warehouse_id: fallbackWh.id, warehouse_name: fallbackWh.nombre, quantity: itemQty }]
+              : [];
+          }
+
+          if (effectiveDist.length > 0) {
+            for (const dist of effectiveDist) {
+              const distQty = Number(dist.quantity) || 0;
+              if (distQty <= 0) continue;
+
+              await supabase
+                .from('inventory_movements')
+                .insert({
+                  product_id: item.product_id,
+                  product_name: item.product_name,
+                  type: 'salida',
+                  quantity: distQty,
+                  date: saleDate,
+                  reference: `${refPrefix}-${dist.warehouse_name}`,
+                  user_name: user?.name || 'POS User',
+                  created_by: user?.id
+                });
+
+              const { data: currentStock, error: fetchError } = await supabase
+                .from('stock_almacenes')
+                .select('stock')
+                .eq('almacen_id', dist.warehouse_id)
+                .eq('product_id', item.product_id)
+                .maybeSingle();
+
+              if (fetchError && fetchError.code !== 'PGRST116') {
+                throw fetchError;
+              }
+
+              const newWarehouseStock = parseFloat(((Number(currentStock?.stock) || 0) - distQty).toFixed(3));
+              if (currentStock) {
+                await supabase
+                  .from('stock_almacenes')
+                  .update({ stock: newWarehouseStock })
+                  .eq('almacen_id', dist.warehouse_id)
+                  .eq('product_id', item.product_id);
+              } else {
+                await supabase
+                  .from('stock_almacenes')
+                  .insert({
+                    almacen_id: dist.warehouse_id,
+                    product_id: item.product_id,
+                    stock: newWarehouseStock
+                  });
+              }
+            }
+          } else {
+            await supabase
+              .from('inventory_movements')
+              .insert({
+                product_id: item.product_id,
+                product_name: item.product_name,
+                type: 'salida',
+                quantity: itemQty,
+                date: saleDate,
+                reference: refPrefix,
+                user_name: user?.name || 'POS User',
+                created_by: user?.id
+              });
+          }
+
+          const { data: product } = await supabase
+            .from('products')
+            .select('stock')
+            .eq('id', item.product_id)
+            .single();
+
+          if (product) {
+            const newProductStock = parseFloat(((Number(product.stock) || 0) - itemQty).toFixed(3));
+            await supabase
+              .from('products')
+              .update({ stock: newProductStock })
+              .eq('id', item.product_id);
+          }
+        }
+      };
+
       // Get warehouse distribution from paymentData or localStorage
       const warehouseDistribution = paymentData.warehouseDistribution || 
         JSON.parse(localStorage.getItem('warehouseDistribution') || '{}');
@@ -653,108 +784,13 @@ export function usePOS() {
         console.log('📦 Processing inventory for vale payment with items:', currentOrderItems);
         console.log('📦 Using warehouse distribution:', warehouseDistribution);
         
-        // Process inventory movements for each item
-        for (const item of currentOrderItems) {
-          const itemDistribution = warehouseDistribution[item.product_id];
-          
-          if (itemDistribution && itemDistribution.length > 0) {
-            // Process each warehouse distribution for this item
-            for (const dist of itemDistribution) {
-              // Create inventory movement for each warehouse
-              await supabase
-                .from('inventory_movements')
-                .insert({
-                  product_id: item.product_id,
-                  product_name: item.product_name,
-                  type: 'salida',
-                  quantity: dist.quantity,
-                  date: new Date().toISOString().split('T')[0],
-                  reference: `POS-VALE-${orderId.slice(-6)}-${dist.warehouse_name}`,
-                  user_name: user?.name || 'POS User',
-                  created_by: user?.id
-                });
-
-              // Update warehouse-specific stock
-              const { data: currentStock, error: fetchError } = await supabase
-                .from('stock_almacenes')
-                .select('stock')
-                .eq('almacen_id', dist.warehouse_id)
-                .eq('product_id', item.product_id)
-                .maybeSingle();
-
-              if (fetchError && fetchError.code !== 'PGRST116') {
-                throw fetchError;
-              }
-
-              const newWarehouseStock = (currentStock?.stock || 0) - dist.quantity;
-              
-              if (currentStock) {
-                // Update existing warehouse stock
-                await supabase
-                  .from('stock_almacenes')
-                  .update({ stock: Math.max(0, parseFloat(newWarehouseStock.toFixed(3))) })
-                  .eq('almacen_id', dist.warehouse_id)
-                  .eq('product_id', item.product_id);
-              } else {
-                // Create new warehouse stock record with negative stock
-                await supabase
-                  .from('stock_almacenes')
-                  .insert({
-                    almacen_id: dist.warehouse_id,
-                    product_id: item.product_id,
-                    stock: Math.max(0, parseFloat((-dist.quantity).toFixed(3)))
-                  });
-              }
-            }
-            
-            // Update general product stock with total distributed quantity
-            const totalDistributedForItem = itemDistribution.reduce((sum, dist) => sum + dist.quantity, 0);
-            const { data: product } = await supabase
-              .from('products')
-              .select('stock')
-              .eq('id', item.product_id)
-              .single();
-
-            if (product) {
-              await supabase
-                .from('products')
-                .update({ stock: Math.max(0, parseFloat((product.stock - totalDistributedForItem).toFixed(3))) })
-                .eq('id', item.product_id);
-              
-              console.log(`📦 Stock updated for ${item.product_name}: ${product.stock} → ${Math.max(0, parseFloat((product.stock - totalDistributedForItem).toFixed(3)))}`);
-            }
-          } else {
-            // Fallback: No warehouse distribution, use general stock
-            await supabase
-              .from('inventory_movements')
-              .insert({
-                product_id: item.product_id,
-                product_name: item.product_name,
-                type: 'salida',
-                quantity: item.quantity,
-                date: new Date().toISOString().split('T')[0],
-                reference: `POS-VALE-${orderId.slice(-6)}`,
-                user_name: user?.name || 'POS User',
-                created_by: user?.id
-              });
-
-            // Update general product stock
-            const { data: product } = await supabase
-              .from('products')
-              .select('stock')
-              .eq('id', item.product_id)
-              .single();
-
-            if (product) {
-              await supabase
-                .from('products')
-                .update({ stock: Math.max(0, parseFloat((product.stock - item.quantity).toFixed(3))) })
-                .eq('id', item.product_id);
-              
-              console.log(`📦 Stock updated for ${item.product_name}: ${product.stock} → ${Math.max(0, parseFloat((product.stock - item.quantity).toFixed(3)))}`);
-            }
-          }
-        }
+        // Process inventory movements for each item (validated against item quantities + warehouse sync)
+        await deductItemsStock(
+          currentOrderItems,
+          warehouseDistribution,
+          `POS-VALE-${orderId.slice(-6)}`,
+          new Date().toISOString().split('T')[0]
+        );
         
         // Update vale balance
         const valeAmount = paymentData.valeAmount || Math.min(paymentData.selectedVale.disponible, paymentData.amount);
@@ -793,89 +829,125 @@ export function usePOS() {
           throw new Error('Error al actualizar el vale de devolución');
         }
         
-        // If there's any non-vale amount (cash, card, transfer, cheque, OR credit), create sale record
-        if (nonValeAmount > 0) {
-          console.log('💰 Creating sale record for non-vale portion:', nonValeAmount);
-          
-          const saleStatus = creditAmount > 0 ? 'pending' : 'paid';
-          
-          const { data: newSale, error: createError } = await supabase
-            .from('sales')
-            .insert({
-              client_id: currentOrderItems[0]?.client_id || null,
-              client_name: currentOrderItems[0]?.client_name || 'Cliente General',
-              date: new Date().toISOString().split('T')[0],
-              total: nonValeAmount, // All non-vale amounts
-              amount_paid: paidNonCreditAmount, // Cash + card + transfer + cheque
-              remaining_balance: creditAmount, // Credit goes to remaining balance
-              status: saleStatus,
-              created_by: user?.id,
-              caja_id: cashRegister?.id || null
-            })
-            .select()
+        // Always create a sale record (even when vale covers 100%) so inventory, tickets, returns and reports match
+        const fullSaleTotal = parseFloat((valeAmount + nonValeAmount).toFixed(2));
+        const saleStatus = creditAmount > 0 ? 'pending' : 'paid';
+        const totalPaidWithVale = parseFloat((valeAmount + paidNonCreditAmount).toFixed(2));
+
+        const { data: newSale, error: createError } = await supabase
+          .from('sales')
+          .insert({
+            client_id: currentOrderItems[0]?.client_id || null,
+            client_name: currentOrderItems[0]?.client_name || 'Cliente General',
+            date: new Date().toISOString().split('T')[0],
+            total: fullSaleTotal,
+            amount_paid: totalPaidWithVale,
+            remaining_balance: creditAmount,
+            status: saleStatus,
+            created_by: user?.id,
+            caja_id: cashRegister?.id || null
+          })
+          .select()
+          .single();
+
+        if (createError) {
+          console.error('Error creating sale with vale:', createError);
+          throw new Error('Error al crear la venta');
+        }
+
+        const saleItems = currentOrderItems.map((item: any) => ({
+          sale_id: newSale.id,
+          product_id: item.product_id,
+          product_name: item.product_name,
+          quantity: item.quantity,
+          price: item.unit_price,
+          total: item.total
+        }));
+
+        if (saleItems.length > 0) {
+          const { error: itemsError } = await supabase
+            .from('sale_items')
+            .insert(saleItems);
+
+          if (itemsError) {
+            console.error('Error creating sale items:', itemsError);
+          }
+        }
+
+        // Record payment rows for vale and any complement methods
+        const valeRef = paymentData.selectedVale?.folio_vale || `VALE-${Date.now().toString().slice(-6)}`;
+        if (valeAmount > 0) {
+          await supabase.from('payments').insert({
+            sale_id: newSale.id,
+            amount: valeAmount,
+            payment_method: 'vales',
+            reference: valeRef,
+            created_by: user?.id
+          });
+        }
+        if (cashAmount > 0) {
+          await supabase.from('payments').insert({
+            sale_id: newSale.id,
+            amount: cashAmount,
+            payment_method: 'cash',
+            reference: valeRef,
+            created_by: user?.id
+          });
+        }
+        if (cardAmount > 0) {
+          await supabase.from('payments').insert({
+            sale_id: newSale.id,
+            amount: cardAmount,
+            payment_method: 'card',
+            reference: valeRef,
+            created_by: user?.id
+          });
+        }
+        if (transferAmount > 0) {
+          await supabase.from('payments').insert({
+            sale_id: newSale.id,
+            amount: transferAmount,
+            payment_method: 'transfer',
+            reference: valeRef,
+            created_by: user?.id
+          });
+        }
+        if (chequeAmount > 0) {
+          await supabase.from('payments').insert({
+            sale_id: newSale.id,
+            amount: chequeAmount,
+            payment_method: 'cheque',
+            reference: valeRef,
+            created_by: user?.id
+          });
+        }
+
+        // Update client balance if there's credit
+        if (creditAmount > 0 && currentOrderItems[0]?.client_id) {
+          const { data: clientData } = await supabase
+            .from('clients')
+            .select('balance')
+            .eq('id', currentOrderItems[0].client_id)
             .single();
 
-          if (createError) {
-            console.error('Error creating sale with non-vale amount:', createError);
-            throw new Error('Error al crear la venta');
+          if (clientData) {
+            const newBalance = (clientData.balance || 0) + creditAmount;
+            await supabase
+              .from('clients')
+              .update({ balance: newBalance })
+              .eq('id', currentOrderItems[0].client_id);
           }
-          
-           // Create sale items with original quantities and totals.
-           // sale.total = nonValeAmount (cash/card/credit received, excluding vale),
-           // but the items always reflect the full real quantities.
-           const saleItems = currentOrderItems.map((item: any) => ({
-             sale_id: newSale.id,
-             product_id: item.product_id,
-             product_name: item.product_name,
-             quantity: item.quantity, // Original integer quantity — never scale
-             price: item.unit_price,
-             total: item.total // Original item total — never scale
-           }));
-
-           if (saleItems.length > 0) {
-             const { error: itemsError } = await supabase
-               .from('sale_items')
-               .insert(saleItems);
-
-             if (itemsError) {
-               console.error('Error creating sale items:', itemsError);
-             }
-           }
-           
-           // Update client balance if there's credit
-           if (creditAmount > 0 && currentOrderItems[0]?.client_id) {
-             const { data: clientData } = await supabase
-               .from('clients')
-               .select('balance')
-               .eq('id', currentOrderItems[0].client_id)
-               .single();
-
-             if (clientData) {
-               const newBalance = (clientData.balance || 0) + creditAmount;
-               await supabase
-                 .from('clients')
-                 .update({ balance: newBalance })
-                 .eq('id', currentOrderItems[0].client_id);
-               console.log(`💳 Client balance updated: +$${creditAmount} (new balance: $${newBalance})`);
-             }
-           }
-           
-           // Update cash register with all non-vale payment types and total_sales
-           await updateCashRegisterTotals('mixed', 0, {
-             cash: cashAmount,
-             card: cardAmount,
-             transfer: transferAmount,
-             credit: 0
-           }, nonValeAmount);
-           console.log(`💰 Cash register updated: cash=$${cashAmount}, card=$${cardAmount}, transfer=$${transferAmount}, total_sales +$${nonValeAmount}`);
-           
-          console.log(`✅ Sale created with non-vale amount: ${nonValeAmount}`);
-          
-          return { newAmountPaid: paidNonCreditAmount, newRemainingBalance: creditAmount, newStatus: saleStatus, saleId: newSale.id };
-        } else {
-          console.log('🚫 Vale covers full amount - NO sale record created');
-          return { newAmountPaid: 0, newRemainingBalance: 0, newStatus: 'paid', saleId: null };
         }
+
+        // Update cash register: cash/card/transfer only add real money received; total_sales includes full sale
+        await updateCashRegisterTotals('mixed', 0, {
+          cash: cashAmount,
+          card: cardAmount,
+          transfer: transferAmount,
+          credit: 0
+        }, fullSaleTotal);
+
+        return { newAmountPaid: totalPaidWithVale, newRemainingBalance: creditAmount, newStatus: saleStatus, saleId: newSale.id };
       }
       
       // For non-vale payments or existing orders, get current order data
@@ -957,36 +1029,13 @@ export function usePOS() {
           }
         }
 
-        // Process inventory movements and update stock for mixed payments with credit
-        for (const item of orderData.sale_items) {
-          // Create inventory movement
-          await supabase
-            .from('inventory_movements')
-            .insert({
-              product_id: item.product_id,
-              product_name: item.product_name,
-              type: 'salida',
-              quantity: item.quantity,
-              date: orderData.date,
-              reference: `POS-MIX-${orderId.slice(-6)}`,
-              user_name: user?.name || 'POS User',
-              created_by: user?.id
-            });
-
-          // Update product stock
-          const { data: product } = await supabase
-            .from('products')
-            .select('stock')
-            .eq('id', item.product_id)
-            .single();
-
-          if (product) {
-            await supabase
-              .from('products')
-              .update({ stock: product.stock - item.quantity })
-              .eq('id', item.product_id);
-          }
-        }
+        // Process inventory movements and update stock for mixed payments with credit (both products + stock_almacenes)
+        await deductItemsStock(
+          orderData.sale_items,
+          warehouseDistribution,
+          `POS-MIX-${orderId.slice(-6)}`,
+          orderData.date
+        );
 
 
         // Update cash register with correct breakdown (cash to cash, card to card, transfer to transfer)
@@ -1048,36 +1097,13 @@ export function usePOS() {
           console.log('🔍 DEBUG Step 2 complete: Sale updated');
 
           console.log('🔍 DEBUG Step 3: Processing inventory...');
-          // Process inventory movements and update stock for paid orders
-          for (const item of orderData.sale_items) {
-            // Create inventory movement
-            await supabase
-              .from('inventory_movements')
-              .insert({
-                product_id: item.product_id,
-                product_name: item.product_name,
-                type: 'salida',
-                quantity: item.quantity,
-                date: orderData.date,
-                reference: `POS-${orderId.slice(-6)}`,
-                user_name: user?.name || 'POS User',
-                created_by: user?.id
-              });
-
-            // Update product stock
-            const { data: product } = await supabase
-              .from('products')
-              .select('stock')
-              .eq('id', item.product_id)
-              .single();
-
-            if (product) {
-              await supabase
-                .from('products')
-                .update({ stock: product.stock - item.quantity })
-                .eq('id', item.product_id);
-            }
-          }
+          // Process inventory movements and update stock for mixed payments without credit (both products + stock_almacenes)
+          await deductItemsStock(
+            orderData.sale_items,
+            warehouseDistribution,
+            `POS-MIX-${orderId.slice(-6)}`,
+            orderData.date
+          );
           console.log('🔍 DEBUG Step 3 complete: Inventory processed');
 
 
@@ -1124,109 +1150,16 @@ export function usePOS() {
           }
         }
 
-        // Process inventory movements and update stock for credit sales
-        const warehouseDistribution = paymentData.warehouseDistribution || 
+        // Process inventory movements and update stock for credit sales (both products + stock_almacenes)
+        const creditWarehouseDistribution = paymentData.warehouseDistribution ||
           JSON.parse(localStorage.getItem('warehouseDistribution') || '{}');
-        
-        console.log('Processing credit payment with warehouse distribution:', warehouseDistribution);
 
-        for (const item of orderData.sale_items) {
-          const itemDistribution = warehouseDistribution[item.product_id];
-          
-          if (itemDistribution && itemDistribution.length > 0) {
-            // Process each warehouse distribution for this item
-            for (const dist of itemDistribution) {
-              // Create inventory movement for each warehouse
-              await supabase
-                .from('inventory_movements')
-                .insert({
-                  product_id: item.product_id,
-                  product_name: item.product_name,
-                  type: 'salida',
-                  quantity: dist.quantity,
-                  date: orderData.date,
-                  reference: `POS-CREDIT-${orderId.slice(-6)}-${dist.warehouse_name}`,
-                  user_name: user?.name || 'POS User',
-                  created_by: user?.id
-                });
-
-              // Update warehouse-specific stock
-              const { data: currentStock, error: fetchError } = await supabase
-                .from('stock_almacenes')
-                .select('stock')
-                .eq('almacen_id', dist.warehouse_id)
-                .eq('product_id', item.product_id)
-                .maybeSingle();
-
-              if (fetchError && fetchError.code !== 'PGRST116') {
-                throw fetchError;
-              }
-
-              const newWarehouseStock = (currentStock?.stock || 0) - dist.quantity;
-              
-              if (currentStock) {
-                // Update existing warehouse stock
-                await supabase
-                  .from('stock_almacenes')
-                  .update({ stock: Math.max(0, parseFloat(newWarehouseStock.toFixed(3))) })
-                  .eq('almacen_id', dist.warehouse_id)
-                  .eq('product_id', item.product_id);
-              } else {
-                // Create new warehouse stock record
-                await supabase
-                  .from('stock_almacenes')
-                  .insert({
-                    almacen_id: dist.warehouse_id,
-                    product_id: item.product_id,
-                    stock: Math.max(0, parseFloat((-dist.quantity).toFixed(3)))
-                  });
-              }
-            }
-            
-            // Update general product stock with total distributed quantity
-            const totalDistributedForItem = itemDistribution.reduce((sum, dist) => sum + dist.quantity, 0);
-            const { data: product } = await supabase
-              .from('products')
-              .select('stock')
-              .eq('id', item.product_id)
-              .single();
-
-            if (product) {
-              await supabase
-                .from('products')
-                .update({ stock: Math.max(0, parseFloat((product.stock - totalDistributedForItem).toFixed(3))) })
-                .eq('id', item.product_id);
-            }
-          } else {
-            // Fallback: No warehouse distribution, use general stock
-            await supabase
-              .from('inventory_movements')
-              .insert({
-                product_id: item.product_id,
-                product_name: item.product_name,
-                type: 'salida',
-                quantity: item.quantity,
-                date: orderData.date,
-                reference: `POS-CREDIT-${orderId.slice(-6)}`,
-                user_name: user?.name || 'POS User',
-                created_by: user?.id
-              });
-
-            // Update general product stock
-            const { data: product } = await supabase
-              .from('products')
-              .select('stock')
-              .eq('id', item.product_id)
-              .single();
-
-            if (product) {
-              await supabase
-                .from('products')
-                .update({ stock: Math.max(0, parseFloat((product.stock - item.quantity).toFixed(3))) })
-                .eq('id', item.product_id);
-            }
-          }
-        }
+        await deductItemsStock(
+          orderData.sale_items,
+          creditWarehouseDistribution,
+          `POS-CREDIT-${orderId.slice(-6)}`,
+          orderData.date
+        );
 
 
         // Update total_sales in cash register for pure credit sale
@@ -1331,7 +1264,7 @@ export function usePOS() {
         const { error: updateError } = await supabase
           .from('sales')
           .update({
-            total: complementTotal + creditAmount, // Complement + credit counts as revenue
+            total: orderData.total, // Keep real sale total (anticipo is a payment method, not a discount)
             amount_paid: totalPaidNow, // Amount paid without credit
             remaining_balance: creditAmount, // Credit goes to remaining balance
             status: hasCredit ? 'pending' : 'paid' // Pending if there's credit
@@ -1363,96 +1296,13 @@ export function usePOS() {
         
         console.log(`💵 Anticipo sale recorded: original_total=${orderData.total}, sale_total=${complementTotal + creditAmount} (cash=$${cashAmount} + card=$${cardAmount} + transfer=$${transferAmount} + credit=$${creditAmount})`);
 
-        // Process inventory movements
-        for (const item of orderData.sale_items) {
-          const itemDistribution = warehouseDistribution[item.product_id];
-          
-          if (itemDistribution && itemDistribution.length > 0) {
-            for (const dist of itemDistribution) {
-              await supabase
-                .from('inventory_movements')
-                .insert({
-                  product_id: item.product_id,
-                  product_name: item.product_name,
-                  type: 'salida',
-                  quantity: dist.quantity,
-                  date: orderData.date,
-                  reference: `POS-ANT-${orderId.slice(-6)}-${dist.warehouse_name}`,
-                  user_name: user?.name || 'POS User',
-                  created_by: user?.id
-                });
-
-              const { data: currentStock, error: fetchError } = await supabase
-                .from('stock_almacenes')
-                .select('stock')
-                .eq('almacen_id', dist.warehouse_id)
-                .eq('product_id', item.product_id)
-                .maybeSingle();
-
-              if (fetchError && fetchError.code !== 'PGRST116') {
-                throw fetchError;
-              }
-
-              const newWarehouseStock = (currentStock?.stock || 0) - dist.quantity;
-              
-              if (currentStock) {
-                await supabase
-                  .from('stock_almacenes')
-                  .update({ stock: Math.max(0, parseFloat(newWarehouseStock.toFixed(3))) })
-                  .eq('almacen_id', dist.warehouse_id)
-                  .eq('product_id', item.product_id);
-              } else {
-                await supabase
-                  .from('stock_almacenes')
-                  .insert({
-                    almacen_id: dist.warehouse_id,
-                    product_id: item.product_id,
-                    stock: Math.max(0, parseFloat((-dist.quantity).toFixed(3)))
-                  });
-              }
-            }
-            
-            const totalDistributedForItem = itemDistribution.reduce((sum, dist) => sum + dist.quantity, 0);
-            const { data: product } = await supabase
-              .from('products')
-              .select('stock')
-              .eq('id', item.product_id)
-              .single();
-
-            if (product) {
-              await supabase
-                .from('products')
-                .update({ stock: Math.max(0, parseFloat((product.stock - totalDistributedForItem).toFixed(3))) })
-                .eq('id', item.product_id);
-            }
-          } else {
-            await supabase
-              .from('inventory_movements')
-              .insert({
-                product_id: item.product_id,
-                product_name: item.product_name,
-                type: 'salida',
-                quantity: item.quantity,
-                date: orderData.date,
-                reference: `POS-ANT-${orderId.slice(-6)}`,
-                user_name: user?.name || 'POS User',
-                created_by: user?.id
-              });
-
-            const { data: product } = await supabase
-              .from('products')
-              .select('stock')
-              .eq('id', item.product_id)
-              .single();
-
-            if (product) {
-              await supabase
-                .from('products')
-                .update({ stock: Math.max(0, parseFloat((product.stock - item.quantity).toFixed(3))) })
-                .eq('id', item.product_id);
-            }
-          }
-        }
+        // Process inventory movements (both products + stock_almacenes)
+        await deductItemsStock(
+          orderData.sale_items,
+          warehouseDistribution,
+          `POS-ANT-${orderId.slice(-6)}`,
+          orderData.date
+        );
 
 
         console.log(`✅ Anticipo payment processed. Cash: $${cashAmount}, Card: $${cardAmount}, Transfer: $${transferAmount}, Cheque: $${chequeAmount}, Anticipo used: $${anticipoAmount}`);
@@ -1533,37 +1383,13 @@ export function usePOS() {
           actualItems = []; // Will be handled by the component
         }
         
-        for (const item of actualItems) {
-          // Create inventory movement
-          await supabase
-            .from('inventory_movements')
-            .insert({
-              product_id: item.product_id,
-              product_name: item.product_name,
-              type: 'salida',
-              quantity: item.quantity,
-              date: orderData.date,
-              reference: `POS-VALE-${orderId.slice(-6)}`,
-              user_name: user?.name || 'POS User',
-              created_by: user?.id
-            });
-
-          // Update product stock
-          const { data: product } = await supabase
-            .from('products')
-            .select('stock')
-            .eq('id', item.product_id)
-            .single();
-
-          if (product) {
-            const newStock = Math.max(0, parseFloat((product.stock - item.quantity).toFixed(3)));
-            await supabase
-              .from('products')
-              .update({ stock: newStock })
-              .eq('id', item.product_id);
-            
-            console.log(`📦 Stock updated for ${item.product_name}: ${product.stock} → ${newStock}`);
-          }
+        if (actualItems.length > 0) {
+          await deductItemsStock(
+            actualItems,
+            warehouseDistribution,
+            `POS-VALE-${orderId.slice(-6)}`,
+            orderData.date
+          );
         }
         
         // STEP 3: Handle sale record based on payment amounts
@@ -1817,106 +1643,14 @@ export function usePOS() {
 
         // NOTE: Tickets are now stored in Supabase Storage bucket "Tickets" instead of payment_details table
 
-        // If fully paid, create inventory movements and update stock
+        // If fully paid, create inventory movements and update stock (both products + stock_almacenes)
         if (newStatus === 'paid') {
-          // Process warehouse distribution for each item
-          for (const item of orderData.sale_items) {
-            const itemDistribution = warehouseDistribution[item.product_id];
-            
-            if (itemDistribution && itemDistribution.length > 0) {
-              // Process each warehouse distribution for this item
-              for (const dist of itemDistribution) {
-                // Create inventory movement for each warehouse
-                await supabase
-                  .from('inventory_movements')
-                  .insert({
-                    product_id: item.product_id,
-                    product_name: item.product_name,
-                    type: 'salida',
-                    quantity: dist.quantity,
-                    date: orderData.date,
-                    reference: `POS-${orderId.slice(-6)}-${dist.warehouse_name}`,
-                    user_name: user?.name || 'POS User',
-                    created_by: user?.id
-                  });
-
-                // Update warehouse-specific stock
-                const { data: currentStock, error: fetchError } = await supabase
-                  .from('stock_almacenes')
-                  .select('stock')
-                  .eq('almacen_id', dist.warehouse_id)
-                  .eq('product_id', item.product_id)
-                  .maybeSingle();
-
-                if (fetchError && fetchError.code !== 'PGRST116') {
-                  throw fetchError;
-                }
-
-                const newWarehouseStock = (currentStock?.stock || 0) - dist.quantity;
-                
-                if (currentStock) {
-                  // Update existing warehouse stock
-                  await supabase
-                    .from('stock_almacenes')
-                    .update({ stock: Math.max(0, parseFloat(newWarehouseStock.toFixed(3))) })
-                    .eq('almacen_id', dist.warehouse_id)
-                    .eq('product_id', item.product_id);
-                } else {
-                  // Create new warehouse stock record
-                  await supabase
-                    .from('stock_almacenes')
-                    .insert({
-                      almacen_id: dist.warehouse_id,
-                      product_id: item.product_id,
-                      stock: Math.max(0, parseFloat((-dist.quantity).toFixed(3)))
-                    });
-                }
-              }
-              
-              // Update general product stock with total distributed quantity
-              const totalDistributedForItem = itemDistribution.reduce((sum, dist) => sum + dist.quantity, 0);
-              const { data: product } = await supabase
-                .from('products')
-                .select('stock')
-                .eq('id', item.product_id)
-                .single();
-
-              if (product) {
-                await supabase
-                  .from('products')
-                  .update({ stock: Math.max(0, parseFloat((product.stock - totalDistributedForItem).toFixed(3))) })
-                  .eq('id', item.product_id);
-              }
-            } else {
-              // Fallback: No warehouse distribution, use general stock
-              await supabase
-                .from('inventory_movements')
-                .insert({
-                  product_id: item.product_id,
-                  product_name: item.product_name,
-                  type: 'salida',
-                  quantity: item.quantity,
-                  date: orderData.date,
-                  reference: `POS-${orderId.slice(-6)}`,
-                  user_name: user?.name || 'POS User',
-                  created_by: user?.id
-                });
-
-              // Update general product stock
-              const { data: product } = await supabase
-                .from('products')
-                .select('stock')
-                .eq('id', item.product_id)
-                .single();
-
-              if (product) {
-                await supabase
-                  .from('products')
-                  .update({ stock: Math.max(0, parseFloat((product.stock - item.quantity).toFixed(3))) })
-                  .eq('id', item.product_id);
-              }
-            }
-          }
+          await deductItemsStock(
+            orderData.sale_items,
+            warehouseDistribution,
+            `POS-${orderId.slice(-6)}`,
+            orderData.date
+          );
         }
         
         // Only reduce client balance when paying towards a CREDIT sale with outstanding balance.

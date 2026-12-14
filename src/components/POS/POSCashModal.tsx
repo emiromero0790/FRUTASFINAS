@@ -1,4 +1,4 @@
-import { effectiveDeletedSales } from '../../utils/cashRegisterDeletions';
+import { effectiveDeletedSales, summarizeDeletedSales } from '../../utils/cashRegisterDeletions';
 import React, { useState } from 'react';
 import { useEffect } from 'react';
 import { X, DollarSign, Calculator, TrendingUp, Clock, Gift } from 'lucide-react';
@@ -100,16 +100,11 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
         .eq('caja_id', cashRegister.id);
       if (deletedError) throw deletedError;
 
-      let deletedCashAmt = 0, deletedCardAmt = 0, deletedTransferAmt = 0, totalDeletedAmt = 0;
-      for (const d of effectiveDeletedSales(deletedForReg || [], liveSaleIds)) {
-        const amt = Number(d.total || 0);
-        totalDeletedAmt += amt;
-        const pm = (d.payment_method || '').toLowerCase();
-        if (pm === 'cash')     deletedCashAmt     += amt;
-        else if (pm === 'card')     deletedCardAmt     += amt;
-        else if (pm === 'transfer') deletedTransferAmt += amt;
-        // 'mixed', null → reduce total but cash/card/transfer handled individually below
-      }
+      const deletedSummary = summarizeDeletedSales(deletedForReg || [], liveSaleIds);
+      const deletedCashAmt = deletedSummary.cash;
+      const deletedCardAmt = deletedSummary.card;
+      const deletedTransferAmt = deletedSummary.transfer;
+      const totalDeletedAmt = deletedSummary.total;
 
       // NET amounts per method (deleted amounts subtracted)
       const netCash     = Math.max(0, cashFromReg     - deletedCashAmt);

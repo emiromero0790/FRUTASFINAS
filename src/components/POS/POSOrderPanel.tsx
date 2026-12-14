@@ -509,7 +509,11 @@ SISTEMA ERP DURAN
     <div className="flex items-center space-x-1 sm:space-x-2 lg:space-x-3">
       <h2 className="text-white font-bold text-xs sm:text-sm lg:text-base">Detalle del Pedido</h2>
       <button
-        onClick={() => setShowClientModal(true)}
+        onClick={() => {
+          setSearchClient('');
+          setSelectedClientIdx(0);
+          setShowClientModal(true);
+        }}
         className="flex items-center space-x-1 bg-gradient-to-r from-orange-50 to-red-50 hover:from-orange-100 hover:to-red-100 border border-orange-200 px-1 sm:px-2 lg:px-3 py-0.5 sm:py-1 rounded-lg text-orange-700 text-[10px] sm:text-xs font-medium transition-all duration-200 shadow-sm"
       >
         <User size={12} className="sm:w-3.5 sm:h-3.5" />
@@ -565,7 +569,7 @@ SISTEMA ERP DURAN
                   <td className="p-1 sm:p-2 lg:p-3">
                     <input
                       type="number"
-                      step="0.5"
+                      step="any"
                       value={item.quantity === 0 ? '' : item.quantity}
                       onChange={(e) => {
                         const val = e.target.value;
@@ -578,13 +582,20 @@ SISTEMA ERP DURAN
                       }}
                       onBlur={(e) => {
                         const parsed = parseFloat(e.target.value);
-                        if (!e.target.value || isNaN(parsed) || parsed < 0.5) {
-                          onUpdateQuantity(item.id, 0.5);
+                        if (!e.target.value || isNaN(parsed) || parsed <= 0) {
+                          onUpdateQuantity(item.id, 1);
+                        }
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          (e.target as HTMLInputElement).blur();
                         }
                       }}
                       onFocus={(e) => e.target.select()}
                       className="w-12 sm:w-14 lg:w-16 bg-white border-2 border-orange-300 text-gray-900 px-1 py-0.5 sm:py-1 lg:py-1.5 rounded-lg text-center text-xs sm:text-sm lg:text-base font-semibold focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500 shadow-sm"
-                      min="0.5"
+                      min="0.001"
                     />
                   </td>
                   <td className="p-1 sm:p-2 lg:p-3 text-orange-600 font-semibold text-[10px] sm:text-xs lg:text-sm">P{item.price_level}</td>

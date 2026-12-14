@@ -98,6 +98,7 @@ export function POSCashMovementsModal({ onClose, cashRegisterId, cashRegisterNum
   const [customStartDate, setCustomStartDate] = useState<string>(getMexicoCityDateString());
   const [customEndDate, setCustomEndDate] = useState<string>(getMexicoCityDateString());
   const [showDatePicker, setShowDatePicker] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const [newMovement, setNewMovement] = useState({
     monto: 0,
@@ -252,6 +253,8 @@ ${new Date().toLocaleString('es-MX')}
   };
 
   const handleCreateMovement = async () => {
+    if (isSubmitting) return;
+
     if (!hasOpenCashRegister || !currentCashRegister) {
       alert('Error: No hay una caja abierta. Debe abrir una caja antes de registrar movimientos.');
       return;
@@ -342,6 +345,7 @@ ${new Date().toLocaleString('es-MX')}
       }
     }
 
+    setIsSubmitting(true);
     try {
       const { data, error } = await supabase
         .from('cash_movements')
@@ -385,6 +389,33 @@ ${new Date().toLocaleString('es-MX')}
           .eq('id', currentCashRegisterId);
       }
 
+      // Sync POS cash outflows to ERP expenses table (excluding traspaso_caja and deposito_bancario)
+      if (
+        activeTab === 'gastos' &&
+        montoFinal > 0 &&
+        tipoMovimiento !== 'traspaso_caja' &&
+        tipoMovimiento !== 'deposito_bancario'
+      ) {
+        const expenseCategory =
+          tipoMovimiento === 'gasto'
+            ? (newMovement.categoria_gasto || 'Gasto de Caja')
+            : getTipoLabel(tipoMovimiento, cargoFinal);
+        const { error: expenseError } = await supabase
+          .from('expenses')
+          .insert({
+            concept: cargoFinal,
+            amount: montoFinal,
+            date: data.fecha,
+            category: expenseCategory,
+            bank_account: currentCashRegister,
+            description: newMovement.descripcion || `Movimiento de caja (${currentCashRegister}) - ${cargoFinal}`,
+            created_by: user?.id || null
+          });
+        if (expenseError) {
+          console.error('Error syncing cash movement to ERP expenses:', expenseError);
+        }
+      }
+
       downloadMovementTicket(formattedMovement, activeTab === 'boveda' ? newMovement.persona_recibio : undefined);
 
       setMovements(prev => [formattedMovement, ...prev]);
@@ -401,6 +432,8 @@ ${new Date().toLocaleString('es-MX')}
     } catch (err) {
       console.error('Error creating cash movement:', err);
       alert(`Error al registrar el ${activeTab === 'boveda' ? 'movimiento a bóveda' : 'movimiento'}`);
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -1130,7 +1163,8 @@ ${new Date().toLocaleString('es-MX')}
                 <div className="flex space-x-3">
                   <button
                     onClick={handleCreateMovement}
-                    className={`flex-1 px-4 py-2 text-white rounded-lg hover:opacity-90 ${
+                    disabled={isSubmitting}
+                    className={`flex-1 px-4 py-2 text-white rounded-lg hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed ${
                       activeTab === 'boveda' 
                         ? 'bg-gradient-to-r from-indigo-500 to-purple-500' 
                         : activeTab === 'ingreso'
@@ -1138,7 +1172,13 @@ ${new Date().toLocaleString('es-MX')}
                           : 'bg-gradient-to-r from-orange-500 to-red-500'
                     }`}
                   >
-                    {activeTab === 'boveda' ? 'Registrar en Bóveda' : activeTab === 'ingreso' ? 'Registrar Ingreso' : 'Registrar Gasto'}
+                    {isSubmitting
+                      ? 'Guardando...'
+                      : activeTab === 'boveda'
+                        ? 'Registrar en Bóveda'
+                        : activeTab === 'ingreso'
+                          ? 'Registrar Ingreso'
+                          : 'Registrar Gasto'}
                   </button>
                   <button
                     onClick={() => setShowForm(false)}

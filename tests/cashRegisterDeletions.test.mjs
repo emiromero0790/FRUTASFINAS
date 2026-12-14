@@ -7,7 +7,7 @@ const source = await readFile(new URL('../src/utils/cashRegisterDeletions.ts', i
 const { outputText } = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2020 }
 });
-const { effectiveDeletedSales } = await import(`data:text/javascript,${encodeURIComponent(outputText)}`);
+const { effectiveDeletedSales, encodeMixedPaymentMethod, summarizeDeletedSales } = await import(`data:text/javascript,${encodeURIComponent(outputText)}`);
 
 const archive = (type, date, total, saleId = 'sale-1') => ({
   original_sale_id: saleId,
@@ -41,4 +41,20 @@ test('an edit that deletes the original sale still counts as a removal', () => {
       .map(s => s.total),
     [50]
   );
+});
+
+test('summarizeDeletedSales subtracts exact cash/card/transfer from mixed deleted sales', () => {
+  const mixedPm = encodeMixedPaymentMethod({ cash: 217.8, card: 200, transfer: 200 });
+  assert.equal(mixedPm, 'mixed|cash=217.80|card=200.00|transfer=200.00');
+  const archives = [
+    { ...archive('deleted', '2026-12-14T10:00:00Z', 617.8, 'sale-mix'), payment_method: mixedPm },
+    { ...archive('deleted', '2026-12-14T10:05:00Z', 80, 'sale-cash'), payment_method: 'cash' },
+    { ...archive('edited', '2026-12-14T10:10:00Z', 200, 'sale-edit'), payment_method: 'cash' }
+  ];
+  assert.deepEqual(summarizeDeletedSales(archives, new Set()), {
+    total: 897.8,
+    cash: 497.8,
+    card: 200,
+    transfer: 200
+  });
 });

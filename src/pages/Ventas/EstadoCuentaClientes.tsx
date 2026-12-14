@@ -209,9 +209,7 @@ export function EstadoCuentaClientes() {
       sortable: true,
       render: (value: string) => {
         if (!value) return 'N/A';
-        const date = new Date(value);
-        if (date === null || date === undefined) { return 'N/A'; }
-        return (isNaN(date.getTime()) || !(date instanceof Date)) ? 'N/A' : formatDateMX(date);
+        return formatDateMX(value);
       }
     },
     {
@@ -428,10 +426,7 @@ export function EstadoCuentaClientes() {
                     <div className="flex justify-between">
                       <span className="text-gray-600">Última Compra:</span>
                       <span>
-                        {selectedCliente.ultima_compra ? (() => {
-                          const date = new Date(selectedCliente.ultima_compra);
-                          return (date && !isNaN(date.getTime())) ? formatDateMX(date) : 'N/A';
-                        })() : 'N/A'}
+                        {selectedCliente.ultima_compra ? formatDateMX(selectedCliente.ultima_compra) : 'N/A'}
                       </span>
                     </div>
                   </div>

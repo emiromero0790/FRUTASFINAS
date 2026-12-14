@@ -712,13 +712,27 @@ export function POSCreditPaymentsModal({ onClose, onPaymentProcessed }: POSCredi
         }
       }
 
-      // Handle multiple vale deductions
+      // Handle multiple vale deductions — subtract ONLY what was actually applied to the debt
+      const nonValeApplied =
+        netCashReceived +
+        transferAmount +
+        cardAmount +
+        (paymentData.cheque.monto || 0) +
+        selectedAnticipos.reduce((s, a) => s + (a.amountToUse || 0), 0);
+      let remainingValeNeed = Math.max(0, parseFloat((totalPaymentAmount - nonValeApplied).toFixed(2)));
+
       for (const valeId of selectedVales) {
         const vale = clientVales.find(v => v.id === valeId);
-        if (vale) {
+        if (vale && remainingValeNeed > 0) {
+          const usedAmount = Math.min(vale.disponible, remainingValeNeed);
+          const newDisponible = Math.max(0, parseFloat((vale.disponible - usedAmount).toFixed(2)));
+          remainingValeNeed = Math.max(0, parseFloat((remainingValeNeed - usedAmount).toFixed(2)));
           await supabase
             .from('vales_devolucion')
-            .update({ disponible: 0, estatus: 'aplicado' })
+            .update({
+              disponible: newDisponible,
+              estatus: newDisponible <= 0 ? 'USADO' : 'HABILITADO'
+            })
             .eq('id', valeId);
         }
       }
