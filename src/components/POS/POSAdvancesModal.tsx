@@ -358,19 +358,21 @@ export function POSAdvancesModal({ onClose, cashRegisterId, isCashRegisterOpen =
       if (cashRegisterId) {
         const { data: currentRegister, error: fetchError } = await supabase
           .from('cash_registers')
-          .select('total_cash, total_transfer')
+          .select('total_cash, total_transfer, expected_cash')
           .eq('id', cashRegisterId)
           .single();
 
         if (currentRegister && !fetchError) {
           const newTotalCash = (currentRegister.total_cash || 0) + netCashReceived;
           const newTotalTransfer = (currentRegister.total_transfer || 0) + transferAmount;
+          const newExpectedCash = (currentRegister.expected_cash || 0) + netCashReceived;
 
           const { error: updateError } = await supabase
             .from('cash_registers')
             .update({
               total_cash: newTotalCash,
-              total_transfer: newTotalTransfer
+              total_transfer: newTotalTransfer,
+              expected_cash: newExpectedCash
             })
             .eq('id', cashRegisterId);
 
