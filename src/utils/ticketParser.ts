@@ -61,6 +61,12 @@ export function parseTicketContent(ticketContent: string): ParsedTicketData {
   };
 
   const lines = ticketContent.split('\n');
+  const moneyIn = (text: string): number | undefined => {
+    const match = text.match(/\$\s*([\d,]+(?:\.\d+)?)/);
+    return match ? parseFloat(match[1].replace(/,/g, '')) : undefined;
+  };
+  let pendingFolio: 'anticipo' | null = null;
+  let valeBefore: number | undefined;
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i].trim();
@@ -93,8 +99,10 @@ export function parseTicketContent(ticketContent: string): ParsedTicketData {
       result.bankInfo.bancoEmisor = line.replace('BANCO EMISOR:', '').trim();
     }
 
-    if (line.startsWith('OBSERVACIONES:')) {
-      result.observations = line.replace('OBSERVACIONES:', '').trim();
+    // El ticket de contado escribe "OBS:" y el de crédito "OBSERVACIONES:".
+    if (line.startsWith('OBSERVACIONES:') || line.startsWith('OBS:')) {
+      const text = line.replace(/^(OBSERVACIONES|OBS):/, '').trim();
+      result.observations = text.toLowerCase() === 'ninguna' ? '' : text;
     }
 
     if (line.startsWith('CHOFER:')) {
@@ -146,14 +154,30 @@ export function parseTicketContent(ticketContent: string): ParsedTicketData {
       if (match) result.transferAmount = parseFloat(match[1].replace(/,/g, ''));
     }
 
-    if (lineUpper.startsWith('ANTICIPO:') || lineUpper.startsWith('ANTICIPOS:')) {
-      const match = line.match(/\$?([\d,]+\.?\d*)/);
-      if (match) result.anticipoAmount = parseFloat(match[1].replace(/,/g, ''));
+    // "ANTICIPO: ANT-8DA5CE" y "VALE: VAL-..." traen el folio, no el monto: el monto
+    // solo se toma si lleva "$"; si no, sale de "APLICADO:" o de "VALE ANTES/DESPUES".
+    if (/^(ANTICIPO|ANTICIPOS|TOTAL ANTICIPOS|ANTICIPO \(VALE\)|FOLIO ANTICIPO):/.test(lineUpper)) {
+      const amount = moneyIn(line);
+      if (amount !== undefined) result.anticipoAmount = amount;
+      else pendingFolio = 'anticipo';
     }
 
-    if (lineUpper.startsWith('VALE:') || lineUpper.startsWith('VALES:')) {
-      const match = line.match(/\$?([\d,]+\.?\d*)/);
-      if (match) result.valeAmount = parseFloat(match[1].replace(/,/g, ''));
+    if (lineUpper.startsWith('APLICADO:') && pendingFolio === 'anticipo') {
+      const amount = moneyIn(line);
+      if (amount !== undefined) result.anticipoAmount = amount;
+      pendingFolio = null;
+    }
+
+    if (/^(VALE|VALES|TOTAL VALES):/.test(lineUpper)) {
+      const amount = moneyIn(line);
+      if (amount !== undefined) result.valeAmount = amount;
+    }
+
+    if (lineUpper.startsWith('VALE ANTES:')) valeBefore = moneyIn(line);
+
+    if (lineUpper.startsWith('VALE DESPUES:') && valeBefore !== undefined && result.valeAmount === undefined) {
+      const after = moneyIn(line);
+      if (after !== undefined) result.valeAmount = Math.round((valeBefore - after) * 100) / 100;
     }
 
     if (lineUpper.startsWith('A CREDITO:') || lineUpper.startsWith('CREDITO:')) {

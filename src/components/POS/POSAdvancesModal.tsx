@@ -8,6 +8,7 @@ import { addToRegister, insertCashIncome } from '../../utils/cashIncome';
 import { getRegisterCash } from '../../utils/registerCash';
 import { registerBankMovement } from '../../utils/bankMovement';
 import { confirmDialog } from '../Common/AppDialogs';
+import { activeAdvanceUses } from '../../utils/advanceUsage';
 
 interface CuentaBancaria {
   id: string;
@@ -194,15 +195,14 @@ export function POSAdvancesModal({ onClose, cashRegisterId, isCashRegisterOpen =
           totalLiquidated += parseFloat(liqMatch[2]) || 0;
         }
         
-        const isLiquidated = totalLiquidated > 0;
-        
         // Calculate remaining by subtracting usages AND liquidated amount from original
         const remainingAmount = Math.max(0, originalAmount - totalUsed - totalLiquidated);
         
         let status: 'active' | 'partial' | 'applied' | 'cancelled' = 'active';
         if (remainingAmount <= 0) {
           status = 'applied';
-        } else if (usages.length > 0 || isLiquidated) {
+        } else if (remainingAmount < originalAmount - 0.004) {
+          // Una venta cancelada regresa su uso (REV-): si el saldo quedó completo sigue activo.
           status = 'partial';
         }
         
@@ -1120,9 +1120,9 @@ ${separator}
                             </td>
                             <td className="p-3 text-right font-mono font-bold text-green-600">
                               ${advance.remaining_amount.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
-                              {advance.usages.length > 0 && (
+                              {activeAdvanceUses(advance.usages) > 0 && (
                                 <div className="text-xs text-orange-500 font-normal mt-0.5">
-                                  {advance.usages.length} uso(s)
+                                  {activeAdvanceUses(advance.usages)} uso(s)
                                 </div>
                               )}
                             </td>
