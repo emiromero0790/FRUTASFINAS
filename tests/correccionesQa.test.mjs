@@ -18,7 +18,7 @@ const { splitTender, allocateByMethod } = await load('paymentSplit.ts');
 const { resolvePriceLevel } = await load('priceLevel.ts');
 const { csvCell, toCsv, trimNumber } = await load('csv.ts');
 const { effectiveDeletedSales, summarizeDeletedSales, archivePaymentMethod } = await load('cashRegisterDeletions.ts');
-const { advanceNetUse } = await load('advanceUsage.ts');
+const { advanceNetUse, activeAdvanceUses } = await load('advanceUsage.ts');
 
 test('el pagaré escribe bien la cantidad con letra', () => {
   assert.equal(amountInWords(12345.6), 'DOCE MIL TRESCIENTOS CUARENTA Y CINCO PESOS 60/100 M.N.');
@@ -124,4 +124,38 @@ test('a cada anticipo le regresa solo lo que usó la venta, una sola vez', () =>
   assert.equal(advanceNetUse(desc, 'ABC123'), 120);
   assert.equal(advanceNetUse(desc + '|USO:REV-abc123:2026-12-14:-120.00', 'abc123'), 0);
   assert.equal(advanceNetUse(desc, 'nada00'), 0);
+});
+
+test('el detalle lee la observación del ticket de contado (OBS:) y del de crédito', async () => {
+  const source = (await readFile(new URL('../src/utils/ticketParser.ts', import.meta.url), 'utf8'))
+    .replace("import { supabase } from '../lib/supabase';", 'const supabase = null;');
+  const { outputText } = ts.transpileModule(source, {
+    compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2020 }
+  });
+  const { parseTicketContent } = await import(`data:text/javascript,${encodeURIComponent(outputText)}`);
+  assert.equal(parseTicketContent('TOTAL: $20.00\nOBS: PRUEBA QA 3 efectivo\nRUTA: Centro').observations, 'PRUEBA QA 3 efectivo');
+  assert.equal(parseTicketContent('OBSERVACIONES: entregar temprano').observations, 'entregar temprano');
+  assert.equal(parseTicketContent('OBS: ninguna').observations || '', '');
+});
+
+test('el detalle toma el monto del anticipo o del vale, no los números del folio', async () => {
+  const source = (await readFile(new URL('../src/utils/ticketParser.ts', import.meta.url), 'utf8'))
+    .replace("import { supabase } from '../lib/supabase';", 'const supabase = null;');
+  const { outputText } = ts.transpileModule(source, {
+    compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2020 }
+  });
+  const { parseTicketContent } = await import(`data:text/javascript,${encodeURIComponent(outputText)}`);
+  const anticipo = 'METODO DE PAGO: ANTICIPO\nANTICIPOS APLICADOS:\n  ANT-8DA5CE: $20.00\nTOTAL ANTICIPOS: $20.00 (ya ingresado)\n'
+    + 'ANTICIPO: ANT-8DA5CE\nSALDO ANT: $20.00\nAPLICADO: $20.00\nSALDO DESP: $0.00';
+  assert.equal(parseTicketContent(anticipo).anticipoAmount, 20);
+  assert.equal(parseTicketContent('ANTICIPO: ANT-8DA5CE\nSALDO ANT: $50.00\nAPLICADO: $35.50').anticipoAmount, 35.5);
+  assert.equal(parseTicketContent('VALE: VAL-123456\nVALE ANTES: $100.00\nVALE DESPUES: $80.00').valeAmount, 20);
+  assert.equal(parseTicketContent('TOTAL VALES: $1,250.00 (no afecta caja)\nVALE: VAL-9').valeAmount, 1250);
+});
+
+test('un anticipo cuya venta se canceló ya no cuenta ese uso', () => {
+  const uso = (saleId, amount) => ({ saleId, amount });
+  assert.equal(activeAdvanceUses([uso('80d3eb', 20), uso('REV-80d3eb', -20)]), 0);
+  assert.equal(activeAdvanceUses([uso('80d3eb', 20), uso('REV-80d3eb', -20), uso('aa11bb', 5)]), 1);
+  assert.equal(activeAdvanceUses([uso('ABONO', 10), uso('cc22dd', 3)]), 2);
 });

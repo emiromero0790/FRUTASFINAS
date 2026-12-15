@@ -1376,19 +1376,19 @@ return (
                     <div className="space-y-2">
                       <div className="flex justify-between">
                         <span className="text-gray-600">Observaciones:</span>
-                        <span className="font-medium text-right max-w-[200px]">{ticketData.observations || 'Sin observaciones'}</span>
+                        <span className="font-medium text-right max-w-[200px]">{selectedOrderDetail.observations || ticketData.observations || 'Sin observaciones'}</span>
                       </div>
                       <div className="flex justify-between">
                         <span className="text-gray-600">Chofer:</span>
-                        <span className="font-medium">{ticketData.driver || 'Sin chofer'}</span>
+                        <span className="font-medium">{selectedOrderDetail.driver || ticketData.driver || 'Sin chofer'}</span>
                       </div>
                       <div className="flex justify-between">
                         <span className="text-gray-600">Vendedor:</span>
-                        <span className="font-medium">{ticketData.seller || 'Sin vendedor'}</span>
+                        <span className="font-medium">{selectedOrderDetail.seller || ticketData.seller || 'Sin vendedor'}</span>
                       </div>
                       <div className="flex justify-between">
                         <span className="text-gray-600">Ruta:</span>
-                        <span className="font-medium">{ticketData.route || 'Sin ruta'}</span>
+                        <span className="font-medium">{selectedOrderDetail.route || ticketData.route || 'Sin ruta'}</span>
                       </div>
                     </div>
                   </div>
@@ -1534,7 +1534,7 @@ return (
           for (let i = paymentStartIdx + 1; i < lines.length; i++) {
             const l = lines[i];
             // Stop at non-payment sections
-            if (/^(OBSERVACIONES|CHOFER|VENDEDOR|RUTA|LE ATENDIO|AVATAR|GRACIAS|SISTEMA|NO ES EL CORTE|REIMPRESION|\*\*\* REIMP|\*\*\* VENTA CANCEL|\*\*\* VENTA A CRED|CONSERVE|PAGARE|EXPEDIDO|DEBO Y|FECHA DE VENCIM)/i.test(l)) break;
+            if (/^(OBSERVACIONES|OBS:|CHOFER|VENDEDOR|RUTA|LE ATENDIO|AVATAR|GRACIAS|SISTEMA|NO ES EL CORTE|REIMPRESION|\*\*\* REIMP|\*\*\* VENTA CANCEL|\*\*\* VENTA A CRED|CONSERVE|PAGARE|EXPEDIDO|DEBO Y|FECHA DE VENCIM)/i.test(l)) break;
             // Skip pure separator lines
             if (/^[-=*]{3,}$/.test(l)) continue;
             // Skip blank lines at the very start
@@ -1556,7 +1556,7 @@ return (
           descuento: getAmt('DESCUENTO:'),
           total: getAmt('TOTAL:'),
           metodo: get('METODO DE PAGO:') || get('FORMA DE PAGO:') || get('PAGO:'),
-          observaciones: get('OBSERVACIONES:'),
+          observaciones: [get('OBSERVACIONES:'), get('OBS:')].find(o => o && o.toLowerCase() !== 'ninguna') || '',
           chofer: get('CHOFER:'),
           vendedor: get('VENDEDOR:'),
           ruta: get('RUTA:'),
