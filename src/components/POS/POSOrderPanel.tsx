@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Plus, Edit, Trash2, User, AlertTriangle, X } from 'lucide-react';
 import { POSOrder, POSOrderItem, POSClient } from '../../types/pos';
 import { POSEditItemModal } from './POSEditItemModal';
@@ -7,6 +7,52 @@ import { useAuth } from '../../context/AuthContext';
 import { useEmpleados } from '../../hooks/useEmpleados';
 import { supabase } from '../../lib/supabase';
 import { formatDateMX } from '../../utils/timezone';
+
+// Cantidad de una partida del carrito. Guarda lo que se va escribiendo ("0", "0.")
+// para poder llegar a 0.5, y solo manda cantidades mayores a 0. Las flechas
+// suben y bajan de 0.5 en 0.5, sin bajar de 0.5.
+function CartQuantityInput({ quantity, onChange }: { quantity: number; onChange: (quantity: number) => void }) {
+  const [text, setText] = useState(String(quantity));
+  const [editing, setEditing] = useState(false);
+
+  useEffect(() => {
+    if (!editing) setText(String(Number(quantity.toFixed(3))));
+  }, [quantity, editing]);
+
+  return (
+    <input
+      type="number"
+      step="0.5"
+      min="0.5"
+      value={text}
+      onChange={(e) => {
+        const val = e.target.value;
+        setText(val);
+        const parsed = parseFloat(val);
+        if (!isNaN(parsed) && parsed > 0) {
+          onChange(Math.round(parsed * 1000) / 1000);
+        }
+      }}
+      onBlur={() => {
+        // Si quedó vacío o en 0, se regresa a la cantidad que ya tenía.
+        setEditing(false);
+        setText(String(Number(quantity.toFixed(3))));
+      }}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          e.stopPropagation();
+          (e.target as HTMLInputElement).blur();
+        }
+      }}
+      onFocus={(e) => {
+        setEditing(true);
+        e.target.select();
+      }}
+      className="w-12 sm:w-14 lg:w-16 bg-white border-2 border-orange-300 text-gray-900 px-1 py-0.5 sm:py-1 lg:py-1.5 rounded-lg text-center text-xs sm:text-sm lg:text-base font-semibold focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500 shadow-sm"
+    />
+  );
+}
 
 interface POSOrderPanelProps {
   order: POSOrder | null;
@@ -567,35 +613,9 @@ SISTEMA ERP DURAN
               {order?.items.map((item, index) => (
                 <tr key={item.id} className={`border-b border-gray-200 hover:bg-gradient-to-r hover:from-orange-50 hover:to-red-50 transition-all duration-200 ${index % 2 === 0 ? 'bg-white' : 'bg-gray-50'}`}>
                   <td className="p-1 sm:p-2 lg:p-3">
-                    <input
-                      type="number"
-                      step="any"
-                      value={item.quantity === 0 ? '' : item.quantity}
-                      onChange={(e) => {
-                        const val = e.target.value;
-                        if (val === '') {
-                          onUpdateQuantity(item.id, 0);
-                        } else {
-                          const parsed = parseFloat(val);
-                          onUpdateQuantity(item.id, isNaN(parsed) ? 0 : parsed);
-                        }
-                      }}
-                      onBlur={(e) => {
-                        const parsed = parseFloat(e.target.value);
-                        if (!e.target.value || isNaN(parsed) || parsed <= 0) {
-                          onUpdateQuantity(item.id, 1);
-                        }
-                      }}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') {
-                          e.preventDefault();
-                          e.stopPropagation();
-                          (e.target as HTMLInputElement).blur();
-                        }
-                      }}
-                      onFocus={(e) => e.target.select()}
-                      className="w-12 sm:w-14 lg:w-16 bg-white border-2 border-orange-300 text-gray-900 px-1 py-0.5 sm:py-1 lg:py-1.5 rounded-lg text-center text-xs sm:text-sm lg:text-base font-semibold focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500 shadow-sm"
-                      min="0.001"
+                    <CartQuantityInput
+                      quantity={item.quantity}
+                      onChange={(newQuantity) => onUpdateQuantity(item.id, newQuantity)}
                     />
                   </td>
                   <td className="p-1 sm:p-2 lg:p-3 text-orange-600 font-semibold text-[10px] sm:text-xs lg:text-sm">P{item.price_level}</td>
