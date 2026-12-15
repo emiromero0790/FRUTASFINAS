@@ -11,6 +11,13 @@ import { AutocompleteInput } from '../../components/Common/AutocompleteInput';
 import { supabase } from '../../lib/supabase';
 import { Plus, Edit, FileText, Trash2, ChevronLeft, ChevronRight, SkipForward, X } from 'lucide-react';
 import { formatDateMX } from '../../utils/timezone';
+import { confirmDialog } from '../../components/Common/AppDialogs';
+import {
+  purchaseReference,
+  suggestedPrices,
+  warehouseFromExpenseDescription,
+  warehouseFromPurchaseReference
+} from '../../utils/inventoryRules';
 
 interface Proveedor {
   id: string;
@@ -212,17 +219,9 @@ export function ListadoCompras() {
             .eq('id', firstItem.product_id)
             .single();
 
-          // Buscar el stock_almacenes para obtener el warehouse original
-          const { data: stockData } = await supabase
-            .from('stock_almacenes')
-            .select('almacen_id, almacenes(nombre)')
-            .eq('product_id', firstItem.product_id)
-            .maybeSingle();
-
-          // Guardar el warehouse_id original
-          if (stockData) {
-            setOriginalWarehouseId(stockData.almacen_id);
-          }
+          // El almacén al que entró esta compra (no el primero que tenga el producto).
+          const origin = await findPurchaseOrigin(purchaseOrder, firstItem);
+          setOriginalWarehouseId(origin.warehouseId);
 
           setNewDetalle({
             producto: firstItem.product_name,
@@ -238,7 +237,7 @@ export function ListadoCompras() {
             tasa_impuestos: 16,
             ieps: 0,
             promedio_precio: false,
-            ubicacion_fisica: stockData?.almacenes?.nombre || productData?.location || '',
+            ubicacion_fisica: origin.warehouseName || '',
             precio1: productData?.price1 || 0,
             precio2: productData?.price2 || 0,
             precio3: productData?.price3 || 0,
@@ -265,102 +264,184 @@ export function ListadoCompras() {
     setShowDetailModal(true);
   };
 
-  const handleDelete = async (compraId: string) => {
-    if (!confirm('¿Está seguro de eliminar esta compra? También se eliminará el gasto asociado y se revertirá el inventario de TODOS los productos.')) {
-      return;
+  // Averigua a qué almacén entró un producto de una compra, con qué referencia
+  // quedó en el Kardex y cuál es su gasto. Solo lee; no cambia nada.
+  const findPurchaseOrigin = async (order: any, item: any) => {
+    const suffix = String(order.id).slice(-6);
+    const orderTime = new Date(order.created_at || 0).getTime();
+    const closest = <T extends { created_at?: string }>(rows: T[]): T | undefined =>
+      rows.slice().sort((a, b) =>
+        Math.abs(new Date(a.created_at || 0).getTime() - orderTime) -
+        Math.abs(new Date(b.created_at || 0).getTime() - orderTime))[0];
+
+    // 1. La entrada que dejó la compra en el Kardex.
+    const { data: entradas, error: entradasError } = await supabase
+      .from('inventory_movements')
+      .select('id, reference, quantity, created_at')
+      .eq('product_id', item.product_id)
+      .eq('type', 'entrada')
+      .like('reference', 'COMPRA-%')
+      .eq('date', order.date);
+    if (entradasError) throw entradasError;
+    const listaEntradas = (entradas || []) as { id: string; reference: string; quantity: number; created_at?: string }[];
+    const entrada = listaEntradas.find(m => String(m.reference).endsWith(`-${suffix}`))
+      || closest(listaEntradas.filter(m => Number(m.quantity) === Number(item.quantity)));
+    const reference: string | null = entrada?.reference || null;
+
+    // 2. El gasto que creó la compra.
+    const { data: gastos, error: gastosError } = await supabase
+      .from('expenses')
+      .select('id, description, created_at')
+      .eq('concept', `Compra de ${item.product_name} - ${order.supplier_name}`)
+      .eq('amount', order.total)
+      .eq('date', order.date);
+    if (gastosError) throw gastosError;
+    const listaGastos = (gastos || []) as { id: string; description: string | null; created_at?: string }[];
+    const gasto = (reference && listaGastos.find(g => String(g.description || '').includes(`Ref: ${reference}`)))
+      || closest(listaGastos);
+
+    // 3. El almacén: de la referencia, de la descripción del gasto o, si el
+    //    producto está en un solo almacén, ese.
+    const name = warehouseFromPurchaseReference(reference) || warehouseFromExpenseDescription(gasto?.description);
+    let warehouse = name ? warehouses.find(w => w.name === name) : undefined;
+    if (!warehouse) {
+      const { data: rows } = await supabase
+        .from('stock_almacenes')
+        .select('almacen_id')
+        .eq('product_id', item.product_id);
+      if (rows && rows.length === 1) warehouse = warehouses.find(w => w.id === rows[0].almacen_id);
     }
 
+    return {
+      warehouseId: warehouse?.id || null,
+      warehouseName: warehouse?.name || null,
+      reference,
+      expenseId: (gasto?.id as string | undefined) || null
+    };
+  };
+
+  const deletingRef = useRef(false);
+  const handleDelete = async (compraId: string) => {
+    if (deletingRef.current) return;
+    const accepted = await confirmDialog({
+      title: 'Eliminar compra',
+      message: 'Se restará la mercancía del almacén donde entró, se borrará el gasto de esta compra y quedará una salida en el Kardex. ¿Eliminar la compra?',
+      confirmLabel: 'Eliminar compra',
+      danger: true
+    });
+    if (!accepted) return;
+    deletingRef.current = true;
+
     try {
-      // 1. Obtener la compra completa con sus items
-      const { data: purchaseOrder } = await supabase
+      const { data: purchaseOrder, error: poError } = await supabase
         .from('purchase_orders')
         .select('*, purchase_order_items(*)')
         .eq('id', compraId)
-        .single();
+        .maybeSingle();
+      if (poError) throw poError;
+      if (!purchaseOrder) throw new Error('Compra no encontrada');
 
-      if (!purchaseOrder) {
-        throw new Error('Compra no encontrada');
-      }
+      const items = purchaseOrder.purchase_order_items || [];
+      if (items.length === 0) throw new Error('No se encontraron productos en la compra');
 
-      const items = purchaseOrder.purchase_order_items;
-      if (!items || items.length === 0) {
-        throw new Error('No se encontraron items en la compra');
-      }
-
-      // 2. Revertir stock de TODOS los productos de la compra
+      // 1. Antes de cambiar nada, averiguar a qué almacén entró cada producto.
+      const plan: { item: any; origin: Awaited<ReturnType<typeof findPurchaseOrigin>> }[] = [];
       for (const item of items) {
-        const productId = item.product_id;
-        const quantity = item.quantity || 0;
-
-        // 2.1. Restar del stock general del producto
-        const { data: product } = await supabase
-          .from('products')
-          .select('stock')
-          .eq('id', productId)
-          .maybeSingle();
-
-        if (product) {
-          const newStock = Math.max(0, product.stock - quantity);
-          await supabase
-            .from('products')
-            .update({ stock: newStock })
-            .eq('id', productId);
+        const origin = await findPurchaseOrigin(purchaseOrder, item);
+        if (!origin.warehouseId) {
+          throw new Error(`No se pudo saber a qué almacén entró ${item.product_name}. No se eliminó nada.`);
         }
-
-        // 2.2. Restar del stock del almacén específico
-        const { data: stockAlmacen } = await supabase
-          .from('stock_almacenes')
-          .select('*')
-          .eq('product_id', productId)
-          .maybeSingle();
-
-        if (stockAlmacen) {
-          const newAlmacenStock = Math.max(0, stockAlmacen.stock - quantity);
-          
-          if (newAlmacenStock === 0) {
-            // Si el stock queda en 0, eliminar el registro
-            await supabase
-              .from('stock_almacenes')
-              .delete()
-              .eq('id', stockAlmacen.id);
-          } else {
-            // Actualizar el stock
-            await supabase
-              .from('stock_almacenes')
-              .update({ stock: newAlmacenStock })
-              .eq('id', stockAlmacen.id);
-          }
-        }
+        plan.push({ item, origin });
       }
 
-      // 3. Eliminar el gasto asociado de la tabla expenses
-      await supabase
-        .from('expenses')
-        .delete()
-        .ilike('concept', `%${purchaseOrder.supplier_name}%`)
-        .eq('amount', purchaseOrder.total);
-
-      // 4. Eliminar items de la purchase order
-      await supabase
+      // 2. Borrar la compra primero: si falla, no cambió nada; y una compra ya
+      //    borrada no se puede revertir dos veces.
+      const { error: itemsError } = await supabase
         .from('purchase_order_items')
         .delete()
         .eq('purchase_order_id', compraId);
-
-      // 5. Eliminar la purchase order
+      if (itemsError) throw itemsError;
       const { error: deleteError } = await supabase
         .from('purchase_orders')
         .delete()
         .eq('id', compraId);
-
       if (deleteError) throw deleteError;
 
-      alert(`✅ Compra eliminada exitosamente. Se ha revertido el inventario de ${items.length} producto(s).`);
-      
-      // Refrescar datos sin recargar la página
+      // 3. Restar la mercancía del producto y del almacén donde entró, y dejar
+      //    la salida en el Kardex para que cuadre con la existencia.
+      const pendientes: string[] = [];
+      for (const { item, origin } of plan) {
+        const quantity = Number(item.quantity) || 0;
+        try {
+          const { data: product, error: productError } = await supabase
+            .from('products')
+            .select('stock')
+            .eq('id', item.product_id)
+            .maybeSingle();
+          if (productError) throw productError;
+          if (product) {
+            const { error } = await supabase
+              .from('products')
+              .update({ stock: Math.max(0, Number(product.stock) - quantity) })
+              .eq('id', item.product_id);
+            if (error) throw error;
+          }
+
+          const { data: stockRow, error: stockError } = await supabase
+            .from('stock_almacenes')
+            .select('id, stock')
+            .eq('product_id', item.product_id)
+            .eq('almacen_id', origin.warehouseId)
+            .maybeSingle();
+          if (stockError) throw stockError;
+          if (stockRow) {
+            const { error } = await supabase
+              .from('stock_almacenes')
+              .update({ stock: Math.max(0, Number(stockRow.stock) - quantity) })
+              .eq('id', stockRow.id);
+            if (error) throw error;
+          }
+
+          const { error: movementError } = await supabase
+            .from('inventory_movements')
+            .insert({
+              product_id: item.product_id,
+              product_name: item.product_name,
+              type: 'salida',
+              quantity,
+              date: getMexicoCityDateString(),
+              reference: `ELIMINA ${origin.reference || purchaseReference(origin.warehouseName || '', compraId)}`,
+              user_name: user?.name || 'Sistema Compras',
+              created_by: user?.id || null
+            });
+          if (movementError) throw movementError;
+        } catch (e) {
+          pendientes.push(`${item.product_name} (${e instanceof Error ? e.message : 'error'})`);
+        }
+      }
+
+      // 4. Borrar solo el gasto de esta compra.
+      const expenseId = plan[0]?.origin.expenseId;
+      if (expenseId) {
+        const { error } = await supabase.from('expenses').delete().eq('id', expenseId);
+        if (error) pendientes.push(`el gasto (${error.message})`);
+      } else {
+        pendientes.push('el gasto, que no se encontró: bórralo en Gastos');
+      }
+
+      if (pendientes.length > 0) {
+        alert(`⚠ La compra se eliminó, pero revisa a mano: ${pendientes.join('; ')}`);
+      } else {
+        const almacenes = [...new Set(plan.map(p => p.origin.warehouseName))].join(', ');
+        alert(`✅ Compra eliminada. Se restó la mercancía de ${almacenes} y se borró su gasto.`);
+      }
+
       await fetchOrders();
     } catch (err) {
       console.error('Error deleting purchase:', err);
       alert('Error al eliminar la compra: ' + (err instanceof Error ? err.message : 'Error desconocido'));
+    } finally {
+      deletingRef.current = false;
     }
   };
 
@@ -416,6 +497,12 @@ export function ListadoCompras() {
       const newWarehouseId = selectedWarehouse.id;
       const warehouseChanged = originalWarehouseId !== newWarehouseId;
 
+      // Sin el almacén original no se puede editar: se revisa antes de cambiar
+      // nada, para no dejar la existencia o los precios a medias.
+      if (!originalWarehouseId) {
+        throw new Error('No se encontró el almacén original de la compra');
+      }
+
       // 4. Actualizar stock general del producto y sus precios
       let stockAdjustment = 0;
       
@@ -441,10 +528,6 @@ export function ListadoCompras() {
         .eq('id', existingProduct.id);
 
       // 5. Manejar movimiento de stock entre almacenes
-      if (!originalWarehouseId) {
-        throw new Error('No se encontró el almacén original de la compra');
-      }
-
       if (warehouseChanged) {
         // CASO 1: El almacén cambió - mover stock del almacén viejo al nuevo
         
@@ -898,10 +981,14 @@ export function ListadoCompras() {
         }]
       };
 
-      await createOrder(orderData);
-      
+      const createdOrder = await createOrder(orderData);
+      // La referencia lleva el almacén y el folio interno de la compra: así se
+      // puede revertir en el almacén correcto y borrar solo su gasto.
+      const reference = purchaseReference(warehouseData.nombre, String(createdOrder.id ?? Date.now()));
+      const pendientes: string[] = [];
+
       // Crear movimiento de inventario
-      await supabase
+      const { error: movementError } = await supabase
         .from('inventory_movements')
         .insert({
           product_id: productId,
@@ -909,12 +996,13 @@ export function ListadoCompras() {
           type: 'entrada',
           quantity: newDetalle.cantidad,
           date: getMexicoCityDateString(),
-          reference: `COMPRA-${warehouseData.nombre}-${Date.now().toString().slice(-6)}`,
+          reference,
           user_name: 'Sistema Compras'
         });
+      if (movementError) pendientes.push(`la entrada en el Kardex (${movementError.message})`);
 
       // Registrar la compra como gasto en el sistema contable
-      await supabase
+      const { error: expenseError } = await supabase
         .from('expenses')
         .insert({
           concept: `Compra de ${newDetalle.producto} - ${selectedSupplier.name}`,
@@ -922,8 +1010,12 @@ export function ListadoCompras() {
           date: getMexicoCityDateString(),
           category: 'Compras de Mercancía',
           bank_account: 'Efectivo',
-          description: `Compra de ${newDetalle.cantidad} ${newDetalle.unidad_medida} de ${newDetalle.producto} del proveedor ${selectedSupplier.name}. Almacén de destino: ${warehouseData.nombre}. Costo unitario: $${newDetalle.costo_unitario.toFixed(2)}`
+          description: `Compra de ${newDetalle.cantidad} ${newDetalle.unidad_medida} de ${newDetalle.producto} del proveedor ${selectedSupplier.name}. Almacén de destino: ${warehouseData.nombre}. Costo unitario: $${newDetalle.costo_unitario.toFixed(2)}. Ref: ${reference}`
         });
+      if (expenseError) pendientes.push(`el gasto (${expenseError.message})`);
+      if (pendientes.length > 0) {
+        alert(`⚠ La compra se guardó y la existencia se sumó, pero no se pudo registrar ${pendientes.join(' ni ')}. Regístralo a mano.`);
+      }
 
       console.log(`✅ Compra guardada exitosamente en almacén: ${warehouseData.nombre} (ID: ${warehouseData.id})`);
       console.log(`✅ Gasto registrado en contabilidad por $${newDetalle.importe.toFixed(2)}`);
@@ -971,6 +1063,13 @@ export function ListadoCompras() {
     processSave();
   };
 
+  // El producto ya existe si su nombre coincide (sin importar mayúsculas), igual
+  // que al guardar la compra.
+  const isExistingProduct = (name: string) => {
+    const wanted = String(name || '').trim().toLowerCase();
+    return !!wanted && products.some(p => p.name.trim().toLowerCase() === wanted);
+  };
+
   const handleInputChange = (field: string, value: any) => {
     setNewDetalle(prev => {
       const updated = { ...prev, [field]: value };
@@ -982,16 +1081,15 @@ export function ListadoCompras() {
       
       // Calcular precio con IVA
       if (field === 'costo_unitario' || field === 'tasa_impuestos') {
-        const margen = 1.3; // 30% de margen por defecto
-        const precioBase = updated.costo_unitario * margen;
-        updated.precio_iva = precioBase * (1 + updated.tasa_impuestos / 100);
-        
-        // Calcular los 5 precios
-        updated.precio1 = precioBase;
-        updated.precio2 = precioBase * 1.1;
-        updated.precio3 = precioBase * 1.2;
-        updated.precio4 = precioBase * 1.3;
-        updated.precio5 = precioBase * 1.4;
+        const sugeridos = suggestedPrices(updated.costo_unitario);
+        updated.precio_iva = sugeridos.precio1 * (1 + updated.tasa_impuestos / 100);
+
+        // Los precios sugeridos solo se ponen en un producto nuevo (o sin precios).
+        // En un producto que ya existe se conservan sus precios actuales; si se
+        // quieren cambiar, se escriben a mano.
+        if (!isExistingProduct(updated.producto) || !updated.precio1) {
+          Object.assign(updated, sugeridos);
+        }
       }
       
       return updated;
@@ -1518,6 +1616,11 @@ export function ListadoCompras() {
               {/* Sección de 5 Precios */}
               <div className="bg-gradient-to-br from-blue-50 to-indigo-50 p-6 rounded-xl border border-blue-200">
                 <h3 className="text-lg font-bold text-gray-900 mb-4">5 Precios Posibles del Producto</h3>
+                {isExistingProduct(newDetalle.producto) && (
+                  <p className="text-sm text-gray-600 -mt-2 mb-4">
+                    Son los precios actuales del producto y no cambian con el costo. Si quieres cambiarlos, escríbelos aquí.
+                  </p>
+                )}
                 <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
                   {[1, 2, 3, 4, 5].map(nivel => (
                     <div key={nivel} className="bg-white p-4 rounded-lg border border-gray-200 shadow-sm">

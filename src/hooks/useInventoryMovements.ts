@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
 import { InventoryMovement } from '../types';
 import { fetchAll } from '../utils/fetchAll';
+import { totalAfterAdjustment } from '../utils/inventoryRules';
 
 export function useInventoryMovements() {
   const [movements, setMovements] = useState<InventoryMovement[]>([]);
@@ -39,8 +40,29 @@ export function useInventoryMovements() {
     }
   };
 
-  const createMovement = async (movementData: Omit<InventoryMovement, 'id'> & { warehouse_id?: string }) => {
+  const createMovement = async (movementData: Omit<InventoryMovement, 'id'> & { warehouse_id?: string; warehouse_name?: string }) => {
     try {
+      // Un ajuste fija lo que queda en el almacén elegido. La existencia total es
+      // eso más lo que hay en los demás almacenes, y es lo que se anota en el Kardex.
+      let kardexQuantity = movementData.quantity;
+      let kardexReference = movementData.reference;
+      let adjustedTotal: number | null = null;
+      if (movementData.type === 'ajuste' && movementData.warehouse_id) {
+        const { data: rows, error: rowsError } = await supabase
+          .from('stock_almacenes')
+          .select('almacen_id, stock')
+          .eq('product_id', movementData.product_id);
+        if (rowsError) throw rowsError;
+        const others = ((rows || []) as { almacen_id: string; stock: number }[])
+          .filter(row => row.almacen_id !== movementData.warehouse_id)
+          .map(row => Number(row.stock) || 0);
+        adjustedTotal = totalAfterAdjustment(movementData.quantity, others);
+        if (Math.abs(adjustedTotal - Math.max(0, movementData.quantity)) > 0.0005) {
+          kardexQuantity = adjustedTotal;
+          kardexReference = `${movementData.reference} (${movementData.warehouse_name || 'almacén'} queda en ${movementData.quantity})`;
+        }
+      }
+
       // Insert the movement
       const { data, error } = await supabase
         .from('inventory_movements')
@@ -48,9 +70,9 @@ export function useInventoryMovements() {
           product_id: movementData.product_id,
           product_name: movementData.product_name,
           type: movementData.type,
-          quantity: movementData.quantity,
+          quantity: kardexQuantity,
           date: movementData.date,
-          reference: movementData.reference,
+          reference: kardexReference,
           user_name: movementData.user
         }])
         .select()
@@ -117,8 +139,8 @@ export function useInventoryMovements() {
       } else if (movementData.type === 'salida' || movementData.type === 'merma') {
         newStock -= movementData.quantity;
       } else if (movementData.type === 'ajuste') {
-        // For adjustments, set the stock to the exact quantity specified
-        newStock = movementData.quantity;
+        // Lo ajustado en ese almacén más lo que hay en los demás.
+        newStock = adjustedTotal ?? movementData.quantity;
       }
 
       // Update the product stock

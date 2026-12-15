@@ -52,7 +52,8 @@ export function AjustesInventario() {
       date: getMexicoCityDateString(),
       reference: newMovement.reference || `${newMovement.type.toUpperCase()}-${Date.now().toString().slice(-6)}`,
       user: user?.name || 'Usuario',
-      warehouse_id: newMovement.warehouse_id
+      warehouse_id: newMovement.warehouse_id,
+      warehouse_name: selectedWarehouse.name
     };
 
     // Si es un ajuste, pedir contraseña de administrador

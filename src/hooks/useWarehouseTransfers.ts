@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
+import { fetchAll } from '../utils/fetchAll';
+import { transferMovements } from '../utils/inventoryRules';
 
 export interface Warehouse {
   id: string;
@@ -69,16 +71,17 @@ export function useWarehouseTransfers() {
 
   const fetchWarehouseStock = async () => {
     try {
-      const { data, error } = await supabase
+      // Todas las filas: Supabase entrega 1000 por consulta y hay más productos.
+      const data = await fetchAll<any>((from, to) => supabase
         .from('stock_almacenes')
         .select(`
           *,
           almacenes!stock_almacenes_almacen_id_fkey(nombre),
           products!stock_almacenes_product_id_fkey(name)
         `)
-        .order('created_at', { ascending: false });
-
-      if (error) throw error;
+        .order('created_at', { ascending: false })
+        .order('id')
+        .range(from, to));
 
       const formattedStock: WarehouseStock[] = data.map(item => ({
         id: item.id,
@@ -190,14 +193,35 @@ export function useWarehouseTransfers() {
 
       if (fetchError) throw fetchError;
 
-      const { data, error } = await supabase
+      if (status === 'completado') {
+        // Revisar la existencia real del almacén de origen antes de mover nada.
+        const { data: originStock, error: originError } = await supabase
+          .from('stock_almacenes')
+          .select('stock')
+          .eq('almacen_id', transferData.almacen_origen_id)
+          .eq('product_id', transferData.product_id)
+          .maybeSingle();
+        if (originError) throw originError;
+        const available = Number(originStock?.stock) || 0;
+        if (available < Number(transferData.cantidad)) {
+          throw new Error(`No hay suficiente existencia en el almacén de origen. Disponible: ${available}`);
+        }
+      }
+
+      // Solo cambia el estatus si sigue pendiente o en tránsito: un doble clic no
+      // mueve la mercancía dos veces.
+      const { data: updated, error } = await supabase
         .from('traspasos_almacenes')
         .update({ estatus: status })
         .eq('id', transferId)
-        .select()
-        .single();
+        .in('estatus', ['pendiente', 'en_transito'])
+        .select();
 
       if (error) throw error;
+      if (!updated || updated.length === 0) {
+        throw new Error('Este traspaso ya fue completado o cancelado');
+      }
+      const data = updated[0];
 
       // Update stock only when transfer is completed
       if (status === 'completado') {
@@ -207,19 +231,30 @@ export function useWarehouseTransfers() {
         // Update stock in destination warehouse (increase)
         await updateWarehouseStock(transferData.almacen_destino_id, transferData.product_id, transferData.cantidad);
 
-        // Create inventory movement record
-        await supabase
+        // Kardex: salida del origen y entrada al destino, con el nombre real del producto.
+        const { data: product } = await supabase
+          .from('products')
+          .select('name')
+          .eq('id', transferData.product_id)
+          .maybeSingle();
+        const nameOf = (id: string) => warehouses.find(w => w.id === id)?.name || 'otro almacén';
+
+        const { error: movementError } = await supabase
           .from('inventory_movements')
-          .insert({
-            product_id: transferData.product_id,
-            product_name: transferData.product_name || 'Producto',
-            type: 'salida',
+          .insert(transferMovements({
+            transferId,
+            productId: transferData.product_id,
+            productName: product?.name || 'Producto',
             quantity: transferData.cantidad,
             date: transferData.fecha,
-            reference: `TRASPASO-${transferId.slice(-6)}`,
-            user_name: user?.name || 'Sistema Traspasos',
-            created_by: user?.id
-          });
+            fromWarehouse: nameOf(transferData.almacen_origen_id),
+            toWarehouse: nameOf(transferData.almacen_destino_id),
+            userName: user?.name || 'Sistema Traspasos',
+            userId: user?.id
+          }));
+        if (movementError) {
+          throw new Error(`La mercancía se movió, pero no se pudo anotar en el Kardex: ${movementError.message}`);
+        }
       }
 
       await fetchTransfers();

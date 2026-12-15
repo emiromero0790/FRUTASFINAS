@@ -1,6 +1,9 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Search, ChevronDown } from 'lucide-react';
 
+// Códigos internos de la base de datos; no le dicen nada al usuario.
+const INTERNAL_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 interface Option {
   id: string;
   label: string;
@@ -35,9 +38,12 @@ export function AutocompleteInput({
     option.value.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
+  // Al elegir una opción, el valor guardado es su código interno; en el campo se
+  // muestra su nombre, no ese código.
+  const selectedLabel = options.find(option => option.value === value)?.label;
   useEffect(() => {
-    setSearchTerm(value);
-  }, [value]);
+    setSearchTerm(selectedLabel ?? value);
+  }, [value, selectedLabel]);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -152,7 +158,7 @@ export function AutocompleteInput({
               }`}
             >
               <div className="font-medium text-gray-900">{option.label}</div>
-              {option.value !== option.label && (
+              {option.value !== option.label && !INTERNAL_ID.test(option.value) && (
                 <div className="text-sm text-gray-500">{option.value}</div>
               )}
             </div>

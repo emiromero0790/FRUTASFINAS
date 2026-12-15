@@ -100,7 +100,7 @@ export function EstadoTraspaso() {
       alert('Estado actualizado exitosamente');
     } catch (err) {
       console.error('Error updating status:', err);
-      alert('Error al actualizar el estado');
+      alert(err instanceof Error ? err.message : 'Error al actualizar el estado');
     } finally {
       // Remove from processing set after completion
       setProcessingTransfers(prev => {
@@ -217,8 +217,8 @@ export function EstadoTraspaso() {
   ];
 
   const totalTraspasos = traspasosFiltrados.length;
-  const traspasosCompletados = traspasosFiltrados.filter(t => t.status === 'completed').length;
-  const traspasosPendientes = traspasosFiltrados.filter(t => t.status === 'pending').length;
+  const traspasosCompletados = traspasosFiltrados.filter(t => t.status === 'completado').length;
+  const traspasosPendientes = traspasosFiltrados.filter(t => t.status === 'pendiente').length;
 
   return (
     <div className="space-y-6">
@@ -280,7 +280,7 @@ export function EstadoTraspaso() {
             </div>
             <div>
               <div className="text-2xl font-bold text-purple-600">
-                {traspasosFiltrados.filter(t => t.status === 'in_transit').length}
+                {traspasosFiltrados.filter(t => t.status === 'en_transito').length}
               </div>
               <div className="text-sm text-gray-500">En movimiento</div>
             </div>
@@ -335,10 +335,10 @@ export function EstadoTraspaso() {
               className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
             >
               <option value="">Todos</option>
-              <option value="pending">Pendiente</option>
-              <option value="in_transit">En Tránsito</option>
-              <option value="completed">Completado</option>
-              <option value="cancelled">Cancelado</option>
+              <option value="pendiente">Pendiente</option>
+              <option value="en_transito">En Tránsito</option>
+              <option value="completado">Completado</option>
+              <option value="cancelado">Cancelado</option>
             </select>
           </div>
 
