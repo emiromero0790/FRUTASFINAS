@@ -1298,7 +1298,7 @@ return (
                 ) : ticketData ? (
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-2">
-                      {ticketData.subtotal && ticketData.subtotal > 0 && (
+                      {!!ticketData.subtotal && ticketData.subtotal > 0 && (
                         <div className="flex justify-between">
                           <span className="text-gray-600">Monto Original:</span>
                           <span className="font-bold text-green-700 text-lg">${ticketData.subtotal.toFixed(2)}</span>
@@ -1330,43 +1330,43 @@ return (
                           )}
                         </>
                       )}
-                      {ticketData.cashReceived && ticketData.cashReceived > 0 && (
+                      {!!ticketData.cashReceived && ticketData.cashReceived > 0 && (
                         <div className="flex justify-between">
                           <span className="text-gray-600">Efectivo Recibido:</span>
                           <span className="font-mono">${ticketData.cashReceived.toFixed(2)}</span>
                         </div>
                       )}
-                      {ticketData.change && ticketData.change > 0 && (
+                      {!!ticketData.change && ticketData.change > 0 && (
                         <div className="flex justify-between">
                           <span className="text-gray-600">Cambio:</span>
                           <span className="font-mono text-orange-600">${ticketData.change.toFixed(2)}</span>
                         </div>
                       )}
-                      {ticketData.cardAmount && ticketData.cardAmount > 0 && (
+                      {!!ticketData.cardAmount && ticketData.cardAmount > 0 && (
                         <div className="flex justify-between">
                           <span className="text-gray-600">Tarjeta:</span>
                           <span className="font-mono">${ticketData.cardAmount.toFixed(2)}</span>
                         </div>
                       )}
-                      {ticketData.transferAmount && ticketData.transferAmount > 0 && (
+                      {!!ticketData.transferAmount && ticketData.transferAmount > 0 && (
                         <div className="flex justify-between">
                           <span className="text-gray-600">Transferencia:</span>
                           <span className="font-mono">${ticketData.transferAmount.toFixed(2)}</span>
                         </div>
                       )}
-                      {ticketData.anticipoAmount && ticketData.anticipoAmount > 0 && (
+                      {!!ticketData.anticipoAmount && ticketData.anticipoAmount > 0 && (
                         <div className="flex justify-between">
                           <span className="text-gray-600">Anticipo:</span>
                           <span className="font-mono text-green-600">${ticketData.anticipoAmount.toFixed(2)}</span>
                         </div>
                       )}
-                      {ticketData.valeAmount && ticketData.valeAmount > 0 && (
+                      {!!ticketData.valeAmount && ticketData.valeAmount > 0 && (
                         <div className="flex justify-between">
                           <span className="text-gray-600">Vale:</span>
                           <span className="font-mono text-purple-600">${ticketData.valeAmount.toFixed(2)}</span>
                         </div>
                       )}
-                      {ticketData.creditAmount && ticketData.creditAmount > 0 && (
+                      {!!ticketData.creditAmount && ticketData.creditAmount > 0 && (
                         <div className="flex justify-between">
                           <span className="text-gray-600">A Crédito:</span>
                           <span className="font-mono text-red-600">${ticketData.creditAmount.toFixed(2)}</span>
