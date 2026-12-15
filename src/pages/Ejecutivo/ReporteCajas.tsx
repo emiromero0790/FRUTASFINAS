@@ -7,7 +7,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useAutoSync } from '../../hooks/useAutoSync';
 import { Calculator, DollarSign, TrendingUp, Eye, Download, Calendar, User } from 'lucide-react';
 import { getTicketDataForSale } from '../../utils/ticketParser';
-import { formatDateMX } from '../../utils/timezone';
+import { formatDateMX, toMexicoDateString } from '../../utils/timezone';
 import { summarizeDeletedSales } from '../../utils/cashRegisterDeletions';
 
 interface CashRegisterReport {
@@ -105,6 +105,7 @@ const fetchReportes = useCallback(async () => {
           .from('sales')
           .select('id, total, created_at')
           .eq('created_by', register.user_id)
+          .neq('status', 'saved') // un pedido guardado no es venta hasta cobrarse
           .gte('created_at', register.opened_at);
 
         // If cash register is closed, filter by closed_at time
@@ -156,7 +157,7 @@ const fetchReportes = useCallback(async () => {
           liveSalesQ,
           supabase
             .from('deleted_sales')
-            .select('total, payment_method, deletion_type, original_sale_id, deleted_at')
+            .select('total, payment_method, deletion_type, original_sale_id, deleted_at, status')
             .eq('caja_id', register.id)
         ]);
         const delSummary = summarizeDeletedSales(
@@ -170,7 +171,7 @@ const fetchReportes = useCallback(async () => {
           ? Math.max(0, Number(register.total_sales) - delSummary.total)
           : actualTotalSales;
 
-        const openingDate = new Date(register.opened_at).toISOString().split('T')[0];
+        const openingDate = toMexicoDateString(register.opened_at);
         const expectedCash = Number(register.opening_amount) + netTotalCash - totalMovements;
         const difference = register.closed_at ? Number(register.closing_amount || 0) - expectedCash : 0;
         
@@ -240,9 +241,12 @@ const fetchReportes = useCallback(async () => {
 
       if (cashError) throw cashError;
 
+      // Solo los movimientos de esta caja, más los abonos y anticipos que cobró su usuario.
+      const userName = (reporte.usuario || '').replace(/"/g, '');
       let query = supabase
         .from('cash_movements')
         .select('*')
+        .or(`numero_caja.eq.CAJA-${reporte.id},and(numero_caja.eq.CAJA-01,usuario.eq."${userName}")`)
         .gte('created_at', cashRegister.opened_at);
 
       if (cashRegister.closed_at) {
@@ -289,8 +293,8 @@ const fetchReportes = useCallback(async () => {
           )
         `)
         .eq('created_by', cashRegister.user_id)
+        .neq('status', 'saved')
         .gte('created_at', cashRegister.opened_at);
-
       // If cash register is closed, filter by closed_at time
       if (cashRegister.closed_at) {
         query = query.lte('created_at', cashRegister.closed_at);
@@ -349,8 +353,8 @@ const fetchReportes = useCallback(async () => {
           )
         `)
         .eq('created_by', cashRegister.user_id)
+        .neq('status', 'saved')
         .gte('created_at', cashRegister.opened_at);
-
       // If cash register is closed, filter by closed_at time
       if (cashRegister.closed_at) {
         query = query.lte('created_at', cashRegister.closed_at);

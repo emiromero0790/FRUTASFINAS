@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
+import { getMexicoCityDateString } from '../utils/timezone';
 
 export interface MovimientoBancario {
   id: string;
@@ -74,7 +75,7 @@ export function useBankMovements() {
       const { data, error } = await supabase
         .from('bank_movements')
         .insert([{
-          fecha: new Date().toISOString().split('T')[0],
+          fecha: getMexicoCityDateString(),
           banco: movementData.banco,
           cuenta: movementData.cuenta,
           tipo: movementData.tipo,

@@ -10,7 +10,8 @@ import { useAuth } from '../../context/AuthContext';
 import { PermissionModal } from '../Common/PermissionModal';
 import { useOnlineStatus } from '../../context/OnlineStatusContext';
 import { getOfflineClients, OfflineClient } from '../../db/indexeddb';
-import { formatDateMX } from '../../utils/timezone';
+import { formatDateMX, getMexicoCityDateString } from '../../utils/timezone';
+import { amountInWords as toAmountInWords } from '../../utils/amountInWords';
 
 
 
@@ -56,7 +57,8 @@ interface POSPaymentModalProps {
 
   onClose: () => void;
 
-  onConfirm: (paymentData: any) => void;
+  /** Devuelve true cuando la venta quedó cobrada. */
+  onConfirm: (paymentData: any) => boolean | void | Promise<boolean | void>;
 
   onProcessPayment?: (orderId: string, paymentData: any) => Promise<any>;
   beforeProcessPayment?: () => Promise<boolean>;
@@ -111,7 +113,6 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
 
   const [printA4, setPrintA4] = useState(false);
 
-  const [isProcessing, setIsProcessing] = useState(false);
 
   const [showCreditAuthModal, setShowCreditAuthModal] = useState(false);
   const [creditAuthReason, setCreditAuthReason] = useState<'exceeded' | 'cliente_general'>('exceeded');
@@ -120,6 +121,8 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
 
   const [clientVales, setClientVales] = useState<Vale[]>([]);
   const [selectedVales, setSelectedVales] = useState<Vale[]>([]);
+  // Los vales de "Cliente General" no tienen dueño: solo se muestran al escribir su folio.
+  const [valeFolioSearch, setValeFolioSearch] = useState('');
   const [loadingVales, setLoadingVales] = useState(false);
   
   const [clientAnticipos, setClientAnticipos] = useState<Anticipo[]>([]);
@@ -144,6 +147,7 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
   const [showPermissionModal, setShowPermissionModal] = useState(false);
   const [permissionMessage, setPermissionMessage] = useState('');
   const [isProcessingPayment, setIsProcessingPayment] = useState(false);
+  const confirmingRef = React.useRef(false);
 
   // Auto-distribute all products state
   const [autoDistribution, setAutoDistribution] = useState<{[productId: string]: {warehouse_id: string; warehouse_name: string; quantity: number}[]}>({});
@@ -667,7 +671,10 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
 
   const handleConfirm = () => {
 
-    if (isProcessing) return; // Prevent double submission
+    // Evita doble envío: el estado de React tarda un render en actualizarse.
+    if (isProcessingPayment || confirmingRef.current) return;
+    confirmingRef.current = true;
+    setTimeout(() => { confirmingRef.current = false; }, 800);
     setIsProcessingPayment(true);
     
     // Sync unified payments with paymentBreakdown for the new all-in-one design
@@ -784,11 +791,13 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
       // Check stock for each item in the order
       for (const item of order.items) {
         const product = products.find(p => p.id === item.product_id);
-        if (product && item.quantity > product.stock) {
+        // Al editar una venta, lo de la venta original regresa al inventario al cobrar.
+        const available = product ? product.stock + (order.edit_of?.returns?.[product.id] || 0) : 0;
+        if (product && item.quantity > available) {
           issues.push({
             product_name: item.product_name,
             required: item.quantity,
-            available: product.stock
+            available
           });
         }
       }
@@ -870,6 +879,12 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
 
   const processPayment = async (overrideStock = false) => {
     try {
+      // Un cobro con vale y anticipo a la vez no se registra bien: se usa solo uno.
+      if (selectedVales.length > 0 && selectedAnticipos.length > 0) {
+        alert('No se puede usar un vale y un anticipo en el mismo cobro. Use solo uno y complete con otra forma de pago.');
+        setIsProcessingPayment(false);
+        return;
+      }
       if (beforeProcessPayment && !(await beforeProcessPayment())) {
         setIsProcessingPayment(false);
         return;
@@ -878,104 +893,115 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
       let ticketContent = '';
       let creditTickets: { clientTicket: string; cajaTicket: string } = { clientTicket: '', cajaTicket: '' };
       
-      if (paymentMethod === 'credit') {
-        // For credit payments, generate two tickets (client and caja)
+      if (paymentMethod === 'credit' || unifiedPayments.credito > 0) {
+        // Con saldo a crédito: copia para el cliente y copia para caja con el pagaré.
         creditTickets = generateCreditTickets();
+        // La copia del cliente también se guarda como ticket normal para reimprimir.
+        ticketContent = creditTickets.clientTicket;
       } else {
         // For other payment methods, generate single ticket
         ticketContent = generateAndDownloadTicket();
       }
       
-      // Handle vale payment - update ALL selected vales balances (regardless of payment method)
-      if (selectedVales.length > 0) {
-        // Only deduct what was actually used from the vale (the vale's available balance, capped by amount to pay)
-        let remainingToDeduct = Math.min(totalValesAmount, amountToPay);
+      // Los saldos de vales y anticipos se descuentan solo cuando la venta ya quedó
+      // cobrada (después de onConfirm). Si el cobro falla, no se tocan.
+      const consumeValesAndAnticipos = async () => {
+        // Handle vale payment - update ALL selected vales balances (regardless of payment method)
+        if (selectedVales.length > 0) {
+          // Only deduct what was actually used from the vale (the vale's available balance, capped by amount to pay)
+          let remainingToDeduct = Math.min(totalValesAmount, amountToPay);
         
-        for (const vale of selectedVales) {
-          if (remainingToDeduct <= 0) break;
+          for (const vale of selectedVales) {
+            if (remainingToDeduct <= 0) break;
           
-          const valeAmountToDeduct = Math.min(vale.disponible, remainingToDeduct);
-          const newValeBalance = vale.disponible - valeAmountToDeduct;
-          const newValeStatus = newValeBalance <= 0 ? 'USADO' : 'HABILITADO';
+            const valeAmountToDeduct = Math.min(vale.disponible, remainingToDeduct);
+            // Se lee el saldo actual: pudo cambiar mientras la ventana estaba abierta
+            // (por ejemplo, al cancelar la venta original de una edición que usó este vale).
+            const { data: freshVale, error: freshError } = await supabase
+              .from('vales_devolucion').select('disponible').eq('id', vale.id).single();
+            if (freshError) throw new Error(`No se pudo leer el vale ${vale.folio_vale}`);
+            const newValeBalance = parseFloat((Number(freshVale.disponible || 0) - valeAmountToDeduct).toFixed(2));
+            const newValeStatus = newValeBalance <= 0 ? 'USADO' : 'HABILITADO';
           
-          console.log('🎫 Updating vale balance:', {
-            valeId: vale.id,
-            folio: vale.folio_vale,
-            originalBalance: vale.disponible,
-            amountToDeduct: valeAmountToDeduct,
-            newBalance: newValeBalance,
-            newStatus: newValeStatus
-          });
+            console.log('🎫 Updating vale balance:', {
+              valeId: vale.id,
+              folio: vale.folio_vale,
+              originalBalance: vale.disponible,
+              amountToDeduct: valeAmountToDeduct,
+              newBalance: newValeBalance,
+              newStatus: newValeStatus
+            });
           
-          const { error: valeError } = await supabase
-            .from('vales_devolucion')
-            .update({
-              disponible: Math.max(0, newValeBalance),
-              estatus: newValeStatus
-            })
-            .eq('id', vale.id);
+            const { error: valeError } = await supabase
+              .from('vales_devolucion')
+              .update({
+                disponible: Math.max(0, newValeBalance),
+                estatus: newValeStatus
+              })
+              .eq('id', vale.id);
 
-          if (valeError) {
-            console.error('❌ Error updating vale:', valeError);
-            throw new Error('Error al actualizar el vale de devolución');
-          }
+            if (valeError) {
+              console.error('❌ Error updating vale:', valeError);
+              throw new Error('Error al actualizar el vale de devolución');
+            }
           
-          remainingToDeduct -= valeAmountToDeduct;
-        }
+            remainingToDeduct -= valeAmountToDeduct;
+          }
         
-        console.log('✅ All vales balances updated successfully');
-      }
+          console.log('✅ All vales balances updated successfully');
+        }
       
-      // Handle anticipo payment - update ALL selected anticipos (regardless of payment method)
-      if (selectedAnticipos.length > 0) {
-        // Only deduct what was actually used from the anticipo
-        let remainingToDeduct = Math.min(totalAnticiposAmount, amountToPay);
+        // Handle anticipo payment - update ALL selected anticipos (regardless of payment method)
+        if (selectedAnticipos.length > 0) {
+          // Only deduct what was actually used from the anticipo
+          let remainingToDeduct = Math.min(totalAnticiposAmount, amountToPay);
         
-        for (const anticipo of selectedAnticipos) {
-          if (remainingToDeduct <= 0) break;
+          for (const anticipo of selectedAnticipos) {
+            if (remainingToDeduct <= 0) break;
           
-          const anticipoAmountToDeduct = Math.min(anticipo.remaining_amount, remainingToDeduct);
-          const newAnticipoBalance = anticipo.remaining_amount - anticipoAmountToDeduct;
+            const anticipoAmountToDeduct = Math.min(anticipo.remaining_amount, remainingToDeduct);
+            const newAnticipoBalance = anticipo.remaining_amount - anticipoAmountToDeduct;
           
-          console.log('💰 Updating anticipo balance:', {
-            anticipoId: anticipo.id,
-            ticket: anticipo.ticket_number,
-            originalBalance: anticipo.remaining_amount,
-            amountToDeduct: anticipoAmountToDeduct,
-            newBalance: newAnticipoBalance
-          });
+            console.log('💰 Updating anticipo balance:', {
+              anticipoId: anticipo.id,
+              ticket: anticipo.ticket_number,
+              originalBalance: anticipo.remaining_amount,
+              amountToDeduct: anticipoAmountToDeduct,
+              newBalance: newAnticipoBalance
+            });
           
-          const { data: currentAnticipo } = await supabase
-            .from('cash_movements')
-            .select('descripcion, monto')
-            .eq('id', anticipo.id)
-            .single();
+            const { data: currentAnticipo } = await supabase
+              .from('cash_movements')
+              .select('descripcion, monto')
+              .eq('id', anticipo.id)
+              .single();
           
-          // DO NOT modify the original 'monto' - it must remain for ERP income calculations
-          // Only update the description to track usage history
-          const usageDate = new Date().toISOString().split('T')[0];
-          const usageInfo = `|USO:${order.id.slice(-6)}:${usageDate}:${anticipoAmountToDeduct.toFixed(2)}`;
-          const newDescription = (currentAnticipo?.descripcion || '') + usageInfo;
+            // DO NOT modify the original 'monto' - it must remain for ERP income calculations
+            // Only update the description to track usage history
+            const usageDate = getMexicoCityDateString();
+            const usageInfo = `|USO:${(order.sale_id || order.id).slice(-6)}:${usageDate}:${anticipoAmountToDeduct.toFixed(2)}`;
+            const newDescription = (currentAnticipo?.descripcion || '') + usageInfo;
           
-          const { error: anticipoError } = await supabase
-            .from('cash_movements')
-            .update({
-              // monto stays unchanged - anticipo income is counted when created
-              // Usage is tracked in descripcion, available balance is calculated from usages
-              descripcion: newDescription
-            })
-            .eq('id', anticipo.id);
+            const { error: anticipoError } = await supabase
+              .from('cash_movements')
+              .update({
+                // monto stays unchanged - anticipo income is counted when created
+                // Usage is tracked in descripcion, available balance is calculated from usages
+                descripcion: newDescription
+              })
+              .eq('id', anticipo.id);
 
-          if (anticipoError) {
-            console.error('❌ Error updating anticipo:', anticipoError);
-            throw new Error('Error al actualizar el anticipo');
-          }
+            if (anticipoError) {
+              console.error('❌ Error updating anticipo:', anticipoError);
+              throw new Error('Error al actualizar el anticipo');
+            }
           
-          remainingToDeduct -= anticipoAmountToDeduct;
-        }
+            remainingToDeduct -= anticipoAmountToDeduct;
+          }
         
-        console.log('✅ All anticipos balances updated successfully');
-      }
+          console.log('✅ All anticipos balances updated successfully');
+        }
+      };
       
       // Calculate vale/anticipo complement amounts based on selected method
       const valeRemainder = paymentMethod === 'vales' && selectedVale && selectedVale.disponible < amountToPay 
@@ -1317,14 +1343,20 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
         creditTickets: creditTickets.clientTicket ? creditTickets : undefined
       };
 
-      // Process payment immediately
-      onConfirm(paymentData);
-      
-      // Close modal after successful payment
-      setTimeout(() => {
-        onClose();
-        setIsProcessingPayment(false);
-      }, 1000);
+      // Se espera a que la venta quede registrada; la ventana sigue en "Procesando"
+      // mientras tanto y no se puede confirmar otra vez.
+      const charged = await onConfirm(paymentData);
+      if (charged === true) {
+        try {
+          await consumeValesAndAnticipos();
+        } catch (consumeError) {
+          alert('La venta quedó cobrada, pero no se pudo descontar el saldo del vale o anticipo: '
+            + (consumeError instanceof Error ? consumeError.message : 'error desconocido')
+            + '. Avise al administrador para ajustarlo.');
+        }
+      }
+      onClose();
+      setIsProcessingPayment(false);
     } catch (err) {
       console.error('Error processing payment:', err);
       setIsProcessingPayment(false);
@@ -1567,7 +1599,7 @@ TEL: 4433336812 / 4434270991
 WHATS: 4437334131
 EMAIL: administracion@duranfrutasfinas.com
 ------------------------
-FOLIO: ${order.id.slice(-6).toUpperCase()}
+FOLIO: ${(order.sale_id || order.id).slice(-6).toUpperCase()}
 FECHA: ${formatDateMX(new Date())}
 HORA: ${new Date().toLocaleTimeString('es-MX')}
 CLIENTE: ${order.client_name}
@@ -1597,7 +1629,7 @@ ${new Date().toLocaleString('es-MX')}
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `Ticket_${order.id.slice(-6).toUpperCase()}_ffd.txt`;
+      a.download = `Ticket_${(order.sale_id || order.id).slice(-6).toUpperCase()}_ffd.txt`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -1622,60 +1654,14 @@ ${new Date().toLocaleString('es-MX')}
     dueDate.setMonth(dueDate.getMonth() + 1);
     const dueDateStr = dueDate.toLocaleDateString('es-MX', { day: '2-digit', month: 'long', year: 'numeric' });
 
-    // Convert amount to words (simplified Spanish)
-    const convertAmountToWords = (amount: number): string => {
-      const units = ['', 'UN', 'DOS', 'TRES', 'CUATRO', 'CINCO', 'SEIS', 'SIETE', 'OCHO', 'NUEVE'];
-      const teens = ['DIEZ', 'ONCE', 'DOCE', 'TRECE', 'CATORCE', 'QUINCE', 'DIECISEIS', 'DIECISIETE', 'DIECIOCHO', 'DIECINUEVE'];
-      const tens = ['', '', 'VEINTE', 'TREINTA', 'CUARENTA', 'CINCUENTA', 'SESENTA', 'SETENTA', 'OCHENTA', 'NOVENTA'];
-      const hundreds = ['', 'CIENTO', 'DOSCIENTOS', 'TRESCIENTOS', 'CUATROCIENTOS', 'QUINIENTOS', 'SEISCIENTOS', 'SETECIENTOS', 'OCHOCIENTOS', 'NOVECIENTOS'];
-      
-      const intPart = Math.floor(amount);
-      const centPart = Math.round((amount - intPart) * 100);
-      
-      if (intPart === 0) return `CERO PESOS ${centPart}/100 M.N.`;
-      if (intPart === 100) return `CIEN PESOS ${centPart}/100 M.N.`;
-      if (intPart === 1000) return `MIL PESOS ${centPart}/100 M.N.`;
-      
-      let words = '';
-      
-      if (intPart >= 1000) {
-        const thousands = Math.floor(intPart / 1000);
-        if (thousands === 1) words += 'MIL ';
-        else words += (thousands < 10 ? units[thousands] : '') + ' MIL ';
-        const remainder = intPart % 1000;
-        if (remainder > 0) {
-          if (remainder >= 100) words += hundreds[Math.floor(remainder / 100)] + ' ';
-          const lastTwo = remainder % 100;
-          if (lastTwo >= 10 && lastTwo < 20) words += teens[lastTwo - 10] + ' ';
-          else {
-            if (lastTwo >= 20) words += tens[Math.floor(lastTwo / 10)] + (lastTwo % 10 > 0 ? ' Y ' : ' ');
-            if (lastTwo % 10 > 0 || lastTwo < 10) words += units[lastTwo % 10] + ' ';
-          }
-        }
-      } else if (intPart >= 100) {
-        words += hundreds[Math.floor(intPart / 100)] + ' ';
-        const lastTwo = intPart % 100;
-        if (lastTwo >= 10 && lastTwo < 20) words += teens[lastTwo - 10] + ' ';
-        else {
-          if (lastTwo >= 20) words += tens[Math.floor(lastTwo / 10)] + (lastTwo % 10 > 0 ? ' Y ' : ' ');
-          if (lastTwo % 10 > 0 || lastTwo < 10) words += units[lastTwo % 10] + ' ';
-        }
-      } else if (intPart >= 20) {
-        words += tens[Math.floor(intPart / 10)] + (intPart % 10 > 0 ? ' Y ' : ' ');
-        if (intPart % 10 > 0) words += units[intPart % 10] + ' ';
-      } else if (intPart >= 10) {
-        words += teens[intPart - 10] + ' ';
-      } else {
-        words += units[intPart] + ' ';
-      }
-      
-      return `${words.trim()} PESOS ${centPart}/100 M.N.`;
-    };
+    // Parte a crédito: el pagaré es solo por lo que el cliente queda debiendo.
+    const creditPortion = unifiedPayments.credito > 0
+      ? Math.min(unifiedPayments.credito, actualAmountToPay)
+      : actualAmountToPay;
+    const initialPayment = Math.max(0, actualAmountToPay - creditPortion);
+    const amountInWords = toAmountInWords(creditPortion);
 
-    const amountInWords = convertAmountToWords(amountToPay);
-
-    // Ticket para el Cliente - includes legal text
-    const clientTicketContent = `
+    const header = (copyLabel: string) => `
 DURAN ERP - PUNTO DE VENTA
 ==========================
 CAJA: ${user?.name || 'POS'}
@@ -1685,10 +1671,10 @@ MORELIA, MICHOACAN CP 58118
 EMAIL: administracion@duranfrutasfinas.com
 
 COMPROBANTE DE VENTA A CREDITO
-*** COPIA CAJA ***
+*** ${copyLabel} ***
 
-ID VENTA: ${order.id}
-FOLIO: ${order.id.slice(-6).toUpperCase()}
+ID VENTA: ${order.sale_id || order.id}
+FOLIO: ${(order.sale_id || order.id).slice(-6).toUpperCase()}
 FECHA: ${formatDateMX(new Date())}
 HORA: ${new Date().toLocaleTimeString('es-MX')}
 
@@ -1703,10 +1689,12 @@ ${order.items.map(item =>
 --------------------------
 
 SUBTOTAL: $${order.items.reduce((s, i) => s + i.total, 0).toFixed(2)}
-${order.discount_total > 0 ? `DESCUENTO: -$${order.discount_total.toFixed(2)}\n` : ''}TOTAL: $${amountToPay.toFixed(2)}
+${order.discount_total > 0 ? `DESCUENTO: -$${order.discount_total.toFixed(2)}\n` : ''}TOTAL: $${actualAmountToPay.toFixed(2)}
 
-METODO DE PAGO: CREDITO
-${isAlreadyPaid ? `SALDO ANTERIOR: $${amountPaid.toFixed(2)}\nPAGO ACTUAL: $${amountToPay.toFixed(2)}\n` : ''}
+${initialPayment > 0.004
+  ? `METODO DE PAGO: MIXTO CON CREDITO\nPAGO INICIAL: $${initialPayment.toFixed(2)}\nSALDO A CREDITO: $${creditPortion.toFixed(2)}`
+  : `METODO DE PAGO: CREDITO\nSALDO A CREDITO: $${creditPortion.toFixed(2)}`}
+${isAlreadyPaid ? `PAGADO ANTES: $${amountPaid.toFixed(2)}\n` : ''}
 OBSERVACIONES: ${observations || 'ninguna'}
 CHOFER: ${driver || 'Sin chofer'}
 VENDEDOR: ${seller || 'Sin vendedor'}
@@ -1714,10 +1702,19 @@ RUTA: ${route || 'Sin ruta'}
 
 LE ATENDIO: ${user?.name || 'Usuario'}
 AVATAR: ${userAvatar}
+`;
 
+    // Copia del cliente: se la lleva el cliente, sin pagaré.
+    const clientTicketContent = `${header('COPIA CLIENTE')}
 *** VENTA A CREDITO ***
 CONSERVE ESTE COMPROBANTE
+==========================
+${new Date().toLocaleString('es-MX')}
+SISTEMA ERP DURAN
+    `;
 
+    // Copia de caja: el cliente firma el pagaré y se queda en el negocio.
+    const cajaTicketContent = `${header('COPIA CAJA')}
 ==================================================
 PAGARE
 
@@ -1726,7 +1723,7 @@ MORELIA, MORELIA, MICHOACAN CP 58118.
 
 DEBO Y PAGARE INCONDICIONALMENTE EN EL LUGAR DE
 EXPEDICION ESTE PAGARE A LA ORDEN DE CESAR DURAN
-NIETO, LA CANTIDAD DE $${amountToPay.toFixed(2)}
+NIETO, LA CANTIDAD DE $${creditPortion.toFixed(2)}
 (${amountInWords})
 
 VALOR RECIBIDO A MI ENTERA SATISFACCION. ESTE
@@ -1751,52 +1748,6 @@ ${client?.address ? client.address : ''}
 ${client?.email ? client.email : ''}
 ==================================================
 
-==========================
-${new Date().toLocaleString('es-MX')}
-SISTEMA ERP DURAN
-    `;
-
-    // Ticket para la Caja
-    const cajaTicketContent = `
-DURAN ERP - PUNTO DE VENTA
-==========================
-CAJA: ${user?.name || 'POS'}
-PEPINO 18-19, CENTRAL DE ABASTOS,
-MORELIA, MICHOACAN CP 58118
-4433336812 Y 4434270991 WHATS: 4437334131
-EMAIL: administracion@duranfrutasfinas.com
-
-COMPROBANTE DE VENTA A CREDITO
-*** COPIA CLIENTE ***
-
-ID VENTA: ${order.id}
-FOLIO: ${order.id.slice(-6).toUpperCase()}
-FECHA: ${formatDateMX(new Date())}
-HORA: ${new Date().toLocaleTimeString('es-MX')}
-
-CLIENTE: ${order.client_name}
-
-PRODUCTOS:
---------------------------
-CANT. PRODUCTO            P. UNITARIO     TOTAL
-${order.items.map(item =>
-  `${item.quantity.toFixed(3).padEnd(7)} ${item.product_name.length > 17 ? item.product_name.substring(0, 17) : item.product_name.padEnd(17)} $${item.unit_price.toFixed(2).padStart(8)} $${item.total.toFixed(2).padStart(8)}`
-).join('\n')}
---------------------------
-
-SUBTOTAL: $${order.items.reduce((s, i) => s + i.total, 0).toFixed(2)}
-${order.discount_total > 0 ? `DESCUENTO: -$${order.discount_total.toFixed(2)}\n` : ''}TOTAL: $${amountToPay.toFixed(2)}
-
-METODO DE PAGO: CREDITO
-${isAlreadyPaid ? `SALDO ANTERIOR: $${amountPaid.toFixed(2)}\nPAGO ACTUAL: $${amountToPay.toFixed(2)}\n` : ''}
-OBSERVACIONES: ${observations || 'ninguna'}
-CHOFER: ${driver || 'Sin chofer'}
-VENDEDOR: ${seller || 'Sin vendedor'}
-RUTA: ${route || 'Sin ruta'}
-
-LE ATENDIO: ${user?.name || 'Usuario'}
-AVATAR: ${userAvatar}
-
 *** ARCHIVO INTERNO CAJA ***
 PARA CONTROL DE CREDITOS
 ==========================
@@ -1811,7 +1762,7 @@ SISTEMA ERP DURAN
       const clientUrl = window.URL.createObjectURL(clientBlob);
       const clientA = document.createElement('a');
       clientA.href = clientUrl;
-      clientA.download = `Ticket_Credito_Caja_${order.id.slice(-6).toUpperCase()}_ffd.txt`;
+      clientA.download = `Ticket_Credito_Cliente_${(order.sale_id || order.id).slice(-6).toUpperCase()}_ffd.txt`;
       document.body.appendChild(clientA);
       clientA.click();
       document.body.removeChild(clientA);
@@ -1824,7 +1775,7 @@ SISTEMA ERP DURAN
         const cajaUrl = window.URL.createObjectURL(cajaBlob);
         const cajaA = document.createElement('a');
         cajaA.href = cajaUrl;
-        cajaA.download = `Ticket_Credito_Cliente_${order.id.slice(-6).toUpperCase()}_ffd.txt`;
+        cajaA.download = `Ticket_Credito_Caja_${(order.sale_id || order.id).slice(-6).toUpperCase()}_ffd.txt`;
         document.body.appendChild(cajaA);
         cajaA.click();
         document.body.removeChild(cajaA);
@@ -2232,9 +2183,24 @@ SISTEMA ERP DURAN
                         <span className="text-[10px] font-mono text-pink-600 font-bold">${totalValesAmount.toFixed(2)}</span>
                       )}
                     </div>
+                    {clientVales.length > 0 && (!client || client.name === 'Cliente General') && (
+                      <input
+                        type="text"
+                        value={valeFolioSearch}
+                        onChange={(e) => setValeFolioSearch(e.target.value.trim().toUpperCase())}
+                        placeholder="Escriba el folio del vale"
+                        className="w-full border border-pink-300 rounded px-2 py-1 mb-1 text-xs font-mono"
+                      />
+                    )}
                     {clientVales.length > 0 ? (
                       <div className="max-h-24 overflow-y-auto border border-pink-300 rounded p-1.5 space-y-1">
-                        {clientVales.map(vale => {
+                        {clientVales
+                          .filter(vale =>
+                            (client && client.name !== 'Cliente General') ||
+                            selectedVales.some(v => v.id === vale.id) ||
+                            (valeFolioSearch.length > 0 && (vale.folio_vale || '').toUpperCase() === valeFolioSearch)
+                          )
+                          .map(vale => {
                           const isSelected = selectedVales.some(v => v.id === vale.id);
                           return (
                             <label 
@@ -2399,8 +2365,8 @@ SISTEMA ERP DURAN
                         )}
                         <div className="mt-2 pt-2 border-t border-orange-200 text-xs space-y-1">
                           <div className="flex justify-between text-green-700">
-                            <span>Efectivo en caja:</span>
-                            <span className="font-mono">${unifiedPayments.efectivo.toFixed(2)}</span>
+                            <span>Efectivo que queda en caja (ya sin cambio):</span>
+                            <span className="font-mono">${Math.max(0, unifiedPayments.efectivo - cashChange).toFixed(2)}</span>
                           </div>
                           {(unifiedPayments.tarjeta + unifiedPayments.transferencia) > 0 && (
                             <div className="flex justify-between text-blue-600">
@@ -2467,7 +2433,7 @@ SISTEMA ERP DURAN
 
           {/* Botones */}
 
-          <div className="flex flex-col sm:flex-row justify-end space-y-2 sm:space-y-0 sm:space-x-3 pt-3 sm:pt-4 border-t border-gray-200">
+          <div className="sticky bottom-0 z-10 bg-white flex flex-col sm:flex-row justify-end space-y-2 sm:space-y-0 sm:space-x-3 pt-3 sm:pt-4 pb-2 border-t border-gray-200">
 
             <button
 

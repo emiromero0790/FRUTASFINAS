@@ -203,8 +203,8 @@ EMAIL: administracion@duranfrutasfinas.com
 
 PRE-TICKET (PEDIDO GUARDADO)
 
-ID VENTA: ${order.id}
-FOLIO: ${order.id.slice(-6).toUpperCase()}
+ID VENTA: ${order.sale_id || order.id}
+FOLIO: ${(order.sale_id || order.id).slice(-6).toUpperCase()}
 FECHA: ${formatDateMX(new Date())}
 HORA: ${new Date().toLocaleTimeString('es-MX')}
 
@@ -301,7 +301,7 @@ SISTEMA ERP DURAN
           alert('No se pudo guardar el pedido por falta de stock');
         }
       } else {
-        alert('Error al guardar el pedido');
+        alert('Error al guardar el pedido' + (err instanceof Error && err.message ? `: ${err.message}` : ''));
       }
     } finally {
       setIsSaving(false);
@@ -330,7 +330,7 @@ SISTEMA ERP DURAN
           alert('No se pudo guardar el pedido por falta de stock');
         }
       } else {
-        alert('Error al guardar el pedido');
+        alert('Error al guardar el pedido' + (err instanceof Error && err.message ? `: ${err.message}` : ''));
       }
     }
   };
@@ -551,7 +551,7 @@ SISTEMA ERP DURAN
           </div>
         )}
         
-        <div className="h-full overflow-y-auto">
+        <div className="h-full overflow-auto">
           <table className="w-full text-sm">
             <thead className="bg-gray-700 sticky top-0">
               <tr>
@@ -560,7 +560,7 @@ SISTEMA ERP DURAN
                 <th className="text-left p-1 sm:p-2 lg:p-3 text-gray-700 font-semibold bg-gradient-to-r from-orange-50 to-red-50 text-[10px] sm:text-xs lg:text-sm">Artículo</th>
                 <th className="text-right p-1 sm:p-2 lg:p-3 text-gray-700 w-14 sm:w-16 lg:w-20 font-semibold bg-gradient-to-r from-orange-50 to-red-50 text-[10px] sm:text-xs lg:text-sm">Precio</th>
                 <th className="text-right p-1 sm:p-2 lg:p-3 text-gray-700 w-16 sm:w-20 lg:w-24 font-semibold bg-gradient-to-r from-orange-50 to-red-50 text-[10px] sm:text-xs lg:text-sm">Importe</th>
-                <th className="text-center p-1 sm:p-2 lg:p-3 text-gray-700 w-12 sm:w-16 lg:w-20 font-semibold bg-gradient-to-r from-orange-50 to-red-50 text-[10px] sm:text-xs lg:text-sm">Acc.</th>
+                <th className="text-center p-1 sm:p-2 lg:p-3 text-gray-700 w-16 sm:w-24 lg:w-28 whitespace-nowrap font-semibold bg-gradient-to-r from-orange-50 to-red-50 text-[10px] sm:text-xs lg:text-sm">Acc.</th>
               </tr>
             </thead>
             <tbody>
@@ -611,8 +611,8 @@ SISTEMA ERP DURAN
                   <td className="p-1 sm:p-2 lg:p-3 text-right text-orange-600 font-mono font-bold text-[10px] sm:text-xs lg:text-sm">
                     ${item.total.toFixed(2)}
                   </td>
-                  <td className="p-1 sm:p-2 lg:p-3">
-                    <div className="flex items-center justify-center space-x-1">
+                  <td className="p-1 sm:p-2 lg:p-3 whitespace-nowrap">
+                    <div className="flex items-center justify-center space-x-1 flex-nowrap">
                       <button
                         onClick={() => onUpdateQuantity(item.id, Math.round((item.quantity + 0.5) * 10) / 10)}
                         className="bg-green-600 hover:bg-green-700 text-white p-0.5 sm:p-1 rounded shadow-sm transition-colors"

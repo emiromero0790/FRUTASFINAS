@@ -3,6 +3,7 @@ import { X, Edit, AlertTriangle, Minus, Plus, Save, Trash2, Shield } from 'lucid
 import { POSOrder, POSOrderItem } from '../../types/pos';
 import { useAuth } from '../../context/AuthContext';
 import { supabase } from '../../lib/supabase';
+import { getMexicoCityDateString } from '../../utils/timezone';
 
 interface POSEditSaleModalProps {
   order: POSOrder;
@@ -155,7 +156,7 @@ export function POSEditSaleModal({ order, onClose, onSaleUpdated }: POSEditSaleM
               product_name: item.product_name,
               type: 'entrada',
               quantity: item.originalQuantity,
-              date: new Date().toISOString().split('T')[0],
+              date: getMexicoCityDateString(),
               reference: `EDICION-VENTA-${order.id.slice(-6)}-ELIMINADO`,
               user_name: user?.name || 'Sistema',
               created_by: user?.id
@@ -193,7 +194,7 @@ export function POSEditSaleModal({ order, onClose, onSaleUpdated }: POSEditSaleM
               product_name: item.product_name,
               type: quantityDiff > 0 ? 'salida' : 'entrada',
               quantity: Math.abs(quantityDiff),
-              date: new Date().toISOString().split('T')[0],
+              date: getMexicoCityDateString(),
               reference: `EDICION-VENTA-${order.id.slice(-6)}`,
               user_name: user?.name || 'Sistema',
               created_by: user?.id

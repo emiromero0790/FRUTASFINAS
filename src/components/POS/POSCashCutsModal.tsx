@@ -10,6 +10,8 @@ import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { formatDateMX } from '../../utils/timezone';
 import { summarizeDeletedSales } from '../../utils/cashRegisterDeletions';
+import { getRegisterCash } from '../../utils/registerCash';
+import { toDateString } from '../../utils/timezone';
 
 
 
@@ -125,7 +127,7 @@ export function POSCashCutsModal({ onClose, isOnline = true }: POSCashCutsModalP
 
       const formattedCashCuts: CashCut[] = await Promise.all(data.map(async register => {
 
-        const openingDate = new Date(register.opened_at).toISOString().split('T')[0];
+        const openingDate = toDateString(new Date(register.opened_at));
 
         const numeroCaja = `CAJA-${register.id.toString().padStart(2, '0')}`;
         let movementsQuery = supabase.from('cash_movements')
@@ -150,7 +152,7 @@ export function POSCashCutsModal({ onClose, isOnline = true }: POSCashCutsModalP
           liveSalesQ,
           supabase
             .from('deleted_sales')
-            .select('total, payment_method, deletion_type, original_sale_id, deleted_at')
+            .select('total, payment_method, status, deletion_type, original_sale_id, deleted_at')
             .eq('caja_id', register.id)
         ]);
         const delSummary = summarizeDeletedSales(
@@ -536,6 +538,8 @@ export function POSCashCutsModal({ onClose, isOnline = true }: POSCashCutsModalP
 
         .eq('created_by', user?.id)
 
+        .neq('status', 'saved') // un pedido guardado todavía no es venta
+
         .gte('created_at', openedAtBuffered)
 
         .lte('created_at', new Date().toISOString());
@@ -553,7 +557,7 @@ export function POSCashCutsModal({ onClose, isOnline = true }: POSCashCutsModalP
         .from('cash_movements')
         .select('*')
         .eq('cargo', 'Abono a Crédito')
-        .eq('tipo', 'ingreso')
+        .neq('estatus', false)
         .gte('created_at', openRegister.opened_at)
         .lte('created_at', new Date().toISOString());
 
@@ -579,14 +583,16 @@ export function POSCashCutsModal({ onClose, isOnline = true }: POSCashCutsModalP
       
       console.log('Gastos/Movimientos encontrados para usuario', user?.name, ':', gastosMovimientos.length, 'Total:', totalGastos);
 
-      const totalSales = salesData?.reduce((sum, sale) => sum + sale.total, 0) || 0;
-
       const ticketCount = salesData?.length || 0;
-
+      // Mismo cálculo que el corte: los cobros de la caja menos lo cancelado.
+      const registerCash = await getRegisterCash(openRegister.id);
+      if (!registerCash) throw new Error('No se pudo leer la caja');
+      const totalSales = registerCash.totalSales;
       const averageTicket = ticketCount > 0 ? totalSales / ticketCount : 0;
-
-      // total_cash already includes cash sales, advances and cash credit payments.
-      const expectedCash = Number(openRegister.opening_amount) + Number(openRegister.total_cash) - totalGastos;
+      const expectedCash = registerCash.expectedCash;
+      openRegister.total_cash = registerCash.cash;
+      openRegister.total_card = registerCash.card;
+      openRegister.total_transfer = registerCash.transfer;
 
 
 
@@ -763,6 +769,7 @@ ${new Date().toLocaleString('es-MX')}
 
 
   const filteredCuts = cashCuts.filter(cut => {
+    if (!cut.closed_at) return false; // la caja abierta todavía no es un corte
 
     if (dateFilter && cut.date !== dateFilter) return false;
 

@@ -4,6 +4,23 @@ import { POSProduct, POSOrder, POSOrderItem, CashRegister, POSClient } from '../
 import { useAuth } from '../context/AuthContext';
 import { queueOfflineSale, OfflineSaleItem } from '../db/indexeddb';
 import { v4 as uuidv4 } from 'uuid';
+import { newId } from '../utils/ids';
+import { getMexicoCityDateString } from '../utils/timezone';
+import { writeWithOptional } from '../utils/tolerantWrite';
+import { resolvePriceLevel } from '../utils/priceLevel';
+
+/** Datos del pedido que se guardan solo si la base de datos ya tiene las columnas. */
+const orderExtras = (order: Partial<POSOrder>) => ({
+  observations: order.observations || '',
+  driver: order.driver || '',
+  seller: order.seller || '',
+  route: order.route || ''
+});
+
+/** Existencia disponible para un pedido. Al editar una venta cobrada se suma lo
+ *  que regresará de la venta original cuando se cobre la corregida. */
+const availableFor = (order: POSOrder, product: POSProduct): number =>
+  product.stock + (order.edit_of?.returns?.[product.id] || 0);
 
 export function usePOS() {
   const { user } = useAuth();
@@ -146,9 +163,11 @@ export function usePOS() {
   const initializeOrder = (clientName: string = 'Cliente General', clientId: string | null = null): POSOrder => {
     const newOrder: POSOrder = {
       id: `temp-${Date.now()}`,
+      // Id definitivo de la venta: el ticket y Mis Pedidos muestran el mismo folio.
+      sale_id: newId(),
       client_id: clientId,
       client_name: clientName,
-      date: new Date().toISOString().split('T')[0],
+      date: getMexicoCityDateString(),
       items: [],
       subtotal: 0,
       discount_total: 0,
@@ -173,8 +192,8 @@ export function usePOS() {
     if (!order) throw new Error('No hay pedido activo');
 
     // Validate stock
-    if (quantity > product.stock) {
-      throw new Error(`Stock insuficiente. Disponible: ${product.stock} unidades`);
+    if (quantity > availableFor(order, product)) {
+      throw new Error(`Stock insuficiente. Disponible: ${availableFor(order, product)} unidades`);
     }
 
     const unitPrice = customUnitPrice || getEffectivePrice(product, priceLevel);
@@ -194,8 +213,8 @@ export function usePOS() {
       const newQuantity = existingItem.quantity + quantity;
       
       // Validate total stock for combined quantity
-      if (newQuantity > product.stock) {
-        throw new Error(`Stock insuficiente. Disponible: ${product.stock} unidades, solicitado: ${newQuantity}`);
+      if (newQuantity > availableFor(order, product)) {
+        throw new Error(`Stock insuficiente. Disponible: ${availableFor(order, product)} unidades, solicitado: ${newQuantity}`);
       }
       
       updatedItems = order.items.map((item, index) => 
@@ -254,8 +273,8 @@ export function usePOS() {
     const item = order.items.find(i => i.id === itemId);
     if (item) {
       const product = products.find(p => p.id === item.product_id);
-      if (product && newQuantity > product.stock) {
-        throw new Error(`Stock insuficiente. Disponible: ${product.stock} unidades`);
+      if (product && newQuantity > availableFor(order, product)) {
+        throw new Error(`Stock insuficiente. Disponible: ${availableFor(order, product)} unidades`);
       }
     }
 
@@ -324,54 +343,86 @@ export function usePOS() {
     stockOverride = false
   ): Promise<POSOrder> => {
     try {
-      const isNewOrder = order.id.startsWith('temp-');
+      const saleItemsFor = (saleId: string, withLevel: boolean) => order.items.map(item => ({
+        sale_id: saleId,
+        product_id: item.product_id,
+        product_name: item.product_name,
+        quantity: item.quantity,
+        price: item.unit_price,
+        total: item.total,
+        ...(withLevel ? { price_level: item.price_level || null } : {})
+      }));
+      const insertItems = (saleId: string) => writeWithOptional(
+        extra => supabase.from('sale_items').insert(saleItemsFor(saleId, 'price_level' in extra)),
+        { price_level: true }
+      );
 
+      let isNewOrder = order.id.startsWith('temp-');
       if (isNewOrder) {
-        // For new orders, create the sale first to get a real UUID
-        const { data: saleData, error: saleError } = await supabase
-          .from('sales')
-          .insert([{
+        // Un pedido nuevo se guarda como 'saved' hasta que se cobre. Así, si el cobro
+        // falla, queda en Guardados y no aparece como deuda de crédito.
+        const realOrderId = order.sale_id || newId();
+        order = { ...order, sale_id: realOrderId };
+        const { error: saleError } = await writeWithOptional(
+          extra => supabase.from('sales').insert([{
+            id: realOrderId,
             client_id: order.client_id,
             client_name: order.client_name,
-            date: order.date,
+            date: order.date || getMexicoCityDateString(),
             total: order.total,
-            status: order.status === 'draft' ? 'pending' : order.status,
+            status: order.status === 'draft' ? 'saved' : order.status,
             amount_paid: 0,
             remaining_balance: order.total,
             created_by: user?.id,
-            caja_id: cashRegister?.id || null
-          }])
-          .select()
-          .single();
+            caja_id: cashRegister?.id || null,
+            ...extra
+          }]),
+          orderExtras(order)
+        );
 
-        if (saleError) throw saleError;
+        // 23505: ya se había guardado con este mismo id (doble clic): se actualiza,
+        // salvo que ya se haya cobrado.
+        if (saleError?.code === '23505') {
+          const { data: existing } = await supabase.from('sales').select('status').eq('id', realOrderId).maybeSingle();
+          if (existing && existing.status !== 'saved' && existing.status !== 'draft') {
+            throw new Error(`Este pedido ya se cobró (folio ${realOrderId.slice(-6).toUpperCase()}). Cierre esta pestaña y revíselo en Mis Pedidos.`);
+          }
+          order = { ...order, id: realOrderId };
+          isNewOrder = false;
+        } else if (saleError) {
+          throw saleError;
+        }
+      }
 
-        const realOrderId = saleData.id;
-
-        // Create sale items
-        const saleItems = order.items.map(item => ({
-          sale_id: realOrderId,
-          product_id: item.product_id,
-          product_name: item.product_name,
-          quantity: item.quantity,
-          price: item.unit_price,
-          total: item.total
-        }));
-
-        const { error: itemsError } = await supabase
-          .from('sale_items')
-          .insert(saleItems);
-
-        if (itemsError) throw itemsError;
+      if (isNewOrder) {
+        const realOrderId = order.sale_id!;
+        const { error: itemsError } = await insertItems(realOrderId);
+        if (itemsError) {
+          await supabase.from('sales').delete().eq('id', realOrderId);
+          throw itemsError;
+        }
 
         // Note: Stock is not affected when saving, only when payment is confirmed
 
         return {
           ...order,
           id: realOrderId,
+          sale_id: realOrderId,
           status: order.status || 'draft'
         };
       } else {
+        // Un pedido ya cobrado no se vuelve a guardar: quedaría como "sin cobrar"
+        // y al cancelarlo no regresaría inventario ni deuda.
+        const { data: current, error: currentError } = await supabase
+          .from('sales').select('status').eq('id', order.id).maybeSingle();
+        if (currentError) throw currentError;
+        if (!current) {
+          throw new Error('Este pedido ya no existe: otra caja lo eliminó o lo cambió. Cierre esta pestaña y revise Mis Pedidos.');
+        }
+        if (current.status !== 'saved' && current.status !== 'draft') {
+          throw new Error(`Este pedido ya se cobró (folio ${order.id.slice(-6).toUpperCase()}). Cierre esta pestaña y revíselo en Mis Pedidos.`);
+        }
+
         // For existing orders, update items only
         
         // Update sale items (delete and recreate to handle edits)
@@ -383,31 +434,24 @@ export function usePOS() {
         if (deleteItemsError) throw deleteItemsError;
 
         // Recreate sale items with current data
-        const saleItems = order.items.map(item => ({
-          sale_id: order.id,
-          product_id: item.product_id,
-          product_name: item.product_name,
-          quantity: item.quantity,
-          price: item.unit_price,
-          total: item.total
-        }));
-
-        const { error: itemsError } = await supabase
-          .from('sale_items')
-          .insert(saleItems);
+        const { error: itemsError } = await insertItems(order.id);
 
         if (itemsError) throw itemsError;
 
-        const { error: updateError } = await supabase
-          .from('sales')
-          .update({
-            client_id: order.client_id,
-            client_name: order.client_name,
-            total: order.total,
-            status: order.status === 'draft' ? 'pending' : order.status,
-            remaining_balance: order.total // Update remaining balance
-          })
-          .eq('id', order.id);
+        const { error: updateError } = await writeWithOptional(
+          extra => supabase
+            .from('sales')
+            .update({
+              client_id: order.client_id,
+              client_name: order.client_name,
+              total: order.total,
+              status: order.status === 'draft' ? 'saved' : order.status,
+              remaining_balance: order.total, // Update remaining balance
+              ...extra
+            })
+            .eq('id', order.id),
+          orderExtras(order)
+        );
 
         if (updateError) throw updateError;
 
@@ -585,6 +629,7 @@ export function usePOS() {
     method: 'cash' | 'card' | 'transfer' | 'credit' | 'vales' | 'mixed' | 'anticipo';
     reference?: string;
     selectedVale?: any;
+    selectedVales?: any[];
     selectedAnticipo?: any;
     anticipoAmount?: number;
     anticipoCashAmount?: number;
@@ -616,6 +661,12 @@ export function usePOS() {
     cashReceived?: number;
     change?: number;
     ticketPaymentText?: string;
+    /** Id que tendrá la venta nueva (el mismo folio del ticket). */
+    saleId?: string;
+    orderInfo?: Partial<POSOrder>;
+    cardAmount?: number;
+    chequeAmount?: number;
+    creditAmount?: number;
   }) => {
     try {
       console.log('🔵 processPayment called with:', {
@@ -770,186 +821,11 @@ export function usePOS() {
       let orderData: any;
       const isNewOrder = orderId.startsWith('temp-');
       
-      if (paymentData.method === 'vales' && isNewOrder) {
-        // For new vale payments, we don't need to fetch from database
-        // We'll process inventory directly from the current order context
-        console.log('🎫 Processing new vale payment without database lookup');
-        
-        // Process inventory movements for vale payments on new orders
-        // Get the current order items from the component context
-        const currentOrderItems = JSON.parse(localStorage.getItem('currentOrderItems') || '[]');
-        const warehouseDistribution = paymentData.warehouseDistribution || 
-          JSON.parse(localStorage.getItem('warehouseDistribution') || '{}');
-        
-        console.log('📦 Processing inventory for vale payment with items:', currentOrderItems);
-        console.log('📦 Using warehouse distribution:', warehouseDistribution);
-        
-        // Process inventory movements for each item (validated against item quantities + warehouse sync)
-        await deductItemsStock(
-          currentOrderItems,
-          warehouseDistribution,
-          `POS-VALE-${orderId.slice(-6)}`,
-          new Date().toISOString().split('T')[0]
-        );
-        
-        // Update vale balance
-        const valeAmount = paymentData.valeAmount || Math.min(paymentData.selectedVale.disponible, paymentData.amount);
-        // Use explicit check for cashAmount to allow 0 as valid value (when user pays with cheque instead of cash)
-        // IMPORTANT: paymentData.cashAmount should already be NET cash (received - change)
-        const cashAmount = typeof paymentData.cashAmount === 'number' ? paymentData.cashAmount : Math.max(0, paymentData.amount - valeAmount);
-        const cardAmount = paymentData.cardAmount || 0;
-        const transferAmount = paymentData.transferAmount || 0;
-        const chequeAmount = paymentData.chequeAmount || 0;
-        const creditAmount = paymentData.creditAmount || 0;
-        
-        // Calculate total non-vale amount (cash + card + transfer + cheque + credit)
-        const nonValeAmount = cashAmount + cardAmount + transferAmount + chequeAmount + creditAmount;
-        const paidNonCreditAmount = cashAmount + cardAmount + transferAmount + chequeAmount;
-        
-        console.log('🔍 DEBUG Vale new order - payment amounts:', {
-          valeAmount, cashAmount, cardAmount, transferAmount, chequeAmount, creditAmount,
-          nonValeAmount, paidNonCreditAmount,
-          paymentDataCashAmount: paymentData.cashAmount,
-          paymentDataBreakdownCash: paymentData.breakdown?.cash
-        });
-        
-        const newValeBalance = paymentData.selectedVale.disponible - valeAmount;
-        const newValeStatus = newValeBalance <= 0 ? 'USADO' : 'HABILITADO';
-        
-        const { error: valeError } = await supabase
-          .from('vales_devolucion')
-          .update({
-            disponible: Math.max(0, newValeBalance),
-            estatus: newValeStatus
-          })
-          .eq('id', paymentData.selectedVale.id);
-
-        if (valeError) {
-          console.error('❌ Error updating vale:', valeError);
-          throw new Error('Error al actualizar el vale de devolución');
-        }
-        
-        // Always create a sale record (even when vale covers 100%) so inventory, tickets, returns and reports match
-        const fullSaleTotal = parseFloat((valeAmount + nonValeAmount).toFixed(2));
-        const saleStatus = creditAmount > 0 ? 'pending' : 'paid';
-        const totalPaidWithVale = parseFloat((valeAmount + paidNonCreditAmount).toFixed(2));
-
-        const { data: newSale, error: createError } = await supabase
-          .from('sales')
-          .insert({
-            client_id: currentOrderItems[0]?.client_id || null,
-            client_name: currentOrderItems[0]?.client_name || 'Cliente General',
-            date: new Date().toISOString().split('T')[0],
-            total: fullSaleTotal,
-            amount_paid: totalPaidWithVale,
-            remaining_balance: creditAmount,
-            status: saleStatus,
-            created_by: user?.id,
-            caja_id: cashRegister?.id || null
-          })
-          .select()
-          .single();
-
-        if (createError) {
-          console.error('Error creating sale with vale:', createError);
-          throw new Error('Error al crear la venta');
-        }
-
-        const saleItems = currentOrderItems.map((item: any) => ({
-          sale_id: newSale.id,
-          product_id: item.product_id,
-          product_name: item.product_name,
-          quantity: item.quantity,
-          price: item.unit_price,
-          total: item.total
-        }));
-
-        if (saleItems.length > 0) {
-          const { error: itemsError } = await supabase
-            .from('sale_items')
-            .insert(saleItems);
-
-          if (itemsError) {
-            console.error('Error creating sale items:', itemsError);
-          }
-        }
-
-        // Record payment rows for vale and any complement methods
-        const valeRef = paymentData.selectedVale?.folio_vale || `VALE-${Date.now().toString().slice(-6)}`;
-        if (valeAmount > 0) {
-          await supabase.from('payments').insert({
-            sale_id: newSale.id,
-            amount: valeAmount,
-            payment_method: 'vales',
-            reference: valeRef,
-            created_by: user?.id
-          });
-        }
-        if (cashAmount > 0) {
-          await supabase.from('payments').insert({
-            sale_id: newSale.id,
-            amount: cashAmount,
-            payment_method: 'cash',
-            reference: valeRef,
-            created_by: user?.id
-          });
-        }
-        if (cardAmount > 0) {
-          await supabase.from('payments').insert({
-            sale_id: newSale.id,
-            amount: cardAmount,
-            payment_method: 'card',
-            reference: valeRef,
-            created_by: user?.id
-          });
-        }
-        if (transferAmount > 0) {
-          await supabase.from('payments').insert({
-            sale_id: newSale.id,
-            amount: transferAmount,
-            payment_method: 'transfer',
-            reference: valeRef,
-            created_by: user?.id
-          });
-        }
-        if (chequeAmount > 0) {
-          await supabase.from('payments').insert({
-            sale_id: newSale.id,
-            amount: chequeAmount,
-            payment_method: 'cheque',
-            reference: valeRef,
-            created_by: user?.id
-          });
-        }
-
-        // Update client balance if there's credit
-        if (creditAmount > 0 && currentOrderItems[0]?.client_id) {
-          const { data: clientData } = await supabase
-            .from('clients')
-            .select('balance')
-            .eq('id', currentOrderItems[0].client_id)
-            .single();
-
-          if (clientData) {
-            const newBalance = (clientData.balance || 0) + creditAmount;
-            await supabase
-              .from('clients')
-              .update({ balance: newBalance })
-              .eq('id', currentOrderItems[0].client_id);
-          }
-        }
-
-        // Update cash register: cash/card/transfer only add real money received; total_sales includes full sale
-        await updateCashRegisterTotals('mixed', 0, {
-          cash: cashAmount,
-          card: cardAmount,
-          transfer: transferAmount,
-          credit: 0
-        }, fullSaleTotal);
-
-        return { newAmountPaid: totalPaidWithVale, newRemainingBalance: creditAmount, newStatus: saleStatus, saleId: newSale.id };
+      if (isNewOrder) {
+        // Todo cobro se hace sobre un pedido ya guardado: la caja lo guarda antes de cobrar.
+        throw new Error('El pedido debe guardarse antes de cobrarse. Intente de nuevo.');
       }
-      
+
       // For non-vale payments or existing orders, get current order data
       const { data: fetchedOrderData, error: orderError } = await supabase
         .from('sales')
@@ -967,8 +843,11 @@ export function usePOS() {
         .single();
 
       if (orderError) throw orderError;
-      
       orderData = fetchedOrderData;
+      // Otra caja pudo haberlo cobrado mientras este pedido estaba abierto.
+      if (orderData.status !== 'saved' && orderData.status !== 'draft') {
+        throw new Error(`Este pedido ya fue cobrado (folio ${orderId.slice(-6).toUpperCase()}). Revise Mis Pedidos antes de volver a cobrar.`);
+      }
 
       console.log('🔍 DEBUG usePOS processPayment - Checking payment routes:', {
         method: paymentData.method,
@@ -1234,20 +1113,21 @@ export function usePOS() {
           received_anticipoChequeAmount: paymentData.anticipoChequeAmount
         });
 
-        // NOTE: We do NOT create payment records for cash/transfer complements here
-        // because updateCashRegisterTotals already handles updating the cash register.
-        // Creating payment records would cause DOUBLE counting in the expected cash calculation.
-
-        // Create a record for the anticipo portion only (for tracking purposes, NOT counting as cash)
+        // Se guarda un pago por cada forma: el anticipo y el complemento. El efectivo
+        // esperado sale de los totales de la caja, no de estos registros; así el
+        // reporte muestra "Efectivo + Anticipo" y una cancelación resta lo correcto.
+        const anticipoRef = `ANT-${paymentData.selectedAnticipo.ticket_number || 'VALE'}`;
         const { error: anticipoPaymentError } = await supabase
           .from('payments')
-          .insert({
-            sale_id: orderId,
-            amount: anticipoAmount,
-            payment_method: 'anticipo',
-            reference: `ANT-${paymentData.selectedAnticipo.ticket_number || 'VALE'}-${Date.now().toString().slice(-6)}`,
-            created_by: user?.id
-          });
+          .insert([
+            { amount: anticipoAmount, payment_method: 'anticipo' },
+            { amount: cashAmount, payment_method: 'cash' },
+            { amount: cardAmount, payment_method: 'card' },
+            { amount: transferAmount, payment_method: 'transfer' },
+            { amount: chequeAmount, payment_method: 'cheque' }
+          ].filter(r => r.amount > 0).map(r => ({
+            ...r, sale_id: orderId, reference: anticipoRef, date: getMexicoCityDateString(), created_by: user?.id
+          })));
 
         if (anticipoPaymentError) {
           console.error('❌ Error creating anticipo payment record:', anticipoPaymentError);
@@ -1318,297 +1198,76 @@ export function usePOS() {
         }, orderData.total);
         console.log(`💰 Cash register updated for anticipo: cash=$${cashAmount}, card=$${cardAmount}, transfer=$${transferAmount} (cheque=$${chequeAmount} NOT added to cash register), total_sales +$${orderData.total}`);
         
-        return { newAmountPaid: orderData.total, newRemainingBalance: 0, newStatus: 'paid' };
+        return { newAmountPaid: totalPaidNow, newRemainingBalance: creditAmount, newStatus: hasCredit ? 'pending' : 'paid' };
       } else if (paymentData.method === 'vales' && paymentData.selectedVale) {
-        // Handle vale payment - process without creating sale record initially
+        // Pedido pagado con vale: la venta conserva su total completo y el vale es una
+        // forma de pago más. El saldo de cada vale lo descuenta la ventana de cobro
+        // solo después de que la venta quedó registrada.
         const valeAmount = paymentData.valeAmount || Math.min(paymentData.selectedVale.disponible, orderData.total);
-        // Use explicit check for cashAmount to allow 0 as valid value (when user pays with cheque instead of cash)
         const cashAmount = typeof paymentData.cashAmount === 'number' ? paymentData.cashAmount : 0;
-        // Get credit amount from paymentData (for vale + credit payments)
-        const creditAmount = paymentData.creditAmount || 0;
-        // Calculate remaining after vale - this should be paid by cash, card, transfer, cheque, or credit
-        const remainingAfterVale = Math.max(0, orderData.total - valeAmount);
-        
-        console.log('🎫 Processing vale payment:', {
-          orderId,
-          originalTotal: orderData.total,
-          valeAmount,
-          cashAmount,
-          creditAmount,
-          remainingAfterVale,
-          valeId: paymentData.selectedVale.id,
-          valeBalance: paymentData.selectedVale.disponible
-        });
-        
-        // Check if this is a temp order (new order)
-        const isNewOrder = orderId.startsWith('temp-');
-        
-        // STEP 1: Update vale balance FIRST
-        console.log('🎫 Updating vale balance...');
-        const newValeBalance = paymentData.selectedVale.disponible - valeAmount;
-        const newValeStatus = newValeBalance <= 0 ? 'USADO' : 'HABILITADO';
-        
-        const { error: valeError } = await supabase
-          .from('vales_devolucion')
-          .update({
-            disponible: Math.max(0, newValeBalance),
-            estatus: newValeStatus
-          })
-          .eq('id', paymentData.selectedVale.id);
-
-        if (valeError) {
-          console.error('❌ Error updating vale:', valeError);
-          throw new Error('Error al actualizar el vale de devolución');
-        }
-        
-        console.log('✅ Vale balance updated successfully');
-
-        // STEP 2: Process inventory movements
-        console.log('📦 Processing inventory movements for vale payment...');
-        
-        // Get items from orderData or from the temp order
-        const itemsToProcess = isNewOrder ? 
-          // For temp orders, we need to get items from the order object passed to the function
-          // Since we don't have direct access, we'll get them from the current order context
-          [] : // Will be handled below
-          orderData.sale_items;
-        
-        // If it's a new order, we need to get the items differently
-        let actualItems = itemsToProcess;
-        if (isNewOrder) {
-          // For new orders, get items from the order context (this will be passed from the calling function)
-          // We'll handle this by getting the current order from the component
-          console.log('🆕 Processing new order vale payment - items will be processed from current order');
-          // The items will be processed from the current order in the component
-          actualItems = []; // Will be handled by the component
-        }
-        
-        if (actualItems.length > 0) {
-          await deductItemsStock(
-            actualItems,
-            warehouseDistribution,
-            `POS-VALE-${orderId.slice(-6)}`,
-            orderData.date
-          );
-        }
-        
-        // STEP 3: Handle sale record based on payment amounts
-        // Create sale if there's cash, card, transfer, cheque OR credit (any non-vale payment)
-        let createdSaleId: string | null = null;
         const cardAmount = paymentData.cardAmount || 0;
         const transferAmount = paymentData.transferAmount || 0;
         const chequeAmount = paymentData.chequeAmount || 0;
-        
-        console.log('🔍 DEBUG Vale payment amounts received:', {
-          paymentDataCashAmount: paymentData.cashAmount,
-          paymentDataCardAmount: paymentData.cardAmount,
-          paymentDataTransferAmount: paymentData.transferAmount,
-          paymentDataChequeAmount: paymentData.chequeAmount,
-          paymentDataCreditAmount: paymentData.creditAmount,
-          calculatedCashAmount: cashAmount,
-          calculatedCardAmount: cardAmount,
-          calculatedTransferAmount: transferAmount,
-          calculatedChequeAmount: chequeAmount,
-          calculatedCreditAmount: creditAmount
-        });
-        
-        const nonValeAmount = cashAmount + cardAmount + transferAmount + chequeAmount + creditAmount;
+        const creditAmount = paymentData.creditAmount || 0;
         const paidNonCreditAmount = cashAmount + cardAmount + transferAmount + chequeAmount;
-        
-        if (nonValeAmount > 0) {
-          // If there's any non-vale payment (including credit), create/update sale record
-          console.log('💰 Processing sale with non-vale amounts:', { cashAmount, cardAmount, transferAmount, chequeAmount, creditAmount, total: nonValeAmount });
-          
-          // Determine sale status based on whether there's credit
-          const saleStatus = creditAmount > 0 ? 'pending' : 'paid';
-          const saleTotal = nonValeAmount; // Total is the non-vale portion (what the customer owes not covered by vale)
-          
-          if (isNewOrder) {
-            // For new orders, create sale record with non-vale amounts
-            const { data: newSale, error: createError } = await supabase
-              .from('sales')
-              .insert({
-                client_id: orderData.client_id,
-                client_name: orderData.client_name,
-                date: new Date().toISOString().split('T')[0],
-                total: saleTotal, // Total is what's owed after vale
-                amount_paid: paidNonCreditAmount, // Amount actually paid (cash + card + transfer + cheque)
-                remaining_balance: creditAmount, // Credit goes to remaining balance
-                status: saleStatus,
-                created_by: user?.id,
-                caja_id: cashRegister?.id || null
-              })
-              .select()
-              .single();
+        const totalPaid = parseFloat((valeAmount + paidNonCreditAmount).toFixed(2));
+        const saleStatus = creditAmount > 0 ? 'pending' : 'paid';
+        const today = getMexicoCityDateString();
 
-            if (createError) {
-              console.error('Error creating sale:', createError);
-              throw new Error('Error al crear la venta');
-            }
-            
-            createdSaleId = newSale.id;
-            
-            // Create sale items proportionally for the non-vale amount
-            const nonValeRatio = nonValeAmount / orderData.total;
-            const saleItems = orderData.sale_items?.map((item: any) => ({
-              sale_id: newSale.id,
-              product_id: item.product_id,
-              product_name: item.product_name,
-              quantity: item.quantity * nonValeRatio, // Proportional quantity
-              price: item.price,
-              total: item.total * nonValeRatio // Proportional total
-            })) || [];
+        const { error: updateError } = await supabase
+          .from('sales')
+          .update({
+            amount_paid: totalPaid,
+            remaining_balance: creditAmount,
+            status: saleStatus
+          })
+          .eq('id', orderId);
+        if (updateError) throw new Error('Error al actualizar la venta');
 
-            if (saleItems.length > 0) {
-              const { error: itemsError } = await supabase
-                .from('sale_items')
-                .insert(saleItems);
-
-              if (itemsError) {
-                console.error('Error creating sale items:', itemsError);
-              }
-            }
-            
-            // UPDATE CLIENT BALANCE if there's credit
-            if (creditAmount > 0 && orderData.client_id) {
-              console.log('💳 Updating client balance for vale+credit payment...');
-              const { data: clientData } = await supabase
-                .from('clients')
-                .select('balance')
-                .eq('id', orderData.client_id)
-                .single();
-
-              if (clientData) {
-                const newBalance = (clientData.balance || 0) + creditAmount;
-                await supabase
-                  .from('clients')
-                  .update({ balance: newBalance })
-                  .eq('id', orderData.client_id);
-                console.log(`💳 Client balance updated: +$${creditAmount} (new balance: $${newBalance})`);
-              }
-            }
-          } else {
-            // For existing orders, update sale record
-            const { error: updateError } = await supabase
-              .from('sales')
-              .update({
-                total: saleTotal,
-                amount_paid: paidNonCreditAmount,
-                remaining_balance: creditAmount,
-                status: saleStatus
-              })
-              .eq('id', orderId);
-
-            if (updateError) {
-              console.error('Error updating sale:', updateError);
-              throw new Error('Error al actualizar la venta');
-            }
-            
-            createdSaleId = orderId;
-            
-            // UPDATE CLIENT BALANCE if there's credit (for existing orders)
-            if (creditAmount > 0 && orderData.client_id) {
-              console.log('💳 Updating client balance for vale+credit payment (existing order)...');
-              const { data: clientData } = await supabase
-                .from('clients')
-                .select('balance')
-                .eq('id', orderData.client_id)
-                .single();
-
-              if (clientData) {
-                const newBalance = (clientData.balance || 0) + creditAmount;
-                await supabase
-                  .from('clients')
-                  .update({ balance: newBalance })
-                  .eq('id', orderData.client_id);
-                console.log(`💳 Client balance updated: +$${creditAmount} (new balance: $${newBalance})`);
-              }
-            }
-          }
-          
-          // Create payment record for cash portion
-          const { error: paymentError } = await supabase
-            .from('payments')
-            .insert({
-              sale_id: createdSaleId,
-              amount: cashAmount,
-              payment_method: 'cash',
-              reference: paymentData.reference || `VALE-CASH-${Date.now().toString().slice(-6)}`,
-              created_by: user?.id
-            });
-
-          if (paymentError) {
-            console.error('Error creating cash payment:', paymentError);
-            // Don't throw error here as the main transaction succeeded
-          }
-          
-          // Create cash movement for vale+cash payment (like anticipos)
-          const { error: cashMovementError } = await supabase
-            .from('cash_movements')
-            .insert({
-              tipo: 'otros',
-              cargo: 'Pago Vale + Efectivo',
-              monto: cashAmount,
-              descripcion: `${orderData.client_name || 'Cliente'} - Efectivo adicional en pago con vale`,
-              usuario: user?.name || user?.email || 'POS User',
-              numero_caja: 'CAJA-01',
-              fecha: new Date().toISOString().split('T')[0],
-              created_by: user?.id
-            });
-
-          if (cashMovementError) {
-            console.error('Error creating cash movement for vale+cash:', cashMovementError);
-          } else {
-            console.log(`💵 Cash movement created for vale+cash: $${cashAmount}`);
-          }
-          
-          
-          // Update cash register with cash, card, and transfer amounts (NOT credit or vale amounts)
-          // Always update total_sales when a sale record is created
-          await updateCashRegisterTotals('mixed', 0, {
-            cash: cashAmount,
-            card: cardAmount,
-            transfer: transferAmount,
-            credit: 0
-          }, saleTotal);
-          console.log(`💰 Cash register updated for vale payment: cash=$${cashAmount}, card=$${cardAmount}, transfer=$${transferAmount}, total_sales +$${saleTotal}`);
-          
-          console.log(`✅ Sale processed: paid=${paidNonCreditAmount}, credit=${creditAmount}. Vale amount (${valeAmount}) not counted as revenue.`);
-          return { newAmountPaid: paidNonCreditAmount, newRemainingBalance: creditAmount, newStatus: saleStatus, saleId: createdSaleId };
-        } else {
-          // If vale covers everything, DON'T CREATE any sale record
-          console.log('🚫 Vale covers full amount - NO sale record will be created to prevent double counting...');
-          
-          // If it's an existing order, we need to delete it
-          if (!isNewOrder) {
-            // First delete sale items (foreign key constraint)
-            const { error: deleteSaleItemsError } = await supabase
-              .from('sale_items')
-              .delete()
-              .eq('sale_id', orderId);
-
-            if (deleteSaleItemsError) {
-              console.error('Error deleting sale items:', deleteSaleItemsError);
-              throw new Error('Error al eliminar los items de la venta');
-            }
-
-            // Then delete the sale record
-            const { error: deleteSaleRecordError } = await supabase
-              .from('sales')
-              .delete()
-              .eq('id', orderId);
-
-            if (deleteSaleRecordError) {
-              console.error('Error deleting sale record:', deleteSaleRecordError);
-              throw new Error('Error al eliminar el registro de venta');
-            }
-            
-            console.log(`✅ Sale record deleted successfully for vale payment: ${orderId}`);
-          }
-          
-          console.log('🚫 NO revenue recorded - vale payment does not count as new sale');
-          return { newAmountPaid: 0, newRemainingBalance: 0, newStatus: 'paid' };
+        // Un renglón por cada vale usado: si la venta se cancela, a cada vale le regresa lo suyo.
+        const vales: any[] = paymentData.selectedVales?.length ? paymentData.selectedVales : [paymentData.selectedVale];
+        let valePending = valeAmount;
+        const valeRows = vales.map(v => {
+          const used = Math.min(Number(v.disponible) || 0, valePending);
+          valePending = parseFloat((valePending - used).toFixed(2));
+          return { amount: parseFloat(used.toFixed(2)), payment_method: 'vales', reference: v.folio_vale };
+        });
+        const valeRef = paymentData.selectedVale.folio_vale || `VALE-${orderId.slice(-6)}`;
+        const rows = [
+          ...valeRows,
+          ...[
+            { amount: cashAmount, payment_method: 'cash' },
+            { amount: cardAmount, payment_method: 'card' },
+            { amount: transferAmount, payment_method: 'transfer' },
+            { amount: chequeAmount, payment_method: 'cheque' }
+          ].map(r => ({ ...r, reference: valeRef }))
+        ].filter(r => r.amount > 0).map(r => ({
+          ...r, sale_id: orderId, date: today, created_by: user?.id
+        }));
+        if (rows.length > 0) {
+          const { error: paymentError } = await supabase.from('payments').insert(rows);
+          if (paymentError) throw new Error('No se pudieron registrar los pagos de la venta: ' + paymentError.message);
         }
+
+        if (creditAmount > 0 && orderData.client_id) {
+          const { data: clientData } = await supabase
+            .from('clients').select('balance').eq('id', orderData.client_id).single();
+          if (clientData) {
+            await supabase.from('clients')
+              .update({ balance: (clientData.balance || 0) + creditAmount })
+              .eq('id', orderData.client_id);
+          }
+        }
+
+        await deductItemsStock(orderData.sale_items, warehouseDistribution, `POS-VALE-${orderId.slice(-6).toUpperCase()}`, today);
+        await updateCashRegisterTotals('mixed', 0, {
+          cash: cashAmount,
+          card: cardAmount,
+          transfer: transferAmount,
+          credit: 0
+        }, orderData.total);
+
+        return { newAmountPaid: totalPaid, newRemainingBalance: creditAmount, newStatus: saleStatus, saleId: orderId };
       } else {
         // For non-credit payments, process normally
         // Create payment record
@@ -1656,10 +1315,12 @@ export function usePOS() {
         // Only reduce client balance when paying towards a CREDIT sale with outstanding balance.
         // Cash/card/transfer sales that are not credit sales must NOT affect client balance.
         const priorRemainingBalance = orderData.remaining_balance || 0;
+        // Abono a una venta a crédito ya cobrada (status 'pending'); un pedido
+        // guardado tiene status 'saved' y no es deuda del cliente.
         if (
           paymentData.method !== 'credit' &&
           orderData.client_id &&
-          orderData.is_credit === true &&
+          orderData.status === 'pending' &&
           priorRemainingBalance > 0
         ) {
           const amountToDeduct = Math.min(paymentData.amount, priorRemainingBalance);
@@ -1714,12 +1375,8 @@ export function usePOS() {
         .select(`
           *,
           sale_items (
-            id,
-            product_id,
-            product_name,
-            quantity,
-            price,
-            total
+            *,
+            products ( price1, price2, price3, price4, price5 )
           ),
           payments (
             id,
@@ -1744,21 +1401,29 @@ export function usePOS() {
         client_id: sale.client_id,
         client_name: sale.client_name,
         date: sale.date,
-        items: sale.sale_items.map((item: any) => ({
-          id: item.id,
-          product_id: item.product_id,
-          product_name: item.product_name,
-          product_code: '',
-          quantity: item.quantity,
-          price_level: 1 as const,
-          unit_price: item.price,
-          total: item.total
-        })),
-        subtotal: sale.total - (sale.amount_paid || 0),
+        items: sale.sale_items.map((item: any) => {
+          const prices = item.products ? [item.products.price1, item.products.price2, item.products.price3, item.products.price4, item.products.price5] : [];
+          return {
+            id: item.id,
+            product_id: item.product_id,
+            product_name: item.product_name,
+            product_code: '',
+            quantity: item.quantity,
+            price_level: resolvePriceLevel(item.price, prices, item.price_level) ?? 1,
+            unit_price: item.price,
+            total: item.total
+          };
+        }),
+        subtotal: Number(sale.total || 0),
         discount_total: 0,
+        // total = lo que falta cobrar; sale_total = importe de la venta.
         total: sale.remaining_balance || sale.total,
+        sale_total: Number(sale.total || 0),
+        amount_paid: Number(sale.amount_paid || 0),
+        remaining_balance: Number(sale.remaining_balance || 0),
         status: sale.status,
-        is_credit: sale.status === 'pending' && (sale.amount_paid || 0) === 0,
+        is_credit: sale.status === 'pending' && Number(sale.remaining_balance || 0) > 0,
+        ...orderExtras(sale),
         is_invoice: false,
         is_quote: false,
         is_external: false,
@@ -1826,24 +1491,10 @@ export function usePOS() {
 
       // Clear cash register to allow opening a new one
       setCashRegister(null);
-      
-      // Update the total_sales in the database with actual calculated sales
-      const { data: salesData, error: salesError } = await supabase
-        .from('sales')
-        .select('total')
-        .eq('created_by', user?.id)
-        .gte('created_at', cashRegister.opened_at)
-        .lte('created_at', new Date().toISOString());
 
-      if (!salesError && salesData) {
-        const actualTotalSales = salesData.reduce((sum, sale) => sum + sale.total, 0);
-        
-        // Update the cash register with the actual total sales
-        await supabase
-          .from('cash_registers')
-          .update({ total_sales: actualTotalSales })
-          .eq('id', cashRegister.id);
-      }
+      // total_sales NO se reescribe al cerrar: es la suma de cobros de la caja y los
+      // reportes le restan las cancelaciones. Reescribirlo restaba dos veces.
+
       
       // Trigger automatic sync
       if (window.triggerSync) {

@@ -79,6 +79,8 @@ export interface SaleItem {
   quantity: number;
   price: number;
   total: number;
+  /** Nivel de precio usado (1-5); null si fue un precio especial. */
+  price_level?: number | null;
 }
 
 export interface Expense {
@@ -100,6 +102,9 @@ export interface InventoryMovement {
   date: string;
   reference: string;
   user: string;
+  created_at?: string;
+  /** Existencia después de este movimiento (Kardex de un solo producto). */
+  saldo?: number;
 }
 
 export type PuestoEmpleado = 

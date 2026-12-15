@@ -96,7 +96,7 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
       // 2. Read deleted sales for this register — used to compute NET amounts per method
       const { data: deletedForReg, error: deletedError } = await supabase
         .from('deleted_sales')
-        .select('total, payment_method, deletion_type, original_sale_id, deleted_at')
+        .select('total, payment_method, deletion_type, original_sale_id, deleted_at, status')
         .eq('caja_id', cashRegister.id);
       if (deletedError) throw deletedError;
 
@@ -267,7 +267,7 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
       const liveSaleIds = new Set((liveSales || []).map(s => s.id));
       let deletedQuery = supabase
         .from('deleted_sales')
-        .select('total, payment_method, original_sale_id, deletion_type, deleted_at')
+        .select('total, payment_method, original_sale_id, deletion_type, deleted_at, status')
         .eq('caja_id', cashRegister.id);
       const { data: deletedData, error: deletedError } = await deletedQuery;
       if (deletedError) throw deletedError;

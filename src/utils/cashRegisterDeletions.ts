@@ -4,7 +4,13 @@ interface SaleArchive {
   deleted_at: string | null;
   total?: number | null;
   payment_method?: string | null;
+  status?: string | null;
 }
+
+// Un pedido guardado nunca pasó por la caja: al eliminarlo no hay venta ni
+// efectivo que restar.
+const wasNeverCharged = (archive: SaleArchive): boolean =>
+  archive.status === 'saved' || archive.status === 'draft';
 
 // Encode mixed payment breakdown into payment_method string (e.g. "mixed|cash=217.80|card=200.00|transfer=200.00")
 // so cash register reports can subtract exact per-method amounts even after payments rows are deleted.
@@ -17,6 +23,23 @@ export function encodeMixedPaymentMethod(pmTotals: Record<string, number>): stri
   if (card > 0) parts.push(`card=${card.toFixed(2)}`);
   if (transfer > 0) parts.push(`transfer=${transfer.toFixed(2)}`);
   return parts.length > 0 ? `mixed|${parts.join('|')}` : 'mixed';
+}
+
+/** Forma de pago que se guarda al cancelar una venta: cuánto entró por cada medio,
+ *  para que el corte reste exactamente eso. Una venta de $1,000 con $300 en
+ *  efectivo y $700 a crédito resta $300 del efectivo, no $1,000. */
+export function archivePaymentMethod(
+  payments: { payment_method?: string | null; amount?: number | string | null }[],
+  sale: { total?: number | string | null; remaining_balance?: number | string | null; payment_method?: string | null }
+): string | null {
+  const totals: Record<string, number> = {};
+  for (const p of payments) {
+    if (!p.payment_method) continue;
+    totals[p.payment_method] = (totals[p.payment_method] || 0) + Number(p.amount || 0);
+  }
+  if (Object.values(totals).some(v => v > 0)) return encodeMixedPaymentMethod(totals);
+  const fullCredit = Number(sale.remaining_balance || 0) >= Number(sale.total || 0) - 0.004;
+  return fullCredit ? 'credit' : (sale.payment_method || null);
 }
 
 // Summarize deleted sales totals (total, cash, card, transfer) using effectiveDeletedSales.
@@ -66,7 +89,8 @@ export function effectiveDeletedSales<T extends SaleArchive>(
   liveSaleIds: Set<string>
 ): T[] {
   const removedIds = new Set<string>();
-  return [...archives]
+  return archives
+    .filter(archive => !wasNeverCharged(archive))
     .sort((a, b) => (b.deleted_at || '').localeCompare(a.deleted_at || ''))
     .filter(archive => {
       const saleId = archive.original_sale_id;

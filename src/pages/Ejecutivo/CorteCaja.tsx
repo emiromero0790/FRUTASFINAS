@@ -3,7 +3,7 @@ import { Card } from '../../components/Common/Card';
 import { DataTable } from '../../components/Common/DataTable';
 import { useExpenses } from '../../hooks/useExpenses';
 import { DollarSign, TrendingUp, TrendingDown, Calculator, Download, Calendar } from 'lucide-react';
-import { formatDateMX } from '../../utils/timezone';
+import { formatDateMX, getMexicoCityDateString } from '../../utils/timezone';
 
 interface CorteCaja {
   fecha: string;
@@ -20,7 +20,7 @@ interface CorteCaja {
 export function CorteCaja() {
   const { expenses } = useExpenses();
   
-  const [fechaCorte, setFechaCorte] = useState(new Date().toISOString().split('T')[0]);
+  const [fechaCorte, setFechaCorte] = useState(getMexicoCityDateString());
   const [cortes, setCortes] = useState<CorteCaja[]>([
     {
       fecha: '2025-01-15',

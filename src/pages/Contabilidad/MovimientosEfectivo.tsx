@@ -4,12 +4,15 @@ import { DataTable } from '../../components/Common/DataTable';
 import { supabase } from '../../lib/supabase';
 import { useAutoSync } from '../../hooks/useAutoSync';
 import { Plus, DollarSign, TrendingUp, TrendingDown, Calculator, Building2 } from 'lucide-react';
-import { formatDateMX } from '../../utils/timezone';
+import { formatDateMX, getMexicoCityDateString } from '../../utils/timezone';
+import { fetchAll } from '../../utils/fetchAll';
 
 interface MovimientoEfectivo {
   id: string;
   fecha: string;
-  tipo: 'caja_mayor' | 'deposito_bancario' | 'gasto' | 'pago_proveedor' | 'prestamo' | 'traspaso_caja' | 'otros';
+  tipo: 'caja_mayor' | 'deposito_bancario' | 'gasto' | 'pago_proveedor' | 'prestamo' | 'traspaso_caja' | 'otros' | 'ingreso' | 'anticipo';
+  /** false = cancelado en el POS */
+  estatus?: boolean;
   monto: number;
   cargo: string;
   numero_caja: string;
@@ -34,10 +37,17 @@ export function MovimientosEfectivo() {
   const fetchMovimientos = useCallback(async () => {
     try {
       setLoading(true);
-      const { data, error } = await supabase
-        .from('cash_movements')
-        .select('*')
-        .order('created_at', { ascending: false });
+      let data: any[] = [];
+      let error: any = null;
+      try {
+        data = await fetchAll((from, to) => supabase
+          .from('cash_movements')
+          .select('*')
+          .order('created_at', { ascending: false })
+          .range(from, to));
+      } catch (err) {
+        error = err;
+      }
 
       if (error) throw error;
 
@@ -50,7 +60,8 @@ export function MovimientosEfectivo() {
         numero_caja: item.numero_caja,
         descripcion: item.descripcion,
         usuario: item.usuario,
-        created_at: item.created_at
+        created_at: item.created_at,
+        estatus: item.estatus
       }));
 
       setMovimientos(formattedMovimientos);
@@ -77,7 +88,7 @@ export function MovimientosEfectivo() {
       const { data, error } = await supabase
         .from('cash_movements')
         .insert([{
-          fecha: new Date().toISOString().split('T')[0],
+          fecha: getMexicoCityDateString(),
           tipo: movimientoData.tipo,
           monto: movimientoData.monto,
           cargo: movimientoData.cargo,
@@ -157,6 +168,8 @@ export function MovimientosEfectivo() {
       case 'prestamo': return 'Préstamo';
       case 'traspaso_caja': return 'Traspaso Caja';
       case 'otros': return 'Otros';
+      case 'ingreso': return 'Ingreso';
+      case 'anticipo': return 'Anticipo';
       default: return tipo;
     }
   };
@@ -193,11 +206,19 @@ export function MovimientosEfectivo() {
       key: 'monto', 
       label: 'Monto', 
       sortable: true,
-      render: (value: number) => (
-        <span className="font-semibold text-green-600">
-          ${value.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+      // En la base de datos las entradas a caja se guardan en negativo.
+      render: (value: number, row: MovimientoEfectivo) => (
+        <span className={`font-semibold ${row.estatus === false ? 'text-gray-400 line-through' : value < 0 ? 'text-green-600' : 'text-red-600'}`}>
+          {value < 0 ? '+' : '−'}${Math.abs(value).toLocaleString('es-MX', { minimumFractionDigits: 2 })}
         </span>
       )
+    },
+    {
+      key: 'estatus',
+      label: 'Estado',
+      render: (value: boolean | undefined) => value === false
+        ? <span className="px-2 py-1 rounded-full text-xs font-medium bg-gray-200 text-gray-700">Cancelado</span>
+        : <span className="px-2 py-1 rounded-full text-xs font-medium bg-green-50 text-green-700">Vigente</span>
     },
     { key: 'cargo', label: 'Cargo', sortable: true },
     { key: 'numero_caja', label: 'Caja', sortable: true },
@@ -214,10 +235,14 @@ export function MovimientosEfectivo() {
     }
   ];
 
-  const totalMovimientos = movimientos.reduce((sum, m) => sum + m.monto, 0);
-  const gastos = movimientos.filter(m => m.tipo === 'gasto').reduce((sum, m) => sum + m.monto, 0);
-  const depositos = movimientos.filter(m => m.tipo === 'deposito_bancario').reduce((sum, m) => sum + m.monto, 0);
-  const traspasos = movimientos.filter(m => m.tipo === 'traspaso_caja').reduce((sum, m) => sum + m.monto, 0);
+  // Los cancelados no cuentan. Las entradas (ingresos, abonos, anticipos) se guardan en negativo.
+  const vigentes = movimientos.filter(m => m.estatus !== false);
+  const totalMovimientos = vigentes.filter(m => m.monto < 0).reduce((sum, m) => sum + Math.abs(m.monto), 0);
+  const gastos = vigentes
+    .filter(m => m.monto > 0 && m.tipo !== 'deposito_bancario' && m.tipo !== 'traspaso_caja' && m.tipo !== 'caja_mayor')
+    .reduce((sum, m) => sum + m.monto, 0);
+  const depositos = vigentes.filter(m => m.tipo === 'deposito_bancario').reduce((sum, m) => sum + m.monto, 0);
+  const traspasos = vigentes.filter(m => m.tipo === 'traspaso_caja').reduce((sum, m) => sum + m.monto, 0);
 
   if (loading) {
     return (
@@ -255,7 +280,7 @@ export function MovimientosEfectivo() {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-        <Card title="Total Movimientos">
+        <Card title="Entradas a caja">
           <div className="flex items-center">
             <div className="p-3 bg-blue-100 rounded-lg mr-4">
               <Calculator className="h-6 w-6 text-blue-600" />
@@ -264,12 +289,12 @@ export function MovimientosEfectivo() {
               <div className="text-2xl font-bold text-blue-600">
                 ${totalMovimientos.toLocaleString('es-MX')}
               </div>
-              <div className="text-sm text-gray-500">Total</div>
+              <div className="text-sm text-gray-500">Ingresos, abonos y anticipos</div>
             </div>
           </div>
         </Card>
 
-        <Card title="Gastos">
+        <Card title="Gastos y pagos">
           <div className="flex items-center">
             <div className="p-3 bg-red-100 rounded-lg mr-4">
               <TrendingDown className="h-6 w-6 text-red-600" />
@@ -278,12 +303,12 @@ export function MovimientosEfectivo() {
               <div className="text-2xl font-bold text-red-600">
                 ${gastos.toLocaleString('es-MX')}
               </div>
-              <div className="text-sm text-gray-500">Egresos</div>
+              <div className="text-sm text-gray-500">Gastos, proveedores y otras salidas</div>
             </div>
           </div>
         </Card>
 
-        <Card title="Depósitos">
+        <Card title="Depósitos al banco">
           <div className="flex items-center">
             <div className="p-3 bg-green-100 rounded-lg mr-4">
               <TrendingUp className="h-6 w-6 text-green-600" />
@@ -292,7 +317,7 @@ export function MovimientosEfectivo() {
               <div className="text-2xl font-bold text-green-600">
                 ${depositos.toLocaleString('es-MX')}
               </div>
-              <div className="text-sm text-gray-500">Ingresos</div>
+              <div className="text-sm text-gray-500">Salen de caja al banco; no son gasto</div>
             </div>
           </div>
         </Card>
@@ -318,10 +343,10 @@ export function MovimientosEfectivo() {
             <Calculator className="h-5 w-5 text-blue-600 mr-2" />
             <div>
               <p className="text-blue-800 font-medium">
-                Todos los movimientos de efectivo se registran como gastos en el sistema contable.
+                Los gastos y pagos a proveedor de esta lista también aparecen en Registro de Gastos.
               </p>
               <p className="text-blue-600 text-sm">
-                Esto incluye: gastos, pagos a proveedores, préstamos, traspasos entre cajas, etc.
+                Los depósitos al banco y los traspasos entre cajas no son gastos: solo cambian el dinero de lugar. Los movimientos cancelados en el POS se muestran tachados y no suman.
               </p>
             </div>
           </div>

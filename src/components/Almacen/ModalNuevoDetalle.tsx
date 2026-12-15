@@ -3,6 +3,7 @@ import { X, Search } from 'lucide-react';
 import { useProducts } from '../../hooks/useProducts';
 import { supabase } from '../../lib/supabase';
 import { Product } from '../../types';
+import { getMexicoCityDateString } from '../../utils/timezone';
 
 interface DetalleCompra {
   producto_id: string;
@@ -140,7 +141,7 @@ export function ModalNuevoDetalle({ isOpen, onClose, onSave }: ModalNuevoDetalle
             product_name: detalle.producto_nombre,
             type: 'entrada',
             quantity: detalle.cantidad,
-            date: new Date().toISOString().split('T')[0],
+            date: getMexicoCityDateString(),
             reference: `DET-${Date.now().toString().slice(-6)}`,
             user_name: 'Usuario Compras'
           });

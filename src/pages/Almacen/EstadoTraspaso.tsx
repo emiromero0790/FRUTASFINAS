@@ -6,7 +6,7 @@ import { useWarehouseTransfers, type WarehouseTransfer } from '../../hooks/useWa
 import { AutocompleteInput } from '../../components/Common/AutocompleteInput';
 import { useAuth } from '../../context/AuthContext';
 import { Plus, ArrowRightLeft, Package, CheckCircle, Clock, XCircle } from 'lucide-react';
-import { formatDateMX } from '../../utils/timezone';
+import { formatDateMX, getMexicoCityDateString } from '../../utils/timezone';
 
 export function EstadoTraspaso() {
   const { user } = useAuth();
@@ -64,7 +64,7 @@ export function EstadoTraspaso() {
         product_name: selectedProduct.name,
         quantity: newTraspaso.cantidad,
         status: 'pendiente',
-        date: new Date().toISOString().split('T')[0],
+        date: getMexicoCityDateString(),
         reference: newTraspaso.reference || `TRP-${Date.now().toString().slice(-6)}`,
         notes: newTraspaso.notes,
         created_by: user?.id || ''

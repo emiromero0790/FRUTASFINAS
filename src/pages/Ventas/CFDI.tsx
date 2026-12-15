@@ -5,7 +5,7 @@ import { useCFDI, CFDI as CFDIInterface } from '../../hooks/useCFDI';
 import { useClients } from '../../hooks/useClients';
 import { useProducts } from '../../hooks/useProducts';
 import { Plus, FileText, Download, Eye, CheckCircle, Edit, X, Trash2 } from 'lucide-react';
-import { formatDateMX } from '../../utils/timezone';
+import { formatDateMX, getMexicoCityDateString } from '../../utils/timezone';
 
 export function CFDI() {
   const { facturas, loading, error, createCFDI, timbrarFactura, cancelarFactura, updateCFDI } = useCFDI();
@@ -69,7 +69,7 @@ export function CFDI() {
     const total = subtotal + iva;
 
     const facturaData = {
-      fecha: new Date().toISOString().split('T')[0],
+      fecha: getMexicoCityDateString(),
       cliente_id: newFactura.cliente_id,
       cliente_nombre: cliente.name,
       cliente_rfc: cliente.rfc,

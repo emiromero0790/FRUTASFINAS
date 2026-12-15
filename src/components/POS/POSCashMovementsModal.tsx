@@ -1,8 +1,12 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { X, DollarSign, Plus, Calendar, Building2, Vault, Receipt, ChevronLeft, ChevronRight, Filter, TrendingUp, Ban } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../context/AuthContext';
-import { getMexicoCityDate, getMexicoCityDateString, formatDateMX } from '../../utils/timezone';
+import { getMexicoCityDate, getMexicoCityDateString, formatDateMX, toDateString } from '../../utils/timezone';
+import { newId } from '../../utils/ids';
+import { getRegisterCash } from '../../utils/registerCash';
+import { registerBankMovement, reverseBankMovement, BankAccountRef } from '../../utils/bankMovement';
+import { confirmDialog } from '../Common/AppDialogs';
 
 type DateFilterType = 'today' | 'week' | 'month' | 'custom' | 'all';
 
@@ -99,6 +103,11 @@ export function POSCashMovementsModal({ onClose, cashRegisterId, cashRegisterNum
   const [customEndDate, setCustomEndDate] = useState<string>(getMexicoCityDateString());
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  // El estado de React tarda en actualizarse; esta marca bloquea el segundo clic al instante.
+  const submittingRef = useRef(false);
+  const operationId = useRef(newId());
+  const [bankAccounts, setBankAccounts] = useState<BankAccountRef[]>([]);
+  const [suppliers, setSuppliers] = useState<{ id: string; name: string }[]>([]);
 
   const [newMovement, setNewMovement] = useState({
     monto: 0,
@@ -107,7 +116,9 @@ export function POSCashMovementsModal({ onClose, cashRegisterId, cashRegisterNum
     categoria_gasto: '',
     cargo: '',
     descripcion: '',
-    persona_recibio: ''
+    persona_recibio: '',
+    cuenta_id: '',
+    proveedor: ''
   });
 
   const openMovementForm = () => {
@@ -118,8 +129,11 @@ export function POSCashMovementsModal({ onClose, cashRegisterId, cashRegisterNum
       categoria_gasto: '',
       cargo: '',
       descripcion: '',
-      persona_recibio: ''
+      persona_recibio: '',
+      cuenta_id: '',
+      proveedor: ''
     });
+    operationId.current = newId();
     setShowForm(true);
   };
   
@@ -144,11 +158,10 @@ export function POSCashMovementsModal({ onClose, cashRegisterId, cashRegisterNum
         return { start: monthStart, end: endOfToday };
       }
       case 'custom': {
-        const start = new Date(customStartDate);
-        start.setHours(0, 0, 0, 0);
-        const end = new Date(customEndDate);
-        end.setHours(23, 59, 59, 999);
-        return { start, end };
+        return {
+          start: new Date(`${customStartDate}T00:00:00`),
+          end: new Date(`${customEndDate}T23:59:59`)
+        };
       }
       case 'all':
       default:
@@ -169,6 +182,10 @@ export function POSCashMovementsModal({ onClose, cashRegisterId, cashRegisterNum
 
   useEffect(() => {
     fetchMovements();
+    supabase.from('bank_accounts').select('id, banco, numero_cuenta, saldo').eq('activa', true).order('banco')
+      .then(({ data }: any) => setBankAccounts(data || []));
+    supabase.from('suppliers').select('id, name').order('name')
+      .then(({ data }: any) => setSuppliers(data || []));
   }, []);
 
   const fetchMovements = async () => {
@@ -206,7 +223,7 @@ export function POSCashMovementsModal({ onClose, cashRegisterId, cashRegisterNum
     const isVault = movement.tipo === 'caja_mayor';
     const tipoTexto = isVault ? 'MOVIMIENTO A BÓVEDA' : 'GASTO / SALIDA DE EFECTIVO';
     const now = new Date();
-    const dateStr = now.toISOString().split('T')[0].replace(/-/g, '');
+    const dateStr = getMexicoCityDateString().replace(/-/g, '');
     const timeStr = now.toTimeString().split(' ')[0].replace(/:/g, '');
     
     const ticketContent = `=====================================
@@ -253,7 +270,18 @@ ${new Date().toLocaleString('es-MX')}
   };
 
   const handleCreateMovement = async () => {
-    if (isSubmitting) return;
+    if (submittingRef.current) return;
+    submittingRef.current = true;
+    setIsSubmitting(true);
+    try {
+      await createMovement();
+    } finally {
+      submittingRef.current = false;
+      setIsSubmitting(false);
+    }
+  };
+
+  const createMovement = async () => {
 
     if (!hasOpenCashRegister || !currentCashRegister) {
       alert('Error: No hay una caja abierta. Debe abrir una caja antes de registrar movimientos.');
@@ -268,6 +296,14 @@ ${new Date().toLocaleString('es-MX')}
       }
       if (newMovement.tipo_movimiento === 'gasto' && !newMovement.categoria_gasto) {
         alert('Por favor seleccione la categoría de gasto');
+        return;
+      }
+      if (newMovement.tipo_movimiento === 'deposito_bancario' && bankAccounts.length > 0 && !newMovement.cuenta_id) {
+        alert('Por favor seleccione la cuenta donde se depositó');
+        return;
+      }
+      if (newMovement.tipo_movimiento === 'pago_proveedor' && !newMovement.proveedor.trim()) {
+        alert('Por favor seleccione el proveedor');
         return;
       }
       if (newMovement.monto <= 0) {
@@ -290,30 +326,11 @@ ${new Date().toLocaleString('es-MX')}
       }
     }
 
-    // Compute real available cash from actual DB movements (total_expenses is unreliable)
-    // availableCash = opening_amount + total_cash_sales - sum(all active movement montos for this register)
-    // Expense montos are positive (reduce cash); income montos are negative (increase cash)
-    let cashInfo: { opening_amount: number; total_cash: number; totalSalidas: number; availableCash: number } | null = null;
-    if (currentCashRegisterId && currentCashRegister) {
-      const { data: regData } = await supabase.from('cash_registers')
-        .select('opening_amount, total_cash, opened_at').eq('id', currentCashRegisterId).single();
-      const { data: movData } = regData
-        ? await supabase.from('cash_movements').select('monto')
-          .eq('numero_caja', currentCashRegister).neq('estatus', false)
-          .gte('created_at', regData.opened_at)
-        : { data: null };
-      if (regData) {
-        const openingAmount = Number(regData.opening_amount) || 0;
-        const totalCash = Number(regData.total_cash) || 0;
-        const totalSalidas = (movData || []).reduce((sum, m) => sum + Number(m.monto), 0);
-        cashInfo = { opening_amount: openingAmount, total_cash: totalCash, totalSalidas, availableCash: openingAmount + totalCash - totalSalidas };
-      }
-    }
-
-    // Hard block: gastos/bóveda cannot exceed available cash in register
-    if (activeTab !== 'ingreso' && cashInfo) {
-      if (newMovement.monto > cashInfo.availableCash) {
-        const available = cashInfo.availableCash.toLocaleString('es-MX', { minimumFractionDigits: 2 });
+    // Gastos y bóveda no pueden superar el efectivo que hay en la caja.
+    if (activeTab !== 'ingreso') {
+      const cashInfo = currentCashRegisterId ? await getRegisterCash(currentCashRegisterId) : null;
+      if (cashInfo && newMovement.monto > cashInfo.expectedCash + 0.005) {
+        const available = cashInfo.expectedCash.toLocaleString('es-MX', { minimumFractionDigits: 2 });
         alert(`No se puede registrar el movimiento.\n\nEl monto ($${newMovement.monto.toLocaleString('es-MX', { minimumFractionDigits: 2 })}) supera el efectivo disponible en caja ($${available}).`);
         return;
       }
@@ -323,6 +340,9 @@ ${new Date().toLocaleString('es-MX')}
     let tipoMovimiento: string;
     let cargoFinal: string;
     let montoFinal: number = newMovement.monto;
+    const account = newMovement.tipo_movimiento === 'deposito_bancario'
+      ? bankAccounts.find(b => b.id === newMovement.cuenta_id)
+      : undefined;
     
     if (activeTab === 'boveda') {
       tipoMovimiento = 'caja_mayor';
@@ -341,15 +361,18 @@ ${new Date().toLocaleString('es-MX')}
         cargoFinal = newMovement.categoria_gasto;
       } else {
         const tipoLabel = TIPOS_MOVIMIENTO.find(t => t.value === newMovement.tipo_movimiento)?.label || '';
-        cargoFinal = tipoLabel + (newMovement.descripcion ? ` - ${newMovement.descripcion}` : '');
+        const detalle = account
+          ? `${account.banco} ${account.numero_cuenta}`.trim()
+          : newMovement.tipo_movimiento === 'pago_proveedor' ? newMovement.proveedor.trim() : '';
+        cargoFinal = [tipoLabel, detalle, newMovement.descripcion.trim()].filter(Boolean).join(' - ');
       }
     }
 
-    setIsSubmitting(true);
     try {
       const { data, error } = await supabase
         .from('cash_movements')
         .insert({
+          id: operationId.current,
           fecha: getMexicoCityDateString(),
           tipo: tipoMovimiento,
           monto: montoFinal,
@@ -363,7 +386,14 @@ ${new Date().toLocaleString('es-MX')}
         .select()
         .single();
 
+      // 23505: esta misma operación ya quedó registrada (clic o reintento repetido).
+      if (error?.code === '23505') {
+        setShowForm(false);
+        fetchMovements();
+        return;
+      }
       if (error) throw error;
+      operationId.current = newId();
 
       const formattedMovement: CashMovement = {
         id: data.id,
@@ -378,15 +408,16 @@ ${new Date().toLocaleString('es-MX')}
         estatus: true
       };
 
-      // Update expected_cash using the pre-fetched cashInfo (no extra round-trip needed)
-      // montoFinal: positive for expenses/boveda, negative for income entries
-      if (currentCashRegisterId && cashInfo) {
-        const newTotalSalidas = cashInfo.totalSalidas + montoFinal;
-        const newExpectedCash = cashInfo.opening_amount + cashInfo.total_cash - newTotalSalidas;
-        await supabase
-          .from('cash_registers')
-          .update({ expected_cash: newExpectedCash })
-          .eq('id', currentCashRegisterId);
+      if (account) {
+        const registered = await registerBankMovement({
+          id: data.id,
+          account,
+          tipo: 'deposito',
+          monto: montoFinal,
+          concepto: `Depósito desde caja${newMovement.descripcion ? ` - ${newMovement.descripcion}` : ''}`,
+          referencia: data.usuario
+        });
+        if (!registered) alert('El depósito salió de la caja, pero no se pudo registrar en Movimientos Bancarios. Captúrelo en el ERP.');
       }
 
       // Sync POS cash outflows to ERP expenses table (excluding traspaso_caja and deposito_bancario)
@@ -403,6 +434,7 @@ ${new Date().toLocaleString('es-MX')}
         const { error: expenseError } = await supabase
           .from('expenses')
           .insert({
+            id: data.id, // mismo id que el movimiento: al cancelarlo también se quita el gasto
             concept: cargoFinal,
             amount: montoFinal,
             date: data.fecha,
@@ -413,6 +445,7 @@ ${new Date().toLocaleString('es-MX')}
           });
         if (expenseError) {
           console.error('Error syncing cash movement to ERP expenses:', expenseError);
+          alert('El movimiento salió de la caja, pero no se pudo copiar al Registro de Gastos del ERP. Captúrelo ahí.');
         }
       }
 
@@ -426,14 +459,14 @@ ${new Date().toLocaleString('es-MX')}
         categoria_gasto: '',
         cargo: '',
         descripcion: '',
-        persona_recibio: ''
+        persona_recibio: '',
+        cuenta_id: '',
+        proveedor: ''
       });
       setShowForm(false);
     } catch (err) {
       console.error('Error creating cash movement:', err);
       alert(`Error al registrar el ${activeTab === 'boveda' ? 'movimiento a bóveda' : 'movimiento'}`);
-    } finally {
-      setIsSubmitting(false);
     }
   };
 
@@ -471,37 +504,35 @@ ${new Date().toLocaleString('es-MX')}
     const isBoveda = movement.tipo === 'caja_mayor';
     const tipoTexto = isBoveda ? 'bóveda' : isIncomeEntry ? 'ingreso' : 'gasto';
     
-    if (!confirm(`¿Está seguro de cancelar este movimiento de ${tipoTexto} por $${Math.abs(movement.monto).toLocaleString('es-MX')}?\n\nEsto revertirá el monto correspondiente y se moverá a la pestaña Cancelados.`)) {
-      return;
-    }
+    const accepted = await confirmDialog({
+      title: 'Cancelar movimiento',
+      message: `¿Está seguro de cancelar este movimiento de ${tipoTexto} por $${Math.abs(movement.monto).toLocaleString('es-MX')}?\n\nEsto revertirá el monto correspondiente y se moverá a la pestaña Cancelados.`,
+      confirmLabel: 'Sí, cancelar movimiento',
+      cancelLabel: 'No',
+      danger: true
+    });
+    if (!accepted || submittingRef.current) return;
+    submittingRef.current = true;
 
     try {
-      const { error: updateError } = await supabase
+      const { data: cancelled, error: updateError } = await supabase
         .from('cash_movements')
         .update({ estatus: false })
-        .eq('id', movement.id);
+        .eq('id', movement.id)
+        .neq('estatus', false)
+        .select('id');
 
       if (updateError) throw updateError;
+      if (!cancelled?.length) {
+        alert('Este movimiento ya estaba cancelado.');
+        fetchMovements();
+        return;
+      }
 
-      // Recompute expected_cash from actual active movements (cancelled one is now estatus=false)
-      if (currentCashRegisterId && currentCashRegister) {
-        const { data: regData } = await supabase.from('cash_registers')
-          .select('opening_amount, total_cash, opened_at').eq('id', currentCashRegisterId).single();
-        const { data: movData } = regData
-          ? await supabase.from('cash_movements').select('monto')
-            .eq('numero_caja', currentCashRegister).neq('estatus', false)
-            .gte('created_at', regData.opened_at)
-          : { data: null };
-        if (regData) {
-          const openingAmount = Number(regData.opening_amount) || 0;
-          const totalCash = Number(regData.total_cash) || 0;
-          const totalSalidas = (movData || []).reduce((sum, m) => sum + Number(m.monto), 0);
-          const newExpectedCash = openingAmount + totalCash - totalSalidas;
-          await supabase
-            .from('cash_registers')
-            .update({ expected_cash: newExpectedCash })
-            .eq('id', currentCashRegisterId);
-        }
+      // El gasto del ERP y el movimiento del banco llevan el mismo id.
+      await supabase.from('expenses').delete().eq('id', movement.id);
+      if (movement.tipo === 'deposito_bancario') {
+        await reverseBankMovement(movement.id, newId(), `Cancelación de ${movement.cargo}`);
       }
 
       setMovements(prev => prev.map(m => m.id === movement.id ? { ...m, estatus: false } : m));
@@ -509,6 +540,8 @@ ${new Date().toLocaleString('es-MX')}
     } catch (err) {
       console.error('Error cancelling movement:', err);
       alert('Error al cancelar el movimiento');
+    } finally {
+      submittingRef.current = false;
     }
   };
 
@@ -519,8 +552,8 @@ ${new Date().toLocaleString('es-MX')}
         // fecha is already in YYYY-MM-DD format from Mexico timezone
         const movementDateStr = m.fecha;
         // Convert dateRange dates to YYYY-MM-DD strings for comparison
-        const startStr = dateRange.start.toISOString().split('T')[0];
-        const endStr = dateRange.end.toISOString().split('T')[0];
+        const startStr = toDateString(dateRange.start);
+        const endStr = toDateString(dateRange.end);
         return movementDateStr >= startStr && movementDateStr <= endStr;
       })
     : movements;
@@ -539,10 +572,10 @@ ${new Date().toLocaleString('es-MX')}
 
   // Calculate totals from date-filtered active movements (excluding cancelled)
   const activeMovements = dateFilteredMovements.filter(m => m.estatus !== false);
-  const totalMovements = activeMovements.reduce((sum, m) => sum + Math.abs(m.monto), 0);
-  const gastos = activeMovements.filter(m => m.tipo !== 'caja_mayor' && m.tipo !== 'traspaso_caja' && !isIncome(m) && m.monto > 0).reduce((sum, m) => sum + m.monto, 0);
+  const gastos = activeMovements.filter(m => m.tipo !== 'caja_mayor' && !isIncome(m) && m.monto > 0).reduce((sum, m) => sum + m.monto, 0);
   const boveda = activeMovements.filter(m => m.tipo === 'caja_mayor').reduce((sum, m) => sum + m.monto, 0);
   const ingresos = activeMovements.filter(m => isIncome(m) && m.tipo !== 'caja_mayor').reduce((sum, m) => sum + Math.abs(m.monto), 0);
+  const balance = ingresos - gastos - boveda; // entradas menos salidas
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-2 sm:p-4">
@@ -673,8 +706,8 @@ ${new Date().toLocaleString('es-MX')}
                       const today = new Date();
                       const yesterday = new Date(today);
                       yesterday.setDate(yesterday.getDate() - 1);
-                      setCustomStartDate(yesterday.toISOString().split('T')[0]);
-                      setCustomEndDate(yesterday.toISOString().split('T')[0]);
+                      setCustomStartDate(toDateString(yesterday));
+                      setCustomEndDate(toDateString(yesterday));
                     }}
                     className="text-xs px-2 py-1 bg-gray-100 text-gray-600 rounded hover:bg-gray-200"
                   >
@@ -685,8 +718,8 @@ ${new Date().toLocaleString('es-MX')}
                       const today = new Date();
                       const lastWeek = new Date(today);
                       lastWeek.setDate(lastWeek.getDate() - 7);
-                      setCustomStartDate(lastWeek.toISOString().split('T')[0]);
-                      setCustomEndDate(today.toISOString().split('T')[0]);
+                      setCustomStartDate(toDateString(lastWeek));
+                      setCustomEndDate(toDateString(today));
                     }}
                     className="text-xs px-2 py-1 bg-gray-100 text-gray-600 rounded hover:bg-gray-200"
                   >
@@ -697,8 +730,8 @@ ${new Date().toLocaleString('es-MX')}
                       const today = new Date();
                       const last30 = new Date(today);
                       last30.setDate(last30.getDate() - 30);
-                      setCustomStartDate(last30.toISOString().split('T')[0]);
-                      setCustomEndDate(today.toISOString().split('T')[0]);
+                      setCustomStartDate(toDateString(last30));
+                      setCustomEndDate(toDateString(today));
                     }}
                     className="text-xs px-2 py-1 bg-gray-100 text-gray-600 rounded hover:bg-gray-200"
                   >
@@ -709,8 +742,8 @@ ${new Date().toLocaleString('es-MX')}
                       const today = new Date();
                       const firstDayLastMonth = new Date(today.getFullYear(), today.getMonth() - 1, 1);
                       const lastDayLastMonth = new Date(today.getFullYear(), today.getMonth(), 0);
-                      setCustomStartDate(firstDayLastMonth.toISOString().split('T')[0]);
-                      setCustomEndDate(lastDayLastMonth.toISOString().split('T')[0]);
+                      setCustomStartDate(toDateString(firstDayLastMonth));
+                      setCustomEndDate(toDateString(lastDayLastMonth));
                     }}
                     className="text-xs px-2 py-1 bg-gray-100 text-gray-600 rounded hover:bg-gray-200"
                   >
@@ -728,9 +761,9 @@ ${new Date().toLocaleString('es-MX')}
                 <DollarSign className="h-8 w-8 text-blue-600 mr-3" />
                 <div>
                   <div className="text-2xl font-bold text-blue-600">
-                    ${totalMovements.toLocaleString('es-MX')}
+                    {balance < 0 ? '-' : ''}${Math.abs(balance).toLocaleString('es-MX')}
                   </div>
-                  <div className="text-sm text-blue-700">Total Movimientos</div>
+                  <div className="text-sm text-blue-700">Entradas menos salidas</div>
                 </div>
               </div>
             </div>
@@ -742,7 +775,7 @@ ${new Date().toLocaleString('es-MX')}
                   <div className="text-2xl font-bold text-red-600">
                     ${gastos.toLocaleString('es-MX')}
                   </div>
-                  <div className="text-sm text-red-700">Gastos</div>
+                  <div className="text-sm text-red-700">Gastos y salidas</div>
                 </div>
               </div>
             </div>
@@ -1017,9 +1050,11 @@ ${new Date().toLocaleString('es-MX')}
                       {activeTab === 'boveda' 
                         ? `Este movimiento se registrará como salida de ${currentCashRegister} hacia la bóveda.`
                         : activeTab === 'ingreso'
-                          ? 'Este ingreso aumentará el efectivo esperado en caja y reducirá los gastos en ERP.'
+                          ? 'Este ingreso aumentará el efectivo esperado en caja.'
                           : newMovement.tipo_movimiento === 'traspaso_caja'
                             ? 'Este traspaso NO se registra como gasto en el sistema contable.'
+                            : newMovement.tipo_movimiento === 'deposito_bancario'
+                              ? 'El dinero sale de la caja y entra a la cuenta de banco. NO es un gasto.'
                             : 'Este movimiento se registra como gasto en el sistema contable.'
                       }
                     </span>
@@ -1038,7 +1073,9 @@ ${new Date().toLocaleString('es-MX')}
                         onChange={(e) => setNewMovement(prev => ({ 
                           ...prev, 
                           tipo_movimiento: e.target.value as TipoMovimiento,
-                          categoria_gasto: '' // Reset categoria when tipo changes
+                          categoria_gasto: '', // Reset categoria when tipo changes
+                          cuenta_id: '',
+                          proveedor: ''
                         }))}
                         className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500"
                         required
@@ -1067,6 +1104,57 @@ ${new Date().toLocaleString('es-MX')}
                             <option key={cat} value={cat}>{cat}</option>
                           ))}
                         </select>
+                      </div>
+                    )}
+
+                    {newMovement.tipo_movimiento === 'deposito_bancario' && bankAccounts.length > 0 && (
+                      <div>
+                        <label htmlFor="mov-cuenta" className="block text-sm font-medium text-gray-700 mb-2">
+                          Cuenta donde se depositó
+                        </label>
+                        <select
+                          id="mov-cuenta"
+                          value={newMovement.cuenta_id}
+                          onChange={(e) => setNewMovement(prev => ({ ...prev, cuenta_id: e.target.value }))}
+                          className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500"
+                          required
+                        >
+                          <option value="">Seleccione Cuenta</option>
+                          {bankAccounts.map(account => (
+                            <option key={account.id} value={account.id}>{account.banco} - {account.numero_cuenta}</option>
+                          ))}
+                        </select>
+                      </div>
+                    )}
+
+                    {newMovement.tipo_movimiento === 'pago_proveedor' && (
+                      <div>
+                        <label htmlFor="mov-proveedor" className="block text-sm font-medium text-gray-700 mb-2">
+                          Proveedor
+                        </label>
+                        {suppliers.length > 0 ? (
+                          <select
+                            id="mov-proveedor"
+                            value={newMovement.proveedor}
+                            onChange={(e) => setNewMovement(prev => ({ ...prev, proveedor: e.target.value }))}
+                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500"
+                            required
+                          >
+                            <option value="">Seleccione Proveedor</option>
+                            {suppliers.map(supplier => (
+                              <option key={supplier.id} value={supplier.name}>{supplier.name}</option>
+                            ))}
+                          </select>
+                        ) : (
+                          <input
+                            id="mov-proveedor"
+                            type="text"
+                            value={newMovement.proveedor}
+                            onChange={(e) => setNewMovement(prev => ({ ...prev, proveedor: e.target.value }))}
+                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500"
+                            placeholder="Nombre del proveedor"
+                          />
+                        )}
                       </div>
                     )}
                   </>

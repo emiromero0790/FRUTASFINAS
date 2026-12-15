@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
 import { Sale, SaleItem } from '../types';
+import { fetchAll } from '../utils/fetchAll';
+import { resolvePriceLevel } from '../utils/priceLevel';
 
 export function useSales() {
   const [sales, setSales] = useState<Sale[]>([]);
@@ -10,22 +12,18 @@ export function useSales() {
   const fetchSales = async () => {
     try {
       setLoading(true);
-      const { data, error } = await supabase
+      // Supabase entrega máximo 1000 filas por consulta: se piden todas por páginas.
+      const data = await fetchAll<any>((from, to) => supabase
         .from('sales')
         .select(`
           *,
           sale_items (
-            id,
-            product_id,
-            product_name,
-            quantity,
-            price,
-            total
+            *,
+            products ( price1, price2, price3, price4, price5 )
           )
         `)
-        .order('created_at', { ascending: false });
-
-      if (error) throw error;
+        .order('created_at', { ascending: false })
+        .range(from, to));
 
       const formattedSales: Sale[] = data.map(item => ({
         id: item.id,
@@ -42,7 +40,13 @@ export function useSales() {
           product_name: saleItem.product_name,
           quantity: saleItem.quantity,
           price: saleItem.price,
-          total: saleItem.total
+          total: saleItem.total,
+          // Nivel de precio guardado; en ventas anteriores se deduce comparando con los precios del producto.
+          price_level: resolvePriceLevel(
+            saleItem.price,
+            saleItem.products ? [saleItem.products.price1, saleItem.products.price2, saleItem.products.price3, saleItem.products.price4, saleItem.products.price5] : [],
+            saleItem.price_level
+          )
         }))
       }));
 

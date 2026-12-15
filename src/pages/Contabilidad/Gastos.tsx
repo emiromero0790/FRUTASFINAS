@@ -5,7 +5,7 @@ import { useExpenses } from '../../hooks/useExpenses';
 import { useCatalogos } from '../../hooks/useCatalogos';
 import { Expense } from '../../types';
 import { Plus, TrendingDown, DollarSign, Calendar, Edit, Trash2, X } from 'lucide-react';
-import { formatDateMX } from '../../utils/timezone';
+import { formatDateMX, getMexicoCityDateString } from '../../utils/timezone';
 
 export function Gastos() {
   const { expenses, loading, error, createExpense, updateExpense, deleteExpense } = useExpenses();
@@ -30,7 +30,7 @@ export function Gastos() {
       } else {
         await createExpense({
           ...newExpense,
-          date: new Date().toISOString().split('T')[0]
+          date: getMexicoCityDateString()
         });
         alert('Gasto registrado exitosamente');
       }

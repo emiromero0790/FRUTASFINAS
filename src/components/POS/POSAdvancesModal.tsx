@@ -2,7 +2,12 @@ import { useState, useEffect, useRef } from 'react';
 import { X, Search, DollarSign, Calendar, User, Plus, Trash2, Filter, History, CheckCircle, Download, Eye, Users, Banknote } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../context/AuthContext';
-import { formatDateMX } from '../../utils/timezone';
+import { formatDateMX, getMexicoCityDateString } from '../../utils/timezone';
+import { newId, saleFolio } from '../../utils/ids';
+import { addToRegister, insertCashIncome } from '../../utils/cashIncome';
+import { getRegisterCash } from '../../utils/registerCash';
+import { registerBankMovement } from '../../utils/bankMovement';
+import { confirmDialog } from '../Common/AppDialogs';
 
 interface CuentaBancaria {
   id: string;
@@ -49,6 +54,15 @@ interface Advance {
   payment_info?: PaymentInfo;
 }
 
+/** Saldo de un anticipo según las marcas de uso y liquidación de su descripción. */
+const advanceBalance = (description: string, monto: number): number => {
+  const total = description.match(/\|TOTAL:([\d.]+)/);
+  const original = total ? parseFloat(total[1]) : Math.abs(Number(monto || 0));
+  const spent = [...description.matchAll(/\|(?:USO:[^:|]+|LIQUIDADO|LIQ):[^:|]+:(-?[\d.]+)/g)]
+    .reduce((sum, match) => sum + (parseFloat(match[1]) || 0), 0);
+  return Math.max(0, Number((original - spent).toFixed(2)));
+};
+
 interface POSAdvancesModalProps {
   onClose: () => void;
   cashRegisterId?: string;
@@ -79,8 +93,8 @@ export function POSAdvancesModal({ onClose, cashRegisterId, isCashRegisterOpen =
   
   const [dateFilter, setDateFilter] = useState<DateFilterType>('all');
   const [showDatePicker, setShowDatePicker] = useState(false);
-  const [customStartDate, setCustomStartDate] = useState(new Date().toISOString().split('T')[0]);
-  const [customEndDate, setCustomEndDate] = useState(new Date().toISOString().split('T')[0]);
+  const [customStartDate, setCustomStartDate] = useState(getMexicoCityDateString());
+  const [customEndDate, setCustomEndDate] = useState(getMexicoCityDateString());
 
   const [newAdvance, setNewAdvance] = useState({
     client_id: '',
@@ -103,6 +117,10 @@ export function POSAdvancesModal({ onClose, cashRegisterId, isCashRegisterOpen =
   const [expectedCashAmount, setExpectedCashAmount] = useState(0);
   const [showInsufficientFundsWarning, setShowInsufficientFundsWarning] = useState(false);
   const [liquidateAmount, setLiquidateAmount] = useState(0);
+
+  // Bloquea el segundo clic al instante, sin esperar a que se redibuje el botón.
+  const savingRef = useRef(false);
+  const operationId = useRef(newId());
 
   useEffect(() => {
     fetchAdvances();
@@ -244,15 +262,6 @@ export function POSAdvancesModal({ onClose, cashRegisterId, isCashRegisterOpen =
     setShowClientDropdown(true);
   };
 
-  const generateTicketNumber = () => {
-    const date = new Date();
-    const year = date.getFullYear().toString().slice(-2);
-    const month = (date.getMonth() + 1).toString().padStart(2, '0');
-    const day = date.getDate().toString().padStart(2, '0');
-    const random = Math.random().toString(36).substring(2, 6).toUpperCase();
-    return `ANT-${year}${month}${day}-${random}`;
-  };
-
   const handleOpenPaymentModal = () => {
     if (!newAdvance.client_id || newAdvance.amount <= 0) {
       alert('Por favor seleccione un cliente y ingrese un monto válido');
@@ -271,6 +280,7 @@ export function POSAdvancesModal({ onClose, cashRegisterId, isCashRegisterOpen =
     }
 
     // Reset payment data and open modal
+    operationId.current = newId();
     setPaymentData({
       efectivo: 0,
       cheque: { monto: 0, banco_emisor: '', numero_cuenta_pago: '', cuenta_receptora_id: '' },
@@ -291,6 +301,11 @@ export function POSAdvancesModal({ onClose, cashRegisterId, isCashRegisterOpen =
   const cambio = Math.max(0, paymentTotal - newAdvance.amount);
 
   const handleProcessAnticipo = async () => {
+    if (savingRef.current) return;
+    if (paymentData.cheque.monto + paymentData.transferencia.monto > newAdvance.amount + 0.005) {
+      alert('La transferencia y el cheque no pueden ser mayores al anticipo: solo se da cambio de efectivo.');
+      return;
+    }
     if (paymentTotal < newAdvance.amount) {
       alert('El monto total de pago es menor al monto del anticipo');
       return;
@@ -314,9 +329,12 @@ export function POSAdvancesModal({ onClose, cashRegisterId, isCashRegisterOpen =
       return;
     }
 
+    savingRef.current = true;
     setSaving(true);
     try {
-      const ticketNumber = generateTicketNumber();
+      // El folio sale del id guardado: el ticket y el historial muestran el mismo.
+      const advanceId = operationId.current;
+      const ticketNumber = `ANT-${saleFolio(advanceId)}`;
       
       // Determine payment method description
       let paymentMethodDesc = '';
@@ -326,88 +344,52 @@ export function POSAdvancesModal({ onClose, cashRegisterId, isCashRegisterOpen =
       
       // Calculate cash portion BEFORE insert
       const netCashReceived = Math.max(0, paymentData.efectivo - cambio);
-
-      const { data: movement, error } = await supabase
-        .from('cash_movements')
-        .insert({
-          tipo: 'ingreso',
-          monto: netCashReceived,
-          cargo: 'Anticipo de Cliente',
-          descripcion: `${client.name} - ${newAdvance.description || 'Anticipo recibido'} [${paymentMethodDesc.trim()}]|TOTAL:${newAdvance.amount.toFixed(2)}`,
-          usuario: user?.name || 'Sistema',
-          numero_caja: 'CAJA-01',
-          fecha: new Date().toISOString().split('T')[0]
-        })
-        .select()
-        .single();
-
-      if (error) throw error;
       const transferAmount = paymentData.transferencia.monto || 0;
       const chequeAmount = paymentData.cheque.monto || 0;
-      
-      console.log('💰 Anticipo creado:', { 
-        total: newAdvance.amount, 
-        efectivo: paymentData.efectivo,
-        netCash: netCashReceived,
-        transferencia: transferAmount,
-        cheque: chequeAmount,
-        cambio 
+
+      const { data: movement, error } = await insertCashIncome({
+        id: advanceId,
+        monto: netCashReceived,
+        cargo: 'Anticipo de Cliente',
+        descripcion: `${client.name} - ${newAdvance.description || 'Anticipo recibido'} [${paymentMethodDesc.trim()}]|TOTAL:${newAdvance.amount.toFixed(2)}`,
+        usuario: user?.name || 'Sistema',
+        numero_caja: 'CAJA-01',
+        fecha: getMexicoCityDateString()
       });
-      
-      // Update cash register cash/transfer inflows ONLY — anticipo is NOT a sale yet (sale is counted when spent)
+
+      // 23505: este anticipo ya quedó registrado (reintento de la misma operación).
+      if (error?.code === '23505') {
+        setShowPaymentModal(false);
+        fetchAdvances();
+        alert('Este anticipo ya estaba registrado.');
+        return;
+      }
+      if (error) throw error;
+      operationId.current = newId();
+
+      // Entra dinero a la caja, pero todavía NO es una venta: la venta se cuenta cuando se usa.
       if (cashRegisterId) {
-        const { data: currentRegister, error: fetchError } = await supabase
-          .from('cash_registers')
-          .select('total_cash, total_transfer, expected_cash')
-          .eq('id', cashRegisterId)
-          .single();
-
-        if (currentRegister && !fetchError) {
-          const newTotalCash = (currentRegister.total_cash || 0) + netCashReceived;
-          const newTotalTransfer = (currentRegister.total_transfer || 0) + transferAmount;
-          const newExpectedCash = (currentRegister.expected_cash || 0) + netCashReceived;
-
-          const { error: updateError } = await supabase
-            .from('cash_registers')
-            .update({
-              total_cash: newTotalCash,
-              total_transfer: newTotalTransfer,
-              expected_cash: newExpectedCash
-            })
-            .eq('id', cashRegisterId);
-
-          if (updateError) {
-            console.error('❌ Error actualizando cash register:', updateError);
-          }
+        try {
+          await addToRegister(cashRegisterId, { cash: netCashReceived, transfer: transferAmount });
+        } catch (registerError) {
+          console.error('❌ Error actualizando cash register:', registerError);
+          alert('El anticipo se guardó, pero no se sumó al efectivo de la caja. Avise al administrador antes de hacer el corte.');
         }
       }
 
-      // Record bank transaction for transfers (doesn't affect cash register)
-      if (transferAmount > 0) {
-        await supabase
-          .from('bank_transactions')
-          .insert({
-            bank_account_id: paymentData.transferencia.cuenta_receptora_id,
-            type: 'income',
-            amount: transferAmount,
-            description: `Anticipo de ${client.name} - Transferencia`,
-            reference: `ANT-TRANS-${Date.now().toString().slice(-6)}`,
-            created_by: user?.id
-          });
+      const transferBank = bankAccounts.find(acc => acc.id === paymentData.transferencia.cuenta_receptora_id);
+      if (transferAmount > 0 && transferBank) {
+        await registerBankMovement({
+          id: newId(), account: transferBank, tipo: 'deposito', monto: transferAmount,
+          concepto: `Anticipo de ${client.name} - Transferencia`, referencia: ticketNumber
+        });
       }
-
-      // Record bank transaction for checks (doesn't affect cash register)
-      if (chequeAmount > 0) {
-        await supabase
-          .from('bank_transactions')
-          .insert({
-            bank_account_id: paymentData.cheque.cuenta_receptora_id,
-            type: 'income',
-            amount: chequeAmount,
-            description: `Anticipo de ${client.name} - Cheque ${paymentData.cheque.numero_cuenta_pago}`,
-            reference: `ANT-CHK-${Date.now().toString().slice(-6)}`,
-            created_by: user?.id
-          });
+      const chequeBank = bankAccounts.find(acc => acc.id === paymentData.cheque.cuenta_receptora_id);
+      if (chequeAmount > 0 && chequeBank) {
+        await registerBankMovement({
+          id: newId(), account: chequeBank, tipo: 'deposito', monto: chequeAmount,
+          concepto: `Anticipo de ${client.name} - Cheque ${paymentData.cheque.numero_cuenta_pago}`.trim(), referencia: ticketNumber
+        });
       }
 
       // Get bank account names for ticket
@@ -461,22 +443,52 @@ export function POSAdvancesModal({ onClose, cashRegisterId, isCashRegisterOpen =
       console.error('Error creating advance:', err);
       alert('Error al registrar el anticipo');
     } finally {
+      savingRef.current = false;
       setSaving(false);
     }
   };
 
   const handleDeleteAdvance = async (advanceId: string) => {
-    if (!confirm('¿Está seguro de eliminar este anticipo? Esta acción no se puede deshacer.')) {
+    const advance = advances.find(adv => adv.id === advanceId);
+    if (!advance || savingRef.current) return;
+    if (advance.remaining_amount < advance.original_amount) {
+      alert('No se puede eliminar: este anticipo ya se usó o se liquidó. Si queda saldo, use "Liquidar".');
       return;
     }
 
+    // Solo se quita de la caja donde entró. Si es de otra caja, el dinero ya se contó en ese corte.
+    const { data: register } = cashRegisterId
+      ? await supabase.from('cash_registers').select('opened_at').eq('id', cashRegisterId).single()
+      : { data: null };
+    const isFromThisRegister = !!register
+      && new Date(advance.date) >= new Date(register.opened_at)
+      && advance.created_by === (user?.name || 'Sistema');
+    if (!isFromThisRegister) {
+      alert('No se puede eliminar: este anticipo no entró en la caja abierta. Use "Liquidar" para devolver el dinero.');
+      return;
+    }
+
+    const accepted = await confirmDialog({
+      title: 'Eliminar anticipo',
+      message: `¿Eliminar el anticipo de ${advance.client_name} por $${advance.original_amount.toFixed(2)}? También se resta de la caja. Esta acción no se puede deshacer.`,
+      confirmLabel: 'Eliminar',
+      danger: true
+    });
+    if (!accepted) return;
+
+    savingRef.current = true;
     try {
-      const { error } = await supabase
+      const { data: removed, error } = await supabase
         .from('cash_movements')
         .delete()
-        .eq('id', advanceId);
+        .eq('id', advanceId)
+        .select('monto, descripcion');
 
       if (error) throw error;
+      if (removed?.length) {
+        const transfer = parseFloat(removed[0].descripcion?.match(/Transferencia: \$([\d.]+)/)?.[1] || '0');
+        await addToRegister(cashRegisterId!, { cash: -Math.abs(Number(removed[0].monto || 0)), transfer: -transfer });
+      }
 
       setAdvances(prev => prev.filter(adv => adv.id !== advanceId));
       
@@ -484,6 +496,8 @@ export function POSAdvancesModal({ onClose, cashRegisterId, isCashRegisterOpen =
     } catch (err) {
       console.error('Error deleting advance:', err);
       alert('Error al eliminar el anticipo');
+    } finally {
+      savingRef.current = false;
     }
   };
 
@@ -498,42 +512,9 @@ export function POSAdvancesModal({ onClose, cashRegisterId, isCashRegisterOpen =
       return;
     }
     
-    // Calculate expected cash to check if sufficient
-    let calculatedExpectedCash = 0;
-    if (cashRegisterId) {
-      try {
-        // Get cash register info
-        const { data: register } = await supabase
-          .from('cash_registers')
-          .select('opening_amount, total_cash, opened_at, id')
-          .eq('id', cashRegisterId)
-          .single();
-        
-        if (register) {
-          // Get cash movements (expenses)
-          const cashRegisterKey = `CAJA-${register.id.toString().padStart(2, '0')}`;
-          const { data: movements } = await supabase
-            .from('cash_movements')
-            .select('monto, cargo')
-            .eq('numero_caja', cashRegisterKey)
-            .in('tipo', ['gasto', 'deposito_bancario', 'pago_proveedor', 'prestamo', 'otros', 'traspaso_caja', 'caja_mayor'])
-            .neq('estatus', false)
-            .gte('created_at', register.opened_at);
-          
-          // Filter out income entries
-          const filteredMovements = movements?.filter(mov => 
-            mov.cargo !== 'Pago Vale + Efectivo' && 
-            mov.cargo !== 'Anticipo de Cliente'
-          ) || [];
-          
-          const totalMovements = filteredMovements.reduce((sum, mov) => sum + mov.monto, 0);
-          calculatedExpectedCash = register.opening_amount + (register.total_cash || 0) - totalMovements;
-        }
-      } catch (err) {
-        console.error('Error calculating expected cash:', err);
-      }
-    }
-    
+    const registerCash = cashRegisterId ? await getRegisterCash(cashRegisterId) : null;
+    const calculatedExpectedCash = registerCash?.expectedCash ?? 0;
+
     setExpectedCashAmount(calculatedExpectedCash);
     setLiquidateAmount(advance.remaining_amount); // Initialize with full remaining amount
     setShowInsufficientFundsWarning(calculatedExpectedCash < advance.remaining_amount);
@@ -559,12 +540,13 @@ export function POSAdvancesModal({ onClose, cashRegisterId, isCashRegisterOpen =
       return;
     }
 
+    if (savingRef.current) return;
+    savingRef.current = true;
     setLiquidating(true);
     try {
       const amountToLiquidate = liquidateAmount;
       const clientName = advanceToLiquidate.client_name;
-      const now = new Date();
-      const dateStr = now.toISOString().split('T')[0];
+      const dateStr = getMexicoCityDateString();
       const isPartialLiquidation = amountToLiquidate < advanceToLiquidate.remaining_amount;
       
       console.log('💸 Liquidando anticipo:', {
@@ -574,76 +556,46 @@ export function POSAdvancesModal({ onClose, cashRegisterId, isCashRegisterOpen =
         parcial: isPartialLiquidation
       });
 
-      // Get the correct cash register key
-      let cashRegisterKey = 'CAJA-01';
-      if (cashRegisterId) {
-        const { data: register } = await supabase
-          .from('cash_registers')
-          .select('id')
-          .eq('id', cashRegisterId)
-          .single();
-        
-        if (register) {
-          cashRegisterKey = `CAJA-${register.id.toString().padStart(2, '0')}`;
-        }
+      // El saldo se lee otra vez: otra caja pudo haber usado el anticipo mientras tanto.
+      const { data: fresh, error: freshError } = await supabase
+        .from('cash_movements')
+        .select('descripcion, monto')
+        .eq('id', advanceToLiquidate.id)
+        .single();
+      if (freshError) throw freshError;
+      if (amountToLiquidate > advanceBalance(fresh.descripcion || '', fresh.monto) + 0.005) {
+        alert('No se puede liquidar: el saldo del anticipo cambió. Revise el saldo actual.');
+        setShowLiquidateModal(false);
+        fetchAdvances();
+        return;
       }
-      
-      console.log('📝 Insertando gasto en caja:', cashRegisterKey);
-      
-      // 1. Create expense as cash movement (tipo: 'gasto')
+
+      // 1. Primero se descuenta del anticipo; así nunca sale dinero con el saldo intacto.
+      const updatedDescription = `${fresh.descripcion || ''}|LIQ:${dateStr}:${amountToLiquidate}`;
+      const { data: claimed, error: updateAdvanceError } = await supabase
+        .from('cash_movements')
+        .update({ descripcion: updatedDescription })
+        .eq('id', advanceToLiquidate.id)
+        .eq('descripcion', fresh.descripcion)
+        .select('id');
+      if (updateAdvanceError) throw updateAdvanceError;
+      if (!claimed?.length) throw new Error('El anticipo cambió mientras se liquidaba');
+
+      // 2. Sale el efectivo de la caja.
       const { error: expenseError } = await supabase
         .from('cash_movements')
         .insert({
-          tipo: 'gasto',
+          tipo: 'otros',
           monto: amountToLiquidate,
           cargo: 'Liquidación Anticipo',
           descripcion: `Liquidación ${isPartialLiquidation ? 'parcial ' : ''}de anticipo - ${clientName} (${advanceToLiquidate.ticket_number})`,
           usuario: user?.name || 'Sistema',
-          numero_caja: cashRegisterKey,
+          numero_caja: cashRegisterId ? `CAJA-${cashRegisterId}` : 'CAJA-01',
           fecha: dateStr
         });
-
       if (expenseError) {
-        console.error('Error creating expense movement:', expenseError);
-        throw new Error('Error al crear el gasto en ERP');
-      }
-
-      // Update total_expenses in cash_registers so it reflects in the ERP Dashboard
-      if (cashRegisterId) {
-        const { data: registerData } = await supabase
-          .from('cash_registers')
-          .select('total_expenses')
-          .eq('id', cashRegisterId)
-          .single();
-        
-        const currentExpenses = registerData?.total_expenses || 0;
-        const newExpenses = currentExpenses + amountToLiquidate;
-        
-        console.log('📊 Updating total_expenses for liquidation:', {
-          currentExpenses,
-          amountToLiquidate,
-          newExpenses
-        });
-        
-        await supabase
-          .from('cash_registers')
-          .update({ total_expenses: newExpenses })
-          .eq('id', cashRegisterId);
-      }
-
-      console.log('✅ Gasto registrado - el efectivo esperado se reducirá automáticamente');
-
-      // 2. Update the cash_movement to mark as liquidated by adding |LIQUIDADO marker
-      // Use |LIQ: format to allow multiple partial liquidations
-      const updatedDescription = advanceToLiquidate.description + `|LIQ:${dateStr}:${amountToLiquidate}`;
-      
-      const { error: updateAdvanceError } = await supabase
-        .from('cash_movements')
-        .update({ descripcion: updatedDescription })
-        .eq('id', advanceToLiquidate.id);
-
-      if (updateAdvanceError) {
-        console.error('Error updating advance:', updateAdvanceError);
+        await supabase.from('cash_movements').update({ descripcion: fresh.descripcion }).eq('id', advanceToLiquidate.id);
+        throw expenseError;
       }
 
       // 4. Update local state to reflect the change
@@ -673,6 +625,7 @@ export function POSAdvancesModal({ onClose, cashRegisterId, isCashRegisterOpen =
       console.error('Error liquidating advance:', err);
       alert('Error al liquidar el anticipo');
     } finally {
+      savingRef.current = false;
       setLiquidating(false);
     }
   };

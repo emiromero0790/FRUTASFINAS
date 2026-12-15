@@ -5,8 +5,9 @@ import { useAuth } from '../../context/AuthContext';
 import { supabase } from '../../lib/supabase';
 import { POSEditSaleModal } from './POSEditSaleModal';
 import { getTicketDataForSale, ParsedTicketData } from '../../utils/ticketParser';
-import { formatDateMX } from '../../utils/timezone';
-import { encodeMixedPaymentMethod } from '../../utils/cashRegisterDeletions';
+import { formatDateMX, getMexicoCityDateString } from '../../utils/timezone';
+import { removeSale } from '../../utils/saleRemoval';
+import { askConfirm, confirmDialog } from '../Common/AppDialogs';
 
 type DateFilter = 'hoy' | 'semana' | 'mes' | 'todo' | 'rango';
 
@@ -37,8 +38,8 @@ export function POSOrdersModal({ orders, onClose, onSelectOrder, onEditOrder, on
   
   // Date filter states for "TODOS" view
   const [dateFilter, setDateFilter] = useState<DateFilter>('todo');
-  const [startDate, setStartDate] = useState<string>(new Date().toISOString().split('T')[0]);
-  const [endDate, setEndDate] = useState<string>(new Date().toISOString().split('T')[0]);
+  const [startDate, setStartDate] = useState<string>(getMexicoCityDateString());
+  const [endDate, setEndDate] = useState<string>(getMexicoCityDateString());
 
   // Deleted sales state
   const [deletedSales, setDeletedSales] = useState<any[]>([]);
@@ -163,7 +164,15 @@ export function POSOrdersModal({ orders, onClose, onSelectOrder, onEditOrder, on
         }
       }
 
-      const enriched = data.map(s => {
+      // Quién canceló: se muestra el nombre del usuario.
+      const userIds = [...new Set(data.map(s => s.deleted_by).filter(Boolean))];
+      const userNames: Record<string, string> = {};
+      if (userIds.length > 0) {
+        const { data: usersData } = await supabase.from('users').select('id, name, email').in('id', userIds);
+        for (const u of usersData || []) userNames[u.id] = u.name || u.email || 'Usuario';
+      }
+
+      const enriched = data.map((s: any) => ({ ...s, deleted_by_name: s.deleted_by ? (userNames[s.deleted_by] || 'Usuario') : '—' })).map((s: any) => {
         if (s.payment_method) return s;
         // Saved/draft orders — cancelled before payment was collected
         if (s.status === 'saved' || s.status === 'draft') {
@@ -192,302 +201,53 @@ export function POSOrdersModal({ orders, onClose, onSelectOrder, onEditOrder, on
     }
   }, [viewMode]);
 
+  const deletingRef = useRef(false);
+
   const handleDeleteOrder = async (orderId: string) => {
-    if (!confirm('¿Está seguro de eliminar este pedido? Se revertirá el inventario de todos los productos vendidos. Esta acción no se puede deshacer.')) {
-      return;
-    }
+    if (deletingRef.current) return;
+    const target = orders.find(o => o.id === orderId);
+    const isSaved = target?.status === 'saved' || target?.status === 'draft';
+    const { confirmed, reason } = await askConfirm({
+      title: isSaved ? 'Eliminar pedido guardado' : 'Cancelar venta',
+      message: isSaved
+        ? `¿Eliminar el pedido #${orderId.slice(-6).toUpperCase()}? No se cobró, así que no cambia el inventario ni la caja.`
+        : `¿Cancelar la venta #${orderId.slice(-6).toUpperCase()}? Se regresa el inventario y se descuenta del corte de esta caja. No se puede deshacer.`,
+      confirmLabel: isSaved ? 'Eliminar' : 'Cancelar venta',
+      cancelLabel: 'Volver',
+      danger: true,
+      reasonLabel: isSaved ? undefined : 'Motivo de la cancelación'
+    });
+    if (!confirmed) return;
 
+    deletingRef.current = true;
     try {
-      // STEP 0: Get sale data to check if it's a credit sale and get client info
-      const { data: saleData, error: saleDataError } = await supabase
-        .from('sales')
-        .select('client_id, status, remaining_balance, total, created_by')
-        .eq('id', orderId)
-        .single();
+      const result = await removeSale(orderId, {
+        type: 'deleted',
+        reason: reason || (isSaved ? 'Pedido guardado eliminado' : ''),
+        user: { id: user?.id, name: user?.name },
+        cajaId: cashRegisterId || null
+      });
 
-      if (saleDataError) throw saleDataError;
-
-      // If it's a credit sale with pending balance, revert the client's balance
-      if (saleData && saleData.client_id && saleData.status === 'pending' && saleData.remaining_balance > 0) {
-        // Get current client balance
-        const { data: clientData, error: clientError } = await supabase
-          .from('clients')
-          .select('balance, name')
-          .eq('id', saleData.client_id)
-          .single();
-
-        if (!clientError && clientData) {
-          // Reduce client balance by the remaining amount of the sale
-          const newBalance = Math.max(0, (clientData.balance || 0) - saleData.remaining_balance);
-          
-          const { error: updateBalanceError } = await supabase
-            .from('clients')
-            .update({ balance: newBalance })
-            .eq('id', saleData.client_id);
-
-          if (updateBalanceError) {
-            console.error('❌ Error updating client balance:', updateBalanceError);
-          } else {
-            console.log(`✅ Client balance restored for ${clientData.name}: $${clientData.balance} → $${newBalance} (-$${saleData.remaining_balance})`);
-          }
-        }
-      }
-
-      // STEP 0.5: Archive full sale to deleted_sales BEFORE deletion
-      const { data: fullSaleData } = await supabase
-        .from('sales')
-        .select('*')
-        .eq('id', orderId)
-        .single();
-      if (fullSaleData) {
-        // Fetch payments to get actual payment_method (sales.payment_method is often NULL in POS)
-        const { data: salePaymentsForArchive } = await supabase
-          .from('payments')
-          .select('amount, payment_method')
-          .eq('sale_id', orderId);
-        const pmTotals: Record<string, number> = {};
-        for (const p of salePaymentsForArchive || []) {
-          const m = (p as any).payment_method || 'unknown';
-          pmTotals[m] = (pmTotals[m] || 0) + Number((p as any).amount || 0);
-        }
-        const pmKeys = Object.keys(pmTotals).filter(k => k !== 'unknown');
-        // Prefer the payment_method already stored on the sale (set at POS time).
-        // Only fall back to deriving from payments table when the sale field is empty.
-        const derivedPM =
-          pmKeys.length > 1
-            ? encodeMixedPaymentMethod(pmTotals)
-            : fullSaleData.payment_method
-              ? fullSaleData.payment_method
-              : pmKeys.length === 1
-                ? pmKeys[0]
-                : null;
-
-        const { error: archiveError } = await supabase.from('deleted_sales').insert({
-          original_sale_id: fullSaleData.id,
-          client_id: fullSaleData.client_id || null,
-          client_name: fullSaleData.client_name || '',
-          date: fullSaleData.date || null,
-          total: fullSaleData.total || 0,
-          subtotal: fullSaleData.subtotal || 0,
-          discount_total: fullSaleData.discount_total || 0,
-          amount_paid: fullSaleData.amount_paid || 0,
-          remaining_balance: fullSaleData.remaining_balance || 0,
-          amount_for_total: fullSaleData.amount_for_total || null,
-          status: fullSaleData.status || '',
-          payment_method: derivedPM,
-          is_credit: fullSaleData.is_credit || false,
-          is_invoice: fullSaleData.is_invoice || false,
-          is_quote: fullSaleData.is_quote || false,
-          is_external: fullSaleData.is_external || false,
-          observations: fullSaleData.observations || '',
-          driver: fullSaleData.driver || '',
-          seller: fullSaleData.seller || '',
-          route: fullSaleData.route || '',
-          created_by: fullSaleData.created_by || null,
-          created_at: fullSaleData.created_at || null,
-          updated_at: fullSaleData.updated_at || null,
-          deleted_at: new Date().toISOString(),
-          deleted_by: user?.id || null,
-          deletion_type: 'deleted',
-          caja_id: cashRegisterId || null
-        });
-        if (archiveError) {
-          console.error('⚠️ Error archiving sale to deleted_sales:', archiveError);
-        } else {
-          console.log('✅ Sale archived to deleted_sales:', orderId);
-        }
-      }
-
-      // STEP 0.7: Capture payment breakdown BEFORE deleting payments
-      const { data: salePayments } = await supabase
-        .from('payments')
-        .select('amount, payment_method')
-        .eq('sale_id', orderId);
-      let cashPaid = 0, cardPaid = 0, transferPaid = 0;
-      for (const p of salePayments || []) {
-        const amt = Number((p as any).amount) || 0;
-        if ((p as any).payment_method === 'cash') cashPaid += amt;
-        else if ((p as any).payment_method === 'card') cardPaid += amt;
-        else if ((p as any).payment_method === 'transfer') transferPaid += amt;
-      }
-
-      // STEP 1: Get sale items BEFORE deleting to revert inventory
-      const { data: saleItems, error: fetchItemsError } = await supabase
-        .from('sale_items')
-        .select('*')
-        .eq('sale_id', orderId);
-
-      if (fetchItemsError) throw fetchItemsError;
-
-      // STEP 2: Revert inventory ONLY if the order was actually charged (paid/pending).
-      // Saved/draft orders never deducted stock, so deleting them must not add stock back (P0-17).
-      const shouldRevertStock = saleData?.status === 'paid' || saleData?.status === 'pending';
-      if (shouldRevertStock && saleItems && saleItems.length > 0) {
-        for (const item of saleItems) {
-          // 2.1 Get current stock and update atomically
-          const { data: product, error: productError } = await supabase
-            .from('products')
-            .select('stock, name')
-            .eq('id', item.product_id)
-            .single();
-
-          if (productError || !product) {
-            console.error(`❌ CRITICAL: Product ${item.product_id} not found`);
-            throw new Error(`Error crítico: Producto no encontrado. No se puede revertir inventario. Operación cancelada.`);
-          }
-
-          // Update general stock (add back the quantity)
-          const newStock = product.stock + item.quantity;
-          const { error: updateStockError } = await supabase
-            .from('products')
-            .update({ stock: newStock })
-            .eq('id', item.product_id);
-
-          if (updateStockError) {
-            console.error(`❌ CRITICAL: Failed to revert stock for ${item.product_name}:`, updateStockError);
-            throw new Error(`Error crítico al revertir inventario de ${product.name}. Operación cancelada.`);
-          }
-
-          console.log(`✅ General stock restored for ${product.name}: ${product.stock} → ${newStock} (+${item.quantity})`);
-
-          // 2.2 Revert warehouse stock - return to main warehouses (BODEGA first, then FRIJOL)
-          // Get main warehouses
-          const { data: warehouses } = await supabase
-            .from('almacenes')
-            .select('*')
-            .in('nombre', ['BODEGA', 'FRIJOL'])
-            .eq('activo', true);
-
-          if (warehouses && warehouses.length > 0) {
-            // Try to return to BODEGA first
-            const bodegaWarehouse = warehouses.find(w => w.nombre === 'BODEGA');
-            const targetWarehouse = bodegaWarehouse || warehouses[0];
-
-            // Check if there's existing stock record for this product in target warehouse
-            const { data: existingStock } = await supabase
-              .from('stock_almacenes')
-              .select('stock')
-              .eq('almacen_id', targetWarehouse.id)
-              .eq('product_id', item.product_id)
-              .maybeSingle();
-
-            if (existingStock) {
-              // Update existing warehouse stock
-              const newWarehouseStock = existingStock.stock + item.quantity;
-              await supabase
-                .from('stock_almacenes')
-                .update({ stock: newWarehouseStock })
-                .eq('almacen_id', targetWarehouse.id)
-                .eq('product_id', item.product_id);
-
-              console.log(`✅ Warehouse stock restored for ${product.name} in ${targetWarehouse.nombre}: ${existingStock.stock} → ${newWarehouseStock} (+${item.quantity})`);
-            } else {
-              // Create new warehouse stock record
-              await supabase
-                .from('stock_almacenes')
-                .insert({
-                  almacen_id: targetWarehouse.id,
-                  product_id: item.product_id,
-                  stock: item.quantity
-                });
-
-              console.log(`✅ Warehouse stock created for ${product.name} in ${targetWarehouse.nombre}: ${item.quantity}`);
-            }
-          }
-
-          // 2.3 Create inventory movement record for the reversion
-          await supabase
-            .from('inventory_movements')
-            .insert({
-              product_id: item.product_id,
-              product_name: product.name,
-              type: 'entrada',
-              quantity: item.quantity,
-              date: new Date().toISOString().split('T')[0],
-              reference: `REVERSION-VENTA-${orderId.slice(-6)}`,
-              user_name: user?.name || 'Sistema',
-              created_by: user?.id
-            });
-        }
-      }
-
-      // STEP 3: Delete sale items (foreign key constraint)
-      const { error: itemsError } = await supabase
-        .from('sale_items')
-        .delete()
-        .eq('sale_id', orderId);
-
-      if (itemsError) throw itemsError;
-
-      // STEP 4: Delete payments if any
-      const { error: paymentsError } = await supabase
-        .from('payments')
-        .delete()
-        .eq('sale_id', orderId);
-
-      if (paymentsError) throw paymentsError;
-
-      // STEP 5: Delete the sale
-      const { error: saleError } = await supabase
-        .from('sales')
-        .delete()
-        .eq('id', orderId);
-
-      if (saleError) throw saleError;
-
-      // STEP 6: Update expected_cash in the cash register that owns this sale.
-      // total_sales/total_cash/total_card/total_transfer stay GROSS — the pre-corte display
-      // computes NET amounts by subtracting deleted_sales at read time.
-      // Look up by caja_id (most reliable), then fallback to user_id.
-      const saleRegId = fullSaleData?.caja_id || null;
-      let cashRegForUpdate: any = null;
-      if (saleRegId) {
-        const { data } = await supabase
-          .from('cash_registers')
-          .select('id, opened_at, opening_amount, total_cash')
-          .eq('id', saleRegId)
-          .eq('status', 'open')
-          .maybeSingle();
-        cashRegForUpdate = data;
-      }
-      if (!cashRegForUpdate && saleData?.created_by) {
-        const { data } = await supabase
-          .from('cash_registers')
-          .select('id, opened_at, opening_amount, total_cash')
-          .eq('user_id', saleData.created_by)
-          .eq('status', 'open')
-          .maybeSingle();
-        cashRegForUpdate = data;
-      }
-
-      if (cashRegForUpdate) {
-        // Recalculate expected_cash: opening + (current total_cash − cash deleted now) + abonos − gastos
-        const newExpCash = Math.max(0, (cashRegForUpdate.opening_amount || 0) + (cashRegForUpdate.total_cash || 0) - cashPaid);
-        await supabase
-          .from('cash_registers')
-          .update({ expected_cash: newExpCash })
-          .eq('id', cashRegForUpdate.id);
-        console.log(`✅ Cash register expected_cash updated after delete — register: ${cashRegForUpdate.id}, cashPaid: ${cashPaid}`);
-      }
-
-      // Trigger refresh in parent component
       if (window.triggerSync) {
         window.triggerSync();
       }
-      
-      // Dispatch event to refresh orders
       window.dispatchEvent(new CustomEvent('posDataUpdate'));
-      
-      // Notify parent component to refresh orders
       if (onOrderDeleted) {
         onOrderDeleted();
       }
-      
-      alert('Pedido eliminado exitosamente. El inventario ha sido revertido.');
-      
+
+      if (result.alreadyGone) {
+        alert('Este pedido ya no existía: otra caja lo canceló o lo cobró como venta editada. Se actualizó la lista.');
+      } else if (result.wasCharged) {
+        alert('Venta cancelada. El inventario se regresó y el corte de esta caja ya la descuenta.');
+      } else {
+        alert('Pedido eliminado.');
+      }
     } catch (err) {
       console.error('Error deleting order:', err);
       alert('Error al eliminar el pedido: ' + (err instanceof Error ? err.message : 'Error desconocido'));
+    } finally {
+      deletingRef.current = false;
     }
   };
 
@@ -555,6 +315,21 @@ export function POSOrdersModal({ orders, onClose, onSelectOrder, onEditOrder, on
     return () => window.removeEventListener('keydown', handleKeyDown, true);
   }, [showDetailModal, showEditSaleModal, viewMode]);
 
+  // Forma de pago real según los pagos registrados (un ticket viejo puede no decirla).
+  const PAYMENT_LABELS: Record<string, string> = {
+    cash: 'Efectivo', card: 'Tarjeta', transfer: 'Transferencia', credit: 'Crédito',
+    vales: 'Vale', vale: 'Vale', vale_devolucion: 'Vale', anticipo: 'Anticipo', cheque: 'Cheque'
+  };
+  const paymentLabelFor = (order: POSOrder | null): string => {
+    const rows: any[] = (order as any)?.payments || [];
+    const methods = [...new Set(rows.filter(p => Number(p.amount) > 0).map(p => PAYMENT_LABELS[p.payment_method] || p.payment_method))];
+    const pendingCredit = order?.status === 'pending' && Number(order?.remaining_balance || 0) > 0;
+    if (pendingCredit && !methods.includes('Crédito')) methods.push('Crédito');
+    if (methods.length === 0) return '';
+    return methods.length === 1 ? methods[0] : `Mixto (${methods.join(' + ')})`;
+  };
+  const saleTotalOf = (order: POSOrder) => Number(order.sale_total ?? order.total ?? 0);
+
   const handleViewDetails = (order: POSOrder) => {
     setSelectedOrderDetail(order);
     setShowDetailModal(true);
@@ -617,8 +392,8 @@ CANT.   PRODUCTO          P. UNITARIO   TOTAL
 ${productLines}
 --------------------------
 
-TOTAL: $${Number(order.total).toFixed(2)}
-
+TOTAL: $${Number(order.sale_total ?? order.total).toFixed(2)}
+${Number(order.remaining_balance || 0) > 0 && order.status === 'pending' ? `SALDO PENDIENTE: $${Number(order.remaining_balance).toFixed(2)}\n` : ''}
 METODO DE PAGO: ${paymentMethodText}
 ${paymentLines}
 
@@ -818,7 +593,8 @@ SISTEMA ERP DURAN
   const getStatusText = (status: string) => {
     switch (status) {
       case 'paid': return 'Pagado';
-      case 'pending': return 'Sin Cobrar';
+      case 'pending': return 'Crédito (con saldo)';
+      case 'saved': return 'Guardado (sin cobrar)';
       case 'draft': return 'Borrador';
       case 'cancelled': return 'Cancelado';
       default: return status;
@@ -969,7 +745,7 @@ return (
               className="w-full bg-gray-100 text-gray-900 px-2 sm:px-3 py-1 sm:py-2 rounded text-xs sm:text-sm"
             >
               <option value="">Todos</option>
-              <option value="pending">Sin Cobrar</option>
+              <option value="pending">Crédito (con saldo)</option>
               <option value="paid">Pagado</option>
             </select>
           </div>
@@ -1022,8 +798,10 @@ return (
       (s.client_name || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
       (s.original_sale_id || '').toLowerCase().includes(searchTerm.toLowerCase())
     );
-    const totalCancelled = deletedSales.length;
-    const totalAmount    = deletedSales.reduce((sum, s) => sum + Number(s.total || 0), 0);
+    // Los pedidos guardados que se eliminan nunca se cobraron: no suman al importe cancelado.
+    const chargedCancelled = deletedSales.filter(s => s.status !== 'saved' && s.status !== 'draft');
+    const totalCancelled = chargedCancelled.length;
+    const totalAmount    = chargedCancelled.reduce((sum, s) => sum + Number(s.total || 0), 0);
 
     return (
     <div className="p-4 space-y-4">
@@ -1035,7 +813,7 @@ return (
           </div>
           <div>
             <div className="text-red-700 font-bold text-xl leading-none">{totalCancelled}</div>
-            <div className="text-red-400 text-xs mt-0.5">Canceladas</div>
+            <div className="text-red-400 text-xs mt-0.5">Ventas canceladas</div>
           </div>
         </div>
         <div className="flex-1 flex items-center gap-3 bg-white border border-red-200 rounded-xl px-4 py-3 shadow-sm">
@@ -1046,7 +824,7 @@ return (
             <div className="text-red-700 font-bold text-base leading-none font-mono">
               ${totalAmount.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
             </div>
-            <div className="text-red-400 text-xs mt-0.5">Importe total</div>
+            <div className="text-red-400 text-xs mt-0.5">Importe cancelado (sin pedidos guardados)</div>
           </div>
         </div>
       </div>
@@ -1076,9 +854,19 @@ return (
                     <span className="font-mono font-bold text-sm text-gray-800">
                       #{(sale.original_sale_id || '').slice(-6).toUpperCase()}
                     </span>
-                    <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-700 border border-red-200">
-                      Cancelada
-                    </span>
+                    {sale.status === 'saved' || sale.status === 'draft' ? (
+                      <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-gray-100 text-gray-600 border border-gray-200">
+                        Pedido guardado eliminado
+                      </span>
+                    ) : sale.deletion_type === 'edited' ? (
+                      <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-700 border border-amber-200">
+                        Reemplazada por edición
+                      </span>
+                    ) : (
+                      <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-700 border border-red-200">
+                        Cancelada
+                      </span>
+                    )}
                   </div>
                   <div className="text-gray-800 text-sm font-medium mt-1 truncate">
                     {sale.client_name || 'Cliente General'}
@@ -1091,7 +879,13 @@ return (
                       <Ban size={10} />
                       {sale.deleted_at ? new Date(sale.deleted_at).toLocaleString('es-MX', { dateStyle: 'short', timeStyle: 'short' }) : '—'}
                     </span>
+                    <span className="text-gray-500 text-xs">Por: {sale.deleted_by_name}</span>
                   </div>
+                  {sale.deletion_reason && (
+                    <div className="text-gray-600 text-xs mt-1 truncate" title={sale.deletion_reason}>
+                      Motivo: {sale.deletion_reason}
+                    </div>
+                  )}
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
                   <div className="text-right">
@@ -1150,7 +944,12 @@ return (
                   )}
                 </td>
                 <td className="p-1 sm:p-2 lg:p-3 text-right font-mono text-green-600 font-bold">
-                  ${order.total.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                  ${Number(order.sale_total ?? order.total).toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                  {order.status === 'pending' && Number(order.remaining_balance || 0) > 0 && (
+                    <div className="text-[10px] sm:text-xs font-normal text-orange-600">
+                      Debe ${Number(order.remaining_balance).toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                    </div>
+                  )}
                 </td>
                 <td className="p-1 sm:p-2 lg:p-3 text-gray-900">
                   <div className="font-medium">
@@ -1195,10 +994,17 @@ return (
                             alert('No tienes permiso para editar ventas pagadas o pendientes.');
                             return;
                           }
-                          if (confirm('¿Desea editar esta venta? Se eliminará la venta original, se revertirá el inventario y crédito, y podrá modificar productos libremente.')) {
-                            onFullEditSale(order);
-                            onClose();
-                          }
+                          confirmDialog({
+                            title: 'Editar venta cobrada',
+                            message: 'Se abrirá una copia para corregirla. La venta original sigue vigente y se cancela solo cuando cobres la corregida.',
+                            confirmLabel: 'Editar',
+                            cancelLabel: 'Volver'
+                          }).then(ok => {
+                            if (ok) {
+                              onFullEditSale(order);
+                              onClose();
+                            }
+                          });
                           return;
                         }
                         if (onEditOrder) {
@@ -1305,9 +1111,9 @@ return (
             <div className="text-sm sm:text-base lg:text-lg font-bold">{filteredOrders.length}</div>
           </div>
           <div className="text-center">
-            <div className="text-[10px] sm:text-xs lg:text-sm">Sin Cobrar</div>
+            <div className="text-[10px] sm:text-xs lg:text-sm">Guardados sin cobrar</div>
             <div className="text-yellow-300 text-sm sm:text-base lg:text-lg font-bold">
-              {filteredOrders.filter(o => o.status === 'pending').length}
+              {filteredOrders.filter(o => o.status === 'saved' || o.status === 'draft').length}
             </div>
           </div>
           <div className="text-center lg:block hidden">
@@ -1317,9 +1123,12 @@ return (
             </div>
           </div>
           <div className="text-center font-mono col-span-2 lg:col-span-1">
-            <div className="text-[10px] sm:text-xs lg:text-sm">Importe Total</div>
+            <div className="text-[10px] sm:text-xs lg:text-sm">Importe vendido</div>
             <div className="text-sm sm:text-base lg:text-lg font-bold">
-              ${filteredOrders.reduce((sum, o) => sum + o.total, 0).toLocaleString('es-MX')}
+              ${filteredOrders
+                .filter(o => o.status === 'paid' || o.status === 'pending')
+                .reduce((sum, o) => sum + Number(o.sale_total ?? o.total), 0)
+                .toLocaleString('es-MX', { minimumFractionDigits: 2 })}
             </div>
           </div>
           
@@ -1393,7 +1202,7 @@ return (
                 <div className="space-y-2 text-sm">
                   <div className="flex justify-between">
                     <span className="text-gray-600">Subtotal:</span>
-                    <span className="font-mono">${selectedOrderDetail.subtotal.toFixed(2)}</span>
+                    <span className="font-mono">${(saleTotalOf(selectedOrderDetail) + Number(selectedOrderDetail.discount_total || 0)).toFixed(2)}</span>
                   </div>
                   {selectedOrderDetail.discount_total > 0 && (
                     <div className="flex justify-between">
@@ -1403,20 +1212,20 @@ return (
                   )}
                   <div className="flex justify-between border-t pt-2">
                     <span className="font-semibold text-gray-900">Total:</span>
-                    <span className="font-bold text-green-600 text-lg">${selectedOrderDetail.total.toFixed(2)}</span>
+                    <span className="font-bold text-green-600 text-lg">${saleTotalOf(selectedOrderDetail).toFixed(2)}</span>
                   </div>
-                  {selectedOrderDetail.payments && selectedOrderDetail.payments.length > 0 && (
+                  {(selectedOrderDetail.status === 'paid' || selectedOrderDetail.status === 'pending') && (
                     <>
                       <div className="flex justify-between">
                         <span className="text-gray-600">Pagado:</span>
                         <span className="font-mono text-blue-600">
-                          ${selectedOrderDetail.payments.reduce((sum, p) => sum + p.amount, 0).toFixed(2)}
+                          ${Math.max(0, saleTotalOf(selectedOrderDetail) - Number(selectedOrderDetail.status === 'pending' ? selectedOrderDetail.remaining_balance || 0 : 0)).toFixed(2)}
                         </span>
                       </div>
                       <div className="flex justify-between">
                         <span className="text-gray-600">Saldo:</span>
                         <span className="font-mono text-red-600">
-                          ${(selectedOrderDetail.total - selectedOrderDetail.payments.reduce((sum, p) => sum + p.amount, 0)).toFixed(2)}
+                          ${Number(selectedOrderDetail.status === 'pending' ? selectedOrderDetail.remaining_balance || 0 : 0).toFixed(2)}
                         </span>
                       </div>
                     </>
@@ -1467,7 +1276,7 @@ return (
                         TOTAL:
                       </td>
                       <td className="p-3 text-right font-bold text-green-600 text-lg">
-                        ${selectedOrderDetail.total.toFixed(2)}
+                        ${saleTotalOf(selectedOrderDetail).toFixed(2)}
                       </td>
                     </tr>
                   </tfoot>
@@ -1497,7 +1306,7 @@ return (
                       )}
                       <div className="flex justify-between">
                         <span className="text-gray-600">Método de Pago:</span>
-                        <span className="font-semibold text-blue-600">{ticketData.paymentMethod}</span>
+                        <span className="font-semibold text-blue-600">{paymentLabelFor(selectedOrderDetail) || ticketData.paymentMethod}</span>
                       </div>
                       {ticketData.bankInfo && (
                         <>
@@ -1588,16 +1397,12 @@ return (
                     <div className="flex justify-between">
                       <span className="text-gray-600">Método de Pago:</span>
                       <span className="font-semibold text-blue-600">
-                        {selectedOrderDetail.payment_method === 'mixed' ? 'MIXTO'
-                          : selectedOrderDetail.payment_method === 'cash' ? 'EFECTIVO'
-                          : selectedOrderDetail.payment_method === 'card' ? 'TARJETA'
-                          : selectedOrderDetail.payment_method === 'transfer' ? 'TRANSFERENCIA'
-                          : selectedOrderDetail.payment_method === 'credit' ? 'CRÉDITO'
-                          : (selectedOrderDetail.payment_method || 'N/A').toUpperCase()}
+                        {paymentLabelFor(selectedOrderDetail)
+                          || (selectedOrderDetail.status === 'saved' ? 'Sin cobrar' : (selectedOrderDetail.payment_method || 'N/A').toUpperCase())}
                       </span>
                     </div>
                     {selectedOrderDetail.payments && selectedOrderDetail.payments.length > 0 && (() => {
-                      const pmMap: Record<string, string> = { cash: 'Efectivo', card: 'Tarjeta', transfer: 'Transferencia', credit: 'Crédito' };
+                      const pmMap = PAYMENT_LABELS;
                       const totals: Record<string, number> = {};
                       for (const p of selectedOrderDetail.payments) {
                         const m = p.payment_method || 'otros';
@@ -1926,8 +1731,11 @@ return (
                 {selectedCancelledSale.deleted_at && (
                   <div className="flex items-center gap-2 text-xs text-red-400 border-t border-dashed border-gray-200 pt-3">
                     <Ban size={12} />
-                    <span>Cancelada el {new Date(selectedCancelledSale.deleted_at).toLocaleString('es-MX', { dateStyle: 'medium', timeStyle: 'short' })}</span>
+                    <span>Cancelada el {new Date(selectedCancelledSale.deleted_at).toLocaleString('es-MX', { dateStyle: 'medium', timeStyle: 'short' })} por {selectedCancelledSale.deleted_by_name || '—'}</span>
                   </div>
+                )}
+                {selectedCancelledSale.deletion_reason && (
+                  <p className="text-xs text-gray-600">Motivo: {selectedCancelledSale.deletion_reason}</p>
                 )}
 
                 {t.isFallback && (

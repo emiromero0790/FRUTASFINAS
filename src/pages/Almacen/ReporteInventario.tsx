@@ -56,7 +56,7 @@ export function ReporteInventario() {
           value > 10 ? 'bg-yellow-100 text-yellow-800' :
           'bg-red-100 text-red-800'
         }`}>
-          {value.toLocaleString('es-MX')}
+          {value.toLocaleString('es-MX', { maximumFractionDigits: 3 })}
         </span>
       )
     },
@@ -75,7 +75,9 @@ export function ReporteInventario() {
     {
       key: 'valor_inventario',
       label: 'Valor Total',
-      render: (_, product: any) => (
+      // Columna calculada: no existe en el producto, por eso se exporta con su fórmula.
+      exportValue: (_: unknown, product: any) => Math.round(product.stock * product.cost * 100) / 100,
+      render: (_: unknown, product: any) => (
         <span className="font-semibold text-blue-600">
           ${(product.stock * product.cost).toLocaleString('es-MX', { minimumFractionDigits: 2 })}
         </span>
@@ -90,7 +92,8 @@ export function ReporteInventario() {
         }`}>
           {value === 'active' ? 'Activo' : 'Deshabilitado'}
         </span>
-      )
+      ),
+      exportValue: (value: string) => value === 'active' ? 'Activo' : 'Deshabilitado'
     },
     {
       key: 'actions',

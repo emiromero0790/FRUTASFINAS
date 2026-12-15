@@ -2,7 +2,11 @@ import { useState, useEffect, useRef, Fragment } from 'react';
 import { X, FileText, Search, Plus, DollarSign, ShoppingCart, Calendar, Filter, Trash2, ChevronDown, ChevronRight, Package } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../context/AuthContext';
-import { formatDateMX } from '../../utils/timezone';
+import { formatDateMX, getMexicoCityDateString } from '../../utils/timezone';
+import { summarizeReturns } from '../../utils/returns';
+import { writeWithOptional } from '../../utils/tolerantWrite';
+import { newId, saleFolio as folioOf } from '../../utils/ids';
+import { confirmDialog } from '../Common/AppDialogs';
 
 type DateFilterType = 'today' | 'week' | 'month' | 'all' | 'range';
 
@@ -39,6 +43,47 @@ interface SaleItem {
   price: number;
   total: number;
   return_quantity: number;
+  /** Cantidad ya devuelta en vales o efectivo anteriores. */
+  returned_quantity?: number;
+  /** Cantidad que todavía se puede devolver. */
+  available_quantity?: number;
+}
+
+/** Productos de una venta con lo que ya se devolvió de cada uno. */
+async function loadReturnState(saleId: string): Promise<{ items: SaleItem[]; returnedAmount: number }> {
+  const folio = saleId.slice(-8).toUpperCase();
+  const [{ data: items, error }, { data: prevVales, error: valesError }, { data: prevCashReturns, error: cashError }] = await Promise.all([
+    supabase.from('sale_items').select('id, product_id, product_name, quantity, price, total').eq('sale_id', saleId),
+    supabase.from('vales_devolucion').select('*').eq('folio_remision', folio),
+    supabase.from('cash_movements').select('monto, descripcion')
+      .ilike('cargo', 'DEVOLUCION EFECTIVO:%')
+      .ilike('descripcion', `%Venta: ${folio}%`)
+      .neq('estatus', false)
+  ]);
+  if (error || valesError || cashError) throw error || valesError || cashError;
+
+  const records = [
+    ...(prevVales || []).map((v: any) => ({ productos: v.productos, importe: Number(v.importe) || 0 })),
+    ...(prevCashReturns || []).map((m: any) => ({ texto: m.descripcion, importe: Number(m.monto) || 0 }))
+  ];
+  const rows = (items || []).map((item: any) => ({ ...item, quantity: Number(item.quantity), price: Number(item.price) }));
+  const summary = summarizeReturns(rows, records);
+  const returnedAmount = records.reduce((sum, r) => sum + r.importe, 0)
+    // Una devolución en efectivo a crédito guarda en monto solo lo entregado; el resto fue abono.
+    + (prevCashReturns || []).reduce((sum: number, m: any) => {
+      const abono = parseFloat(m.descripcion?.match(/Abono: \$([\d.]+)/)?.[1] || '0');
+      return sum + abono;
+    }, 0);
+
+  return {
+    items: rows.map((item: any, i: number) => ({
+      ...item,
+      return_quantity: 0,
+      returned_quantity: summary.returned[i],
+      available_quantity: summary.available[i]
+    })),
+    returnedAmount: parseFloat(returnedAmount.toFixed(2))
+  };
 }
 
 interface POSValesModalProps {
@@ -52,8 +97,8 @@ export function POSValesModal({ onClose }: POSValesModalProps) {
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [dateFilter, setDateFilter] = useState<DateFilterType>('all');
-  const [dateRangeStart, setDateRangeStart] = useState(new Date().toISOString().split('T')[0]);
-  const [dateRangeEnd, setDateRangeEnd] = useState(new Date().toISOString().split('T')[0]);
+  const [dateRangeStart, setDateRangeStart] = useState(getMexicoCityDateString());
+  const [dateRangeEnd, setDateRangeEnd] = useState(getMexicoCityDateString());
   const [loading, setLoading] = useState(true);
   const [loadingClients, setLoadingClients] = useState(false);
   const [showForm, setShowForm] = useState(false);
@@ -66,6 +111,7 @@ export function POSValesModal({ onClose }: POSValesModalProps) {
   const [loadingSaleItems, setLoadingSaleItems] = useState(false);
   const [returnType, setReturnType] = useState<'vale' | 'efectivo'>('vale');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const submittingRef = useRef(false);
   const [alreadyReturnedAmount, setAlreadyReturnedAmount] = useState(0);
   const [currentCashRegister, setCurrentCashRegister] = useState<string | null>(null);
   const [newVale, setNewVale] = useState({
@@ -117,7 +163,7 @@ export function POSValesModal({ onClose }: POSValesModalProps) {
       ? `⚠️ Este vale está HABILITADO con saldo disponible de $${vale.disponible.toLocaleString('es-MX')}.\n\n¿Está seguro de eliminar el vale ${vale.folio_vale} del cliente ${vale.cliente}? Esta acción no se puede deshacer.`
       : `¿Eliminar el vale ${vale.folio_vale} del cliente ${vale.cliente}? Esta acción no se puede deshacer.`;
 
-    if (!confirm(confirmMsg)) return;
+    if (!(await confirmDialog({ title: 'Eliminar vale', message: confirmMsg, confirmLabel: 'Eliminar', danger: true }))) return;
 
     try {
       const { error } = await supabase
@@ -249,33 +295,12 @@ export function POSValesModal({ onClose }: POSValesModalProps) {
     setLoadingSaleItems(true);
     setAlreadyReturnedAmount(0);
     try {
-      const saleFolio = sale.id.slice(-8).toUpperCase();
-      const [{ data: items, error }, { data: prevVales }, { data: prevCashReturns }] = await Promise.all([
-        supabase
-          .from('sale_items')
-          .select('id, product_id, product_name, quantity, price, total')
-          .eq('sale_id', sale.id),
-        supabase
-          .from('vales_devolucion')
-          .select('importe')
-          .eq('folio_remision', saleFolio),
-        supabase
-          .from('cash_movements')
-          .select('monto')
-          .ilike('cargo', 'DEVOLUCION EFECTIVO:%')
-          .ilike('descripcion', `%Venta: ${saleFolio}%`)
-          .neq('estatus', false)
-      ]);
-
-      const returnedVales = (prevVales || []).reduce((s, v) => s + (Number(v.importe) || 0), 0);
-      const returnedCash = (prevCashReturns || []).reduce((s, m) => s + (Number(m.monto) || 0), 0);
-      setAlreadyReturnedAmount(parseFloat((returnedVales + returnedCash).toFixed(2)));
-
-      if (!error && items) {
-        setSaleItems(items.map(item => ({ ...item, return_quantity: 0 })));
-      }
+      const state = await loadReturnState(sale.id);
+      setAlreadyReturnedAmount(state.returnedAmount);
+      setSaleItems(state.items);
     } catch (err) {
       console.error('Error fetching sale items:', err);
+      alert('No se pudieron leer los productos de la venta.');
     } finally {
       setLoadingSaleItems(false);
     }
@@ -301,7 +326,7 @@ export function POSValesModal({ onClose }: POSValesModalProps) {
     .join(', ');
 
   const handleCreateVale = async () => {
-    if (isSubmitting) return;
+    if (submittingRef.current) return;
 
     if (!newVale.cliente_id.trim()) {
       alert('Por favor seleccione un cliente');
@@ -321,56 +346,63 @@ export function POSValesModal({ onClose }: POSValesModalProps) {
       return;
     }
 
+    submittingRef.current = true;
     setIsSubmitting(true);
     try {
-      // Server-side check against cumulative returns for this sale (prevents returning the same item twice)
+      const saleFolio = selectedSale?.id.slice(-8).toUpperCase() || 'N/A';
+      // Se vuelve a leer lo devuelto: otra caja pudo haber hecho una devolución de esta venta.
       if (selectedSale) {
-        const saleFolio = selectedSale.id.slice(-8).toUpperCase();
-        const [{ data: existingVales }, { data: existingCashReturns }] = await Promise.all([
-          supabase
-            .from('vales_devolucion')
-            .select('importe')
-            .eq('folio_remision', saleFolio),
-          supabase
-            .from('cash_movements')
-            .select('monto')
-            .ilike('cargo', 'DEVOLUCION EFECTIVO:%')
-            .ilike('descripcion', `%Venta: ${saleFolio}%`)
-            .neq('estatus', false)
-        ]);
-        const prevReturned =
-          (existingVales || []).reduce((s, v) => s + (Number(v.importe) || 0), 0) +
-          (existingCashReturns || []).reduce((s, m) => s + (Number(m.monto) || 0), 0);
-        const maxAllowed = Math.max(0, parseFloat((selectedSale.total - prevReturned).toFixed(2)));
-        setAlreadyReturnedAmount(parseFloat(prevReturned.toFixed(2)));
+        const state = await loadReturnState(selectedSale.id);
+        setAlreadyReturnedAmount(state.returnedAmount);
+        const over = saleItems.find(item => {
+          const fresh = state.items.find(f => f.id === item.id);
+          return item.return_quantity > (fresh?.available_quantity ?? 0) + 0.0005;
+        });
+        if (over) {
+          const fresh = state.items.find(f => f.id === over.id);
+          alert(`No se puede devolver ${over.return_quantity} de ${over.product_name}: ya se devolvieron ${fresh?.returned_quantity ?? over.quantity} de ${over.quantity}.`);
+          setSaleItems(prev => prev.map(item => {
+            const f = state.items.find(x => x.id === item.id);
+            return f ? { ...f, return_quantity: Math.min(item.return_quantity, f.available_quantity ?? item.return_quantity) } : item;
+          }));
+          return;
+        }
+        const maxAllowed = Math.max(0, parseFloat((selectedSale.total - state.returnedAmount).toFixed(2)));
         if (returnTotal > maxAllowed + 0.01) {
           alert(
             maxAllowed <= 0
-              ? `Esta venta (${saleFolio}) ya fue devuelta en su totalidad ($${prevReturned.toFixed(2)}).`
-              : `El monto a devolver ($${returnTotal.toFixed(2)}) supera el saldo devolvible de esta venta ($${maxAllowed.toFixed(2)} disponibles; ya devuelto: $${prevReturned.toFixed(2)}).`
+              ? `Esta venta (${saleFolio}) ya fue devuelta en su totalidad ($${state.returnedAmount.toFixed(2)}).`
+              : `El monto a devolver ($${returnTotal.toFixed(2)}) supera el saldo devolvible de esta venta ($${maxAllowed.toFixed(2)} disponibles; ya devuelto: $${state.returnedAmount.toFixed(2)}).`
           );
           return;
         }
       }
+      // En una venta a crédito, la devolución primero baja la deuda; solo el resto se entrega.
+      const isCreditSale = !!selectedSale && selectedSale.status === 'pending' && selectedSale.remaining_balance > 0;
+      const abonoAmount = isCreditSale ? Math.min(returnTotal, selectedSale!.remaining_balance) : 0;
+      const returnedProducts = saleItems
+        .filter(item => item.return_quantity > 0)
+        .map(item => ({ product_id: item.product_id, product_name: item.product_name, quantity: item.return_quantity }));
+
       if (returnType === 'efectivo') {
+        const cashOut = parseFloat((returnTotal - abonoAmount).toFixed(2));
         const { error: movError } = await supabase
           .from('cash_movements')
           .insert({
-            fecha: new Date().toISOString().split('T')[0],
+            fecha: getMexicoCityDateString(),
             tipo: 'otros',
-            monto: returnTotal,
+            monto: cashOut,
             cargo: `DEVOLUCION EFECTIVO: ${selectedClient.name} - ${returnDescription}`,
             numero_caja: currentCashRegister || 'CAJA-01',
-            descripcion: `Devolución en efectivo. Venta: ${selectedSale?.id.slice(-8).toUpperCase() || 'N/A'}. Productos: ${returnDescription}`,
+            descripcion: `Devolución en efectivo. Venta: ${saleFolio}.${abonoAmount > 0 ? ` Abono: $${abonoAmount.toFixed(2)}.` : ''} Productos: ${returnDescription}`,
             usuario: user?.name || 'Usuario POS',
             created_at: new Date().toISOString()
           });
 
         if (movError) throw movError;
 
-        // If credit sale, also apply as abono to reduce the debt
-        if (selectedSale && selectedSale.status === 'pending' && selectedSale.remaining_balance > 0) {
-          const abonoAmount = Math.min(returnTotal, selectedSale.remaining_balance);
+        // Venta a crédito: la devolución baja la deuda antes de entregar efectivo.
+        if (isCreditSale && selectedSale && abonoAmount > 0) {
           const newAmountPaid = (selectedSale.amount_paid || 0) + abonoAmount;
           const newRemainingBalance = Math.max(0, selectedSale.remaining_balance - abonoAmount);
           const newStatus = newRemainingBalance <= 0 ? 'paid' : 'pending';
@@ -389,8 +421,8 @@ export function POSValesModal({ onClose }: POSValesModalProps) {
             .insert({
               sale_id: selectedSale.id,
               amount: abonoAmount,
-              payment_method: 'devolucion_efectivo',
-              reference: `DEV-${Date.now().toString().slice(-8)}`,
+              payment_method: 'devolucion',
+              reference: `DEV-${folioOf(newId())}`,
               created_by: user?.id
             });
 
@@ -410,17 +442,19 @@ export function POSValesModal({ onClose }: POSValesModalProps) {
           }
         }
 
-        const refundTicket = generateRefundTicket(selectedClient.name, returnTotal, returnDescription);
+        const refundTicket = generateRefundTicket(selectedClient.name, cashOut, returnDescription);
         downloadTicket(refundTicket, `Devolucion_Efectivo_${selectedClient.name.replace(/\s+/g, '_')}_${Date.now()}_ffd.txt`);
 
-        alert(`Devolución en efectivo registrada: $${returnTotal.toFixed(2)}${selectedSale?.status === 'pending' ? '. Se aplicó como abono a la venta a crédito.' : ''}`);
+        alert(abonoAmount > 0
+          ? `Devolución registrada: $${abonoAmount.toFixed(2)} se abonaron a la venta a crédito${cashOut > 0 ? ` y se entregan $${cashOut.toFixed(2)} en efectivo` : '. No se entrega efectivo'}.`
+          : `Devolución en efectivo registrada: $${returnTotal.toFixed(2)}`);
       } else {
-        const folio = `VAL-${Date.now().toString().slice(-6)}`;
+        const folio = `VAL-${folioOf(newId())}`;
 
         const insertData: any = {
           folio_vale: folio,
           folio_remision: newVale.folio_remision || selectedSale?.id.slice(-8).toUpperCase() || 'N/A',
-          fecha_expedicion: new Date().toISOString().split('T')[0],
+          fecha_expedicion: getMexicoCityDateString(),
           cliente: selectedClient.name,
           importe: returnTotal,
           disponible: returnTotal,
@@ -429,11 +463,10 @@ export function POSValesModal({ onClose }: POSValesModalProps) {
           factura: newVale.factura || ''
         };
 
-        const { data, error } = await supabase
-          .from('vales_devolucion')
-          .insert(insertData)
-          .select()
-          .single();
+        const { data, error } = await writeWithOptional(
+          extra => supabase.from('vales_devolucion').insert({ ...insertData, ...extra }).select().single(),
+          { productos: returnedProducts }
+        );
 
         if (error) throw error;
 
@@ -457,8 +490,7 @@ export function POSValesModal({ onClose }: POSValesModalProps) {
         setVales(prev => [formattedVale, ...prev]);
 
         // If credit sale, apply vale amount as abono
-        if (selectedSale && selectedSale.status === 'pending' && selectedSale.remaining_balance > 0) {
-          const abonoAmount = Math.min(returnTotal, selectedSale.remaining_balance);
+        if (isCreditSale && selectedSale && abonoAmount > 0) {
           const newAmountPaid = (selectedSale.amount_paid || 0) + abonoAmount;
           const newRemainingBalance = Math.max(0, selectedSale.remaining_balance - abonoAmount);
           const newStatus = newRemainingBalance <= 0 ? 'paid' : 'pending';
@@ -477,7 +509,7 @@ export function POSValesModal({ onClose }: POSValesModalProps) {
             .insert({
               sale_id: selectedSale.id,
               amount: abonoAmount,
-              payment_method: 'vale_devolucion',
+              payment_method: 'vale',
               reference: folio,
               created_by: user?.id
             });
@@ -498,14 +530,17 @@ export function POSValesModal({ onClose }: POSValesModalProps) {
             }
           }
 
-          formattedVale.disponible = 0;
-          formattedVale.estatus = 'USADO';
+          // Lo que sobra después de pagar la deuda se queda disponible en el vale.
+          const leftover = parseFloat((returnTotal - abonoAmount).toFixed(2));
+          formattedVale.disponible = leftover;
+          formattedVale.estatus = leftover > 0 ? 'HABILITADO' : 'USADO';
           await supabase
             .from('vales_devolucion')
-            .update({ disponible: 0, estatus: 'USADO' })
+            .update({ disponible: leftover, estatus: formattedVale.estatus })
             .eq('id', formattedVale.id);
+          setVales(prev => prev.map(v => v.id === formattedVale.id ? { ...formattedVale } : v));
 
-          alert(`Vale registrado y aplicado como abono de $${abonoAmount.toFixed(2)} a la venta a crédito. Saldo restante: $${newRemainingBalance.toFixed(2)}`);
+          alert(`Vale registrado y aplicado como abono de $${abonoAmount.toFixed(2)} a la venta a crédito. Saldo restante de la venta: $${newRemainingBalance.toFixed(2)}${leftover > 0 ? `. El vale conserva $${leftover.toFixed(2)}.` : ''}`);
         } else {
           alert('Vale registrado exitosamente');
         }
@@ -528,6 +563,7 @@ export function POSValesModal({ onClose }: POSValesModalProps) {
       console.error('Error creating vale/refund:', err);
       alert('Error al procesar la devolución');
     } finally {
+      submittingRef.current = false;
       setIsSubmitting(false);
     }
   };
@@ -1321,7 +1357,7 @@ ${separator}
                       </label>
                       <button
                         onClick={() => {
-                          setSaleItems(prev => prev.map(item => ({ ...item, return_quantity: item.quantity })));
+                          setSaleItems(prev => prev.map(item => ({ ...item, return_quantity: item.available_quantity ?? item.quantity })));
                         }}
                         className="text-xs px-3 py-1 bg-red-100 text-red-700 rounded-full hover:bg-red-200 transition font-medium"
                       >
@@ -1345,6 +1381,11 @@ ${separator}
                               <p className="text-xs text-gray-500">
                                 Comprados: {item.quantity} | Precio: ${item.price.toFixed(2)}
                               </p>
+                              {(item.returned_quantity ?? 0) > 0 && (
+                                <p className={`text-xs font-medium ${item.available_quantity ? 'text-amber-700' : 'text-red-600'}`}>
+                                  Ya devuelto: {item.returned_quantity}{item.available_quantity ? ` · Puede devolver: ${item.available_quantity}` : ' · No queda nada por devolver'}
+                                </p>
+                              )}
                             </div>
                             <div className="flex items-center gap-1">
                               <button
@@ -1360,11 +1401,13 @@ ${separator}
                               <input
                                 type="number"
                                 min="0"
-                                max={item.quantity}
+                                max={item.available_quantity ?? item.quantity}
                                 step="any"
                                 value={item.return_quantity}
+                                disabled={(item.available_quantity ?? item.quantity) <= 0}
+                                aria-label={`Cantidad a devolver de ${item.product_name}`}
                                 onChange={(e) => {
-                                  const val = Math.min(Math.max(0, parseFloat(e.target.value) || 0), item.quantity);
+                                  const val = Math.min(Math.max(0, parseFloat(e.target.value) || 0), item.available_quantity ?? item.quantity);
                                   setSaleItems(prev => prev.map((si, i) => 
                                     i === index ? { ...si, return_quantity: val } : si
                                   ));
@@ -1374,7 +1417,7 @@ ${separator}
                               <button
                                 onClick={() => {
                                   setSaleItems(prev => prev.map((si, i) => 
-                                    i === index ? { ...si, return_quantity: Math.min(si.quantity, si.return_quantity + 1) } : si
+                                    i === index ? { ...si, return_quantity: Math.min(si.available_quantity ?? si.quantity, si.return_quantity + 1) } : si
                                   ));
                                 }}
                                 className="w-7 h-7 flex items-center justify-center bg-orange-200 hover:bg-orange-300 rounded text-orange-700 font-bold text-sm"

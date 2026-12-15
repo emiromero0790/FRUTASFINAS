@@ -111,54 +111,54 @@ export function parseTicketContent(ticketContent: string): ParsedTicketData {
 
     if (line.includes('SUBTOTAL:')) {
       const match = line.match(/\$?([\d,]+\.?\d*)/);
-      if (match) result.subtotal = parseFloat(match[1].replace(',', ''));
+      if (match) result.subtotal = parseFloat(match[1].replace(/,/g, ''));
     }
 
     if (line.includes('TOTAL:') && !line.includes('SUBTOTAL')) {
       const match = line.match(/\$?([\d,]+\.?\d*)/);
-      if (match) result.total = parseFloat(match[1].replace(',', ''));
+      if (match) result.total = parseFloat(match[1].replace(/,/g, ''));
     }
 
     if (line.includes('DESCUENTO:')) {
       const match = line.match(/\$?([\d,]+\.?\d*)/);
-      if (match) result.discount = parseFloat(match[1].replace(',', ''));
+      if (match) result.discount = parseFloat(match[1].replace(/,/g, ''));
     }
 
     const lineUpper = line.toUpperCase();
 
     if (lineUpper.includes('EFECTIVO RECIBIDO:') || lineUpper.startsWith('EFECTIVO:')) {
       const match = line.match(/\$?([\d,]+\.?\d*)/);
-      if (match) result.cashReceived = parseFloat(match[1].replace(',', ''));
+      if (match) result.cashReceived = parseFloat(match[1].replace(/,/g, ''));
     }
 
     if (lineUpper.startsWith('CAMBIO:')) {
       const match = line.match(/\$?([\d,]+\.?\d*)/);
-      if (match) result.change = parseFloat(match[1].replace(',', ''));
+      if (match) result.change = parseFloat(match[1].replace(/,/g, ''));
     }
 
     if (lineUpper.startsWith('TARJETA:') || lineUpper.startsWith('TARJETAS:')) {
       const match = line.match(/\$?([\d,]+\.?\d*)/);
-      if (match) result.cardAmount = parseFloat(match[1].replace(',', ''));
+      if (match) result.cardAmount = parseFloat(match[1].replace(/,/g, ''));
     }
 
     if ((lineUpper.startsWith('TRANSFERENCIA:') || lineUpper.startsWith('TRANSFERENCIAS:')) && !lineUpper.includes('METODO')) {
       const match = line.match(/\$?([\d,]+\.?\d*)/);
-      if (match) result.transferAmount = parseFloat(match[1].replace(',', ''));
+      if (match) result.transferAmount = parseFloat(match[1].replace(/,/g, ''));
     }
 
     if (lineUpper.startsWith('ANTICIPO:') || lineUpper.startsWith('ANTICIPOS:')) {
       const match = line.match(/\$?([\d,]+\.?\d*)/);
-      if (match) result.anticipoAmount = parseFloat(match[1].replace(',', ''));
+      if (match) result.anticipoAmount = parseFloat(match[1].replace(/,/g, ''));
     }
 
     if (lineUpper.startsWith('VALE:') || lineUpper.startsWith('VALES:')) {
       const match = line.match(/\$?([\d,]+\.?\d*)/);
-      if (match) result.valeAmount = parseFloat(match[1].replace(',', ''));
+      if (match) result.valeAmount = parseFloat(match[1].replace(/,/g, ''));
     }
 
     if (lineUpper.startsWith('A CREDITO:') || lineUpper.startsWith('CREDITO:')) {
       const match = line.match(/\$?([\d,]+\.?\d*)/);
-      if (match) result.creditAmount = parseFloat(match[1].replace(',', ''));
+      if (match) result.creditAmount = parseFloat(match[1].replace(/,/g, ''));
     }
   }
 

@@ -41,18 +41,29 @@ export function ReportesVentas() {
           case 'card': return 'Tarjeta';
           case 'transfer': return 'Transferencia';
           case 'cheque': return 'Cheque';
-          case 'vales': return 'Vale';
+          case 'vale':
+          case 'vales':
+          case 'vale_devolucion': return 'Vale';
+          case 'devolucion':
+          case 'devolucion_efectivo': return 'Devolución';
           case 'anticipo': return 'Anticipo';
+          case 'descuento': return 'Descuento';
           case 'credit': return 'Crédito';
+          case 'mixed': return 'Mixto';
           default: return m || 'Efectivo';
         }
       };
 
+      // En bloques: una lista de miles de ids no cabe en una sola consulta.
       const saleIds = sales.map(s => s.id);
-      const { data: paymentRows } = await supabase
-        .from('payments')
-        .select('sale_id, payment_method, amount')
-        .in('sale_id', saleIds);
+      const paymentRows: any[] = [];
+      for (let i = 0; i < saleIds.length; i += 150) {
+        const { data } = await supabase
+          .from('payments')
+          .select('sale_id, payment_method, amount')
+          .in('sale_id', saleIds.slice(i, i + 150));
+        paymentRows.push(...(data || []));
+      }
 
       const paymentsBySale: Record<string, Set<string>> = {};
       for (const p of paymentRows || []) {
@@ -116,7 +127,12 @@ export function ReportesVentas() {
   });
 
   // Expandir datos de ventas con información detallada
-  const allSales = [...sales].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+  // Solo ventas cobradas (contado o crédito): un pedido guardado aún no es venta.
+  const allSales = sales
+    .filter(s => s.status === 'paid' || s.status === 'pending')
+    .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+  const productFor = (item: { product_id?: string | null; product_name: string }) =>
+    products?.find(p => p.id === item.product_id) || products?.find(p => p.name === item.product_name);
   
   // Apply filters
   const filteredSales = allSales.filter(sale => {
@@ -134,30 +150,19 @@ export function ReportesVentas() {
       cliente: sale.client_name,
       razon_social: sale.client_name, // En un sistema real vendría de la tabla de clientes
       producto: item.product_name,
-      um: products?.find(p => p.id === item.product_id || p.name === item.product_name)?.unit || 'PZA',
-      num_precio: `Precio ${item.price_level || 1}`, // Número de precio utilizado
+      um: productFor(item)?.unit || 'PZA',
+      num_precio: item.price_level ? `Precio ${item.price_level}` : 'Precio especial',
       cantidad: item.quantity,
       precio_unit: item.price,
       precio_total: item.total,
-      forma_pago: sale.status === 'pending' ? 'Crédito' : (paymentMethods[sale.id] || 'Efectivo'),
-      costo_compra_unit: (() => {
-        const product = products?.find(p => p.name === item.product_name);
-        return product?.cost || 0;
-      })(),
-      costo_total: (() => {
-        const product = products?.find(p => p.name === item.product_name);
-        const cost = product?.cost || 0;
-        return item.quantity * cost;
-      })(),
-      utilidad: (() => {
-        const product = products?.find(p => p.name === item.product_name);
-        const cost = product?.cost || (item.price * 0.7);
-        return item.total - (item.quantity * cost);
-      })(),
+      forma_pago: sale.status === 'pending'
+        ? (paymentMethods[sale.id] ? `${paymentMethods[sale.id]} + Crédito` : 'Crédito')
+        : (paymentMethods[sale.id] || 'Efectivo'),
+      costo_compra_unit: productFor(item)?.cost || 0,
+      costo_total: item.quantity * (productFor(item)?.cost || 0),
+      utilidad: item.total - item.quantity * (productFor(item)?.cost || 0),
       porcentaje_utilidad: (() => {
-        const product = products?.find(p => p.name === item.product_name);
-        const cost = product?.cost || (item.price * 0.7);
-        const totalCost = item.quantity * cost;
+        const totalCost = item.quantity * (productFor(item)?.cost || 0);
         return totalCost > 0 ? ((item.total - totalCost) / totalCost) * 100 : 0;
       })()
     }))
@@ -290,7 +295,7 @@ export function ReportesVentas() {
           value === 'pending' ? 'bg-yellow-100 text-yellow-800' :
           'bg-red-100 text-red-800'
         }`}>
-          {value === 'paid' ? 'Pagado' : value === 'pending' ? 'Pendiente' : 'Vencido'}
+          {value === 'paid' ? 'Pagado' : value === 'pending' ? 'Crédito (con saldo)' : value}
         </span>
       )
     },
@@ -356,7 +361,7 @@ export function ReportesVentas() {
     }
   ];
 
-  const totalVentas = sales.reduce((sum, sale) => sum + sale.total, 0);
+  const totalVentas = filteredSales.reduce((sum, sale) => sum + sale.total, 0);
   const ventasPagadas = filteredSales.filter(s => s.status === 'paid').reduce((sum, sale) => sum + sale.total, 0);
   const ventasPendientes = filteredSales.filter(s => s.status === 'pending').reduce((sum, sale) => sum + sale.total, 0);
   const clientesUnicos = salesSummary.length;
@@ -772,8 +777,8 @@ export function ReportesVentas() {
                         selectedSale.status === 'pending' ? 'bg-yellow-100 text-yellow-800' :
                         'bg-red-100 text-red-800'
                       }`}>
-                        {selectedSale.status === 'paid' ? 'Pagado' : 
-                         selectedSale.status === 'pending' ? 'Pendiente' : 'Vencido'}
+                        {selectedSale.status === 'paid' ? 'Pagado' :
+                         selectedSale.status === 'pending' ? 'Crédito (con saldo)' : selectedSale.status}
                       </span>
                     </div>
                   </div>

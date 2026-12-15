@@ -7,7 +7,7 @@ import { useWarehouseTransfers } from '../../hooks/useWarehouseTransfers';
 import { useAuth } from '../../context/AuthContext';
 import { AutocompleteInput } from '../../components/Common/AutocompleteInput';
 import { Plus, Package, TrendingUp, TrendingDown, AlertTriangle, Lock, X } from 'lucide-react';
-import { formatDateMX } from '../../utils/timezone';
+import { formatDateMX, getMexicoCityDateString } from '../../utils/timezone';
 
 export function AjustesInventario() {
   const { movements, createMovement, loading } = useInventoryMovements();
@@ -49,7 +49,7 @@ export function AjustesInventario() {
       product_name: selectedProduct.name,
       type: newMovement.type,
       quantity: newMovement.quantity,
-      date: new Date().toISOString().split('T')[0],
+      date: getMexicoCityDateString(),
       reference: newMovement.reference || `${newMovement.type.toUpperCase()}-${Date.now().toString().slice(-6)}`,
       user: user?.name || 'Usuario',
       warehouse_id: newMovement.warehouse_id

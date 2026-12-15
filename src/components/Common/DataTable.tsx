@@ -1,13 +1,38 @@
 import React, { useState } from 'react';
 import { ChevronLeft, ChevronRight, Download, Search } from 'lucide-react';
 import { formatDateMX } from '../../utils/timezone';
+import { toCsv, trimNumber } from '../../utils/csv';
 
 interface Column {
   key: string;
   label: string;
   sortable?: boolean;
   render?: (value: any, row: any) => React.ReactNode;
+  /** Valor para CSV/PDF cuando la celda es calculada o tiene formato especial. */
+  exportValue?: (value: any, row: any) => string | number | null | undefined;
+  /** false = no se exporta (por ejemplo, botones de acciones). */
+  exportable?: boolean;
 }
+
+const MONEY_KEY = /(amount|total|price|precio|cost|costo|importe|monto|saldo|valor|utilidad)/i;
+const DATE_KEY = /(date|fecha)/i;
+
+/** Columnas que tienen datos (los botones de acciones no se exportan). */
+const exportColumns = (columns: Column[]) =>
+  columns.filter(col => col.exportable !== false && !/^(actions|acciones)$/i.test(col.key) && !/^acciones$/i.test(col.label));
+
+/** Valor de una celda para exportar: respeta el 0 y quita decimales de sobra. */
+const exportCell = (col: Column, row: any): string | number => {
+  const raw = col.exportValue ? col.exportValue(row[col.key], row) : row[col.key];
+  if (raw === null || raw === undefined) return '';
+  if (typeof raw === 'number') return trimNumber(raw, MONEY_KEY.test(col.key) ? 2 : 3);
+  if (typeof raw === 'boolean') return raw ? 'Sí' : 'No';
+  if (typeof raw === 'object') return '';
+  return raw;
+};
+
+const escapeHtml = (text: string) =>
+  text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 interface DataTableProps {
   data: any[];
@@ -67,13 +92,12 @@ export function DataTable({
   };
 
   const exportToCSV = () => {
-    const headers = columns.map(col => col.label).join(',');
-    const rows = filteredData.map(item =>
-      columns.map(col => item[col.key] || '').join(',')
-    ).join('\n');
-    
-    const csv = `${headers}\n${rows}`;
-    const blob = new Blob([csv], { type: 'text/csv' });
+    const cols = exportColumns(columns);
+    const csv = toCsv([
+      cols.map(col => col.label),
+      ...sortedData.map(item => cols.map(col => exportCell(col, item)))
+    ]);
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
     const url = window.URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -122,29 +146,31 @@ export function DataTable({
         </div>
         
         <div class="summary">
-          <strong>Resumen:</strong> ${filteredData.length} registros encontrados
+          <strong>Resumen:</strong> ${sortedData.length} registros encontrados
         </div>
         
         <table>
           <thead>
             <tr>
-              ${columns.map(col => `<th>${col.label}</th>`).join('')}
+              ${exportColumns(columns).map(col => `<th>${escapeHtml(col.label)}</th>`).join('')}
             </tr>
           </thead>
           <tbody>
-            ${filteredData.map(item => `
+            ${sortedData.map(item => `
               <tr>
-                ${columns.map(col => {
-                  let value = item[col.key] || '';
-                  if (col.render && typeof value !== 'object') {
-                    // For simple renders, try to extract text content
-                    if (typeof value === 'number' && col.key.includes('amount') || col.key.includes('total') || col.key.includes('price') || col.key.includes('cost')) {
-                      value = `$${value.toLocaleString('es-MX', { minimumFractionDigits: 2 })}`;
-                    } else if (col.key.includes('date') && value) {
-                      value = formatDateMX(value);
-                    }
+                ${exportColumns(columns).map(col => {
+                  const cell = exportCell(col, item);
+                  let text: string;
+                  if (typeof cell === 'number') {
+                    text = MONEY_KEY.test(col.key)
+                      ? `$${cell.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+                      : cell.toLocaleString('es-MX', { maximumFractionDigits: 3 });
+                  } else if (DATE_KEY.test(col.key) && /^\d{4}-\d{2}-\d{2}/.test(cell)) {
+                    text = formatDateMX(cell);
+                  } else {
+                    text = cell;
                   }
-                  return `<td>${value}</td>`;
+                  return `<td>${escapeHtml(String(text))}</td>`;
                 }).join('')}
               </tr>
             `).join('')}
@@ -153,7 +179,7 @@ export function DataTable({
         
         <div class="footer">
           <p>Sistema ERP DURAN - Reporte generado automáticamente</p>
-          <p>Total de registros: ${filteredData.length}</p>
+          <p>Total de registros: ${sortedData.length}</p>
         </div>
       </body>
       </html>
@@ -248,7 +274,9 @@ export function DataTable({
               <tr key={index} className="hover:bg-gray-50">
                 {columns.map((column) => (
                   <td key={column.key} className="px-3 lg:px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                    {column.render ? column.render(item[column.key], item) : item[column.key]}
+                    {column.render
+                      ? column.render(item[column.key], item)
+                      : typeof item[column.key] === 'number' ? trimNumber(item[column.key], 3) : item[column.key]}
                   </td>
                 ))}
               </tr>

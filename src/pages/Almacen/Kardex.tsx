@@ -5,6 +5,7 @@ import { useInventoryMovements } from '../../hooks/useInventoryMovements';
 import { useProducts } from '../../hooks/useProducts';
 import { InventoryMovement } from '../../types';
 import { formatDateMX } from '../../utils/timezone';
+import { trimNumber } from '../../utils/csv';
 
 export function Kardex() {
   const { movements, loading, error } = useInventoryMovements();
@@ -40,12 +41,37 @@ export function Kardex() {
     );
   }
 
+  // Existencia después de cada movimiento de un producto, del más antiguo al más
+  // reciente: entrada suma, salida/merma resta y un ajuste fija la existencia.
+  const saldos = new Map<string, number>();
+  if (filtros.producto) {
+    const delProducto = movements
+      .filter(m => m.product_id === filtros.producto)
+      .sort((a, b) => (a.date + (a.created_at || '')).localeCompare(b.date + (b.created_at || '')));
+    let saldo = 0;
+    for (const m of delProducto) {
+      if (m.type === 'entrada') saldo += Number(m.quantity);
+      else if (m.type === 'salida' || m.type === 'merma') saldo -= Number(m.quantity);
+      else if (m.type === 'ajuste') saldo = Number(m.quantity);
+      saldos.set(m.id, trimNumber(saldo));
+    }
+  }
+
   const movimientosFiltrados = movements.filter(movement => {
     if (filtros.producto && movement.product_id !== filtros.producto) return false;
     if (filtros.fechaInicio && movement.date < filtros.fechaInicio) return false;
     if (filtros.fechaFin && movement.date > filtros.fechaFin) return false;
     return true;
-  });
+  }).map(m => (saldos.has(m.id) ? { ...m, saldo: saldos.get(m.id) } : m));
+
+  const productoSeleccionado = filtros.producto ? products.find(p => p.id === filtros.producto) : null;
+  const saldoKardex = filtros.producto
+    ? (movements.filter(m => m.product_id === filtros.producto).length > 0
+        ? saldos.get(movements
+            .filter(m => m.product_id === filtros.producto)
+            .sort((a, b) => (b.date + (b.created_at || '')).localeCompare(a.date + (a.created_at || '')))[0].id) ?? 0
+        : 0)
+    : null;
 
   const columns = [
     { 
@@ -53,6 +79,12 @@ export function Kardex() {
       label: 'Fecha', 
       sortable: true,
       render: (value: string) => formatDateMX(value)
+    },
+    {
+      key: 'created_at',
+      label: 'Hora',
+      render: (value: string) => value ? new Date(value).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' }) : '—',
+      exportValue: (value: string) => value ? new Date(value).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' }) : ''
     },
     { key: 'product_name', label: 'Producto', sortable: true },
     {
@@ -74,11 +106,18 @@ export function Kardex() {
       label: 'Cantidad', 
       sortable: true,
       render: (value: number, row: InventoryMovement) => (
-        <span className={row.type === 'salida' || row.type === 'merma' ? 'text-red-600' : 'text-green-600'}>
-          {row.type === 'salida' || row.type === 'merma' ? '-' : '+'}{value}
+        <span className={row.type === 'salida' || row.type === 'merma' ? 'text-red-600' : row.type === 'ajuste' ? 'text-yellow-700' : 'text-green-600'}>
+          {row.type === 'ajuste' ? 'Queda en ' : row.type === 'salida' || row.type === 'merma' ? '-' : '+'}{trimNumber(value)}
         </span>
-      )
+      ),
+      exportValue: (value: number, row: InventoryMovement) =>
+        row.type === 'salida' || row.type === 'merma' ? -trimNumber(value) : trimNumber(value)
     },
+    ...(filtros.producto ? [{
+      key: 'saldo',
+      label: 'Existencia después',
+      render: (value: number | undefined) => value === undefined ? '—' : <span className="font-semibold">{trimNumber(value)}</span>
+    }] : []),
     { key: 'reference', label: 'Referencia', sortable: true },
     { key: 'user', label: 'Usuario', sortable: true }
   ];
@@ -98,24 +137,38 @@ export function Kardex() {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <Card title="Entradas Total">
           <div className="text-center">
-            <div className="text-3xl font-bold text-green-600">{totalEntradas.toFixed(3)}</div>
+            <div className="text-3xl font-bold text-green-600">{trimNumber(totalEntradas)}</div>
             <div className="text-sm text-gray-500">Unidades ingresadas</div>
           </div>
         </Card>
 
         <Card title="Salidas Total">
           <div className="text-center">
-            <div className="text-3xl font-bold text-red-600">{totalSalidas.toFixed(3)}</div>
+            <div className="text-3xl font-bold text-red-600">{trimNumber(totalSalidas)}</div>
             <div className="text-sm text-gray-500">Unidades salidas</div>
           </div>
         </Card>
 
-        <Card title="Saldo Actual">
-          <div className="text-center">
-            <div className="text-3xl font-bold text-blue-600">{(totalEntradas - totalSalidas).toFixed(3)}</div>
-            <div className="text-sm text-gray-500">Unidades disponibles</div>
-          </div>
-        </Card>
+        {productoSeleccionado ? (
+          <Card title="Existencia">
+            <div className="text-center">
+              <div className="text-3xl font-bold text-blue-600">{trimNumber(productoSeleccionado.stock)}</div>
+              <div className="text-sm text-gray-500">
+                En el sistema · según Kardex: {trimNumber(saldoKardex ?? 0)}
+                {Math.abs(Number(productoSeleccionado.stock) - Number(saldoKardex ?? 0)) > 0.0005 && (
+                  <span className="block text-red-600">No coinciden: revise movimientos sin registrar</span>
+                )}
+              </div>
+            </div>
+          </Card>
+        ) : (
+          <Card title="Entradas menos salidas">
+            <div className="text-center">
+              <div className="text-3xl font-bold text-blue-600">{trimNumber(totalEntradas - totalSalidas)}</div>
+              <div className="text-sm text-gray-500">Elija un producto para ver su existencia (no incluye ajustes)</div>
+            </div>
+          </Card>
+        )}
       </div>
 
       <Card title="Historial de Movimientos">

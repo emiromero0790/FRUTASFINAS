@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { supabase } from '../lib/supabase';
 
 interface TableConfig {
@@ -12,9 +12,15 @@ interface AutoSyncOptions {
   tables?: (string | TableConfig)[];
 }
 
-export function useAutoSync({ onDataUpdate, interval = 5000, tables = [] }: AutoSyncOptions) {
+export function useAutoSync({ onDataUpdate, interval = 5000, tables: tablesProp = [] }: AutoSyncOptions) {
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
   const lastUpdateRef = useRef<Record<string, string>>({});
+  // La lista de tablas suele llegar como arreglo nuevo en cada render; se usa su
+  // contenido como llave para no reiniciar el intervalo ni las suscripciones.
+  const tablesKey = JSON.stringify(tablesProp);
+  const tables = useMemo(() => tablesProp, [tablesKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const onDataUpdateRef = useRef(onDataUpdate);
+  onDataUpdateRef.current = onDataUpdate;
 
   useEffect(() => {
     // Skip auto-sync if Supabase is not configured
@@ -65,22 +71,32 @@ export function useAutoSync({ onDataUpdate, interval = 5000, tables = [] }: Auto
             const controller = new AbortController();
             const timeoutId = setTimeout(() => controller.abort(), 5000); // 5 second timeout
             
-            const { data, error } = await supabase
-              .from(tableName)
-              .select(timestampColumn)
-              .order(timestampColumn, { ascending: false })
-              .limit(1)
-              .abortSignal(controller.signal)
-              .maybeSingle();
+            const [{ data, error }, { count }] = await Promise.all([
+              supabase
+                .from(tableName)
+                .select(timestampColumn)
+                .order(timestampColumn, { ascending: false })
+                .limit(1)
+                .abortSignal(controller.signal)
+                .maybeSingle(),
+              // Borrar un registro no cambia la fecha más reciente: también se
+              // compara cuántos hay, para notar ventas canceladas en otra caja.
+              supabase
+                .from(tableName)
+                .select('*', { count: 'exact', head: true })
+                .abortSignal(controller.signal)
+            ]);
 
             clearTimeout(timeoutId);
 
             if (error) continue;
 
-            const lastUpdate = data?.[timestampColumn];
-            if (lastUpdate && lastUpdate !== lastUpdateRef.current[tableName]) {
-              lastUpdateRef.current[tableName] = lastUpdate;
-              hasUpdates = true;
+            const signature = `${data?.[timestampColumn] ?? ''}|${count ?? ''}`;
+            const previous = lastUpdateRef.current[tableName];
+            if (signature !== previous) {
+              lastUpdateRef.current[tableName] = signature;
+              // La primera lectura solo guarda el punto de partida.
+              if (previous !== undefined) hasUpdates = true;
             }
           } catch (tableError) {
             if (tableError.name === 'AbortError') {
@@ -93,8 +109,8 @@ export function useAutoSync({ onDataUpdate, interval = 5000, tables = [] }: Auto
           }
         }
 
-        if (hasUpdates && onDataUpdate) {
-          onDataUpdate();
+        if (hasUpdates && onDataUpdateRef.current) {
+          onDataUpdateRef.current();
         }
       } catch (err) {
         // Handle network errors gracefully
@@ -120,7 +136,7 @@ export function useAutoSync({ onDataUpdate, interval = 5000, tables = [] }: Auto
         clearInterval(intervalRef.current);
       }
     };
-  }, [onDataUpdate, interval, tables]);
+  }, [interval, tables]);
 
   // Real-time subscriptions for critical tables
   useEffect(() => {
@@ -141,9 +157,9 @@ export function useAutoSync({ onDataUpdate, interval = 5000, tables = [] }: Auto
             { event: '*', schema: 'public', table: tableName }, 
             (payload) => {
               console.log(`Real-time update in ${tableName}:`, payload);
-              if (onDataUpdate) {
+              if (onDataUpdateRef.current) {
                 // Debounce updates to avoid excessive re-renders
-                setTimeout(onDataUpdate, 100);
+                setTimeout(() => onDataUpdateRef.current?.(), 100);
               }
             }
           )
@@ -164,13 +180,13 @@ export function useAutoSync({ onDataUpdate, interval = 5000, tables = [] }: Auto
         console.warn('Error cleaning up subscriptions:', err);
       }
     };
-  }, [tables, onDataUpdate]);
+  }, [tables]);
 
   return {
     // Expose method to manually trigger sync
     triggerSync: () => {
-      if (onDataUpdate) {
-        onDataUpdate();
+      if (onDataUpdateRef.current) {
+        onDataUpdateRef.current();
       }
     }
   };

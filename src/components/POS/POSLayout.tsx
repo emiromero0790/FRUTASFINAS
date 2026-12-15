@@ -23,12 +23,15 @@ import { POSWarehouseModal } from './POSWarehouseModal';
 import { usePOS } from '../../hooks/usePOS';
 import { usePOSTabs } from '../../hooks/usePOSTabs';
 import { useAutoSync } from '../../hooks/useAutoSync';
-import { POSProduct, POSClient } from '../../types/pos';
+import { POSProduct, POSClient, POSOrder } from '../../types/pos';
 import { queueOfflineSale, clearPendingSales } from '../../db/indexeddb';
 import { v4 as uuidv4 } from 'uuid';
 import { useAuth } from '../../context/AuthContext';
-import { formatDateMX } from '../../utils/timezone';
-import { encodeMixedPaymentMethod } from '../../utils/cashRegisterDeletions';
+import { formatDateMX, getMexicoCityDateString } from '../../utils/timezone';
+import { newId, saleFolio } from '../../utils/ids';
+import { removeSale, findSaleReturns } from '../../utils/saleRemoval';
+import { registerSaleTransfer } from '../../utils/bankMovement';
+import { confirmDialog } from '../Common/AppDialogs';
 
 // Helper function to upload ticket to Supabase Storage
 const uploadTicketToStorage = async (saleId: string, ticketContent: string, ticketType: 'regular' | 'credit_client' | 'credit_caja' | 'pre' = 'regular') => {
@@ -416,9 +419,34 @@ export function POSLayout() {
       }
     }
   };
-  const handlePayOrder = async (paymentData: any) => {
-    if (!currentOrder) return;
-    if (!(await ensureActiveOrderLock())) return;
+  // Evita cobrar dos veces el mismo pedido si se confirma de nuevo mientras se procesa.
+  const payingRef = useRef(false);
+  // Devuelve true solo si la venta quedó cobrada: entonces la ventana de cobro
+  // descuenta los vales y anticipos usados.
+  const handlePayOrder = async (paymentData: any): Promise<boolean> => {
+    if (payingRef.current) {
+      alert('Ya se está procesando un cobro. Espere a que termine.');
+      return false;
+    }
+    payingRef.current = true;
+    try {
+      return await payOrder(paymentData);
+    } finally {
+      payingRef.current = false;
+    }
+  };
+
+  const payOrder = async (paymentData: any): Promise<boolean> => {
+    if (!currentOrder) return false;
+    if (currentOrder.edit_of && !isOnlineRef.current) {
+      alert('Sin conexión no se puede cobrar una venta en edición: la original debe cancelarse al mismo tiempo. Intente cuando vuelva la conexión.');
+      return false;
+    }
+    // Copia del pedido para terminar la edición aunque la pestaña ya se haya cerrado.
+    const orderBeingPaid = currentOrder;
+    // A partir de que empieza el cobro, un error puede dejar la venta a medias.
+    let chargeStarted = false;
+    if (!(await ensureActiveOrderLock())) return false;
 
     // Prepare products for warehouse distribution with complete product data
     const productsForDistribution = currentOrder.items.map(item => {
@@ -445,7 +473,7 @@ export function POSLayout() {
         // Only allow cash, card, transfer, and credit payments offline (no vales, anticipos)
         if (paymentData.method !== 'cash' && paymentData.method !== 'card' && paymentData.method !== 'transfer' && paymentData.method !== 'credit') {
           alert('⚠️ Sin conexión: Solo se permiten pagos en efectivo, tarjeta, transferencia o crédito cuando estás offline. Los pagos con vales o anticipos requieren conexión a internet.');
-          return;
+          return false;
         }
         
         // Get warehouse distribution from localStorage (set by offline bypass)
@@ -515,123 +543,54 @@ export function POSLayout() {
           ? '✅ Venta a crédito guardada offline - Se sincronizará automáticamente cuando haya conexión'
           : '✅ Venta guardada offline - Se sincronizará automáticamente cuando haya conexión';
         alert(successMessage);
-        return;
+        return true;
       }
       
-      // ONLINE PAYMENT PROCESSING (original logic)
-      // Determine if this is an existing order being paid
-      const isExistingOrder = !currentOrder.id.startsWith('temp-');
-      
-      if (isExistingOrder) {
-        // For existing orders, use processPayment
-        const paymentAmount = paymentData.method === 'mixed' 
-          ? paymentData.breakdown.cash + paymentData.breakdown.card + paymentData.breakdown.transfer + paymentData.breakdown.credit + (paymentData.breakdown.cheque || 0)
-          : currentOrder.total;
-          
-        // For vale payments, calculate the amounts
-        let processPaymentData: any = {
-          amount: paymentAmount,
-          method: paymentData.method,
-          reference: paymentData.reference,
-          stockOverride: paymentData.stockOverride,
-          breakdown: paymentData.breakdown,
-          bankAccount: paymentData.bankAccount,
-          cashReceived: paymentData.cashReceived,
-          change: paymentData.change,
-          ticketPaymentText: paymentData.ticketPaymentText
-        };
-
-        if (paymentData.method === 'vales' && paymentData.selectedVale) {
-          const valeAmount = Math.min(paymentData.selectedVale.disponible, currentOrder.total);
-          const cashAmount = paymentData.cashAmount || 0;
-          
-          processPaymentData = {
-            ...processPaymentData,
-            selectedVale: paymentData.selectedVale,
-            valeAmount: valeAmount,
-            cashAmount: cashAmount,
-            cardAmount: paymentData.cardAmount || 0,
-            transferAmount: paymentData.transferAmount || 0,
-            creditAmount: paymentData.creditAmount || 0, // CRITICAL: Pass credit amount
-            chequeAmount: paymentData.chequeAmount || 0,
-            valeComplementMethod: paymentData.valeComplementMethod
-          };
+      // COBRO EN LÍNEA. Siempre se guarda primero el pedido tal como está en la pestaña
+      // (así se cobra lo que se ve) y después se cobra sobre ese registro.
+      // Si una copia en edición ya se había cobrado (un intento anterior que falló
+      // al final), solo falta reemplazar la venta original.
+      if (orderBeingPaid.edit_of && !orderBeingPaid.id.startsWith('temp-')) {
+        const { data: copyNow } = await supabase.from('sales').select('status').eq('id', orderBeingPaid.id).maybeSingle();
+        if (copyNow && copyNow.status !== 'saved' && copyNow.status !== 'draft') {
+          await completeEdit(orderBeingPaid, orderBeingPaid.id);
+          markTabAsSaved(activeTabId);
+          closeTab(activeTabId);
+          setShowPaymentModal(false);
+          alert(`La venta corregida #${saleFolio(orderBeingPaid.id)} ya estaba cobrada. Se terminó de reemplazar la venta original.`);
+          return false;
         }
-
-        // Handle anticipo payments - pass anticipo data to processPayment
-        if (paymentData.method === 'anticipo' && paymentData.selectedAnticipo) {
-          const anticipoAmount = Math.min(paymentData.selectedAnticipo.remaining_amount, currentOrder.total);
-          processPaymentData = {
-            ...processPaymentData,
-            selectedAnticipo: paymentData.selectedAnticipo,
-            anticipoAmount: anticipoAmount,
-            anticipoCashAmount: paymentData.anticipoCashAmount,
-            anticipoTransferAmount: paymentData.anticipoTransferAmount,
-            anticipoComplementMethod: paymentData.anticipoComplementMethod
-          };
+      }
+      // Si a la original le hicieron una devolución mientras se editaba, ya no se puede reemplazar.
+      if (orderBeingPaid.edit_of) {
+        const originalReturns = await findSaleReturns(orderBeingPaid.edit_of.id);
+        if (originalReturns.length > 0) {
+          alert(`La venta original #${orderBeingPaid.edit_of.ref} recibió devoluciones (${originalReturns.join(', ')}) mientras se editaba. Ya no se puede reemplazar: cierre esta copia y consulte al administrador.`);
+          return false;
         }
-        
-        const result = await processPayment(currentOrder.id, processPaymentData);
-        
-        setLastOrder({
-          id: currentOrder.id,
-          client_name: currentOrder.client_name,
-          total: currentOrder.total,
-          items_count: currentOrder.items.length,
-          date: new Date().toISOString(),
-          status: result.newStatus
-        });
-        
-        markTabAsSaved(activeTabId);
-        closeTab(activeTabId); // Close the tab after payment
-        setShowPaymentModal(false);
-        
-        // Upload tickets for existing order credit payments
-        if (paymentData.ticketContent) {
-          uploadTicketToStorage(currentOrder.id, paymentData.ticketContent, 'regular');
-        }
-        if (paymentData.creditTickets) {
-          uploadTicketToStorage(currentOrder.id, paymentData.creditTickets.clientTicket, 'credit_client');
-          uploadTicketToStorage(currentOrder.id, paymentData.creditTickets.cajaTicket, 'credit_caja');
-        }
-        
-        if (result.newStatus === 'paid') {
-          alert('✅ Pago procesado exitosamente - Pedido marcado como PAGADO');
-        } else {
-          alert(`✅ Abono procesado exitosamente - Saldo restante: $${result.newRemainingBalance.toFixed(2)}`);
-        }
-      } else {
+      }
+      {
         // For new orders, save first then process payment
         // Check if payment method is vales OR if vales were selected with the unified design
         const hasValesSelected = paymentData.method === 'vales' || (paymentData.totalValesAmount && paymentData.totalValesAmount > 0);
         if (hasValesSelected) {
-          // Store current order items in localStorage for vale processing
-          localStorage.setItem('currentOrderItems', JSON.stringify(currentOrder.items.map(item => ({
-            product_id: item.product_id,
-            product_name: item.product_name,
-            quantity: item.quantity,
-            unit_price: item.unit_price,
-            total: item.total,
-            client_id: currentOrder.client_id,
-            client_name: currentOrder.client_name
-          }))));
-          
-          // For vale payments, process directly without creating sale record
-          // Calculate vale and cash amounts from unified design or legacy method
+          const savedOrder = await saveOrder(currentOrder, paymentData.stockOverride);
+          updateActiveOrder(savedOrder);
           const actualValeAmount = paymentData.valeAmount || paymentData.totalValesAmount || 0;
           const actualCashAmount = paymentData.cashAmount || 0;
-          
-          const result = await processPayment(currentOrder.id, {
+          chargeStarted = true;
+          const result = await processPayment(savedOrder.id, {
             amount: currentOrder.total,
-            method: 'vales', // Force vales method to use correct processing path
+            method: 'vales',
             reference: paymentData.reference,
             stockOverride: paymentData.stockOverride,
             selectedVale: paymentData.selectedVale,
+            selectedVales: paymentData.selectedVales,
             valeAmount: actualValeAmount,
             cashAmount: actualCashAmount,
             cardAmount: paymentData.cardAmount || 0,
             transferAmount: paymentData.transferAmount || 0,
-            creditAmount: paymentData.creditAmount || 0, // CRITICAL: Pass credit amount for vale+credit payments
+            creditAmount: paymentData.creditAmount || 0,
             chequeAmount: paymentData.chequeAmount || 0,
             valeComplementMethod: actualCashAmount > 0 ? 'cash' : (paymentData.transferAmount > 0 ? 'transfer' : (paymentData.creditAmount > 0 ? 'credit' : undefined)),
             bankAccount: paymentData.bankAccount,
@@ -640,33 +599,27 @@ export function POSLayout() {
             ticketPaymentText: paymentData.ticketPaymentText,
             warehouseDistribution: JSON.parse(localStorage.getItem('warehouseDistribution') || '{}')
           });
-          
-          // Clean up localStorage after processing
-          localStorage.removeItem('currentOrderItems');
-          
+          await completeEdit(orderBeingPaid, savedOrder.id);
+          registerTransfer(savedOrder.id, paymentData);
           setLastOrder({
-            id: currentOrder.id,
+            id: savedOrder.id,
             client_name: currentOrder.client_name,
-            total: paymentData.cashAmount || 0, // Only show cash amount if any
+            total: currentOrder.total,
             items_count: currentOrder.items.length,
             date: new Date().toISOString(),
-            status: 'paid'
+            status: result.newStatus
           });
-          
           markTabAsSaved(activeTabId);
           closeTab(activeTabId);
           setShowPaymentModal(false);
-          
-          // Upload ticket to Supabase Storage with real sale ID (only if sale was created)
-          if (result.saleId && paymentData.ticketContent) {
-            uploadTicketToStorage(result.saleId, paymentData.ticketContent, 'regular');
+          if (paymentData.ticketContent) {
+            uploadTicketToStorage(savedOrder.id, paymentData.ticketContent, 'regular');
           }
-          
-          if (paymentData.cashAmount > 0) {
-            alert(`✅ Pago con vale procesado - Solo se registró como venta: $${paymentData.cashAmount.toFixed(2)}`);
-          } else {
-            alert('✅ Venta pagada con vale registrada correctamente');
+          if (paymentData.creditTickets) {
+            uploadTicketToStorage(savedOrder.id, paymentData.creditTickets.clientTicket, 'credit_client');
+            uploadTicketToStorage(savedOrder.id, paymentData.creditTickets.cajaTicket, 'credit_caja');
           }
+          alert(`✅ Venta de $${currentOrder.total.toFixed(2)} pagada con vale registrada correctamente`);
         } else if (paymentData.method === 'anticipo' && paymentData.selectedAnticipo || (paymentData.totalAnticiposAmount && paymentData.totalAnticiposAmount > 0)) {
           // For anticipo payments (legacy or unified design), save order first then process with anticipo data
           console.log('🔍 ANTICIPO ROUTE - paymentData received:', {
@@ -684,6 +637,8 @@ export function POSLayout() {
           updateActiveOrder(savedOrder);
           
           const anticipoAmount = paymentData.anticipoAmount || (paymentData.selectedAnticipo ? Math.min(paymentData.selectedAnticipo.remaining_amount, currentOrder.total) : 0);
+          
+          chargeStarted = true;
           
           const result = await processPayment(savedOrder.id, {
             amount: currentOrder.total,
@@ -704,7 +659,9 @@ export function POSLayout() {
             ticketPaymentText: paymentData.ticketPaymentText,
             warehouseDistribution: JSON.parse(localStorage.getItem('warehouseDistribution') || '{}')
           });
-          
+          await completeEdit(orderBeingPaid, savedOrder.id);
+          registerTransfer(savedOrder.id, paymentData);
+
           setLastOrder({
             id: savedOrder.id,
             client_name: currentOrder.client_name,
@@ -713,7 +670,7 @@ export function POSLayout() {
             date: new Date().toISOString(),
             status: result.newStatus
           });
-          
+
           markTabAsSaved(activeTabId);
           closeTab(activeTabId);
           setShowPaymentModal(false);
@@ -722,7 +679,11 @@ export function POSLayout() {
           if (paymentData.ticketContent) {
             uploadTicketToStorage(savedOrder.id, paymentData.ticketContent, 'regular');
           }
-          
+          if (paymentData.creditTickets) {
+            uploadTicketToStorage(savedOrder.id, paymentData.creditTickets.clientTicket, 'credit_client');
+            uploadTicketToStorage(savedOrder.id, paymentData.creditTickets.cajaTicket, 'credit_caja');
+          }
+
           const complementCash = paymentData.anticipoCashAmount || 0;
           const complementCard = paymentData.anticipoCardAmount || 0;
           const complementTransfer = paymentData.anticipoTransferAmount || 0;
@@ -755,6 +716,8 @@ export function POSLayout() {
             ? paymentData.breakdown.cash + paymentData.breakdown.card + paymentData.breakdown.transfer + paymentData.breakdown.credit + (paymentData.breakdown.cheque || 0)
             : currentOrder.total - valesUsed;
             
+          chargeStarted = true;
+            
           const result = await processPayment(savedOrder.id, {
             amount: paymentAmount,
             method: paymentData.method,
@@ -770,6 +733,8 @@ export function POSLayout() {
             valeAmount: paymentData.valeAmount,
             totalValesAmount: paymentData.totalValesAmount
           });
+          await completeEdit(orderBeingPaid, savedOrder.id);
+          registerTransfer(savedOrder.id, paymentData);
           
           setLastOrder({
             id: savedOrder.id,
@@ -804,8 +769,11 @@ export function POSLayout() {
       }
     } catch (err) {
       console.error('Error processing payment:', err);
-      alert('Error al procesar el pago');
+      alert('Error al procesar el pago' + (err instanceof Error && err.message ? `: ${err.message}` : ''));
+      if (chargeStarted) return await settleFailedCharge(orderBeingPaid);
+      return false;
     }
+    return true;
   };
 
   const handleEditOrder = async (order: POSOrder) => {
@@ -833,297 +801,96 @@ export function POSLayout() {
 
   const handleFullEditSale = async (order: POSOrder) => {
     try {
-      console.log('🔄 Iniciando edición completa de venta:', order.id);
-      
-      // Step 1: Revert stock for all products
-      for (const item of order.items) {
-        const { data: product, error: productError } = await supabase
-          .from('products')
-          .select('stock, name')
-          .eq('id', item.product_id)
-          .single();
-
-        if (productError || !product) {
-          console.error(`❌ Product ${item.product_id} not found`);
-          continue;
-        }
-
-        // Add back the quantity to stock
-        const newStock = product.stock + item.quantity;
-        await supabase
-          .from('products')
-          .update({ stock: newStock })
-          .eq('id', item.product_id);
-
-        console.log(`✅ Stock restored for ${product.name}: ${product.stock} → ${newStock} (+${item.quantity})`);
-
-        // Revert warehouse stock - return to BODEGA
-        const { data: warehouses } = await supabase
-          .from('almacenes')
-          .select('*')
-          .eq('nombre', 'BODEGA')
-          .eq('activo', true)
-          .single();
-
-        if (warehouses) {
-          const { data: existingStock } = await supabase
-            .from('stock_almacenes')
-            .select('stock')
-            .eq('almacen_id', warehouses.id)
-            .eq('product_id', item.product_id)
-            .maybeSingle();
-
-          if (existingStock) {
-            await supabase
-              .from('stock_almacenes')
-              .update({ stock: existingStock.stock + item.quantity })
-              .eq('almacen_id', warehouses.id)
-              .eq('product_id', item.product_id);
-          } else {
-            await supabase
-              .from('stock_almacenes')
-              .insert({
-                almacen_id: warehouses.id,
-                product_id: item.product_id,
-                stock: item.quantity
-              });
-          }
-        }
-
-        // Create inventory movement record
-        await supabase
-          .from('inventory_movements')
-          .insert({
-            product_id: item.product_id,
-            product_name: product.name,
-            type: 'entrada',
-            quantity: item.quantity,
-            date: new Date().toISOString().split('T')[0],
-            reference: `EDICION-COMPLETA-${order.id.slice(-6)}`,
-            user_name: user?.name || 'Sistema',
-            created_by: user?.id
-          });
-      }
-
-      // Step 2: If credit was used, return balance to client
-      if (order.is_credit && order.client_id && order.client_id !== 'general') {
-        const { data: clientData } = await supabase
-          .from('clients')
-          .select('balance, name')
-          .eq('id', order.client_id)
-          .single();
-
-        if (clientData) {
-          // Return the credit (subtract from balance since balance = used credit)
-          const newBalance = Math.max(0, clientData.balance - order.total);
-          await supabase
-            .from('clients')
-            .update({ balance: newBalance })
-            .eq('id', order.client_id);
-
-          console.log(`✅ Credit returned to ${clientData.name}: $${order.total} (balance: ${clientData.balance} → ${newBalance})`);
-
-          // Create payment record for credit return
-          await supabase
-            .from('payments')
-            .insert({
-              client_id: order.client_id,
-              monto: order.total,
-              tipo: 'ajuste',
-              referencia: `EDICION-VENTA-${order.id.slice(-6)}`,
-              created_at: new Date().toISOString()
-            });
-        }
-      }
-
-      // Step 3a: Capture payment breakdown BEFORE deleting payments (moved before archive)
-      const { data: editSalePayments } = await supabase
-        .from('payments')
-        .select('amount, payment_method')
-        .eq('sale_id', order.id);
-      let editCashPaid = 0, editCardPaid = 0, editTransferPaid = 0;
-      const paymentTotalsForArchive: Record<string, number> = {};
-      for (const p of editSalePayments || []) {
-        const amt = Number((p as any).amount) || 0;
-        const pm = (p as any).payment_method || 'unknown';
-        paymentTotalsForArchive[pm] = (paymentTotalsForArchive[pm] || 0) + amt;
-        if (pm === 'cash') editCashPaid += amt;
-        else if (pm === 'card') editCardPaid += amt;
-        else if (pm === 'transfer') editTransferPaid += amt;
-      }
-      // Derive payment method from payments table (preserving exact mixed breakdown for cash register reconciliation)
-      const editPmKeys = Object.keys(paymentTotalsForArchive).filter(k => k !== 'unknown');
-      const derivedPaymentMethodEdit =
-        editPmKeys.length > 1
-          ? encodeMixedPaymentMethod(paymentTotalsForArchive)
-          : editPmKeys.length === 1
-            ? editPmKeys[0]
-            : null;
-
-      // Step 3: Archive sale to deleted_sales BEFORE deleting (wrapped in try/catch so it doesn't block)
-      const { data: fullSaleForArchive } = await supabase
+      // La venta original NO se toca aquí: sigue vigente hasta que se cobre la copia.
+      const { data: original, error } = await supabase
         .from('sales')
-        .select('*')
+        .select('id, status, total, amount_paid, remaining_balance')
         .eq('id', order.id)
-        .single();
-      if (fullSaleForArchive) {
-        try {
-          await supabase.from('deleted_sales').insert({
-            original_sale_id: fullSaleForArchive.id,
-            client_id: fullSaleForArchive.client_id || null,
-            client_name: fullSaleForArchive.client_name || '',
-            date: fullSaleForArchive.date || null,
-            total: fullSaleForArchive.total || 0,
-            subtotal: fullSaleForArchive.subtotal || 0,
-            discount_total: fullSaleForArchive.discount_total || 0,
-            amount_paid: fullSaleForArchive.amount_paid || 0,
-            remaining_balance: fullSaleForArchive.remaining_balance || 0,
-            amount_for_total: fullSaleForArchive.amount_for_total || null,
-            status: fullSaleForArchive.status || '',
-            payment_method: derivedPaymentMethodEdit || fullSaleForArchive.payment_method || null,
-            is_credit: fullSaleForArchive.is_credit || false,
-            is_invoice: fullSaleForArchive.is_invoice || false,
-            is_quote: fullSaleForArchive.is_quote || false,
-            is_external: fullSaleForArchive.is_external || false,
-            observations: fullSaleForArchive.observations || '',
-            driver: fullSaleForArchive.driver || '',
-            seller: fullSaleForArchive.seller || '',
-            route: fullSaleForArchive.route || '',
-            created_by: fullSaleForArchive.created_by || null,
-            created_at: fullSaleForArchive.created_at || null,
-            updated_at: fullSaleForArchive.updated_at || null,
-            deleted_at: new Date().toISOString(),
-            deleted_by: user?.id || null,
-            deletion_type: 'edited',
-            caja_id: cashRegister?.id || null
-          });
-          console.log('✅ Sale archived to deleted_sales (edited):', order.id);
-        } catch (archiveErr) {
-          console.error('⚠️ Could not archive to deleted_sales (table may not exist yet):', archiveErr);
-        }
+        .maybeSingle();
+      if (error) throw error;
+      if (!original) {
+        alert('Esta venta ya no existe: pudo haberse cancelado o editado en otra caja. Se actualizará la lista.');
+        refetch();
+        return;
       }
-
-      // Step 3b: Delete the original sale and its items (to reduce dashboard totals)
-      // First delete sale_items
-      await supabase
-        .from('sale_items')
-        .delete()
-        .eq('sale_id', order.id);
-      
-      // Delete any payments associated with this sale
-      await supabase
-        .from('payments')
-        .delete()
-        .eq('sale_id', order.id);
-      
-      // Delete inventory movements for this sale
-      await supabase
-        .from('inventory_movements')
-        .delete()
-        .eq('reference_id', order.id)
-        .eq('movement_type', 'sale');
-      
-      // Finally delete the sale itself
-      await supabase
-        .from('sales')
-        .delete()
-        .eq('id', order.id);
-      
-      console.log(`✅ Original sale ${order.id} deleted completely`);
-
-      // Step 3c: Update expected_cash in the cash register that owns this sale.
-      // total_sales/total_cash/total_card/total_transfer stay GROSS — the pre-corte display
-      // computes NET amounts by subtracting deleted_sales at read time.
-      // Look up by caja_id (most reliable), then fallback to user_id.
-      const editSaleRegId = fullSaleForArchive?.caja_id || null;
-      let cashRegEdit: any = null;
-      if (editSaleRegId) {
-        const { data } = await supabase
-          .from('cash_registers')
-          .select('id, opening_amount, total_cash')
-          .eq('id', editSaleRegId)
-          .eq('status', 'open')
-          .maybeSingle();
-        cashRegEdit = data;
+      if (tabs.some(tab => tab.order.edit_of?.id === order.id)) {
+        alert('Esta venta ya se está editando en otra pestaña.');
+        setShowOrdersModal(false);
+        return;
       }
-      if (!cashRegEdit) {
-        const editCreatedBy = fullSaleForArchive?.created_by || order.created_by;
-        if (editCreatedBy) {
-          const { data } = await supabase
-            .from('cash_registers')
-            .select('id, opening_amount, total_cash')
-            .eq('user_id', editCreatedBy)
-            .eq('status', 'open')
-            .maybeSingle();
-          cashRegEdit = data;
-        }
+      // Con devoluciones no se puede reemplazar: el cliente ya recibió ese dinero o saldo.
+      const saleReturns = await findSaleReturns(order.id);
+      if (saleReturns.length > 0) {
+        alert(`La venta #${order.id.slice(-6).toUpperCase()} ya tiene devoluciones (${saleReturns.join(', ')}). No se puede editar porque el cliente ya recibió ese dinero o saldo. Consulte al administrador.`);
+        return;
       }
+      const alreadyPaid = original.status === 'pending' ? Number(original.amount_paid || 0) : 0;
 
-      if (cashRegEdit) {
-        const newExpCash = Math.max(0, (cashRegEdit.opening_amount || 0) + (cashRegEdit.total_cash || 0) - editCashPaid);
-        await supabase
-          .from('cash_registers')
-          .update({ expected_cash: newExpCash })
-          .eq('id', cashRegEdit.id);
-        console.log(`✅ Cash register expected_cash updated after edit — register: ${cashRegEdit.id}, editCashPaid: ${editCashPaid}`);
-      }
-
-      // Step 4: Create new order in tab with reference to original, preserving original item price levels
       const originalRef = order.id.slice(-6).toUpperCase();
-      const preservedItems = (order.items || []).map(item => {
-        if (item.price_level) return item;
-        const catalogProduct = products.find(p => p.id === item.product_id);
-        let inferredLevel: 1 | 2 | 3 | 4 | 5 = 1;
-        if (catalogProduct?.prices) {
-          const matchedLevel = ([1, 2, 3, 4, 5] as const).find(
-            lvl => Math.abs((catalogProduct.prices?.[`price${lvl}` as keyof typeof catalogProduct.prices] || 0) - item.unit_price) < 0.01
-          );
-          if (matchedLevel) inferredLevel = matchedLevel;
-        }
-        return { ...item, price_level: inferredLevel };
-      });
+      const returns: Record<string, number> = {};
+      for (const item of order.items || []) {
+        returns[item.product_id] = (returns[item.product_id] || 0) + Number(item.quantity || 0);
+      }
+
       const editedOrder: POSOrder = {
         ...order,
-        items: preservedItems,
         id: `temp-edit-${Date.now()}`,
+        sale_id: newId(),
+        edit_of: { id: order.id, ref: originalRef, returns },
         status: 'draft',
-        observations: `*** VENTA MODIFICADA *** Venta original: #${originalRef} | Fecha original: ${order.date} | ${order.observations || ''}`.trim(),
+        observations: `*** VENTA MODIFICADA *** Venta original: #${originalRef} | Fecha original: ${order.date}${order.observations ? ` | ${order.observations}` : ''}`,
         created_at: new Date().toISOString(),
-        date: new Date().toISOString().split('T')[0]
+        date: getMexicoCityDateString(),
+        total: order.sale_total ?? order.total
       };
 
-      // Store reference to original sale for tracking
-      localStorage.setItem('editingOriginalSaleId', order.id);
-      localStorage.setItem('editingOriginalSaleRef', originalRef);
-
-      // Open the order in a new tab
-      const tabId = `tab-${Date.now()}`;
-      const newTab = {
-        id: tabId,
-        order: editedOrder,
-        isActive: true,
-        isLocked: false,
-        hasUnsavedChanges: true
-      };
-
-      // Use openOrderInTab to open the edited order
       await openOrderInTab(editedOrder);
-      
       setShowOrdersModal(false);
-      
-      // Refresh data
-      refetch();
-      
-      alert('✅ Venta abierta para edición. La venta original fue eliminada, el inventario y crédito fueron revertidos.');
-      
+      alert(`Editando una copia de la venta #${originalRef}. La original sigue vigente y se cancelará solo cuando cobres esta copia. Si cierras la pestaña sin cobrar, no cambia nada.`
+        + (alreadyPaid > 0
+          ? `\n\nOjo: esta venta a crédito ya tiene pagos por $${alreadyPaid.toFixed(2)}. Al cobrar la copia, esos pagos se cuentan como devueltos al cliente (salen del corte). Téngalo en cuenta al cobrar.`
+          : ''));
     } catch (err) {
       console.error('Error in full edit sale:', err);
       alert('Error al preparar la venta para edición: ' + (err instanceof Error ? err.message : 'Error desconocido'));
     }
   };
 
+  /** Lo que se pagó por transferencia entra a la cuenta bancaria elegida. */
+  const registerTransfer = (saleId: string | undefined, paymentData: any) => {
+    const amount = Number(paymentData?.transferAmount || paymentData?.breakdown?.transfer || paymentData?.anticipoTransferAmount || 0);
+    if (!saleId || !(amount > 0) || !paymentData?.bankAccount?.id) return;
+    registerSaleTransfer(saleId, paymentData.bankAccount.id, amount, saleFolio(saleId)).then(ok => {
+      if (!ok) alert(`La venta #${saleFolio(saleId)} quedó cobrada, pero la transferencia no se pudo registrar en Movimientos Bancarios. Captúrela en el ERP.`);
+    });
+  };
+
+  /** Después de cobrar la copia editada, cancela la venta original. */
+  const completeEdit = async (order: POSOrder | null | undefined, newSaleId: string | undefined) => {
+    if (!order?.edit_of) return;
+    try {
+      const result = await removeSale(order.edit_of.id, {
+        type: 'edited',
+        reason: `Editada: reemplazada por la venta #${saleFolio(newSaleId)}`,
+        user: { id: user?.id, name: user?.name },
+        cajaId: cashRegister?.id || null
+      });
+      if (result.alreadyGone) {
+        alert(`Aviso: la venta original #${order.edit_of.ref} ya no existía cuando se cobró la corregida. Revise que no haya quedado cobrada dos veces.`);
+      }
+      refetch();
+    } catch (err) {
+      console.error('Error replacing edited sale:', err);
+      alert(`La venta corregida quedó cobrada, pero no se pudo cancelar la original #${order.edit_of.ref}. Cancélela desde Mis Pedidos.`);
+    }
+  };
+
   const handleSaveOrder = async () => {
     if (currentOrder) {
+      if (currentOrder.edit_of) {
+        alert('Una venta en edición no se puede guardar: cóbrela para reemplazar la original, o cierre la pestaña para descartar los cambios.');
+        return;
+      }
       if (!(await ensureActiveOrderLock())) return;
       try {
         const orderDistributions = Object.keys(warehouseDistributions).length > 0 
@@ -1195,10 +962,93 @@ SISTEMA ERP DURAN
     }
   };
 
-  const handleCancelOrder = () => {
-    if (confirm('¿Cancelar pedido actual?')) {
-      closeTab(activeTabId);
+  // Una copia en edición que llegó a guardarse (un cobro que falló) no debe quedar como
+  // pedido suelto: si ya se cobró, se termina el reemplazo; si no, se elimina.
+  const settleEditCopy = async (order: POSOrder): Promise<'charged' | 'removed' | 'none'> => {
+    if (!order.edit_of) return 'none';
+    const copyId = !order.id.startsWith('temp-') ? order.id : order.sale_id;
+    if (!copyId) return 'none';
+    const { data: copyNow, error } = await supabase.from('sales').select('status').eq('id', copyId).maybeSingle();
+    if (error) throw error;
+    if (!copyNow) return 'none';
+    if (copyNow.status !== 'saved' && copyNow.status !== 'draft') {
+      await completeEdit(order, copyId);
+      return 'charged';
     }
+    await removeSale(copyId, {
+      type: 'deleted',
+      reason: `Edición no cobrada de la venta #${order.edit_of.ref}`,
+      user: { id: user?.id, name: user?.name },
+      cajaId: cashRegister?.id || null
+    });
+    return 'removed';
+  };
+
+  // Un cobro que falló a la mitad. Si la venta alcanzó a quedar como cobrada, se cierra
+  // la pestaña para no cobrarla otra vez y se pide revisarla. Si es una copia en edición
+  // que no se cobró, se elimina y la pestaña vuelve a ser una copia sin guardar.
+  // Devuelve true si la venta quedó cobrada.
+  const settleFailedCharge = async (order: POSOrder): Promise<boolean> => {
+    const savedId = !order.id.startsWith('temp-') ? order.id : order.sale_id;
+    if (!savedId) return false;
+    try {
+      const { data: state } = await supabase.from('sales').select('status').eq('id', savedId).maybeSingle();
+      if (state && state.status !== 'saved' && state.status !== 'draft') {
+        if (order.edit_of) await completeEdit(order, savedId);
+        markTabAsSaved(activeTabId);
+        closeTab(activeTabId);
+        setShowPaymentModal(false);
+        alert(`La venta #${saleFolio(savedId)} quedó registrada como cobrada, pero el proceso no terminó completo. No la vuelva a cobrar: revísela con el administrador (pagos, inventario y corte).`);
+        return true;
+      }
+      if (state && order.edit_of) {
+        await settleEditCopy({ ...order, id: savedId });
+        updateActiveOrder({ ...order, id: `temp-edit-${Date.now()}`, sale_id: newId() });
+      }
+    } catch (settleError) {
+      console.error('No se pudo revisar el cobro incompleto:', settleError);
+    }
+    return false;
+  };
+
+  // La X de la pestaña también resuelve una copia en edición que llegó a guardarse.
+  const handleTabClose = async (tabId: string) => {
+    const tab = tabs.find(t => t.id === tabId);
+    if (tab?.order.edit_of && isOnlineRef.current) {
+      try {
+        const result = await settleEditCopy(tab.order);
+        if (result === 'charged') alert('La venta corregida ya estaba cobrada, así que reemplazó a la original.');
+        if (result !== 'none') refetch();
+      } catch (err) {
+        alert('No se pudo descartar la copia guardada: ' + (err instanceof Error ? err.message : '') + '. Revise Mis Pedidos.');
+      }
+    }
+    closeTab(tabId);
+  };
+
+  const handleCancelOrder = () => {
+    confirmDialog({
+      title: 'Cancelar pedido',
+      message: currentOrder?.edit_of
+        ? `¿Descartar la edición? La venta original #${currentOrder.edit_of.ref} queda sin cambios.`
+        : '¿Cancelar pedido actual?',
+      confirmLabel: 'Sí, cancelar',
+      cancelLabel: 'No',
+      danger: true
+    }).then(async ok => {
+      if (!ok) return;
+      const order = currentOrder;
+      if (order?.edit_of && isOnlineRef.current) {
+        try {
+          const result = await settleEditCopy(order);
+          if (result === 'charged') alert('La venta corregida ya estaba cobrada, así que reemplazó a la original.');
+          if (result !== 'none') refetch();
+        } catch (err) {
+          alert('No se pudo descartar la copia guardada: ' + (err instanceof Error ? err.message : '') + '. Revise Mis Pedidos.');
+        }
+      }
+      closeTab(activeTabId);
+    });
   };
 
   const validateAdminPassword = (password: string) => {
@@ -1206,6 +1056,16 @@ SISTEMA ERP DURAN
   };
 
   const handleCreditAuth = async () => {
+    if (payingRef.current) return;
+    payingRef.current = true;
+    try {
+      await handleCreditAuthOnce();
+    } finally {
+      payingRef.current = false;
+    }
+  };
+
+  const handleCreditAuthOnce = async () => {
     if (!(await ensureActiveOrderLock())) return;
     if (!validateAdminPassword(adminPassword)) {
       alert('Contraseña de administrador incorrecta');
@@ -1219,13 +1079,15 @@ SISTEMA ERP DURAN
     // Execute the pending action
     if (pendingAction === 'save') {
       try {
-        const savedOrder = await saveOrder({ ...currentOrder!, status: 'pending' }, false);
+        await saveOrder({ ...currentOrder!, status: 'saved' }, false);
         markTabAsSaved(activeTabId);
         alert('Pedido guardado con autorización de administrador');
       } catch (err) {
         console.error('Error saving order:', err);
         alert('Error al guardar el pedido');
       }
+    } else if (pendingAction === 'pay' && pendingPaymentData && !isOnlineRef.current && currentOrder?.edit_of) {
+      alert('Sin conexión no se puede cobrar una venta en edición: la original debe cancelarse al mismo tiempo. Intente cuando vuelva la conexión.');
     } else if (pendingAction === 'pay' && pendingPaymentData) {
       // Check if we're offline - use offline flow
       if (!isOnlineRef.current) {
@@ -1281,21 +1143,24 @@ SISTEMA ERP DURAN
         }
       } else {
         // ONLINE flow - original logic
+        let creditChargeStarted = false;
         try {
           const orderToSave = {
             ...currentOrder!,
             payment_method: pendingPaymentData.method,
             is_credit: pendingPaymentData.method === 'credit',
-            status: pendingPaymentData.method === 'credit' ? 'pending' : 'paid'
+            // Se guarda como pedido y processPayment lo marca cobrado; si el cobro
+            // falla, queda en Guardados en lugar de quedar como deuda.
+            status: pendingPaymentData.method === 'credit' ? 'saved' : 'paid'
           } as any;
 
           // For credit sales with admin authorization, process payment with warehouse distribution
           if (pendingPaymentData.method === 'credit') {
             // Save order first if it's a temp order
-            let orderToProcess = orderToSave;
-            if (currentOrder!.id.startsWith('temp-')) {
-              orderToProcess = await saveOrder(orderToSave, false);
-            }
+            // Se guarda siempre: así el cobro usa los productos que se ven en la pestaña.
+            const orderToProcess = await saveOrder(orderToSave, false);
+            updateActiveOrder(orderToProcess);
+            creditChargeStarted = true;
             
             // Process credit payment with warehouse distribution
             const result = await processPayment(orderToProcess.id, {
@@ -1305,6 +1170,7 @@ SISTEMA ERP DURAN
               stockOverride: false,
               warehouseDistribution: JSON.parse(localStorage.getItem('warehouseDistribution') || '{}')
             });
+            await completeEdit(currentOrder, orderToProcess.id);
             
             // Upload credit tickets after admin-authorized credit sale
             if (pendingPaymentData.ticketContent) {
@@ -1342,7 +1208,8 @@ SISTEMA ERP DURAN
           alert('Pedido procesado con autorización de administrador');
         } catch (err) {
           console.error('Error processing payment:', err);
-          alert('Error al procesar el pago');
+          alert('Error al procesar el pago' + (err instanceof Error && err.message ? `: ${err.message}` : ''));
+          if (creditChargeStarted && currentOrder) await settleFailedCharge(currentOrder);
         }
       }
     }
@@ -1391,7 +1258,7 @@ SISTEMA ERP DURAN
     <div className="h-screen bg-gray-50 text-gray-900 overflow-hidden flex flex-col">
       {/* Menu Bar */}
       <POSMenuBar
-        onOpenOrders={() => setShowOrdersModal(true)}
+        onOpenOrders={() => { refetch(); setShowOrdersModal(true); }}
         onOpenCash={() => {
           if (!isOnline) {
             setShowOfflineWarningModal(true);
@@ -1437,7 +1304,7 @@ SISTEMA ERP DURAN
         tabs={tabs}
         activeTabId={activeTabId}
         onTabChange={switchTab}
-        onTabClose={closeTab}
+        onTabClose={handleTabClose}
         onNewTab={createNewTab}
       />
       {activeOrderLocked && (
@@ -1462,6 +1329,9 @@ SISTEMA ERP DURAN
             onSelectClient={handleSelectClient}
             onPay={handleOpenPaymentModal}
             saveOrder={async (...args) => {
+              if (args[0]?.edit_of) {
+                throw new Error('Es una venta en edición: no se guarda aparte. Cóbrela para reemplazar la original, o ciérrela para dejar la original sin cambios');
+              }
               if (!(await ensureActiveOrderLock())) throw new Error('No se puede guardar sin el bloqueo exclusivo del pedido.');
               return saveOrder(...args);
             }}
@@ -1554,8 +1424,8 @@ SISTEMA ERP DURAN
             // Add warehouse distribution to payment data from localStorage
             const warehouseDistribution = JSON.parse(localStorage.getItem('warehouseDistribution') || '{}');
             paymentData.warehouseDistribution = warehouseDistribution;
-            
-            handlePayOrder(paymentData);
+
+            return handlePayOrder(paymentData);
           }}
         />
       )}

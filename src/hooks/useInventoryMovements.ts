@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
 import { InventoryMovement } from '../types';
+import { fetchAll } from '../utils/fetchAll';
 
 export function useInventoryMovements() {
   const [movements, setMovements] = useState<InventoryMovement[]>([]);
@@ -10,12 +11,13 @@ export function useInventoryMovements() {
   const fetchMovements = async () => {
     try {
       setLoading(true);
-      const { data, error } = await supabase
+      // Todas las filas (Supabase entrega 1000 por consulta), en orden de fecha y hora.
+      const data = await fetchAll<any>((from, to) => supabase
         .from('inventory_movements')
         .select('*')
-        .order('date', { ascending: false });
-
-      if (error) throw error;
+        .order('date', { ascending: false })
+        .order('created_at', { ascending: false })
+        .range(from, to));
 
       const formattedMovements: InventoryMovement[] = data.map(item => ({
         id: item.id,
@@ -25,7 +27,8 @@ export function useInventoryMovements() {
         quantity: item.quantity,
         date: item.date,
         reference: item.reference,
-        user: item.user_name
+        user: item.user_name,
+        created_at: item.created_at
       }));
 
       setMovements(formattedMovements);

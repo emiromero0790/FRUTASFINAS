@@ -24,7 +24,6 @@ import { PreciosVentas } from './pages/Ventas/Precios';
 import { Clientes } from './pages/Ventas/Clientes';
 import { ReportesVentas } from './pages/Ventas/Reportes';
 import { AnalisisResultados } from './pages/Ejecutivo/Analisis';
-import { CorteCaja } from './pages/Ejecutivo/CorteCaja';
 import { POSLayout } from './components/POS/POSLayout';
 import { HeaderOnly } from './components/POS/HeaderOnly';
 
@@ -43,8 +42,17 @@ import { ClientesCredito } from './pages/Ventas/ClientesCredito';
 import { ReporteCajas } from './pages/Ejecutivo/ReporteCajas';
 import { MovimientosEfectivo } from './pages/Contabilidad/MovimientosEfectivo';
 
+function SessionLoading() {
+  return (
+    <div className="min-h-screen flex items-center justify-center">
+      <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-orange-500"></div>
+    </div>
+  );
+}
+
 function POSRoute({ children }: { children: React.ReactNode }) {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, loading } = useAuth();
+  if (loading) return <SessionLoading />;
   return isAuthenticated ? <div className="min-h-screen">{children}</div> : <Navigate to="/login" replace />;
 }
 
@@ -56,8 +64,9 @@ function HeaderOnlyRoute({ children }: { children: React.ReactNode }) {
 }
 
 function PublicRoute({ children }: { children: React.ReactNode }) {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, loading } = useAuth();
   const loginSystem = localStorage.getItem('loginSystem'); // POS o ERP
+  if (loading) return <SessionLoading />;
 
   if (!isAuthenticated) return <>{children}</>;
 
@@ -70,8 +79,9 @@ function PublicRoute({ children }: { children: React.ReactNode }) {
 }
 
 function ProtectedERPRoute({ children }: { children: React.ReactNode }) {
-  const { isAuthenticated, user } = useAuth();
+  const { isAuthenticated, user, loading } = useAuth();
   const loginSystem = localStorage.getItem('loginSystem');
+  if (loading) return <SessionLoading />;
   
   if (!isAuthenticated) {
     return <Navigate to="/login" replace />;
@@ -267,11 +277,9 @@ function AppRoutes() {
           <AnalisisResultados />
         </ProtectedERPRoute>
       } />
-      <Route path="/ejecutivo/corte-caja" element={
-        <ProtectedERPRoute>
-          <CorteCaja />
-        </ProtectedERPRoute>
-      } />
+      {/* La pantalla anterior mostraba cortes de ejemplo (enero 2025). Los cortes
+          reales están en Reporte de Cajas. */}
+      <Route path="/ejecutivo/corte-caja" element={<Navigate to="/ejecutivo/reporte-cajas" replace />} />
       <Route path="/ejecutivo/reporte-cajas" element={
         <ProtectedERPRoute>
           <ReporteCajas />

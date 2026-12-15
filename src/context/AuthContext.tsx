@@ -38,6 +38,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [userPermissions, setUserPermissions] = useState<UserPermissions | null>(null);
   const [loading, setLoading] = useState(true);
+  // Mientras se recupera una sesión abierta al recargar la página.
+  const [restoring, setRestoring] = useState(true);
 
   // Auto-sync for user-related data
   useAutoSync({
@@ -312,33 +314,52 @@ const logout = async () => {
 
   // Check for existing session and listen for auth changes
   React.useEffect(() => {
+    // Al recargar la página (F5) se recupera la sesión que sigue abierta, para no
+    // perder el turno ni los pedidos en pestañas. "Cerrar sesión" la termina.
     const getSession = async () => {
       try {
         const { data: { session } } = await supabase.auth.getSession();
-        
-        // Always require fresh login - don't restore sessions
-        if (false && session?.user) {
+        if (session?.user && localStorage.getItem('loginSystem')) {
           const { data: userProfile } = await supabase
             .from('users')
             .select('*')
             .eq('auth_id', session.user.id)
             .single();
 
-          if (userProfile) {
+          const isERP = !window.location.pathname.startsWith('/pos');
+          const allowed = userProfile && (!isERP || userProfile.role === 'Admin' || userProfile.role === 'Administrador');
+          if (allowed) {
+            const permissions: UserPermissions = {
+              permiso_corte_normal: userProfile.permiso_corte_normal || false,
+              permiso_des_reimpresion_remisiones: userProfile.permiso_des_reimpresion_remisiones || false,
+              permiso_cancelaciones: userProfile.permiso_cancelaciones || false,
+              permiso_cobro_directo: userProfile.permiso_cobro_directo || false,
+              permiso_precio_libre: userProfile.permiso_precio_libre || false,
+              permiso_venta_sin_existencia: userProfile.permiso_venta_sin_existencia || false,
+              permiso_ventas_credito: userProfile.permiso_ventas_credito || false,
+              permiso_ventas_especiales: userProfile.permiso_ventas_especiales || false,
+              permiso_antipos: userProfile.permiso_antipos || false,
+              permiso_ver_imprimir_cortes: userProfile.permiso_ver_imprimir_cortes || false,
+              permiso_agregar_clientes: userProfile.permiso_agregar_clientes || false,
+              editar_ventas_pagadas: userProfile.editar_ventas_pagadas || false
+            };
             const userData: User = {
               id: userProfile.id,
               name: userProfile.name,
               email: userProfile.email,
               role: userProfile.role,
-              avatar: userProfile.avatar
+              avatar: userProfile.avatar,
+              ...permissions
             };
             setUser(userData);
+            setUserPermissions(permissions);
           }
         }
       } catch (error) {
         console.error('Session error:', error);
       } finally {
         setLoading(false);
+        setRestoring(false);
       }
     };
 
@@ -387,7 +408,7 @@ const logout = async () => {
       loginPOS,
       logout,
       isAuthenticated: !!user,
-      loading: false,
+      loading: restoring,
       hasPermission
     }}>
       {children}

@@ -43,7 +43,22 @@ export interface POSOrderItem {
 }
 
 export interface POSOrder {
+  /** 'temp-…' mientras no se guarda; después, el id de la venta. */
   id: string;
+  /** Id definitivo de la venta, asignado al crear el pedido. */
+  sale_id?: string;
+  /** Copia de una venta cobrada que se está editando. La original se cancela
+   *  solo cuando esta copia se cobra. */
+  edit_of?: {
+    id: string;
+    ref: string;
+    /** Cantidades que regresarán al inventario al cancelar la original. */
+    returns: Record<string, number>;
+  };
+  /** Importe de la venta, lo pagado y lo que falta (total es lo que falta cobrar). */
+  sale_total?: number;
+  amount_paid?: number;
+  remaining_balance?: number;
   client_id?: string;
   client_name: string;
   date: string;

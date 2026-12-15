@@ -3,6 +3,13 @@ import { X, Search, DollarSign, User, AlertCircle, Eye } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../context/AuthContext';
 import { formatDateMX } from '../../utils/timezone';
+import { newId, saleFolio } from '../../utils/ids';
+import { getMexicoCityDateString } from '../../utils/timezone';
+import { allocateByMethod, splitTender } from '../../utils/paymentSplit';
+import { addToRegister, insertCashIncome } from '../../utils/cashIncome';
+import { registerBankMovement } from '../../utils/bankMovement';
+
+const cents = (n: number) => Math.round((Number(n) || 0) * 100) / 100;
 
 interface CreditSale {
   id: string;
@@ -87,6 +94,9 @@ export function POSCreditPaymentsModal({ onClose, onPaymentProcessed }: POSCredi
   const [searchTerm, setSearchTerm] = useState('');
   const [loading, setLoading] = useState(true);
   const [isProcessingPayment, setIsProcessingPayment] = useState(false);
+  // Bloquea el segundo clic al instante y da un folio único a cada abono.
+  const processingRef = useRef(false);
+  const operationId = useRef(newId());
   
   // View states
   const [selectedClient, setSelectedClient] = useState<ClientDebt | null>(null);
@@ -226,7 +236,7 @@ export function POSCreditPaymentsModal({ onClose, onPaymentProcessed }: POSCredi
         const originalAmount = totalTagMatch ? parseFloat(totalTagMatch[1]) : Math.abs(monto);
         let totalUsed = 0;
 
-        const usagePattern = /\|USO:[^:]+:[^:]+:(\d+\.?\d*)/g;
+        const usagePattern = /\|USO:[^:]+:[^:]+:(-?\d+\.?\d*)/g;
         let match;
         while ((match = usagePattern.exec(descripcion)) !== null) {
           totalUsed += parseFloat(match[1]) || 0;
@@ -494,20 +504,16 @@ export function POSCreditPaymentsModal({ onClose, onPaymentProcessed }: POSCredi
     }, 0);
   }, [selectedAnticipos]);
 
-  const calculatePaymentTotal = () => {
-    const tarjetasTotal = paymentData.tarjetas.reduce((sum, t) => sum + t.importe, 0);
-    return paymentData.efectivo + 
-           tarjetasTotal + 
-           paymentData.cheque.monto + 
-           paymentData.transferencia.monto + 
-           totalValesSeleccionados + 
-           totalAnticiposSeleccionados -
-           paymentData.descuento.monto;
-  };
-
-  const paymentTotal = calculatePaymentTotal();
-  const porPagar = Math.max(0, totalToPay - paymentTotal);
-  const cambio = Math.max(0, paymentTotal - totalToPay);
+  // El cambio solo sale del efectivo. Lo que sobra de un vale se queda en el vale.
+  const tender = splitTender({
+    total: totalToPay,
+    cash: paymentData.efectivo,
+    exact: paymentData.tarjetas.reduce((sum, t) => sum + t.importe, 0) + paymentData.cheque.monto
+      + paymentData.transferencia.monto + totalAnticiposSeleccionados + paymentData.descuento.monto,
+    vales: totalValesSeleccionados
+  });
+  const porPagar = tender.missing;
+  const cambio = tender.change;
 
   // Add card payment
   const addCardPayment = () => {
@@ -535,12 +541,17 @@ export function POSCreditPaymentsModal({ onClose, onPaymentProcessed }: POSCredi
 
   // Process the payment
   const handleProcessPayment = async () => {
-    if (isProcessingPayment) return;
-    if (paymentTotal < totalToPay) {
+    if (processingRef.current) return;
+    if (tender.missing > 0) {
       alert('El monto total de pago es menor al total a pagar');
       return;
     }
+    if (tender.exactExceedsTotal) {
+      alert('Tarjeta, transferencia, cheque y anticipos no pueden sumar más que el abono: solo se da cambio de efectivo.');
+      return;
+    }
 
+    processingRef.current = true;
     setIsProcessingPayment(true);
     try {
       // Validate transfer has bank account selected
@@ -555,53 +566,90 @@ export function POSCreditPaymentsModal({ onClose, onPaymentProcessed }: POSCredi
         return;
       }
 
-      // Determine payment method for record
-      let paymentMethod = 'mixed';
-      if (paymentData.efectivo > 0 && paymentTotal === paymentData.efectivo) paymentMethod = 'cash';
-      else if (paymentData.tarjetas.length > 0 && paymentTotal === paymentData.tarjetas.reduce((s, t) => s + t.importe, 0)) paymentMethod = 'card';
-      else if (paymentData.transferencia.monto > 0 && paymentTotal === paymentData.transferencia.monto) paymentMethod = 'transfer';
-      else if (paymentData.cheque.monto > 0 && paymentTotal === paymentData.cheque.monto) paymentMethod = 'check';
+      const cardAmount = cents(paymentData.tarjetas.reduce((sum, t) => sum + t.importe, 0));
+      const transferAmount = cents(paymentData.transferencia.monto || 0);
+      const chequeAmount = cents(paymentData.cheque.monto || 0);
+      const anticipoAmount = cents(totalAnticiposSeleccionados);
+      const discountAmount = cents(paymentData.descuento.monto || 0);
+      const netCashReceived = tender.cashApplied;
+
+      // Los saldos se leen otra vez: otra caja pudo haber cobrado estas ventas.
+      const selections = saleSelections.filter(s => s.selected && s.amount_to_pay > 0);
+      const { data: freshSales, error: freshError } = await supabase
+        .from('sales')
+        .select('id, total, amount_paid, remaining_balance')
+        .in('id', selections.map(s => s.sale_id));
+      if (freshError) throw freshError;
+      const stale = selections.find(sel => {
+        const fresh = freshSales?.find((f: any) => f.id === sel.sale_id);
+        return !fresh || sel.amount_to_pay > Number(fresh.remaining_balance || 0) + 0.005;
+      });
+      if (stale) {
+        alert(`El saldo de la venta #${saleFolio(stale.sale_id)} cambió. Revise los saldos y vuelva a intentarlo.`);
+        await fetchCreditSales();
+        setShowPaymentModal(false);
+        setViewMode('list');
+        return;
+      }
+
+      // Cada venta guarda cuánto se pagó con cada forma de pago.
+      const methodRows = allocateByMethod(
+        selections.map(s => ({ id: s.sale_id, amount: s.amount_to_pay })),
+        [
+          { method: 'vale', amount: tender.valeApplied },
+          { method: 'anticipo', amount: anticipoAmount },
+          { method: 'descuento', amount: discountAmount },
+          { method: 'transfer', amount: transferAmount },
+          { method: 'card', amount: cardAmount },
+          { method: 'cheque', amount: chequeAmount },
+          { method: 'cash', amount: netCashReceived }
+        ]
+      );
+      const reference = `ABN-${saleFolio(operationId.current)}`;
 
       // Calculate total payment to deduct from client balance
       let totalPaymentAmount = 0;
 
       // Process each selected sale
-      for (const selection of saleSelections.filter(s => s.selected && s.amount_to_pay > 0)) {
-        const sale = selectedClient?.sales.find(s => s.id === selection.sale_id);
+      for (const selection of selections) {
+        const sale = freshSales!.find((f: any) => f.id === selection.sale_id);
         if (!sale) continue;
 
-        // Calculate new amounts
-        const newAmountPaid = sale.amount_paid + selection.amount_to_pay;
-        const newRemainingBalance = Math.max(0, sale.original_total - newAmountPaid);
+        const newAmountPaid = cents(Number(sale.amount_paid || 0) + selection.amount_to_pay);
+        const newRemainingBalance = Math.max(0, cents(Number(sale.total || 0) - newAmountPaid));
         const newStatus = newRemainingBalance <= 0.01 ? 'paid' : 'pending';
 
-        // Create payment record
-        const { error: paymentError } = await supabase
-          .from('payments')
-          .insert({
-            sale_id: sale.id,
-            amount: selection.amount_to_pay,
-            payment_method: paymentMethod,
-            reference: `PAY-${Date.now().toString().slice(-6)}`,
-            created_by: user?.id
-          });
-
+        const rows = methodRows.filter(r => r.id === sale.id).map(r => ({
+          sale_id: sale.id,
+          amount: r.amount,
+          payment_method: r.method,
+          reference,
+          date: getMexicoCityDateString(),
+          created_by: user?.id
+        }));
+        const { error: paymentError } = await supabase.from('payments').insert(rows);
         if (paymentError) {
           console.error('Error creating payment:', paymentError);
           throw paymentError;
         }
 
-        // Update sale
-        const { error: updateError } = await supabase
+        // Solo se actualiza si nadie más cambió la venta desde que se leyó.
+        const { data: updated, error: updateError } = await supabase
           .from('sales')
           .update({
             amount_paid: newAmountPaid,
             remaining_balance: newRemainingBalance,
             status: newStatus
           })
-          .eq('id', sale.id);
+          .eq('id', sale.id)
+          .eq('amount_paid', sale.amount_paid)
+          .select('id');
 
         if (updateError) throw updateError;
+        if (!updated?.length) {
+          await supabase.from('payments').delete().eq('sale_id', sale.id).eq('reference', reference);
+          throw new Error(`La venta #${saleFolio(sale.id)} se cobró en otra caja al mismo tiempo. Revise su saldo.`);
+        }
 
         // Accumulate total payment for client balance update
         totalPaymentAmount += selection.amount_to_pay;
@@ -625,108 +673,66 @@ export function POSCreditPaymentsModal({ onClose, onPaymentProcessed }: POSCredi
         }
       }
 
-      // Record cash movement ONLY for cash payment (affects cash register)
-      // Net cash = efectivo minus any change that must be returned
-      // Change is returned from cash, so: netCash = efectivo - cambio
-      const netCashReceived = Math.max(0, paymentData.efectivo - cambio);
-      const transferAmount = paymentData.transferencia.monto || 0;
-      const cardAmount = paymentData.tarjetas.reduce((sum, t) => sum + t.importe, 0) || 0;
-      
+      // Entrada de efectivo (solo lo que se queda en caja, ya sin el cambio).
       if (netCashReceived > 0) {
-        const { error: cashMoveError } = await supabase
-          .from('cash_movements')
-          .insert({
-            tipo: 'ingreso',
-            monto: netCashReceived,
-            cargo: 'Abono a Crédito',
-            descripcion: `Abono a crédito de ${selectedClient?.client_name} - Efectivo${cambio > 0 ? ` (Cambio: $${cambio.toFixed(2)})` : ''}`,
-            usuario: user?.name || 'Sistema',
-            numero_caja: 'CAJA-01',
-            fecha: new Date().toISOString().split('T')[0],
-            created_at: new Date().toISOString()
-          });
-        
-        if (cashMoveError) {
-          console.error('Error registrando movimiento de caja:', cashMoveError);
-        } else {
-          console.log('Movimiento de caja registrado:', netCashReceived);
-        }
+        const { error: cashMoveError } = await insertCashIncome({
+          monto: netCashReceived,
+          cargo: 'Abono a Crédito',
+          descripcion: `Abono a crédito de ${selectedClient?.client_name} - Efectivo${tender.change > 0 ? ` (Cambio: $${tender.change.toFixed(2)})` : ''} - ${reference}`,
+          usuario: user?.name || 'Sistema',
+          numero_caja: 'CAJA-01',
+          fecha: getMexicoCityDateString()
+        });
+        if (cashMoveError) console.error('Error registrando movimiento de caja:', cashMoveError);
       }
-      
-      // Update cash register with separated totals (cash, card, transfer)
-      // This ensures Expected Cash only counts actual cash received
+
+      // Totales de la caja abierta de este usuario.
       if (netCashReceived > 0 || transferAmount > 0 || cardAmount > 0) {
-        // Find active cash register for current user
-        const { data: activeCashRegister, error: registerError } = await supabase
+        const { data: activeCashRegister } = await supabase
           .from('cash_registers')
-          .select('id, total_cash, total_card, total_transfer')
+          .select('id')
           .eq('user_id', user?.id)
-          .is('closed_at', null)
+          .eq('status', 'open')
           .order('opened_at', { ascending: false })
           .limit(1)
           .maybeSingle();
-        
-        if (activeCashRegister && !registerError) {
-          const newTotalCash = (activeCashRegister.total_cash || 0) + netCashReceived;
-          const newTotalCard = (activeCashRegister.total_card || 0) + cardAmount;
-          const newTotalTransfer = (activeCashRegister.total_transfer || 0) + transferAmount;
-          
-          const { error: updateRegisterError } = await supabase
-            .from('cash_registers')
-            .update({
-              total_cash: newTotalCash,
-              total_card: newTotalCard,
-              total_transfer: newTotalTransfer
-            })
-            .eq('id', activeCashRegister.id);
-          
-          if (updateRegisterError) {
-            console.error('Error updating cash register totals:', updateRegisterError);
-          } else {
-            console.log(`💰 Cash register updated for credit payment: cash=$${netCashReceived}, card=$${cardAmount}, transfer=$${transferAmount}`);
+
+        if (activeCashRegister) {
+          try {
+            await addToRegister(activeCashRegister.id, { cash: netCashReceived, card: cardAmount, transfer: transferAmount });
+          } catch (registerError) {
+            console.error('Error updating cash register totals:', registerError);
+            alert('El abono se guardó, pero no se sumó a la caja. Avise al administrador antes de hacer el corte.');
           }
         }
       }
 
-      // Handle multiple anticipo deductions - update description only, NOT monto
-      // The monto must remain unchanged so ERP total income is correct
+      // Anticipos: se agrega la marca de uso sin cambiar el monto original.
       for (const selection of selectedAnticipos) {
         const anticipo = clientAnticipos.find(a => a.id === selection.id);
         if (anticipo && selection.amountToUse > 0) {
-          // Fetch current description to append usage info
           const { data: currentAnticipo } = await supabase
             .from('cash_movements')
             .select('descripcion')
             .eq('id', selection.id)
             .single();
           
-          const usageDate = new Date().toISOString().split('T')[0];
-          // Use the specific amount selected, not the full remaining amount
-          const usageInfo = `|USO:ABONO:${usageDate}:${selection.amountToUse.toFixed(2)}`;
-          const newDescription = (currentAnticipo?.descripcion || '') + usageInfo;
-          
+          const usageInfo = `|USO:ABONO:${getMexicoCityDateString()}:${selection.amountToUse.toFixed(2)}`;
           await supabase
             .from('cash_movements')
-            .update({ descripcion: newDescription })
+            .update({ descripcion: (currentAnticipo?.descripcion || '') + usageInfo })
             .eq('id', selection.id);
         }
       }
 
-      // Handle multiple vale deductions — subtract ONLY what was actually applied to the debt
-      const nonValeApplied =
-        netCashReceived +
-        transferAmount +
-        cardAmount +
-        (paymentData.cheque.monto || 0) +
-        selectedAnticipos.reduce((s, a) => s + (a.amountToUse || 0), 0);
-      let remainingValeNeed = Math.max(0, parseFloat((totalPaymentAmount - nonValeApplied).toFixed(2)));
-
+      // Vales: se descuenta solo lo aplicado a la deuda; el resto se queda en el vale.
+      let remainingValeNeed = tender.valeApplied;
       for (const valeId of selectedVales) {
         const vale = clientVales.find(v => v.id === valeId);
         if (vale && remainingValeNeed > 0) {
           const usedAmount = Math.min(vale.disponible, remainingValeNeed);
-          const newDisponible = Math.max(0, parseFloat((vale.disponible - usedAmount).toFixed(2)));
-          remainingValeNeed = Math.max(0, parseFloat((remainingValeNeed - usedAmount).toFixed(2)));
+          const newDisponible = Math.max(0, cents(vale.disponible - usedAmount));
+          remainingValeNeed = Math.max(0, cents(remainingValeNeed - usedAmount));
           await supabase
             .from('vales_devolucion')
             .update({
@@ -737,31 +743,20 @@ export function POSCreditPaymentsModal({ onClose, onPaymentProcessed }: POSCredi
         }
       }
 
-      // Record bank transaction for transfers/checks (doesn't affect cash register)
-      if (paymentData.transferencia.monto > 0) {
-        await supabase
-          .from('bank_transactions')
-          .insert({
-            bank_account_id: paymentData.transferencia.cuenta_receptora_id,
-            type: 'income',
-            amount: paymentData.transferencia.monto,
-            description: `Abono a crédito de ${selectedClient?.client_name} - Transferencia`,
-            reference: `TRANS-${Date.now().toString().slice(-6)}`,
-            created_by: user?.id
-          });
+      // Transferencias y cheques entran a la cuenta de banco elegida.
+      const transferBank = bankAccounts.find(b => b.id === paymentData.transferencia.cuenta_receptora_id);
+      if (transferAmount > 0 && transferBank) {
+        await registerBankMovement({
+          id: newId(), account: transferBank, tipo: 'deposito', monto: transferAmount,
+          concepto: `Abono a crédito de ${selectedClient?.client_name} - Transferencia`, referencia: reference
+        });
       }
-
-      if (paymentData.cheque.monto > 0) {
-        await supabase
-          .from('bank_transactions')
-          .insert({
-            bank_account_id: paymentData.cheque.cuenta_receptora_id,
-            type: 'income',
-            amount: paymentData.cheque.monto,
-            description: `Abono a crédito de ${selectedClient?.client_name} - Cheque ${paymentData.cheque.numero_cuenta_pago}`,
-            reference: `CHK-${Date.now().toString().slice(-6)}`,
-            created_by: user?.id
-          });
+      const chequeBank = bankAccounts.find(b => b.id === paymentData.cheque.cuenta_receptora_id);
+      if (chequeAmount > 0 && chequeBank) {
+        await registerBankMovement({
+          id: newId(), account: chequeBank, tipo: 'deposito', monto: chequeAmount,
+          concepto: `Abono a crédito de ${selectedClient?.client_name} - Cheque ${paymentData.cheque.numero_cuenta_pago}`.trim(), referencia: reference
+        });
       }
 
       // Print receipt
@@ -786,6 +781,8 @@ export function POSCreditPaymentsModal({ onClose, onPaymentProcessed }: POSCredi
       console.error('Error processing payment:', err);
       alert('Error al procesar el pago: ' + (err instanceof Error ? err.message : 'Error desconocido'));
     } finally {
+      processingRef.current = false;
+      operationId.current = newId();
       setIsProcessingPayment(false);
     }
   };
@@ -799,7 +796,7 @@ export function POSCreditPaymentsModal({ onClose, onPaymentProcessed }: POSCredi
     const remainingBalance = selectedClient ? Math.max(0, selectedClient.total_debt - totalToPay) : 0;
     
     // Generate reference number
-    const refNumber = `ABN-${Date.now().toString().slice(-8)}`;
+    const refNumber = `ABN-${saleFolio(operationId.current)}`;
     
     // Get bank account names for transfer/cheque
     const transferAccount = paymentData.transferencia.cuenta_receptora_id 
@@ -847,7 +844,8 @@ ${paymentData.transferencia.monto > 0 ? `  Transferencia: $${paymentData.transfe
      Cta. Receptora: ${transferAccount ? `${transferAccount.banco} - ${transferAccount.numero_cuenta}` : 'N/A'}` : ''}
 ${totalValesSeleccionados > 0 ? `  Vales (${selectedVales.length}): $${totalValesSeleccionados.toFixed(2)}` : ''}
 ${totalAnticiposSeleccionados > 0 ? `  Anticipos (${selectedAnticipos.length}): $${totalAnticiposSeleccionados.toFixed(2)}` : ''}
-${cambio > 0 ? `  Cambio: $${cambio.toFixed(2)}` : ''}
+${cambio > 0 ? `  Cambio (efectivo): $${cambio.toFixed(2)}` : ''}
+${tender.valeRemaining > 0 ? `  Saldo restante del vale: $${tender.valeRemaining.toFixed(2)} (no se entrega en efectivo)` : ''}
 ${unpaidSales.length > 0 ? `
 DEUDAS PENDIENTES:
 FOLIO           DEBE
@@ -1652,8 +1650,14 @@ Atendio: ${user?.name || 'Usuario POS'}
                     ${porPagar.toFixed(2)}
                   </span>
                 </div>
+                {tender.valeRemaining > 0 && (
+                  <div className="text-lg">
+                    <span className="text-gray-600">SALDO RESTANTE DEL VALE:</span>
+                    <span className="ml-2 font-bold text-blue-600">${tender.valeRemaining.toFixed(2)}</span>
+                  </div>
+                )}
                 <div className="text-lg">
-                  <span className="text-gray-600">CAMBIO:</span>
+                  <span className="text-gray-600">CAMBIO (EFECTIVO):</span>
                   <span className="ml-2 font-bold text-green-600">${cambio.toFixed(2)}</span>
                 </div>
               </div>

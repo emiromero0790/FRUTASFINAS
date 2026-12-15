@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
 import './index.css';
+import { AppDialogs, confirmDialog, notify } from './components/Common/AppDialogs';
 import { registerSW } from 'virtual:pwa-register';
 
 if ('serviceWorker' in navigator) {
@@ -14,9 +15,12 @@ if ('serviceWorker' in navigator) {
   });
 }
 
+// Los avisos del sistema ya no detienen la pantalla con la ventana del navegador.
+window.alert = notify;
+
 const updateSW = registerSW({
-  onNeedRefresh() {
-    if (confirm('Nueva versión disponible. ¿Actualizar ahora?')) {
+  async onNeedRefresh() {
+    if (await confirmDialog({ title: 'Nueva versión disponible', message: '¿Actualizar ahora?', confirmLabel: 'Actualizar', cancelLabel: 'Después' })) {
       updateSW(true);
     }
   },
@@ -40,5 +44,6 @@ const updateSW = registerSW({
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />
+    <AppDialogs />
   </StrictMode>
 );

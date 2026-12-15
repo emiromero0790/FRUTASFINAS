@@ -47,6 +47,7 @@ const menuItems = [
     title: 'Contabilidad - Gastos',
     items: [
       { name: 'Cuentas Bancarias', path: '/contabilidad/catalogos', icon: Settings },
+      { name: 'Movimientos Bancarios', path: '/contabilidad/bancarios', icon: TrendingUp },
       { name: 'Registro de Gastos', path: '/contabilidad/gastos', icon: CreditCard },
       { name: 'Movimientos de efectivo POS', path: '/contabilidad/movimientos-efectivo', icon: Calculator },
       { name: 'Reporte de Gastos', path: '/contabilidad/reporte-gastos', icon: FileText },

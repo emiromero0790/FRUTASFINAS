@@ -38,6 +38,15 @@ export const getMexicoCityDateString = (): string => {
   return `${year}-${month}-${day}`;
 };
 
+/** Día local (YYYY-MM-DD) de un Date. No usar toISOString() para esto: da el
+ *  día en hora UTC y después de las 6 pm de México regresa el día siguiente. */
+export const toDateString = (date: Date): string =>
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+
+/** Día en hora de México (YYYY-MM-DD) de una fecha guardada en UTC. */
+export const toMexicoDateString = (value: string | Date): string =>
+  new Date(value).toLocaleDateString('en-CA', { timeZone: 'America/Mexico_City' });
+
 export const getMexicoCityISOString = (): string => {
   const mexicoDate = getMexicoCityDate();
   return mexicoDate.toISOString();

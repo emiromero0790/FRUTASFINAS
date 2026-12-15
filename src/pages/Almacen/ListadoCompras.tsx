@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import { getMexicoCityDateString } from '../../utils/timezone';
 import { Card } from '../../components/Common/Card';
 import { DataTable } from '../../components/Common/DataTable';
 import { usePurchaseOrders } from '../../hooks/usePurchaseOrders';
@@ -511,10 +512,10 @@ export function ListadoCompras() {
             product_name: newDetalle.producto,
             type: 'salida',
             quantity: originalQuantity,
-            date: new Date().toISOString().split('T')[0],
+            date: getMexicoCityDateString(),
             reference: `Edición de compra - Cambio de almacén (salida)`,
-            user: user?.name || 'Sistema',
-            warehouse_id: originalWarehouseId
+            user_name: user?.name || 'Sistema',
+            created_by: user?.id || null
           });
 
         // Entrada al nuevo almacén
@@ -525,10 +526,10 @@ export function ListadoCompras() {
             product_name: newDetalle.producto,
             type: 'entrada',
             quantity: newDetalle.cantidad,
-            date: new Date().toISOString().split('T')[0],
+            date: getMexicoCityDateString(),
             reference: `Edición de compra - Cambio de almacén (entrada)`,
-            user: user?.name || 'Sistema',
-            warehouse_id: newWarehouseId
+            user_name: user?.name || 'Sistema',
+            created_by: user?.id || null
           });
 
       } else {
@@ -584,11 +585,10 @@ export function ListadoCompras() {
               product_name: newDetalle.producto,
               type: movementType,
               quantity: movementQuantity,
-              date: new Date().toISOString().split('T')[0],
+              date: getMexicoCityDateString(),
               reference: `EDIT-COMPRA-${editingCompra.id.slice(-6)}`,
               user_name: user?.name || 'Usuario',
-              created_by: user?.id,
-              warehouse_id: originalWarehouseId
+              created_by: user?.id
             });
         }
       }
@@ -628,7 +628,7 @@ export function ListadoCompras() {
         .insert({
           concept: `Compra de ${newDetalle.producto} - ${selectedSupplier.name}`,
           amount: newDetalle.importe,
-          date: new Date().toISOString().split('T')[0],
+          date: getMexicoCityDateString(),
           category: 'Compras de Mercancía',
           bank_account: 'Efectivo',
           description: `Compra de ${newDetalle.cantidad} ${newDetalle.unidad_medida} de ${newDetalle.producto} del proveedor ${selectedSupplier.name}. Costo unitario: $${newDetalle.costo_unitario.toFixed(2)}`
@@ -729,7 +729,23 @@ export function ListadoCompras() {
     await processSave();
   };
   
+  // Un doble clic (o confirmar el aviso de costo mientras ya se guardaba) registraba
+  // la compra dos veces: doble entrada en inventario y doble gasto.
+  const savingRef = useRef(false);
+  const [saving, setSaving] = useState(false);
   const processSave = async () => {
+    if (savingRef.current) return;
+    savingRef.current = true;
+    setSaving(true);
+    try {
+      await processSaveOnce();
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
+    }
+  };
+
+  const processSaveOnce = async () => {
     try {
       const selectedSupplier = proveedores.find(s => s.id === newDetalle.proveedor_id);
       if (!selectedSupplier) {
@@ -870,7 +886,7 @@ export function ListadoCompras() {
       const orderData = {
         supplier_id: newDetalle.proveedor_id,
         supplier_name: selectedSupplier.name,
-        date: new Date().toISOString().split('T')[0],
+        date: getMexicoCityDateString(),
         total: newDetalle.importe,
         status: 'received' as const,
         items: [{
@@ -892,7 +908,7 @@ export function ListadoCompras() {
           product_name: newDetalle.producto,
           type: 'entrada',
           quantity: newDetalle.cantidad,
-          date: new Date().toISOString().split('T')[0],
+          date: getMexicoCityDateString(),
           reference: `COMPRA-${warehouseData.nombre}-${Date.now().toString().slice(-6)}`,
           user_name: 'Sistema Compras'
         });
@@ -903,7 +919,7 @@ export function ListadoCompras() {
         .insert({
           concept: `Compra de ${newDetalle.producto} - ${selectedSupplier.name}`,
           amount: newDetalle.importe,
-          date: new Date().toISOString().split('T')[0],
+          date: getMexicoCityDateString(),
           category: 'Compras de Mercancía',
           bank_account: 'Efectivo',
           description: `Compra de ${newDetalle.cantidad} ${newDetalle.unidad_medida} de ${newDetalle.producto} del proveedor ${selectedSupplier.name}. Almacén de destino: ${warehouseData.nombre}. Costo unitario: $${newDetalle.costo_unitario.toFixed(2)}`
@@ -1554,9 +1570,10 @@ export function ListadoCompras() {
                 </button>
                 <button
                   type="submit"
-                  className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+                  disabled={saving}
+                  className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  Guardar
+                  {saving ? 'Guardando…' : 'Guardar'}
                 </button>
               </div>
             </form>

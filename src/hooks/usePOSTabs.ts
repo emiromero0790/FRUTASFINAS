@@ -24,12 +24,42 @@ export function usePOSTabs() {
   const tabsRef = useRef(tabs);
   tabsRef.current = tabs;
 
-  // Initialize with first tab
+  // Las pestañas se guardan en esta ventana del navegador (sessionStorage): al
+  // recargar la página (F5) se recuperan los pedidos que estaban en captura.
+  const storageKey = `posTabs:${user?.id || 'anon'}`;
+
+  // Initialize with first tab (or the ones saved before a reload)
   useEffect(() => {
     if (tabs.length === 0) {
+      try {
+        const saved = JSON.parse(sessionStorage.getItem(storageKey) || 'null');
+        const savedTabs: OrderTab[] = Array.isArray(saved?.tabs)
+          ? saved.tabs.filter((t: any) => t && t.id && t.order && Array.isArray(t.order.items))
+          : [];
+        if (savedTabs.length > 0) {
+          const activeId = savedTabs.some(t => t.id === saved.activeTabId) ? saved.activeTabId : savedTabs[0].id;
+          setTabs(savedTabs.map(t => ({ ...t, isActive: t.id === activeId, isLocked: false, lockedBy: undefined })));
+          setActiveTabId(activeId);
+          return;
+        }
+      } catch {
+        // Datos guardados dañados: se empieza con una pestaña nueva.
+      }
       createNewTab();
     }
   }, []);
+
+  useEffect(() => {
+    if (tabs.length === 0) return;
+    try {
+      sessionStorage.setItem(storageKey, JSON.stringify({
+        activeTabId,
+        tabs: tabs.map(t => ({ id: t.id, order: t.order, isActive: t.isActive, hasUnsavedChanges: t.hasUnsavedChanges }))
+      }));
+    } catch {
+      // Sin espacio en el navegador: no se guardan, pero el punto de venta sigue funcionando.
+    }
+  }, [tabs, activeTabId, storageKey]);
 
   const createNewTab = useCallback(() => {
     const newOrder = initializeOrder('Cliente General', null);

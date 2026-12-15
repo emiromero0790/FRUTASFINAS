@@ -4,6 +4,27 @@ import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../context/AuthContext';
 import { useSales } from '../../hooks/useSales';
 import { getMexicoCityDate, getMexicoCityDateString, formatDateMX } from '../../utils/timezone';
+import { saleFolio } from '../../utils/ids';
+
+/** Crea la remisión con el mismo folio de la venta (REM-XXXXXX). Si otra venta ya
+ *  usa esos 6 caracteres, se usa un folio más largo; si esta venta ya tiene
+ *  remisión, se regresa su folio en `existing` y no se crea otra. */
+const insertRemision = async (saleId: string, row: Record<string, any>) => {
+  const attempt = (code: string) => supabase
+    .from('remisiones')
+    .insert({ ...row, folio: `VTA-${code}`, folio_remision: `REM-${code}` })
+    .select()
+    .single();
+  let result = await attempt(saleFolio(saleId));
+  if (result.error?.code === '23505') {
+    const { data: found } = await supabase
+      .from('remisiones').select('folio_remision').eq('sale_id', saleId).maybeSingle();
+    if (found) return { data: null as any, error: null, existing: found.folio_remision as string };
+    result = await attempt(saleId.replace(/-/g, '').slice(-10).toUpperCase());
+  }
+  return { data: result.data as any, error: result.error, existing: null as string | null };
+};
+
 
 interface Remision {
   id: string;
@@ -231,14 +252,9 @@ export function POSRemisionesModal({ onClose }: POSRemisionesModalProps) {
     }
 
     setSaving(true);
-    const uniqueRemisionFolio = `REM-${Date.now().toString().slice(-6)}`;
 
     try {
-      const { data, error } = await supabase
-        .from('remisiones')
-        .insert({
-          folio: `VTA-${Date.now().toString().slice(-6)}`,
-          folio_remision: uniqueRemisionFolio,
+      const { data, error, existing } = await insertRemision(selectedSaleId, {
           sale_id: selectedSaleId,
           fecha: selectedSale.date,
           created_at: selectedSale.created_at || undefined,
@@ -253,10 +269,12 @@ export function POSRemisionesModal({ onClose }: POSRemisionesModalProps) {
           vendedor: user?.name || 'Usuario',
           cajero: user?.name || 'Usuario',
           observaciones: (selectedSale as any).observations || ''
-        })
-        .select()
-        .single();
+        });
 
+      if (existing) {
+        alert(`Esta venta ya tiene la remisión ${existing}. Búsquela en el historial.`);
+        return;
+      }
       if (error) throw error;
 
       // Supabase ignores created_at on INSERT — patch it immediately with the sale's timestamp
@@ -268,7 +286,7 @@ export function POSRemisionesModal({ onClose }: POSRemisionesModalProps) {
       const newRemisionData: Remision = {
         id: data.id,
         folio: data.folio,
-        folio_remision: uniqueRemisionFolio,
+        folio_remision: data.folio_remision,
         fecha: data.fecha,
         created_at: saleCreatedAt || data.created_at,
         importe: data.importe,
@@ -287,7 +305,7 @@ export function POSRemisionesModal({ onClose }: POSRemisionesModalProps) {
 
       setRemisiones(prev => [newRemisionData, ...prev]);
       setSelectedSaleId(null);
-      alert(`Remisión ${uniqueRemisionFolio} creada exitosamente`);
+      alert(`Remisión ${data.folio_remision} creada exitosamente`);
     } catch (err) {
       console.error('Error creating remision:', err);
       alert('Error al crear la remisión');
@@ -368,18 +386,12 @@ export function POSRemisionesModal({ onClose }: POSRemisionesModalProps) {
     const sale = sales.find(s => s.id === saleId);
     if (!sale) return;
     
-    const autoFolio = `REM-${Date.now().toString().slice(-6)}`;
     const saleObservations = (sale as any).observations || '';
-    
+
     setSaving(true);
-    const uniqueRemisionFolio = `${autoFolio}-${Date.now().toString().slice(-6)}`;
 
     try {
-      const { data, error } = await supabase
-        .from('remisiones')
-        .insert({
-          folio: `VTA-${Date.now().toString().slice(-6)}`,
-          folio_remision: uniqueRemisionFolio,
+      const { data, error, existing } = await insertRemision(saleId, {
           sale_id: saleId,
           fecha: sale.date,
           created_at: sale.created_at || undefined,
@@ -394,10 +406,12 @@ export function POSRemisionesModal({ onClose }: POSRemisionesModalProps) {
           vendedor: user?.name || 'Usuario',
           cajero: user?.name || 'Usuario',
           observaciones: saleObservations
-        })
-        .select()
-        .single();
+        });
 
+      if (existing) {
+        alert(`Esta venta ya tiene la remisión ${existing}. Búsquela en el historial.`);
+        return;
+      }
       if (error) throw error;
 
       // Supabase ignores created_at on INSERT — patch it immediately with the sale's timestamp
@@ -409,7 +423,7 @@ export function POSRemisionesModal({ onClose }: POSRemisionesModalProps) {
       const newRemisionData: Remision = {
         id: data.id,
         folio: data.folio,
-        folio_remision: uniqueRemisionFolio,
+        folio_remision: data.folio_remision,
         fecha: data.fecha,
         created_at: saleCreatedAt || data.created_at,
         importe: data.importe,
@@ -428,7 +442,7 @@ export function POSRemisionesModal({ onClose }: POSRemisionesModalProps) {
 
       setRemisiones(prev => [newRemisionData, ...prev]);
       setSelectedSaleId(null);
-      alert(`Remisión ${uniqueRemisionFolio} creada exitosamente`);
+      alert(`Remisión ${data.folio_remision} creada exitosamente`);
     } catch (err) {
       console.error('Error creating remision:', err);
       alert('Error al crear la remisión automáticamente');
@@ -805,7 +819,7 @@ export function POSRemisionesModal({ onClose }: POSRemisionesModalProps) {
                     </label>
                     <input
                       type="text"
-                      value={`REM-${Date.now().toString().slice(-6)}`}
+                      value={selectedSaleId ? `REM-${saleFolio(selectedSaleId)}` : '—'}
                       readOnly
                       className="w-full px-3 py-2 border border-gray-300 rounded-lg bg-gray-100 text-gray-700 font-mono"
                     />
