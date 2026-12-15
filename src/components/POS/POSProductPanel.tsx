@@ -40,6 +40,9 @@ export function POSProductPanel({
   const [showZeroStock, setShowZeroStock] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const tableRef = useRef<HTMLDivElement>(null);
+  // Si el producto se eligió con las flechas. Con el buscador vacío, Enter solo
+  // agrega si se eligió así: un Enter de más no mete el primer producto del catálogo.
+  const pickedWithArrowsRef = useRef(false);
 
   useEffect(() => {
     setQuantityInput(quantity === 0 ? '' : String(Number(quantity.toFixed(3))));
@@ -83,17 +86,21 @@ export function POSProductPanel({
 
       if (e.key === 'ArrowDown') {
         e.preventDefault();
+        pickedWithArrowsRef.current = true;
         setSelectedIndex(prev => Math.min(prev + 1, filteredProducts.length - 1));
       } else if (e.key === 'ArrowUp') {
         e.preventDefault();
+        pickedWithArrowsRef.current = true;
         setSelectedIndex(prev => Math.max(prev - 1, 0));
       } else if (e.key === 'Enter' && filteredProducts[selectedIndex]) {
         e.preventDefault();
+        if (!searchTerm.trim() && !pickedWithArrowsRef.current) return;
         if (!selectedClient) {
           alert('Debe seleccionar un cliente antes de agregar productos');
           return;
         }
         onAddProduct(filteredProducts[selectedIndex]);
+        pickedWithArrowsRef.current = false;
       } else if (e.key === '+') {
         e.preventDefault();
         onQuantityChange(Math.round((quantity + STEP) * 1000) / 1000);
@@ -105,7 +112,7 @@ export function POSProductPanel({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [filteredProducts, selectedIndex, quantity, onQuantityChange, onAddProduct, selectedClient]);
+  }, [filteredProducts, selectedIndex, quantity, onQuantityChange, onAddProduct, selectedClient, searchTerm]);
 
   // Auto-scroll to selected item
   useEffect(() => {
@@ -120,6 +127,7 @@ export function POSProductPanel({
   // Reset selection when search changes
   useEffect(() => {
     setSelectedIndex(0);
+    pickedWithArrowsRef.current = false;
   }, [searchTerm]);
 
   const getPriceForLevel = (product: POSProduct, level: 1 | 2 | 3 | 4 | 5) => {

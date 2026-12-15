@@ -336,6 +336,16 @@ export function POSLayout() {
     };
   }, [currentOrder, showPaymentModal, showWarehouseModal]);
 
+  // Después de agregar un producto, el buscador queda vacío y listo para la
+  // siguiente búsqueda. Con mouse y teclado el cursor vuelve al buscador; en
+  // pantallas táctiles no, para no abrir el teclado en cada producto.
+  const clearProductSearch = () => {
+    setSearchTerm('');
+    if (window.matchMedia?.('(pointer: fine)').matches) {
+      setTimeout(() => document.getElementById('product-search')?.focus(), 0);
+    }
+  };
+
   const handleAddProduct = (product: POSProduct) => {
     try {
       if (quantity > 0) {
@@ -371,6 +381,7 @@ export function POSLayout() {
             );
             updateActiveOrder(updatedOrder);
             setQuantity(1); // Reset quantity after adding
+            clearProductSearch();
           } catch (err) {
             alert(err instanceof Error ? err.message : 'Error al agregar producto');
           }
@@ -1390,6 +1401,7 @@ SISTEMA ERP DURAN
                   );
                   updateActiveOrder(updatedOrder);
                   setQuantity(1); // Reset quantity after adding
+                  clearProductSearch();
                 } catch (err) {
                   alert(err instanceof Error ? err.message : 'Error al agregar producto');
                 }
@@ -1478,6 +1490,7 @@ SISTEMA ERP DURAN
                 finalUnitPrice
               );
               updateActiveOrder(updatedOrder);
+              clearProductSearch();
             } catch (err) {
               alert(err instanceof Error ? err.message : 'Error al agregar producto');
             }
