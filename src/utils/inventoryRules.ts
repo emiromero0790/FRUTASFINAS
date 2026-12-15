@@ -27,6 +27,11 @@ export function warehouseFromExpenseDescription(description: string | null | und
   return match ? match[1].trim() : null;
 }
 
+/** Precio con impuestos, redondeado a centavos. */
+export function priceWithTax(price: number, taxRate: number): number {
+  return Math.round((Number(price) || 0) * (1 + (Number(taxRate) || 0) / 100) * 100) / 100;
+}
+
 /** Precios sugeridos para un producto nuevo: 30% sobre el costo y escalones de 10%. */
 export function suggestedPrices(cost: number) {
   const base = (Number(cost) || 0) * 1.3;

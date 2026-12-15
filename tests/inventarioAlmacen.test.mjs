@@ -18,6 +18,7 @@ const {
   warehouseFromPurchaseReference,
   warehouseFromExpenseDescription,
   suggestedPrices,
+  priceWithTax,
   transferMovements
 } = await load('inventoryRules.ts');
 
@@ -52,6 +53,12 @@ test('los precios sugeridos solo dependen del costo', () => {
   assert.equal(Number(p.precio1.toFixed(2)), 58.5);
   assert.equal(Number(p.precio2.toFixed(2)), 64.35);
   assert.equal(Number(p.precio5.toFixed(2)), 81.9);
+});
+
+test('el precio con IVA sale del precio 1 y se redondea a centavos', () => {
+  assert.equal(priceWithTax(1.3, 16), 1.51);
+  assert.equal(priceWithTax(6.5, 16), 7.54);
+  assert.equal(priceWithTax(0, 16), 0);
 });
 
 test('un traspaso deja salida y entrada con el nombre del producto', () => {

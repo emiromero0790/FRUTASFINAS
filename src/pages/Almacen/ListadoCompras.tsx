@@ -13,6 +13,7 @@ import { Plus, Edit, FileText, Trash2, ChevronLeft, ChevronRight, SkipForward, X
 import { formatDateMX } from '../../utils/timezone';
 import { confirmDialog } from '../../components/Common/AppDialogs';
 import {
+  priceWithTax,
   purchaseReference,
   suggestedPrices,
   warehouseFromExpenseDescription,
@@ -233,7 +234,7 @@ export function ListadoCompras() {
             costo_unitario: firstItem.cost || 0,
             importe: firstItem.total || 0,
             lista: productData?.category || '',
-            precio_iva: productData?.price1 || 0,
+            precio_iva: priceWithTax(productData?.price1 || 0, 16),
             tasa_impuestos: 16,
             ieps: 0,
             promedio_precio: false,
@@ -1079,19 +1080,20 @@ export function ListadoCompras() {
         updated.importe = updated.cantidad * updated.costo_unitario;
       }
       
-      // Calcular precio con IVA
       if (field === 'costo_unitario' || field === 'tasa_impuestos') {
-        const sugeridos = suggestedPrices(updated.costo_unitario);
-        updated.precio_iva = sugeridos.precio1 * (1 + updated.tasa_impuestos / 100);
-
         // Los precios sugeridos solo se ponen en un producto nuevo (o sin precios).
         // En un producto que ya existe se conservan sus precios actuales; si se
         // quieren cambiar, se escriben a mano.
         if (!isExistingProduct(updated.producto) || !updated.precio1) {
-          Object.assign(updated, sugeridos);
+          Object.assign(updated, suggestedPrices(updated.costo_unitario));
         }
       }
-      
+
+      // Precio IVA: el Precio 1 que realmente queda, más impuestos.
+      if (field === 'costo_unitario' || field === 'tasa_impuestos' || field === 'precio1') {
+        updated.precio_iva = priceWithTax(updated.precio1, updated.tasa_impuestos);
+      }
+
       return updated;
     });
   };
