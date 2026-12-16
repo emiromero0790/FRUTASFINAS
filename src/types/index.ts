@@ -110,11 +110,13 @@ export interface InventoryMovement {
 export type PuestoEmpleado = 
   | 'AUXILIAR ADMINISTRATIVO'
   | 'AUXILIAR PRODUCCION'
+  | 'CHOFER'
   | 'DIRECTOR'
   | 'GERENTE'
   | 'JEFE DE DEPARTAMENTO'
   | 'OPERADOR'
-  | 'SUPERVISOR';
+  | 'SUPERVISOR'
+  | 'VENDEDOR';
 
 export interface Empleado {
   id: string;

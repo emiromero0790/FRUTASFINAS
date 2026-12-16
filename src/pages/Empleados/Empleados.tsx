@@ -16,11 +16,13 @@ interface EmpleadoFormProps {
 const PUESTOS: PuestoEmpleado[] = [
   'AUXILIAR ADMINISTRATIVO',
   'AUXILIAR PRODUCCION',
+  'CHOFER',
   'DIRECTOR',
   'GERENTE',
   'JEFE DE DEPARTAMENTO',
   'OPERADOR',
-  'SUPERVISOR'
+  'SUPERVISOR',
+  'VENDEDOR'
 ];
 
 function EmpleadoForm({ empleado, onSave, onCancel }: EmpleadoFormProps) {

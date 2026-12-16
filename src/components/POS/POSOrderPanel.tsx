@@ -7,6 +7,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useEmpleados } from '../../hooks/useEmpleados';
 import { supabase } from '../../lib/supabase';
 import { formatDateMX } from '../../utils/timezone';
+import { staffForRole, staffName } from '../../utils/staffRoles';
 
 // Cantidad de una partida del carrito. Guarda lo que se va escribiendo ("0", "0.")
 // para poder llegar a 0.5, y solo manda cantidades mayores a 0. Las flechas
@@ -95,6 +96,9 @@ export function POSOrderPanel({
 }: POSOrderPanelProps) {
   const { user } = useAuth();
   const { empleados } = useEmpleados();
+  // Chofer: empleados con puesto CHOFER; Vendedor: con puesto VENDEDOR.
+  const choferes = staffForRole(empleados, 'CHOFER');
+  const vendedores = staffForRole(empleados, 'VENDEDOR');
   const [showClientModal, setShowClientModal] = useState(false);
   const [searchClient, setSearchClient] = useState('');
   const [selectedClientIdx, setSelectedClientIdx] = useState(0);
@@ -761,8 +765,12 @@ SISTEMA ERP DURAN
             className="w-full bg-white border border-orange-200 text-gray-900 px-1 py-0.5 sm:py-1 rounded-md text-[10px] sm:text-xs focus:outline-none focus:ring-1 focus:ring-orange-500"
           >
             <option value="">Sin chofer</option>
-            {empleados.map(empleado => (
-              <option key={empleado.id} value={`${empleado.nombre} ${empleado.apellido_paterno}`}>
+            {/* Un pedido guardado conserva su chofer aunque ya no tenga ese puesto. */}
+            {driver && !choferes.some(e => staffName(e) === driver) && (
+              <option value={driver}>{driver}</option>
+            )}
+            {choferes.map(empleado => (
+              <option key={empleado.id} value={staffName(empleado)}>
                 {empleado.nombre} {empleado.apellido_paterno} {empleado.apellido_materno}
               </option>
             ))}
@@ -776,8 +784,11 @@ SISTEMA ERP DURAN
             className="w-full bg-white border border-orange-200 text-gray-900 px-1 py-0.5 sm:py-1 rounded-md text-[10px] sm:text-xs focus:outline-none focus:ring-1 focus:ring-orange-500"
           >
             <option value="">Sin vendedor</option>
-            {empleados.map(empleado => (
-              <option key={empleado.id} value={`${empleado.nombre} ${empleado.apellido_paterno}`}>
+            {seller && !vendedores.some(e => staffName(e) === seller) && (
+              <option value={seller}>{seller}</option>
+            )}
+            {vendedores.map(empleado => (
+              <option key={empleado.id} value={staffName(empleado)}>
                 {empleado.nombre} {empleado.apellido_paterno} {empleado.apellido_materno}
               </option>
             ))}
