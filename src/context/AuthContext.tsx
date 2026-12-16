@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, ReactNode } from 'react';
 import { User } from '../types';
-import { supabase, signInWithEmail, signOut, getCurrentUser } from '../lib/supabase';
+import { supabase, signInWithEmail, signOut, getCurrentUser, PAGE_SYSTEM } from '../lib/supabase';
+import { markLoggedIn, markLoggedOut, wasLoggedIn } from '../utils/appSystem';
 import { useAutoSync } from '../hooks/useAutoSync';
 import { Database } from '../types/database';
 import { saveOfflineSession, getOfflineSession, clearOfflineSession } from '../db/indexeddb';
@@ -88,6 +89,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           // Only Admin or Administrador can access ERS/ERP
           if (userProfile.role !== 'Admin' && userProfile.role !== 'Administrador') {
             console.log('ERS access denied for role:', userProfile.role);
+            // No dejar guardada en el ERP la sesión de alguien sin acceso.
+            await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
             setLoading(false);
             return false;
           }
@@ -115,6 +118,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             editar_ventas_pagadas: userProfile.editar_ventas_pagadas || false
           };
           
+          markLoggedIn('ERP');
           setUser(userData);
           setUserPermissions(permissions);
           setLoading(false);
@@ -198,6 +202,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             editar_ventas_pagadas: userProfile.editar_ventas_pagadas || false
           };
           
+          markLoggedIn('POS');
           setUser(userData);
           setUserPermissions(permissions);
           
@@ -282,8 +287,8 @@ const logout = async () => {
     await clearOfflineSession();
     console.log('🗑️ Sesión offline eliminada');
 
-    // Elimina la info del sistema (POS o ERP)
-    localStorage.removeItem('loginSystem');
+    // Solo se cierra el sistema de esta página; el otro sigue abierto.
+    markLoggedOut(PAGE_SYSTEM);
 
     // Redirige al login limpiamente
     window.location.href = '/login';
@@ -296,7 +301,7 @@ const logout = async () => {
       console.error('Error clearing offline session:', e);
     }
     // Forzar redirección incluso si hay error
-    localStorage.removeItem('loginSystem');
+    markLoggedOut(PAGE_SYSTEM);
     window.location.href = '/login';
   }
 };
@@ -319,14 +324,14 @@ const logout = async () => {
     const getSession = async () => {
       try {
         const { data: { session } } = await supabase.auth.getSession();
-        if (session?.user && localStorage.getItem('loginSystem')) {
+        if (session?.user && wasLoggedIn(PAGE_SYSTEM)) {
           const { data: userProfile } = await supabase
             .from('users')
             .select('*')
             .eq('auth_id', session.user.id)
             .single();
 
-          const isERP = !window.location.pathname.startsWith('/pos');
+          const isERP = PAGE_SYSTEM === 'ERP';
           const allowed = userProfile && (!isERP || userProfile.role === 'Admin' || userProfile.role === 'Administrador');
           if (allowed) {
             const permissions: UserPermissions = {

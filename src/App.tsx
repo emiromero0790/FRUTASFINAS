@@ -4,6 +4,8 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 import { OnlineStatusProvider } from './context/OnlineStatusContext';
 import { Layout } from './components/Layout/Layout';
 import { LoginForm } from './components/Auth/LoginForm';
+import { PAGE_SYSTEM } from './lib/supabase';
+import { AppSystem, wasLoggedIn } from './utils/appSystem';
 
 // Pages
 import { Dashboard } from './pages/Ejecutivo/Dashboard';
@@ -50,8 +52,22 @@ function SessionLoading() {
   );
 }
 
+// Cada página trabaja con la sesión de un solo sistema. Si se llega por dentro de la
+// app a una ruta del otro sistema, se recarga para usar la sesión correcta.
+function ReloadIntoSystem() {
+  React.useEffect(() => {
+    window.location.replace(window.location.pathname + window.location.search);
+  }, []);
+  return <SessionLoading />;
+}
+
+function isOtherSystem(system: AppSystem) {
+  return PAGE_SYSTEM !== system;
+}
+
 function POSRoute({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, loading } = useAuth();
+  if (isOtherSystem('POS')) return <ReloadIntoSystem />;
   if (loading) return <SessionLoading />;
   return isAuthenticated ? <div className="min-h-screen">{children}</div> : <Navigate to="/login" replace />;
 }
@@ -59,19 +75,18 @@ function POSRoute({ children }: { children: React.ReactNode }) {
 function HeaderOnlyRoute({ children }: { children: React.ReactNode }) {
   const { isAuthenticated } = useAuth();
   // Allow access to header-only if user was authenticated in main window
-  const wasAuthenticated = localStorage.getItem('loginSystem');
+  const wasAuthenticated = wasLoggedIn('POS');
   return (isAuthenticated || wasAuthenticated) ? <div className="min-h-screen">{children}</div> : <Navigate to="/login" replace />;
 }
 
 function PublicRoute({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, loading } = useAuth();
-  const loginSystem = localStorage.getItem('loginSystem'); // POS o ERP
   if (loading) return <SessionLoading />;
 
   if (!isAuthenticated) return <>{children}</>;
 
-  // Redirige según el sistema guardado
-  if (loginSystem === 'POS') {
+  // Redirige al sistema de esta pestaña
+  if (PAGE_SYSTEM === 'POS') {
     return <Navigate to="/pos" replace />;
   }
 
@@ -79,16 +94,12 @@ function PublicRoute({ children }: { children: React.ReactNode }) {
 }
 
 function ProtectedERPRoute({ children }: { children: React.ReactNode }) {
-  const { isAuthenticated, user, loading } = useAuth();
-  const loginSystem = localStorage.getItem('loginSystem');
+  const { isAuthenticated, loading } = useAuth();
+  if (isOtherSystem('ERP')) return <ReloadIntoSystem />;
   if (loading) return <SessionLoading />;
   
+  // La sesión del ERP solo la abre un administrador (al entrar y al recargar).
   if (!isAuthenticated) {
-    return <Navigate to="/login" replace />;
-  }
-  
-  // Only allow ERP access if user logged in through ERP system or is Admin
-  if (loginSystem === 'POS' && user?.role !== 'Admin') {
     return <Navigate to="/login" replace />;
   }
   
@@ -288,7 +299,7 @@ function AppRoutes() {
       
       {/* Placeholder routes for remaining modules */}
       
-      <Route path="/" element={<Navigate to="/ejecutivo/dashboard" />} />
+      <Route path="/" element={<Navigate to={PAGE_SYSTEM === 'POS' ? '/pos' : '/ejecutivo/dashboard'} />} />
     </Routes>
   );
 }

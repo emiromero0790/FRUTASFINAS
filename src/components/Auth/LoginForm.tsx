@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { Eye, EyeOff, Lock, Mail, UserPlus, ShoppingCart, Package, BarChart3, Users, Shield, Zap, TrendingUp, Database, Clock, Building2, Briefcase, Monitor } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { PAGE_SYSTEM } from '../../lib/supabase';
+import { rememberTabSystem } from '../../utils/appSystem';
 
 type SystemType = 'ERP' | 'POS';
 
@@ -12,7 +14,15 @@ export function LoginForm() {
   const [isCreatingUsers, setIsCreatingUsers] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
-  const [selectedSystem, setSelectedSystem] = useState<SystemType>('ERP');
+  // Cada sistema tiene su propia sesión: esta pantalla entra al sistema de la pestaña.
+  const selectedSystem: SystemType = PAGE_SYSTEM;
+  const setSelectedSystem = (system: SystemType) => {
+    if (system === PAGE_SYSTEM) return;
+    // Cambiar de sistema recarga la pantalla con la sesión del otro; si ya está
+    // abierta en este navegador, entra directo.
+    rememberTabSystem(system);
+    window.location.reload();
+  };
   
   const { login, loginPOS } = useAuth();
 
@@ -22,9 +32,6 @@ export function LoginForm() {
   setError('');
 
   try {
-    // Guarda el sistema seleccionado
-    localStorage.setItem('loginSystem', selectedSystem); // 👈 Guardamos ERP o POS
-
     const success = selectedSystem === 'POS' 
       ? await loginPOS(email, password)
       : await login(email, password);

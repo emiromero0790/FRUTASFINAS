@@ -1,8 +1,17 @@
 import { createClient } from '@supabase/supabase-js';
 import { Database } from '../types/database';
+import { AppSystem, authStorageKey, rememberTabSystem, readTabSystem, resolvePageSystem, wasLoggedIn } from '../utils/appSystem';
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
+
+/** Sistema de esta página (ERP o POS). Cada uno tiene su propia sesión guardada. */
+export const PAGE_SYSTEM: AppSystem = resolvePageSystem(
+  window.location.pathname,
+  readTabSystem(),
+  wasLoggedIn('POS') && !wasLoggedIn('ERP') ? 'POS' : 'ERP'
+);
+rememberTabSystem(PAGE_SYSTEM);
 
 let supabase: any;
 let getCurrentUser: () => Promise<any>;
@@ -78,6 +87,7 @@ if (!supabaseUrl || !supabaseAnonKey) {
 } else {
   supabase = createClient<Database>(supabaseUrl, supabaseAnonKey, {
     auth: {
+      storageKey: authStorageKey(supabaseUrl, PAGE_SYSTEM),
       autoRefreshToken: true,
       persistSession: true,
       detectSessionInUrl: true
@@ -92,7 +102,8 @@ if (!supabaseUrl || !supabaseAnonKey) {
   };
 
   signOut = async () => {
-    const { error } = await supabase.auth.signOut();
+    // Solo esta sesión: no cierra el otro sistema ni otras computadoras del mismo usuario.
+    const { error } = await supabase.auth.signOut({ scope: 'local' });
     if (error) throw error;
   };
 
