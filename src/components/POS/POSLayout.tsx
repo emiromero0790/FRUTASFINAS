@@ -336,13 +336,16 @@ export function POSLayout() {
     };
   }, [currentOrder, showPaymentModal, showWarehouseModal]);
 
-  // Después de agregar un producto, el buscador queda vacío y listo para la
-  // siguiente búsqueda. Con mouse y teclado el cursor vuelve al buscador; en
+  // Después de agregar un producto, la cantidad y el buscador quedan vacíos para
+  // el siguiente. Con mouse y teclado el cursor vuelve a la cantidad; en
   // pantallas táctiles no, para no abrir el teclado en cada producto.
+  const [productAddedCount, setProductAddedCount] = useState(0);
   const clearProductSearch = () => {
     setSearchTerm('');
+    setQuantity(1);
+    setProductAddedCount(count => count + 1);
     if (window.matchMedia?.('(pointer: fine)').matches) {
-      setTimeout(() => document.getElementById('product-search')?.focus(), 0);
+      setTimeout(() => document.getElementById('product-quantity')?.focus(), 0);
     }
   };
 
@@ -1409,6 +1412,7 @@ SISTEMA ERP DURAN
             }}
             onGetEffectivePrice={getEffectivePrice}
             selectedClient={selectedClient}
+            resetSignal={productAddedCount}
           />
         </div>
       </fieldset>

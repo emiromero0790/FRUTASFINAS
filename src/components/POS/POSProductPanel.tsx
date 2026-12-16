@@ -16,6 +16,8 @@ interface POSProductPanelProps {
   onEditProduct?: (product: POSProduct) => void;
   onGetEffectivePrice?: (product: POSProduct, level: 1 | 2 | 3 | 4 | 5) => number;
   selectedClient?: { default_price_level: 1 | 2 | 3 | 4 | 5 } | null;
+  /** Cambia cada vez que se agrega un producto: la cantidad vuelve a quedar vacía. */
+  resetSignal?: number;
 }
 
 export function POSProductPanel({
@@ -30,12 +32,15 @@ export function POSProductPanel({
   onProductSelect,
   onEditProduct,
   onGetEffectivePrice,
-  selectedClient
+  selectedClient,
+  resetSignal
 }: POSProductPanelProps) {
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [showEditModal, setShowEditModal] = useState(false);
   const [editingProduct, setEditingProduct] = useState<POSProduct | null>(null);
-  const [quantityInput, setQuantityInput] = useState(quantity === 0 ? '' : String(quantity));
+  // Vacío = 1. El campo muestra "CANTIDAD" hasta que se escribe un número.
+  const [quantityInput, setQuantityInput] = useState(quantity === 0 || quantity === 1 ? '' : String(quantity));
+  const quantityInputRef = useRef<HTMLInputElement>(null);
   const STEP = 0.5;
   const [showZeroStock, setShowZeroStock] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -45,8 +50,17 @@ export function POSProductPanel({
   const pickedWithArrowsRef = useRef(false);
 
   useEffect(() => {
-    setQuantityInput(quantity === 0 ? '' : String(Number(quantity.toFixed(3))));
+    // Mientras se escribe en el campo no se toca lo escrito.
+    if (document.activeElement === quantityInputRef.current) return;
+    setQuantityInput(prev =>
+      quantity === 0 || (quantity === 1 && prev === '') ? '' : String(Number(quantity.toFixed(3)))
+    );
   }, [quantity]);
+
+  // Después de agregar un producto, la cantidad queda vacía para la siguiente compra.
+  useEffect(() => {
+    setQuantityInput('');
+  }, [resetSignal]);
 
   // Use client's default price level or fallback to selectedPriceLevel
   const effectivePriceLevel = selectedClient?.default_price_level || selectedPriceLevel;
@@ -162,16 +176,20 @@ export function POSProductPanel({
         {/* Controls */}
         <div className="grid grid-cols-12 gap-1 sm:gap-2 lg:gap-3">
           {/* Quantity */}
-          <div className="col-span-2 sm:col-span-1">
+          <div className="col-span-3 sm:col-span-2">
             <label className="block text-orange-50 text-[10px] sm:text-xs mb-0.5 sm:mb-1 font-medium">Cant.</label>
             <input
+              ref={quantityInputRef}
+              id="product-quantity"
               type="text"
               inputMode="decimal"
+              placeholder="CANTIDAD"
               value={quantityInput}
               onChange={(e) => {
                 const val = e.target.value;
                 if (val === '' || val === '.') {
                   setQuantityInput(val);
+                  if (val === '') onQuantityChange(1);
                   return;
                 }
                 // Allow any positive decimal up to 3 decimal places (e.g. 0.333, 0.5, 1.25)
@@ -187,15 +205,23 @@ export function POSProductPanel({
                 const raw = parseFloat(e.target.value);
                 if (isNaN(raw) || raw <= 0) {
                   onQuantityChange(1);
-                  setQuantityInput('1');
+                  setQuantityInput('');
                 } else {
                   const normalized = parseFloat(raw.toFixed(3));
                   onQuantityChange(normalized);
                   setQuantityInput(String(normalized));
                 }
               }}
+              onKeyDown={(e) => {
+                // Enter pasa a la búsqueda del producto.
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  searchInputRef.current?.focus();
+                  searchInputRef.current?.select();
+                }
+              }}
               onFocus={(e) => e.target.select()}
-              className="w-full bg-white border-2 border-orange-400 text-gray-900 px-1 py-1 sm:py-1.5 rounded-lg text-center font-bold text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
+              className="w-full bg-white border-2 border-orange-400 text-gray-900 px-1 py-1 sm:py-1.5 rounded-lg text-center font-bold text-xs sm:text-sm placeholder:text-gray-400 placeholder:font-semibold placeholder:text-[10px] sm:placeholder:text-xs focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
             />
           </div>
 
