@@ -102,3 +102,26 @@ export function wrapText(text: string, width: number = TICKET_WIDTH): string[] {
   if (line) lines.push(line);
   return lines;
 }
+
+const ITEM_NUMBERS = /^([\d.,]+)\s+([\d.,]+)\s+([\d.,]+)\s+\$\s*([\d.,]+)\s+\$\s*([\d.,]+)$/;
+
+/** Lee los productos de un ticket guardado con el formato P.BRUTO/TARA/P.NETO
+ *  (renglón con el nombre y renglón con los números). La cantidad es el P.NETO. */
+export function parseTicketItemLines(lines: string[]): Array<{ qty: string; name: string; unitPrice: string; total: string }> {
+  const start = lines.findIndex(line => /^P\.BRUTO\s+TARA\s+P\.NETO/i.test(line.trim()));
+  if (start === -1) return [];
+  const items: Array<{ qty: string; name: string; unitPrice: string; total: string }> = [];
+  let name: string | null = null;
+  for (let i = start + 1; i < lines.length; i++) {
+    const line = lines[i].trim();
+    if (!line || /^[-=*]{3,}$/.test(line) || /^(CAJAS|SUBTOTAL|TOTAL|DESCUENTO):/i.test(line)) break;
+    const numbers = line.match(ITEM_NUMBERS);
+    if (numbers && name !== null) {
+      items.push({ qty: numbers[3], name, unitPrice: numbers[4], total: numbers[5] });
+      name = null;
+    } else {
+      name = line;
+    }
+  }
+  return items;
+}

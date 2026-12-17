@@ -1646,7 +1646,6 @@ ${new Date().toLocaleString('es-MX')}
     const driver = order.driver && order.driver.trim() ? order.driver : 'Sin chofer';
     const seller = order.seller && order.seller.trim() ? order.seller : 'Sin vendedor';
     const route = order.route && order.route.trim() ? order.route : 'Sin ruta';
-    const userAvatar = user?.avatar || 'Sin avatar';
 
     // Calculate due date (one month from today)
     const dueDate = new Date();
@@ -1660,54 +1659,52 @@ ${new Date().toLocaleString('es-MX')}
     const initialPayment = Math.max(0, actualAmountToPay - creditPortion);
     const amountInWords = toAmountInWords(creditPortion);
 
-    const header = (copyLabel: string) => `
-DURAN ERP - PUNTO DE VENTA
-==========================
-CAJA: ${user?.name || 'POS'}
-PEPINO 18-19, CENTRAL DE ABASTOS,
-MORELIA, MICHOACAN CP 58118
-4433336812 Y 4434270991 WHATS: 4437334131
-EMAIL: administracion@duranfrutasfinas.com
-
-COMPROBANTE DE VENTA A CREDITO
-*** ${copyLabel} ***
-
-ID VENTA: ${order.sale_id || order.id}
-FOLIO: ${(order.sale_id || order.id).slice(-6).toUpperCase()}
-FECHA: ${formatDateMX(new Date())}
-HORA: ${new Date().toLocaleTimeString('es-MX')}
-
-CLIENTE: ${order.client_name}
-
-PRODUCTOS:
---------------------------
-${ticketItemsText(order.items)}
---------------------------
-
-SUBTOTAL: $${order.items.reduce((s, i) => s + i.total, 0).toFixed(2)}
-${order.discount_total > 0 ? `DESCUENTO: -$${order.discount_total.toFixed(2)}\n` : ''}TOTAL: $${actualAmountToPay.toFixed(2)}
-
-${initialPayment > 0.004
-  ? `METODO DE PAGO: MIXTO CON CREDITO\nPAGO INICIAL: $${initialPayment.toFixed(2)}\nSALDO A CREDITO: $${creditPortion.toFixed(2)}`
-  : `METODO DE PAGO: CREDITO\nSALDO A CREDITO: $${creditPortion.toFixed(2)}`}
-${isAlreadyPaid ? `PAGADO ANTES: $${amountPaid.toFixed(2)}\n` : ''}
-OBSERVACIONES: ${observations || 'ninguna'}
-CHOFER: ${driver || 'Sin chofer'}
-VENDEDOR: ${seller || 'Sin vendedor'}
-RUTA: ${route || 'Sin ruta'}
-
-LE ATENDIO: ${user?.name || 'Usuario'}
-AVATAR: ${userAvatar}
-`;
+    // Encabezado compacto, sin renglones vacíos. Cada dato va en su propio
+    // renglón (CAJA:, FOLIO:, FECHA:, CHOFER:...) porque la reimpresión y la
+    // vista de ventas canceladas los leen así.
+    const center = (text: string) => text.padStart(Math.floor((TICKET_WIDTH + text.length) / 2));
+    const separator = '-'.repeat(TICKET_WIDTH);
+    const header = (copyLabel: string) => [
+      center('DURAN ERP - PUNTO DE VENTA'),
+      `CAJA: ${user?.name || 'POS'}`,
+      'PEPINO 18-19, CENTRAL DE ABASTOS,',
+      'MORELIA, MICHOACAN CP 58118',
+      '4433336812 Y 4434270991 WHATS: 4437334131',
+      'EMAIL: administracion@duranfrutasfinas.com',
+      '='.repeat(TICKET_WIDTH),
+      center('COMPROBANTE DE VENTA A CREDITO'),
+      center(`*** ${copyLabel} ***`),
+      `ID VENTA: ${order.sale_id || order.id}`,
+      `FOLIO: ${(order.sale_id || order.id).slice(-6).toUpperCase()}`,
+      `FECHA: ${formatDateMX(new Date())}`,
+      `HORA: ${new Date().toLocaleTimeString('es-MX')}`,
+      `CLIENTE: ${order.client_name}`,
+      separator,
+      ticketItemsText(order.items),
+      separator,
+      `SUBTOTAL: $${order.items.reduce((s, i) => s + i.total, 0).toFixed(2)}`,
+      ...(order.discount_total > 0 ? [`DESCUENTO: -$${order.discount_total.toFixed(2)}`] : []),
+      `TOTAL: $${actualAmountToPay.toFixed(2)}`,
+      ...(initialPayment > 0.004
+        ? ['METODO DE PAGO: MIXTO CON CREDITO', `PAGO INICIAL: $${initialPayment.toFixed(2)}`, `SALDO A CREDITO: $${creditPortion.toFixed(2)}`]
+        : ['METODO DE PAGO: CREDITO', `SALDO A CREDITO: $${creditPortion.toFixed(2)}`]),
+      ...(isAlreadyPaid ? [`PAGADO ANTES: $${amountPaid.toFixed(2)}`] : []),
+      separator,
+      `OBSERVACIONES: ${observations || 'ninguna'}`,
+      `CHOFER: ${driver || 'Sin chofer'}`,
+      `VENDEDOR: ${seller || 'Sin vendedor'}`,
+      `RUTA: ${route || 'Sin ruta'}`,
+      `LE ATENDIO: ${user?.name || 'Usuario'}`,
+      ...(user?.avatar ? [`AVATAR: ${user.avatar}`] : [])
+    ].join('\n');
 
     // Copia del cliente: se la lleva el cliente, sin pagaré.
-    const clientTicketContent = `${header('COPIA CLIENTE')}
-*** VENTA A CREDITO ***
-CONSERVE ESTE COMPROBANTE
-==========================
-${new Date().toLocaleString('es-MX')}
-SISTEMA ERP DURAN
-    `;
+    const clientTicketContent = [
+      header('COPIA CLIENTE'),
+      '='.repeat(TICKET_WIDTH),
+      center('CONSERVE ESTE COMPROBANTE'),
+      center('SISTEMA ERP DURAN')
+    ].join('\n');
 
     // Copia de caja: el cliente firma el pagaré y se queda en el negocio.
     // El pagaré va en renglones completos y con poco espacio para que el
@@ -1723,7 +1720,7 @@ SISTEMA ERP DURAN
       .join('\n');
     const cajaTicketContent = `${header('COPIA CAJA')}
 ${'='.repeat(TICKET_WIDTH)}
-PAGARE
+${center('PAGARE')}
 ${wrapText('EXPEDIDO EN: PEPINO 18-19, CENTRAL DE ABASTOS, MORELIA, MORELIA, MICHOACAN CP 58118.').join('\n')}
 ${pagareText}
 FECHA DE VENCIMIENTO: ${dueDateStr.toUpperCase()}
@@ -1733,9 +1730,8 @@ ________________________________
 FIRMA
 ${signer}
 ${'='.repeat(TICKET_WIDTH)}
-ARCHIVO INTERNO CAJA - CONTROL DE CREDITOS
-${new Date().toLocaleString('es-MX')}
-SISTEMA ERP DURAN
+${center('ARCHIVO INTERNO CAJA - CONTROL DE CREDITOS')}
+${center('SISTEMA ERP DURAN')}
     `;
 
     if (printTicket) {

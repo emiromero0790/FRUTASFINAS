@@ -8,7 +8,7 @@ import { getTicketDataForSale, ParsedTicketData } from '../../utils/ticketParser
 import { formatDateMX, getMexicoCityDateString } from '../../utils/timezone';
 import { removeSale } from '../../utils/saleRemoval';
 import { askConfirm, confirmDialog } from '../Common/AppDialogs';
-import { ticketItemsText } from '../../utils/ticketItems';
+import { ticketItemsText, parseTicketItemLines } from '../../utils/ticketItems';
 
 type DateFilter = 'hoy' | 'semana' | 'mes' | 'todo' | 'rango';
 
@@ -1520,6 +1520,8 @@ return (
             if (m) products.push({ qty: m[1], name: m[2].trim(), unitPrice: m[3], total: m[4] });
           }
         }
+        // Tickets con el formato P.BRUTO / TARA / P.NETO (diciembre 2026).
+        if (prodHeaderIdx === -1) products.push(...parseTicketItemLines(lines));
         // Capture everything from the METODO DE PAGO / PAGO line to the end of the payment block.
         // This grabs DESGLOSE DE PAGO, VALES APLICADOS, VAL-XXXXX, TOTAL VALES, TARJETA, etc.
         const paymentLines: string[] = [];

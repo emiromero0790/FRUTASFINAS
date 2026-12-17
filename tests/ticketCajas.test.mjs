@@ -62,3 +62,16 @@ test('el pagaré se acomoda en renglones del ancho del ticket sin cortar palabra
   assert.equal(renglones.join(' '), texto);
   assert.ok(renglones.length <= 4);
 });
+
+test('la vista de ventas canceladas lee los productos del ticket nuevo', () => {
+  const texto = t.ticketItemsText([
+    { product_name: 'MANZANA DELICIA', quantity: 110.5, unit_price: 34, total: 3757, tara: 12.5, cajas: 5 },
+    { product_name: 'ALFAJOR', quantity: 3.4, unit_price: 78, total: 265.2 },
+  ]);
+  const lineas = ['CLIENTE: PRUEBA QA', '-----', ...texto.split('\n'), '-----', 'SUBTOTAL: $4022.20'];
+  assert.deepEqual(t.parseTicketItemLines(lineas), [
+    { qty: '110.5', name: '5 Cj - MANZANA DELICIA', unitPrice: '34.00', total: '3757.00' },
+    { qty: '3.4', name: 'ALFAJOR', unitPrice: '78.00', total: '265.20' },
+  ]);
+  assert.deepEqual(t.parseTicketItemLines(['CANT.   PRODUCTO', '1.000 AJO $ 95.00 $ 95.00']), []);
+});
