@@ -20,7 +20,11 @@ export function POSTaraModal({ product, quantity, priceLevel, client, onClose, o
   // Texto del campo Cantidad de Cajas: empieza en 1 y, al entrar al campo, el
   // 1 queda seleccionado para que lo que se escriba lo reemplace.
   const [cajasText, setCajasText] = useState('1');
-  const cantidadCajas = Math.max(1, parseInt(cajasText) || 1);
+  // SIN TARA también lleva cajas (no descuentan peso) y ahí se permite 0.
+  const isSinTara = selectedTara?.nombre === 'SIN TARA/VENTA POR PIEZA';
+  const minCajas = isSinTara ? 0 : 1;
+  const cajasEscritas = parseInt(cajasText);
+  const cantidadCajas = Number.isNaN(cajasEscritas) ? 1 : Math.max(minCajas, cajasEscritas);
   const [currentPriceLevel, setCurrentPriceLevel] = useState<1 | 2 | 3 | 4 | 5>(1);
   const [taraInputValue, setTaraInputValue] = useState('');
   const taraInputRef = useRef<HTMLInputElement>(null);
@@ -59,6 +63,11 @@ export function POSTaraModal({ product, quantity, priceLevel, client, onClose, o
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [selectedTara, pesoBruto, cantidadCajas, currentPriceLevel]);
 
+  // 0 cajas solo aplica a SIN TARA: al cambiar a una tara con cajas, vuelve a 1.
+  useEffect(() => {
+    if (!isSinTara && cajasText.trim() !== '' && parseInt(cajasText) === 0) setCajasText('1');
+  }, [isSinTara]);
+
   const handleTaraInput = (value: string) => {
     setTaraInputValue(value);
     const num = parseInt(value);
@@ -85,7 +94,6 @@ export function POSTaraModal({ product, quantity, priceLevel, client, onClose, o
     }
   };
 
-  const isSinTara = selectedTara?.nombre === 'SIN TARA/VENTA POR PIEZA';
   const pesoTaraTotal = selectedTara && !isSinTara ? selectedTara.peso * cantidadCajas : 0;
   const pesoNeto = pesoBruto - pesoTaraTotal;
   const precioKilo = product.prices[`price${currentPriceLevel}`] || 0;
@@ -138,9 +146,9 @@ export function POSTaraModal({ product, quantity, priceLevel, client, onClose, o
       finalUnitPrice
     };
     
-    // Sin tara no hay cajas: la venta es por pieza o por kilo suelto.
+    // Sin tara las cajas se cuentan, pero no descuentan peso.
     const taraInfo: TaraInfo = isSinTara
-      ? { tara: 0, cajas: 0 }
+      ? { tara: 0, cajas: cantidadCajas }
       : { tara: parseFloat(pesoTaraTotal.toFixed(3)), cajas: cantidadCajas };
 
     onConfirm(product, finalQuantity, currentPriceLevel, finalUnitPrice, taraInfo);
@@ -284,10 +292,9 @@ export function POSTaraModal({ product, quantity, priceLevel, client, onClose, o
                   <p className="mt-1 text-xs text-gray-500">Acepta decimales: 0.5, 1.4, 2.75, etc.</p>
                 </div>
 
-                {!isSinTara && (
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Cantidad de Cajas
+                    Cantidad de Cajas{isSinTara ? ' (no descuenta peso)' : ''}
                   </label>
                   <input
                     autoComplete="off"
@@ -298,11 +305,10 @@ export function POSTaraModal({ product, quantity, priceLevel, client, onClose, o
                     onClick={(e) => e.currentTarget.select()}
                     onBlur={() => setCajasText(String(cantidadCajas))}
                     className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500 text-lg font-mono text-center"
-                    min="1"
+                    min={minCajas}
                     step="1"
                   />
                 </div>
-                )}
 
                 <div className="bg-gray-50 rounded-lg p-4 border border-gray-200">
                   <h4 className="font-semibold text-gray-900 mb-3 flex items-center">
