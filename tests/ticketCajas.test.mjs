@@ -75,3 +75,10 @@ test('la vista de ventas canceladas lee los productos del ticket nuevo', () => {
   ]);
   assert.deepEqual(t.parseTicketItemLines(['CANT.   PRODUCTO', '1.000 AJO $ 95.00 $ 95.00']), []);
 });
+
+test('títulos centrados en el ancho del ticket', () => {
+  const titulo = t.centerText('COMPROBANTE DE MOVIMIENTO');
+  assert.equal(titulo.trim(), 'COMPROBANTE DE MOVIMIENTO');
+  assert.ok(titulo.length <= t.TICKET_WIDTH);
+  assert.ok(Math.abs((titulo.length - titulo.trim().length) - (t.TICKET_WIDTH - titulo.length)) <= 1);
+});

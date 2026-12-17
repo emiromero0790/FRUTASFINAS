@@ -3,6 +3,7 @@ import { X, DollarSign, Plus, Calendar, Building2, Vault, Receipt, ChevronLeft, 
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../context/AuthContext';
 import { getMexicoCityDate, getMexicoCityDateString, formatDateMX, toDateString } from '../../utils/timezone';
+import { centerText, wrapText, TICKET_WIDTH } from '../../utils/ticketItems';
 import { newId } from '../../utils/ids';
 import { getRegisterCash } from '../../utils/registerCash';
 import { registerBankMovement, reverseBankMovement, BankAccountRef } from '../../utils/bankMovement';
@@ -221,41 +222,34 @@ export function POSCashMovementsModal({ onClose, cashRegisterId, cashRegisterNum
 
   const downloadMovementTicket = (movement: CashMovement, personaRecibio?: string) => {
     const isVault = movement.tipo === 'caja_mayor';
-    const tipoTexto = isVault ? 'MOVIMIENTO A BÓVEDA' : 'GASTO / SALIDA DE EFECTIVO';
+    // Los ingresos se guardan con monto negativo y con "INGRESO:" al inicio del cargo.
+    const isIncome = !isVault && ((movement.cargo || '').startsWith('INGRESO:') || movement.monto < 0);
+    const tipoTexto = isVault ? 'MOVIMIENTO A BÓVEDA' : isIncome ? 'INGRESO DE EFECTIVO' : 'GASTO / SALIDA DE EFECTIVO';
     const now = new Date();
     const dateStr = getMexicoCityDateString().replace(/-/g, '');
     const timeStr = now.toTimeString().split(' ')[0].replace(/:/g, '');
-    
-    const ticketContent = `=====================================
-  DURAN ERP - MOVIMIENTO DE EFECTIVO
-=====================================
+    const cargo = movement.cargo || '';
+    const monto = Math.abs(movement.monto).toLocaleString('es-MX', { minimumFractionDigits: 2 });
+    // La descripción solo se imprime si no viene ya dentro del cargo.
+    const descripcion = (movement.descripcion || '').trim();
+    const showDescripcion = descripcion !== '' && !cargo.includes(descripcion);
 
-TIPO: ${tipoTexto}
-
-FECHA: ${formatDateMX(movement.fecha)}
-HORA: ${new Date(movement.created_at).toLocaleTimeString('es-MX')}
-
--------------------------------------
-CARGO: ${movement.cargo}
--------------------------------------
-
-MONTO: $${movement.monto.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
-
-DESCRIPCION:
-${movement.descripcion || 'Sin descripción'}
-
--------------------------------------
-
-CAJA: ${movement.numero_caja}
-USUARIO: ${movement.usuario}
-${isVault ? `\n*** DESTINO: BÓVEDA ***` : ''}
-${isVault && personaRecibio ? `RECIBIÓ: ${personaRecibio}` : ''}
-
-=====================================
-     COMPROBANTE DE MOVIMIENTO
-=====================================
-${new Date().toLocaleString('es-MX')}
-`;
+    // Ticket compacto: sin renglones vacíos y del mismo ancho que los demás tickets.
+    const ticketContent = [
+      centerText('DURAN ERP - MOVIMIENTO DE EFECTIVO'),
+      '='.repeat(TICKET_WIDTH),
+      `TIPO: ${tipoTexto}`,
+      `FECHA: ${formatDateMX(movement.fecha)}   HORA: ${new Date(movement.created_at).toLocaleTimeString('es-MX')}`,
+      `CAJA: ${movement.numero_caja}`,
+      `USUARIO: ${movement.usuario}`,
+      '-'.repeat(TICKET_WIDTH),
+      ...wrapText(`CARGO: ${cargo}`),
+      `MONTO: $${monto}`,
+      ...(showDescripcion ? wrapText(`DESCRIPCION: ${descripcion}`) : []),
+      ...(isVault && personaRecibio ? wrapText(`RECIBIÓ: ${personaRecibio}`) : []),
+      '='.repeat(TICKET_WIDTH),
+      centerText('COMPROBANTE DE MOVIMIENTO')
+    ].join('\n') + '\n';
 
     // Create and download .txt file with ffd suffix
     const blob = new Blob([ticketContent], { type: 'text/plain;charset=utf-8' });

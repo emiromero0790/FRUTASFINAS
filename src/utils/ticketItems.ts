@@ -125,3 +125,8 @@ export function parseTicketItemLines(lines: string[]): Array<{ qty: string; name
   }
   return items;
 }
+
+/** Centra un texto en el ancho del ticket. */
+export function centerText(text: string, width: number = TICKET_WIDTH): string {
+  return text.length >= width ? text : text.padStart(Math.floor((width + text.length) / 2));
+}
