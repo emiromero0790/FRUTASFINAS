@@ -53,3 +53,12 @@ test('renglones del ticket: nombre con cajas, luego P.BRUTO TARA P.NETO P.U. TOT
   // El lector de tickets busca "TOTAL:"; el encabezado no debe confundirlo.
   assert.ok(!lines[0].includes('TOTAL:'));
 });
+
+test('el pagaré se acomoda en renglones del ancho del ticket sin cortar palabras', () => {
+  const { wrapText, TICKET_WIDTH } = t;
+  const texto = 'DEBO Y PAGARE INCONDICIONALMENTE EN EL LUGAR DE EXPEDICION ESTE PAGARE A LA ORDEN DE CESAR DURAN NIETO, LA CANTIDAD DE $1500.00 (MIL QUINIENTOS PESOS 00/100 M.N.).';
+  const renglones = wrapText(texto);
+  assert.ok(renglones.every(r => r.length <= TICKET_WIDTH));
+  assert.equal(renglones.join(' '), texto);
+  assert.ok(renglones.length <= 4);
+});

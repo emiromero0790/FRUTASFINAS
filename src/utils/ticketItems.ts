@@ -89,3 +89,16 @@ export function ticketItemsText(items: TicketItem[]): string {
   if (boxes > 0) lines.push(`CAJAS: ${formatBoxes(boxes)}`);
   return lines.join('\n');
 }
+
+/** Acomoda un texto en renglones del ancho del ticket, cortando entre palabras. */
+export function wrapText(text: string, width: number = TICKET_WIDTH): string[] {
+  const lines: string[] = [];
+  let line = '';
+  for (const word of text.split(/\s+/).filter(Boolean)) {
+    if (!line) line = word;
+    else if (line.length + 1 + word.length <= width) line += ' ' + word;
+    else { lines.push(line); line = word; }
+  }
+  if (line) lines.push(line);
+  return lines;
+}

@@ -12,7 +12,7 @@ import { useOnlineStatus } from '../../context/OnlineStatusContext';
 import { getOfflineClients, OfflineClient } from '../../db/indexeddb';
 import { formatDateMX, getMexicoCityDateString } from '../../utils/timezone';
 import { amountInWords as toAmountInWords } from '../../utils/amountInWords';
-import { ticketItemsText } from '../../utils/ticketItems';
+import { ticketItemsText, wrapText, TICKET_WIDTH } from '../../utils/ticketItems';
 import { mergeByProduct } from '../../utils/orderLines';
 
 
@@ -1710,43 +1710,30 @@ SISTEMA ERP DURAN
     `;
 
     // Copia de caja: el cliente firma el pagaré y se queda en el negocio.
+    // El pagaré va en renglones completos y con poco espacio para que el
+    // ticket salga más corto; el texto legal es el mismo.
+    const pagareText = wrapText(
+      `DEBO Y PAGARE INCONDICIONALMENTE EN EL LUGAR DE EXPEDICION ESTE PAGARE A LA ORDEN DE CESAR DURAN NIETO, ` +
+      `LA CANTIDAD DE $${creditPortion.toFixed(2)} (${amountInWords}). ` +
+      `VALOR RECIBIDO A MI ENTERA SATISFACCION. ESTE PAGARE CAUSARA INTERESES A RAZON DEL ____% MENSUAL ` +
+      `DESDE LA FECHA DE VENCIMIENTO HASTA SU TOTAL LIQUIDACION, PAGADERO CONJUNTAMENTE CON EL PRINCIPAL.`
+    ).join('\n');
+    const signer = [order.client_name, client?.address, client?.email]
+      .filter(value => value && String(value).trim())
+      .join('\n');
     const cajaTicketContent = `${header('COPIA CAJA')}
-==================================================
+${'='.repeat(TICKET_WIDTH)}
 PAGARE
-
-EXPEDIDO EN: PEPINO 18-19, CENTRAL DE ABASTOS,
-MORELIA, MORELIA, MICHOACAN CP 58118.
-
-DEBO Y PAGARE INCONDICIONALMENTE EN EL LUGAR DE
-EXPEDICION ESTE PAGARE A LA ORDEN DE CESAR DURAN
-NIETO, LA CANTIDAD DE $${creditPortion.toFixed(2)}
-(${amountInWords})
-
-VALOR RECIBIDO A MI ENTERA SATISFACCION. ESTE
-PAGARE CAUSARA INTERESES A RAZON DEL ____%
-MENSUAL DESDE LA FECHA DE VENCIMIENTO HASTA SU
-TOTAL LIQUIDACION, PAGADERO CONJUNTAMENTE CON
-EL PRINCIPAL.
-
+${wrapText('EXPEDIDO EN: PEPINO 18-19, CENTRAL DE ABASTOS, MORELIA, MORELIA, MICHOACAN CP 58118.').join('\n')}
+${pagareText}
 FECHA DE VENCIMIENTO: ${dueDateStr.toUpperCase()}
-
-
 
 
 ________________________________
 FIRMA
-
-
-
-
-${order.client_name}
-${client?.address ? client.address : ''}
-${client?.email ? client.email : ''}
-==================================================
-
-*** ARCHIVO INTERNO CAJA ***
-PARA CONTROL DE CREDITOS
-==========================
+${signer}
+${'='.repeat(TICKET_WIDTH)}
+ARCHIVO INTERNO CAJA - CONTROL DE CREDITOS
 ${new Date().toLocaleString('es-MX')}
 SISTEMA ERP DURAN
     `;
