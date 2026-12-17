@@ -12,6 +12,7 @@ import { useOnlineStatus } from '../../context/OnlineStatusContext';
 import { getOfflineClients, OfflineClient } from '../../db/indexeddb';
 import { formatDateMX, getMexicoCityDateString } from '../../utils/timezone';
 import { amountInWords as toAmountInWords } from '../../utils/amountInWords';
+import { ticketItemsText } from '../../utils/ticketItems';
 
 
 
@@ -1604,10 +1605,7 @@ FECHA: ${formatDateMX(new Date())}
 HORA: ${new Date().toLocaleTimeString('es-MX')}
 CLIENTE: ${order.client_name}
 ------------------------
-CANT  PRODUCTO          P.U.      TOTAL
-${order.items.map(item =>
-  `${item.quantity.toFixed(2).padEnd(5)} ${item.product_name.length > 16 ? item.product_name.substring(0, 16) : item.product_name.padEnd(16)} $${item.unit_price.toFixed(2).padStart(7)} $${item.total.toFixed(2).padStart(7)}`
-).join('\n')}
+${ticketItemsText(order.items)}
 ------------------------
 SUBTOTAL: $${order.items.reduce((s, i) => s + i.total, 0).toFixed(2)}
 ${order.discount_total > 0 ? `DESCUENTO: -$${order.discount_total.toFixed(2)}\n` : ''}TOTAL: $${amountToPay.toFixed(2)}
@@ -1682,10 +1680,7 @@ CLIENTE: ${order.client_name}
 
 PRODUCTOS:
 --------------------------
-CANT. PRODUCTO            P. UNITARIO     TOTAL
-${order.items.map(item =>
-  `${item.quantity.toFixed(3).padEnd(7)} ${item.product_name.length > 17 ? item.product_name.substring(0, 17) : item.product_name.padEnd(17)} $${item.unit_price.toFixed(2).padStart(8)} $${item.total.toFixed(2).padStart(8)}`
-).join('\n')}
+${ticketItemsText(order.items)}
 --------------------------
 
 SUBTOTAL: $${order.items.reduce((s, i) => s + i.total, 0).toFixed(2)}

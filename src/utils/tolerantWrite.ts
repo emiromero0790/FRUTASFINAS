@@ -13,3 +13,17 @@ export async function writeWithOptional(
   console.warn('Faltan columnas en la base de datos; se guarda sin ellas:', Object.keys(optional).join(', '));
   return run({});
 }
+
+/** Como writeWithOptional, pero prueba varios juegos de columnas nuevas, del
+ *  más completo al más corto, antes de escribir sin ninguna. */
+export async function writeWithFallbacks(
+  run: (extra: Record<string, any>) => PromiseLike<any>,
+  optionalSets: Record<string, any>[]
+): Promise<{ data: any; error: any }> {
+  for (const optional of optionalSets) {
+    const result = await run(optional);
+    if (!isMissingColumnError(result?.error)) return result;
+    console.warn('Faltan columnas en la base de datos; se intenta sin:', Object.keys(optional).join(', '));
+  }
+  return run({});
+}

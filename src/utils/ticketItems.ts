@@ -1,0 +1,91 @@
+// Cajas, tara y renglones de productos de los tickets.
+//
+// La cantidad del artículo es siempre el peso neto. Con tara se guarda además
+// el peso de la tara (kg) y el número de cajas; el peso bruto es neto + tara.
+// Así, si después se cambia la cantidad en el pedido, los tres pesos siguen
+// cuadrando.
+
+export interface TaraInfo {
+  /** Kilos de tara de todo el renglón (peso de la tara × cajas). */
+  tara: number;
+  /** Cajas que se llevan en ese renglón. */
+  cajas: number;
+}
+
+export interface TicketItem {
+  product_name: string;
+  quantity: number;
+  unit_price: number;
+  total: number;
+  tara?: number | null;
+  cajas?: number | null;
+}
+
+const round3 = (n: number) => Math.round((Number(n) || 0) * 1000) / 1000;
+
+/** Suma la tara y las cajas de dos capturas del mismo producto. */
+export function addTara(a: Partial<TaraInfo> | undefined, b: Partial<TaraInfo> | undefined): Partial<TaraInfo> {
+  const tara = round3((Number(a?.tara) || 0) + (Number(b?.tara) || 0));
+  const cajas = round3((Number(a?.cajas) || 0) + (Number(b?.cajas) || 0));
+  return {
+    ...(tara > 0 ? { tara } : {}),
+    ...(cajas > 0 ? { cajas } : {})
+  };
+}
+
+/** Cajas que se lleva el cliente en todo el pedido. */
+export function orderBoxes(items: Array<{ cajas?: number | null }>): number {
+  return round3(items.reduce((sum, item) => sum + (Number(item.cajas) || 0), 0));
+}
+
+/** Peso bruto, tara y peso neto de un renglón. */
+export function itemWeights(item: TicketItem): { bruto: number; tara: number; neto: number } {
+  const neto = round3(item.quantity);
+  const tara = round3(Math.max(0, Number(item.tara) || 0));
+  return { bruto: round3(neto + tara), tara, neto };
+}
+
+/** Kilos con los decimales necesarios (al menos uno): 123.0, 12.5, 10.125. */
+export function formatKg(n: number): string {
+  const fixed = round3(n).toFixed(3).replace(/0+$/, '');
+  return fixed.endsWith('.') ? `${fixed}0` : fixed;
+}
+
+/** Número de cajas sin decimales de más: 5, 2.5. */
+export function formatBoxes(n: number): string {
+  return String(round3(n));
+}
+
+// Columnas del renglón de números (46 caracteres, cabe en el papel de 80 mm).
+const COLS = [8, 7, 8, 9, 10];
+export const TICKET_WIDTH = COLS.reduce((a, b) => a + b, 0) + COLS.length - 1;
+
+const row = (cells: string[]) => cells.map((c, i) => c.padStart(COLS[i])).join(' ');
+
+export const TICKET_ITEMS_HEADER = row(['P.BRUTO', 'TARA', 'P.NETO', 'P.U.', 'TOTAL']);
+
+/** Dos renglones por producto: nombre (con cajas si las hay) y números. */
+export function ticketItemLines(item: TicketItem): string[] {
+  const { bruto, tara, neto } = itemWeights(item);
+  const cajas = Number(item.cajas) || 0;
+  const name = `${cajas > 0 ? `${formatBoxes(cajas)} Cj - ` : ''}${item.product_name || ''}`;
+  return [
+    name.length > TICKET_WIDTH ? name.substring(0, TICKET_WIDTH) : name,
+    row([
+      formatKg(bruto),
+      formatKg(tara),
+      formatKg(neto),
+      `$${(Number(item.unit_price) || 0).toFixed(2)}`,
+      `$${(Number(item.total) || 0).toFixed(2)}`
+    ])
+  ];
+}
+
+/** Encabezado y renglones de productos para el texto del ticket. Si el pedido
+ *  lleva cajas, termina con el total de cajas. */
+export function ticketItemsText(items: TicketItem[]): string {
+  const lines = [TICKET_ITEMS_HEADER, ...items.flatMap(ticketItemLines)];
+  const boxes = orderBoxes(items);
+  if (boxes > 0) lines.push(`CAJAS: ${formatBoxes(boxes)}`);
+  return lines.join('\n');
+}

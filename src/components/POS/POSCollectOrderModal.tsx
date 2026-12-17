@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { X, FileText, User, DollarSign, Calendar, Printer } from 'lucide-react';
 import { useSales } from '../../hooks/useSales';
 import { formatDateMX } from '../../utils/timezone';
+import { ticketItemsText } from '../../utils/ticketItems';
 
 interface POSCollectOrderModalProps {
   onClose: () => void;
@@ -28,9 +29,7 @@ FECHA: ${formatDateMX(selectedOrder.date)}
 CLIENTE: ${selectedOrder.client_name}
 =====================================
 
-${selectedOrder.items.map((item: any) => 
-  `${item.quantity.toString().padStart(3)} ${item.product_name.padEnd(20)} $${item.price.toFixed(2).padStart(8)} $${item.total.toFixed(2).padStart(10)}`
-).join('\n')}
+${ticketItemsText(selectedOrder.items.map((item: any) => ({ ...item, unit_price: item.price })))}
 
 =====================================
 TOTAL: $${selectedOrder.total.toFixed(2)}
@@ -81,11 +80,7 @@ CÓDIGO DE BARRAS: ${selectedOrder.id}
           ${selectedOrder.route ? `<div>RUTA: ${selectedOrder.route}</div>` : ''}
           ${selectedOrder.observations ? `<div>OBSERVACIONES: ${selectedOrder.observations}</div>` : ''}
           <div class="separator">=====================================</div>
-          <div>UM   ARTÍCULO           PRECIO   IMPORTE</div>
-          <div class="separator">-------------------------------------</div>
-          ${selectedOrder.items.map((item: any) => 
-            `<div>${item.quantity.toString().padStart(3)} ${item.product_name.length > 20 ? item.product_name.substring(0, 20) : item.product_name.padEnd(20)} $${item.price.toFixed(2).padStart(8)} $${item.total.toFixed(2).padStart(10)}</div>`
-          ).join('')}
+          <pre style="font-family: inherit; font-size: inherit; margin: 0; white-space: pre;">${ticketItemsText(selectedOrder.items.map((item: any) => ({ ...item, unit_price: item.price }))).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</pre>
           <div class="separator">=====================================</div>
           <div class="total">TOTAL: $${selectedOrder.total.toFixed(2)}</div>
           <br>

@@ -41,6 +41,8 @@ export function useSales() {
           quantity: saleItem.quantity,
           price: saleItem.price,
           total: saleItem.total,
+          ...(Number(saleItem.tara) > 0 ? { tara: Number(saleItem.tara) } : {}),
+          ...(Number(saleItem.cajas) > 0 ? { cajas: Number(saleItem.cajas) } : {}),
           // Nivel de precio guardado; en ventas anteriores se deduce comparando con los precios del producto.
           price_level: resolvePriceLevel(
             saleItem.price,

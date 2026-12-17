@@ -40,6 +40,10 @@ export interface POSOrderItem {
   tara_option?: TaraOption;
   discount_percentage?: number;
   discount_amount?: number;
+  /** Kilos de tara del renglón (se capturó con tara). El peso bruto es quantity + tara. */
+  tara?: number;
+  /** Cajas que se llevan en el renglón (se capturaron con tara). */
+  cajas?: number;
 }
 
 export interface POSOrder {

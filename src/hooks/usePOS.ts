@@ -6,7 +6,8 @@ import { queueOfflineSale, OfflineSaleItem } from '../db/indexeddb';
 import { v4 as uuidv4 } from 'uuid';
 import { newId } from '../utils/ids';
 import { getMexicoCityDateString } from '../utils/timezone';
-import { writeWithOptional } from '../utils/tolerantWrite';
+import { writeWithOptional, writeWithFallbacks } from '../utils/tolerantWrite';
+import { addTara, TaraInfo } from '../utils/ticketItems';
 import { resolvePriceLevel } from '../utils/priceLevel';
 
 /** Datos del pedido que se guardan solo si la base de datos ya tiene las columnas. */
@@ -188,7 +189,7 @@ export function usePOS() {
   };
 
   // Add item to current order
-  const addItemToOrder = (order: POSOrder, product: POSProduct, quantity: number, priceLevel: 1 | 2 | 3 | 4 | 5, customUnitPrice?: number): POSOrder => {
+  const addItemToOrder = (order: POSOrder, product: POSProduct, quantity: number, priceLevel: 1 | 2 | 3 | 4 | 5, customUnitPrice?: number, taraInfo?: TaraInfo): POSOrder => {
     if (!order) throw new Error('No hay pedido activo');
 
     // Validate stock
@@ -222,7 +223,11 @@ export function usePOS() {
           ? { 
               ...item, 
               quantity: newQuantity, 
-              total: newQuantity * unitPrice 
+              total: newQuantity * unitPrice,
+              // Las cajas y la tara de cada captura se van sumando.
+              tara: undefined,
+              cajas: undefined,
+              ...addTara(item, taraInfo)
             }
           : item
       );
@@ -236,7 +241,8 @@ export function usePOS() {
         quantity,
         price_level: priceLevel,
         unit_price: unitPrice,
-        total: quantity * unitPrice
+        total: quantity * unitPrice,
+        ...addTara(undefined, taraInfo)
       };
       
       updatedItems = [...order.items, newItem];
@@ -343,18 +349,22 @@ export function usePOS() {
     stockOverride = false
   ): Promise<POSOrder> => {
     try {
-      const saleItemsFor = (saleId: string, withLevel: boolean) => order.items.map(item => ({
+      const saleItemsFor = (saleId: string, extra: Record<string, any>) => order.items.map(item => ({
         sale_id: saleId,
         product_id: item.product_id,
         product_name: item.product_name,
         quantity: item.quantity,
         price: item.unit_price,
         total: item.total,
-        ...(withLevel ? { price_level: item.price_level || null } : {})
+        ...('price_level' in extra ? { price_level: item.price_level || null } : {}),
+        ...('tara' in extra ? { tara: item.tara || 0, cajas: item.cajas || 0 } : {})
       }));
-      const insertItems = (saleId: string) => writeWithOptional(
-        extra => supabase.from('sale_items').insert(saleItemsFor(saleId, 'price_level' in extra)),
-        { price_level: true }
+      // Columnas tara y cajas: sql/sale_items_tara_cajas.sql. Mientras no existan,
+      // el pedido se guarda sin ellas.
+      const hasTara = order.items.some(item => (item.tara || 0) > 0 || (item.cajas || 0) > 0);
+      const insertItems = (saleId: string) => writeWithFallbacks(
+        extra => supabase.from('sale_items').insert(saleItemsFor(saleId, extra)),
+        hasTara ? [{ price_level: true, tara: true }, { price_level: true }] : [{ price_level: true }]
       );
 
       let isNewOrder = order.id.startsWith('temp-');
@@ -1411,7 +1421,9 @@ export function usePOS() {
             quantity: item.quantity,
             price_level: resolvePriceLevel(item.price, prices, item.price_level) ?? 1,
             unit_price: item.price,
-            total: item.total
+            total: item.total,
+            ...(Number(item.tara) > 0 ? { tara: Number(item.tara) } : {}),
+            ...(Number(item.cajas) > 0 ? { cajas: Number(item.cajas) } : {})
           };
         }),
         subtotal: Number(sale.total || 0),

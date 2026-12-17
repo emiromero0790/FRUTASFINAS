@@ -32,6 +32,7 @@ import { newId, saleFolio } from '../../utils/ids';
 import { removeSale, findSaleReturns } from '../../utils/saleRemoval';
 import { registerSaleTransfer } from '../../utils/bankMovement';
 import { confirmDialog } from '../Common/AppDialogs';
+import { ticketItemsText } from '../../utils/ticketItems';
 
 // Helper function to upload ticket to Supabase Storage
 const uploadTicketToStorage = async (saleId: string, ticketContent: string, ticketType: 'regular' | 'credit_client' | 'credit_caja' | 'pre' = 'regular') => {
@@ -943,10 +944,7 @@ CLIENTE: ${savedOrder.client_name}
 
 PRODUCTOS:
 --------------------------
-CANT. PRODUCTO            P. UNITARIO     TOTAL
-${savedOrder.items.map((item: any) =>
-  `${item.quantity.toFixed(3).padEnd(7)} ${item.product_name.length > 17 ? item.product_name.substring(0, 17) : item.product_name.padEnd(17)} $${item.unit_price.toFixed(2).padStart(8)} $${item.total.toFixed(2).padStart(8)}`
-).join('\n')}
+${ticketItemsText(savedOrder.items)}
 --------------------------
 
 SUBTOTAL: $${savedOrder.items.reduce((s: number, i: any) => s + i.total, 0).toFixed(2)}
@@ -1480,7 +1478,7 @@ SISTEMA ERP DURAN
             setShowTaraModal(false);
             setSelectedProduct(null);
           }}
-          onConfirm={(product, finalQuantity, priceLevelFromModal, finalUnitPrice) => {
+          onConfirm={(product, finalQuantity, priceLevelFromModal, finalUnitPrice, taraInfo) => {
             setShowTaraModal(false);
             setSelectedProduct(null);
             
@@ -1491,7 +1489,8 @@ SISTEMA ERP DURAN
                 product, 
                 finalQuantity, 
                 priceLevelFromModal, 
-                finalUnitPrice
+                finalUnitPrice,
+                taraInfo
               );
               updateActiveOrder(updatedOrder);
               clearProductSearch();

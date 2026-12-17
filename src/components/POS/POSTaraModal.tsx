@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { X, Package, Scale, Calculator } from 'lucide-react';
 import { POSProduct } from '../../types/pos';
 import { useTaras } from '../../hooks/useTaras';
+import { TaraInfo } from '../../utils/ticketItems';
 
 interface POSTaraModalProps {
   product: POSProduct;
@@ -9,14 +10,17 @@ interface POSTaraModalProps {
   priceLevel: 1 | 2 | 3 | 4 | 5;
   client: { default_price_level: 1 | 2 | 3 | 4 | 5 } | null;
   onClose: () => void;
-  onConfirm: (product: POSProduct, finalQuantity: number, priceLevel: 1 | 2 | 3 | 4 | 5, finalUnitPrice: number) => void;
+  onConfirm: (product: POSProduct, finalQuantity: number, priceLevel: 1 | 2 | 3 | 4 | 5, finalUnitPrice: number, taraInfo: TaraInfo) => void;
 }
 
 export function POSTaraModal({ product, quantity, priceLevel, client, onClose, onConfirm }: POSTaraModalProps) {
   const { taras, loading: tarasLoading } = useTaras();
   const [selectedTara, setSelectedTara] = useState<any>(null);
   const [pesoBruto, setPesoBruto] = useState(0);
-  const [cantidadCajas, setCantidadCajas] = useState(1);
+  // Texto del campo Cantidad de Cajas: empieza en 1 y, al entrar al campo, el
+  // 1 queda seleccionado para que lo que se escriba lo reemplace.
+  const [cajasText, setCajasText] = useState('1');
+  const cantidadCajas = Math.max(1, parseInt(cajasText) || 1);
   const [currentPriceLevel, setCurrentPriceLevel] = useState<1 | 2 | 3 | 4 | 5>(1);
   const [taraInputValue, setTaraInputValue] = useState('');
   const taraInputRef = useRef<HTMLInputElement>(null);
@@ -81,7 +85,8 @@ export function POSTaraModal({ product, quantity, priceLevel, client, onClose, o
     }
   };
 
-  const pesoTaraTotal = selectedTara ? selectedTara.peso * cantidadCajas : 0;
+  const isSinTara = selectedTara?.nombre === 'SIN TARA/VENTA POR PIEZA';
+  const pesoTaraTotal = selectedTara && !isSinTara ? selectedTara.peso * cantidadCajas : 0;
   const pesoNeto = pesoBruto - pesoTaraTotal;
   const precioKilo = product.prices[`price${currentPriceLevel}`] || 0;
   const precioFinal = pesoNeto * precioKilo;
@@ -133,7 +138,12 @@ export function POSTaraModal({ product, quantity, priceLevel, client, onClose, o
       finalUnitPrice
     };
     
-    onConfirm(product, finalQuantity, currentPriceLevel, finalUnitPrice);
+    // Sin tara no hay cajas: la venta es por pieza o por kilo suelto.
+    const taraInfo: TaraInfo = isSinTara
+      ? { tara: 0, cajas: 0 }
+      : { tara: parseFloat(pesoTaraTotal.toFixed(3)), cajas: cantidadCajas };
+
+    onConfirm(product, finalQuantity, currentPriceLevel, finalUnitPrice, taraInfo);
   };
 
   const handlePriceLevelChange = (level: 1 | 2 | 3 | 4 | 5) => {
@@ -274,6 +284,7 @@ export function POSTaraModal({ product, quantity, priceLevel, client, onClose, o
                   <p className="mt-1 text-xs text-gray-500">Acepta decimales: 0.5, 1.4, 2.75, etc.</p>
                 </div>
 
+                {!isSinTara && (
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">
                     Cantidad de Cajas
@@ -281,12 +292,17 @@ export function POSTaraModal({ product, quantity, priceLevel, client, onClose, o
                   <input
                     autoComplete="off"
                     type="number"
-                    value={cantidadCajas}
-                    onChange={(e) => setCantidadCajas(parseInt(e.target.value) || 1)}
+                    value={cajasText}
+                    onChange={(e) => setCajasText(e.target.value.replace(/[^0-9]/g, ''))}
+                    onFocus={(e) => e.target.select()}
+                    onClick={(e) => e.currentTarget.select()}
+                    onBlur={() => setCajasText(String(cantidadCajas))}
                     className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500 text-lg font-mono text-center"
                     min="1"
+                    step="1"
                   />
                 </div>
+                )}
 
                 <div className="bg-gray-50 rounded-lg p-4 border border-gray-200">
                   <h4 className="font-semibold text-gray-900 mb-3 flex items-center">

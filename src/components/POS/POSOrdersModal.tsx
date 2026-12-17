@@ -8,6 +8,7 @@ import { getTicketDataForSale, ParsedTicketData } from '../../utils/ticketParser
 import { formatDateMX, getMexicoCityDateString } from '../../utils/timezone';
 import { removeSale } from '../../utils/saleRemoval';
 import { askConfirm, confirmDialog } from '../Common/AppDialogs';
+import { ticketItemsText } from '../../utils/ticketItems';
 
 type DateFilter = 'hoy' | 'semana' | 'mes' | 'todo' | 'rango';
 
@@ -361,13 +362,7 @@ export function POSOrdersModal({ orders, onClose, onSelectOrder, onEditOrder, on
       return `${label}: $${Number(p.amount).toFixed(2)}`;
     }).join('\n') || '';
 
-    const productLines = order.items.map(item => {
-      const qty = Math.round(item.quantity).toString().padEnd(7);
-      const name = (item.product_name || '').substring(0, 17).padEnd(17);
-      const price = `$${Number(item.unit_price).toFixed(2)}`.padStart(9);
-      const total = `$${Number(item.total).toFixed(2)}`.padStart(9);
-      return `${qty} ${name} ${price} ${total}`;
-    }).join('\n');
+    const productLines = ticketItemsText(order.items);
 
     const content = `DURAN ERP - PUNTO DE VENTA
 ==========================
@@ -388,7 +383,6 @@ CLIENTE: ${order.client_name}
 
 PRODUCTOS:
 --------------------------
-CANT.   PRODUCTO          P. UNITARIO   TOTAL
 ${productLines}
 --------------------------
 

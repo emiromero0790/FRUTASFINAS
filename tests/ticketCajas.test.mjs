@@ -1,0 +1,55 @@
+// Pruebas de cajas, tara y renglones de productos del ticket (diciembre 2026).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import ts from 'typescript';
+
+const source = await readFile(new URL('../src/utils/ticketItems.ts', import.meta.url), 'utf8');
+const { outputText } = ts.transpileModule(source, {
+  compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2020 }
+});
+const t = await import(`data:text/javascript,${encodeURIComponent(outputText)}`);
+
+test('kilos con los decimales necesarios, como el ticket anterior', () => {
+  assert.equal(t.formatKg(123), '123.0');
+  assert.equal(t.formatKg(12.5), '12.5');
+  assert.equal(t.formatKg(10.125), '10.125');
+  assert.equal(t.formatKg(0), '0.0');
+});
+
+test('peso bruto = neto + tara; sin tara, bruto y neto son la cantidad', () => {
+  assert.deepEqual(t.itemWeights({ product_name: 'PRUEBA QA', quantity: 110.5, unit_price: 34, total: 3757, tara: 12.5, cajas: 5 }),
+    { bruto: 123, tara: 12.5, neto: 110.5 });
+  assert.deepEqual(t.itemWeights({ product_name: 'PRUEBA QA', quantity: 3.4, unit_price: 78, total: 265.2 }),
+    { bruto: 3.4, tara: 0, neto: 3.4 });
+});
+
+test('dos capturas del mismo producto suman cajas y tara', () => {
+  assert.deepEqual(t.addTara({ tara: 5, cajas: 2 }, { tara: 7.5, cajas: 3 }), { tara: 12.5, cajas: 5 });
+  assert.deepEqual(t.addTara(undefined, { tara: 0, cajas: 0 }), {});
+  assert.deepEqual(t.addTara({ tara: 2.5, cajas: 1 }, undefined), { tara: 2.5, cajas: 1 });
+});
+
+test('cajas del pedido: solo las capturadas con tara', () => {
+  assert.equal(t.orderBoxes([{ cajas: 5 }, {}, { cajas: 3 }]), 8);
+  assert.equal(t.orderBoxes([]), 0);
+});
+
+test('renglones del ticket: nombre con cajas, luego P.BRUTO TARA P.NETO P.U. TOTAL', () => {
+  const text = t.ticketItemsText([
+    { product_name: 'PRUEBA QA MANZANA GRANEL', quantity: 110.5, unit_price: 34, total: 3757, tara: 12.5, cajas: 5 },
+    { product_name: 'PRUEBA QA ALFAJOR', quantity: 3.4, unit_price: 78, total: 265.2 }
+  ]);
+  const lines = text.split('\n');
+  assert.deepEqual(lines[0].trim().split(/\s+/), ['P.BRUTO', 'TARA', 'P.NETO', 'P.U.', 'TOTAL']);
+  assert.equal(lines[1], '5 Cj - PRUEBA QA MANZANA GRANEL');
+  assert.deepEqual(lines[2].trim().split(/\s+/), ['123.0', '12.5', '110.5', '$34.00', '$3757.00']);
+  assert.equal(lines[3], 'PRUEBA QA ALFAJOR');
+  assert.deepEqual(lines[4].trim().split(/\s+/), ['3.4', '0.0', '3.4', '$78.00', '$265.20']);
+  assert.equal(lines[5], 'CAJAS: 5');
+  // Cabe en el papel de 80 mm y las columnas quedan alineadas.
+  for (const line of lines) assert.ok(line.length <= t.TICKET_WIDTH, line);
+  assert.equal(lines[2].length, lines[0].length);
+  // El lector de tickets busca "TOTAL:"; el encabezado no debe confundirlo.
+  assert.ok(!lines[0].includes('TOTAL:'));
+});

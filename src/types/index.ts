@@ -81,6 +81,10 @@ export interface SaleItem {
   total: number;
   /** Nivel de precio usado (1-5); null si fue un precio especial. */
   price_level?: number | null;
+  /** Kilos de tara del renglón, si se capturó con tara. */
+  tara?: number;
+  /** Cajas del renglón, si se capturó con tara. */
+  cajas?: number;
 }
 
 export interface Expense {

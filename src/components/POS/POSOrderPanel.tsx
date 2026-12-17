@@ -8,6 +8,7 @@ import { useEmpleados } from '../../hooks/useEmpleados';
 import { supabase } from '../../lib/supabase';
 import { formatDateMX } from '../../utils/timezone';
 import { staffForRole, staffName } from '../../utils/staffRoles';
+import { orderBoxes, formatBoxes, ticketItemsText } from '../../utils/ticketItems';
 
 // Cantidad de una partida del carrito. Guarda lo que se va escribiendo ("0", "0.")
 // para poder llegar a 0.5, y solo manda cantidades mayores a 0. Las flechas
@@ -263,10 +264,7 @@ CLIENTE: ${order.client_name}
 
 PRODUCTOS:
 --------------------------
-CANT. PRODUCTO            P. UNITARIO     TOTAL
-${order.items.map(item =>
-  `${item.quantity.toFixed(3).padEnd(7)} ${item.product_name.length > 17 ? item.product_name.substring(0, 17) : item.product_name.padEnd(17)} $${item.unit_price.toFixed(2).padStart(8)} $${item.total.toFixed(2).padStart(8)}`
-).join('\n')}
+${ticketItemsText(order.items)}
 --------------------------
 
 SUBTOTAL: $${order.items.reduce((s, i) => s + i.total, 0).toFixed(2)}
@@ -682,7 +680,14 @@ SISTEMA ERP DURAN
 {/* Credit Information */}
 {client && (
   <div className="bg-gradient-to-r from-orange-50 to-red-50 py-1 sm:py-2 px-2 sm:px-3 border-t border-orange-200">
-    <div className="grid grid-cols-3 gap-1 sm:gap-2 text-[10px] sm:text-xs">
+    <div className="grid grid-cols-4 gap-1 sm:gap-2 text-[10px] sm:text-xs">
+      {/* Cajas que se lleva en este pedido (las capturadas con tara). */}
+      <div>
+        <div className="text-gray-600 font-medium">Cajas</div>
+        <div className="text-blue-700 font-mono font-semibold">
+          {formatBoxes(orderBoxes(order?.items || []))}
+        </div>
+      </div>
       <div>
         <div className="text-gray-600 font-medium">Límite de Crédito</div>
         <div className="text-orange-600 font-mono font-semibold">
