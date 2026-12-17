@@ -10,6 +10,7 @@ import {
   saveOfflineClients,
   getOfflineClientsCount
 } from '../db/indexeddb';
+import { distributionPerLine } from './orderLines';
 
 let isSyncing = false;
 let syncListeners: Array<(status: SyncStatus) => void> = [];
@@ -170,7 +171,7 @@ const syncSingleSale = async (sale: OfflineSale): Promise<void> => {
       total: item.total,
       warehouse_id: item.warehouse_id
     })),
-    warehouse_dist: sale.warehouse_distribution
+    warehouse_dist: distributionPerLine(sale.items, sale.warehouse_distribution)
   });
 
   console.log('📥 Resultado RPC:', rpcResult, 'Error:', rpcError);

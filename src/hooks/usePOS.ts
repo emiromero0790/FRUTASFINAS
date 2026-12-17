@@ -8,6 +8,7 @@ import { newId } from '../utils/ids';
 import { getMexicoCityDateString } from '../utils/timezone';
 import { writeWithOptional, writeWithFallbacks } from '../utils/tolerantWrite';
 import { addTara, TaraInfo } from '../utils/ticketItems';
+import { mergeByProduct, quantityInOrder } from '../utils/orderLines';
 import { resolvePriceLevel } from '../utils/priceLevel';
 
 /** Datos del pedido que se guardan solo si la base de datos ya tiene las columnas. */
@@ -192,61 +193,31 @@ export function usePOS() {
   const addItemToOrder = (order: POSOrder, product: POSProduct, quantity: number, priceLevel: 1 | 2 | 3 | 4 | 5, customUnitPrice?: number, taraInfo?: TaraInfo): POSOrder => {
     if (!order) throw new Error('No hay pedido activo');
 
-    // Validate stock
-    if (quantity > availableFor(order, product)) {
-      throw new Error(`Stock insuficiente. Disponible: ${availableFor(order, product)} unidades`);
+    // El stock alcanza para lo que ya lleva el pedido de este producto más lo nuevo.
+    const alreadyInOrder = quantityInOrder(order.items, product.id);
+    if (alreadyInOrder + quantity > availableFor(order, product)) {
+      throw new Error(alreadyInOrder > 0
+        ? `Stock insuficiente. Disponible: ${availableFor(order, product)} unidades, ya en el pedido: ${alreadyInOrder}`
+        : `Stock insuficiente. Disponible: ${availableFor(order, product)} unidades`);
     }
 
     const unitPrice = customUnitPrice || getEffectivePrice(product, priceLevel);
+
+    // Cada vez que se agrega un producto queda en su propio renglón, aunque ya
+    // esté en el pedido (por ejemplo AJO 10 y luego AJO 5 son dos renglones).
+    const newItem: POSOrderItem = {
+      id: `item-${Date.now()}-${Math.random()}`,
+      product_id: product.id,
+      product_name: product.name,
+      product_code: product.code,
+      quantity,
+      price_level: priceLevel,
+      unit_price: unitPrice,
+      total: quantity * unitPrice,
+      ...addTara(undefined, taraInfo)
+    };
     
-    // Check if product already exists with same price level
-    const existingItemIndex = order.items.findIndex(item => 
-      item.product_id === product.id && 
-      item.price_level === priceLevel &&
-      Math.abs(item.unit_price - unitPrice) < 0.01 // Same price (allowing for small floating point differences)
-    );
-
-    let updatedItems: POSOrderItem[];
-
-    if (existingItemIndex >= 0) {
-      // Product exists with same price level - combine quantities
-      const existingItem = order.items[existingItemIndex];
-      const newQuantity = existingItem.quantity + quantity;
-      
-      // Validate total stock for combined quantity
-      if (newQuantity > availableFor(order, product)) {
-        throw new Error(`Stock insuficiente. Disponible: ${availableFor(order, product)} unidades, solicitado: ${newQuantity}`);
-      }
-      
-      updatedItems = order.items.map((item, index) => 
-        index === existingItemIndex 
-          ? { 
-              ...item, 
-              quantity: newQuantity, 
-              total: newQuantity * unitPrice,
-              // Las cajas y la tara de cada captura se van sumando.
-              tara: undefined,
-              cajas: undefined,
-              ...addTara(item, taraInfo)
-            }
-          : item
-      );
-    } else {
-      // Product doesn't exist or has different price level - create new item
-      const newItem: POSOrderItem = {
-        id: `item-${Date.now()}-${Math.random()}`,
-        product_id: product.id,
-        product_name: product.name,
-        product_code: product.code,
-        quantity,
-        price_level: priceLevel,
-        unit_price: unitPrice,
-        total: quantity * unitPrice,
-        ...addTara(undefined, taraInfo)
-      };
-      
-      updatedItems = [...order.items, newItem];
-    }
+    const updatedItems: POSOrderItem[] = [...order.items, newItem];
 
     const subtotal = updatedItems.reduce((sum, item) => sum + item.total, 0);
     return {
@@ -275,12 +246,13 @@ export function usePOS() {
   const updateItemQuantity = (order: POSOrder, itemId: string, newQuantity: number): POSOrder => {
     if (!order || newQuantity <= 0) throw new Error('Cantidad inválida');
 
-    // Find the item and product to validate stock
+    // Find the item and product to validate stock (contando los otros renglones del mismo producto)
     const item = order.items.find(i => i.id === itemId);
     if (item) {
       const product = products.find(p => p.id === item.product_id);
-      if (product && newQuantity > availableFor(order, product)) {
-        throw new Error(`Stock insuficiente. Disponible: ${availableFor(order, product)} unidades`);
+      const otherLines = quantityInOrder(order.items, item.product_id, itemId);
+      if (product && otherLines + newQuantity > availableFor(order, product)) {
+        throw new Error(`Stock insuficiente. Disponible: ${Math.max(0, availableFor(order, product) - otherLines)} unidades`);
       }
     }
 
@@ -721,7 +693,9 @@ export function usePOS() {
           return defaultWarehouse;
         };
 
-        for (const item of items) {
+        // El reparto por almacén es por producto: se descuenta una vez por
+        // producto con la suma de todos sus renglones.
+        for (const item of mergeByProduct(items)) {
           const itemQty = Number(item.quantity) || 0;
           if (itemQty <= 0) continue;
 

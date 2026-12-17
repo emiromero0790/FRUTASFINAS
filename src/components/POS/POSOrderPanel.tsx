@@ -9,6 +9,7 @@ import { supabase } from '../../lib/supabase';
 import { formatDateMX } from '../../utils/timezone';
 import { staffForRole, staffName } from '../../utils/staffRoles';
 import { orderBoxes, formatBoxes, ticketItemsText } from '../../utils/ticketItems';
+import { mergeByProduct } from '../../utils/orderLines';
 
 // Cantidad de una partida del carrito. Guarda lo que se va escribiendo ("0", "0.")
 // para poder llegar a 0.5, y solo manda cantidades mayores a 0. Las flechas
@@ -402,7 +403,7 @@ SISTEMA ERP DURAN
       localStorage.removeItem('warehouseDistribution');
       
       // Prepare products with proper structure for warehouse modal
-      const productsForDistribution = order.items.map(item => ({
+      const productsForDistribution = mergeByProduct(order.items).map(item => ({
         product_id: item.product_id,
         product_name: item.product_name,
         product_code: item.product_code,

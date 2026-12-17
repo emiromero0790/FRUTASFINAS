@@ -33,6 +33,7 @@ import { removeSale, findSaleReturns } from '../../utils/saleRemoval';
 import { registerSaleTransfer } from '../../utils/bankMovement';
 import { confirmDialog } from '../Common/AppDialogs';
 import { ticketItemsText } from '../../utils/ticketItems';
+import { mergeByProduct } from '../../utils/orderLines';
 
 // Helper function to upload ticket to Supabase Storage
 const uploadTicketToStorage = async (saleId: string, ticketContent: string, ticketType: 'regular' | 'credit_client' | 'credit_caja' | 'pre' = 'regular') => {
@@ -263,7 +264,7 @@ export function POSLayout() {
           // Create automatic distribution using BODEGA for all products
           const autoDistribution: Record<string, Array<{ warehouse_id: string; warehouse_name: string; quantity: number }>> = {};
           
-          order.items.forEach((item: any) => {
+          mergeByProduct(order.items as Array<{ product_id: string; quantity: number }>).forEach((item: any) => {
             autoDistribution[item.product_id] = [{
               warehouse_id: 'BODEGA_OFFLINE', // Will be resolved during sync
               warehouse_name: 'BODEGA',

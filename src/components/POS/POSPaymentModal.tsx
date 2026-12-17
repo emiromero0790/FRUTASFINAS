@@ -13,6 +13,7 @@ import { getOfflineClients, OfflineClient } from '../../db/indexeddb';
 import { formatDateMX, getMexicoCityDateString } from '../../utils/timezone';
 import { amountInWords as toAmountInWords } from '../../utils/amountInWords';
 import { ticketItemsText } from '../../utils/ticketItems';
+import { mergeByProduct } from '../../utils/orderLines';
 
 
 
@@ -585,8 +586,8 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
       const newDistribution: {[productId: string]: {warehouse_id: string; warehouse_name: string; quantity: number}[]} = {};
       const errors: string[] = [];
 
-      // Process each product in the order
-      for (const item of order.items) {
+      // Process each product in the order (sumando sus renglones)
+      for (const item of mergeByProduct(order.items)) {
         // Fetch stock for this product in BODEGA and FRIJOL
         const { data: stockData, error: stockError } = await supabase
           .from('stock_almacenes')
@@ -789,8 +790,8 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
     try {
       const issues: Array<{product_name: string, required: number, available: number}> = [];
       
-      // Check stock for each item in the order
-      for (const item of order.items) {
+      // Check stock for each product in the order (sumando sus renglones)
+      for (const item of mergeByProduct(order.items)) {
         const product = products.find(p => p.id === item.product_id);
         // Al editar una venta, lo de la venta original regresa al inventario al cobrar.
         const available = product ? product.stock + (order.edit_of?.returns?.[product.id] || 0) : 0;
@@ -1908,7 +1909,7 @@ SISTEMA ERP DURAN
                   Resumen de Distribución
                 </h5>
                 <div className="space-y-2 max-h-32 overflow-y-auto">
-                  {order.items.map(item => {
+                  {mergeByProduct(order.items).map(item => {
                     const dist = autoDistribution[item.product_id] || [];
                     return (
                       <div key={item.product_id} className="text-xs border-b border-gray-100 pb-1 last:border-0">
