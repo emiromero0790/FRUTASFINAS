@@ -1,19 +1,21 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Product } from '../../types';
 import { useSublineas } from '../../hooks/useSublineas';
 import { Save, X } from 'lucide-react';
 
 interface ProductFormProps {
   product?: Product;
+  /** Código que se propone para un producto nuevo (ya generado). */
+  suggestedCode?: string;
   onSave: (product: Omit<Product, 'id'>) => void;
   onCancel: () => void;
 }
 
-export function ProductForm({ product, onSave, onCancel }: ProductFormProps) {
+export function ProductForm({ product, suggestedCode, onSave, onCancel }: ProductFormProps) {
   const { sublineas } = useSublineas();
   const [formData, setFormData] = useState({
     name: product?.name || '',
-    code: product?.code || '',
+    code: product?.code || suggestedCode || '',
     line: product?.line || '',
     subline: product?.subline || '',
     unit: product?.unit || '',
@@ -29,6 +31,15 @@ export function ProductForm({ product, onSave, onCancel }: ProductFormProps) {
   });
 
   const [errors, setErrors] = useState<Record<string, string>>({});
+
+  // Producto nuevo: el código llega ya generado. Si la lista de productos
+  // termina de cargar después de abrir, se actualiza mientras no lo hayan editado.
+  const [codeEdited, setCodeEdited] = useState(false);
+  useEffect(() => {
+    if (!product && !codeEdited && suggestedCode) {
+      setFormData(prev => ({ ...prev, code: suggestedCode }));
+    }
+  }, [product, codeEdited, suggestedCode]);
 
   const [showCostWarning, setShowCostWarning] = useState(false);
   const [pendingSubmit, setPendingSubmit] = useState(false);
@@ -144,13 +155,16 @@ export function ProductForm({ product, onSave, onCancel }: ProductFormProps) {
               <input
                 type="text"
                 value={formData.code}
-                onChange={(e) => handleChange('code', e.target.value)}
+                onChange={(e) => { setCodeEdited(true); handleChange('code', e.target.value); }}
                 className={`w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 ${
                   errors.code ? 'border-red-300' : 'border-gray-300'
                 }`}
                 placeholder="Ej: ACE001"
               />
               {errors.code && <p className="text-red-500 text-xs mt-1">{errors.code}</p>}
+              {!product && !errors.code && (
+                <p className="text-gray-500 text-xs mt-1">Generado automáticamente; puedes cambiarlo.</p>
+              )}
             </div>
 
             <div>

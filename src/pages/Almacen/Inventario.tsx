@@ -3,6 +3,7 @@ import { Card } from '../../components/Common/Card';
 import { DataTable } from '../../components/Common/DataTable';
 import { ProductForm } from '../../components/Almacen/ProductosForm';
 import { useProducts } from '../../hooks/useProducts';
+import { nextProductCode } from '../../utils/productCode';
 import { useSublineas } from '../../hooks/useSublineas';
 import { Product } from '../../types';
 import { Plus, Edit, Trash2, Eye, X, FileSpreadsheet, FileText, Filter, Search } from 'lucide-react';
@@ -144,6 +145,10 @@ export function Inventario() {
       
     } catch (err) {
       console.error('Error saving product:', err);
+      if (/duplicate key|unique constraint/i.test(err instanceof Error ? err.message : String(err))) {
+        alert(`Ya existe un producto con el código ${productData.code}. Cambia el código e intenta de nuevo.`);
+        return;
+      }
       alert('Error al guardar el producto');
     }
   };
@@ -348,6 +353,7 @@ export function Inventario() {
       {showForm && (
         <ProductForm
           product={editingProduct}
+          suggestedCode={editingProduct ? undefined : nextProductCode(products.map(p => p.code))}
           onSave={handleSaveProduct}
           onCancel={() => {
             setShowForm(false);
