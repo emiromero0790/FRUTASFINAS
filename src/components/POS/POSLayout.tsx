@@ -366,31 +366,11 @@ export function POSLayout() {
           return;
         }
         
-        // Check if product requires tara
-        if (product.tara === true) {
-          // Show tara modal for products with tara
-          setSelectedProduct(product);
-          setShowTaraModal(true);
-        } else {
-          // Add product directly without tara modal for products without tara
-          const priceLevel = selectedClient?.default_price_level || selectedPriceLevel;
-          const effectivePrice = getEffectivePrice(product, priceLevel);
-          
-          try {
-            const updatedOrder = addItemToOrder(
-              currentOrder!, 
-              product, 
-              quantity, 
-              priceLevel, 
-              effectivePrice
-            );
-            updateActiveOrder(updatedOrder);
-            setQuantity(1); // Reset quantity after adding
-            clearProductSearch();
-          } catch (err) {
-            alert(err instanceof Error ? err.message : 'Error al agregar producto');
-          }
-        }
+        // Todos los productos pasan por la pantalla de tara. Los que no usan
+        // tara la abren ya con SIN TARA, los kilos de CANTIDAD y el cursor en
+        // Cantidad de Cajas.
+        setSelectedProduct(product);
+        setShowTaraModal(true);
       }
     } catch (err) {
       alert(err instanceof Error ? err.message : 'Error al agregar producto');
@@ -1380,31 +1360,9 @@ ${centerText('SISTEMA ERP DURAN')}
                 return;
               }
               
-              // Check if product requires tara
-              if (product.tara === true) {
-                // Show tara modal for products with tara
-                setSelectedProduct(product);
-                setShowTaraModal(true);
-              } else {
-                // Add product directly without tara modal for products without tara
-                const priceLevel = selectedClient?.default_price_level || selectedPriceLevel;
-                const effectivePrice = getEffectivePrice(product, priceLevel);
-                
-                try {
-                  const updatedOrder = addItemToOrder(
-                    currentOrder!, 
-                    product, 
-                    quantity, 
-                    priceLevel, 
-                    effectivePrice
-                  );
-                  updateActiveOrder(updatedOrder);
-                  setQuantity(1); // Reset quantity after adding
-                  clearProductSearch();
-                } catch (err) {
-                  alert(err instanceof Error ? err.message : 'Error al agregar producto');
-                }
-              }
+              // Igual que al dar Enter: siempre se abre la pantalla de tara.
+              setSelectedProduct(product);
+              setShowTaraModal(true);
             }}
             onGetEffectivePrice={getEffectivePrice}
             selectedClient={selectedClient}
@@ -1472,25 +1430,26 @@ ${centerText('SISTEMA ERP DURAN')}
           quantity={quantity}
           priceLevel={selectedPriceLevel}
           client={selectedClient}
+          sinTaraPorDefecto={selectedProduct.tara !== true}
           onClose={() => {
             setShowTaraModal(false);
             setSelectedProduct(null);
           }}
           onConfirm={(product, finalQuantity, priceLevelFromModal, finalUnitPrice, taraInfo) => {
-            setShowTaraModal(false);
-            setSelectedProduct(null);
-            
-            // Add item directly to order (no warehouse modal here)
+            // Se agrega al pedido y solo entonces se cierra la pantalla; si no
+            // alcanza el stock, queda abierta para corregir la cantidad.
             try {
               const updatedOrder = addItemToOrder(
-                currentOrder!, 
-                product, 
-                finalQuantity, 
-                priceLevelFromModal, 
+                currentOrder!,
+                product,
+                finalQuantity,
+                priceLevelFromModal,
                 finalUnitPrice,
                 taraInfo
               );
               updateActiveOrder(updatedOrder);
+              setShowTaraModal(false);
+              setSelectedProduct(null);
               clearProductSearch();
             } catch (err) {
               alert(err instanceof Error ? err.message : 'Error al agregar producto');

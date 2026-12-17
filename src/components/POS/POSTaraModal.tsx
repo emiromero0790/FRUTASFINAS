@@ -9,19 +9,28 @@ interface POSTaraModalProps {
   quantity: number;
   priceLevel: 1 | 2 | 3 | 4 | 5;
   client: { default_price_level: 1 | 2 | 3 | 4 | 5 } | null;
+  /** Producto que no usa tara: abre con SIN TARA, los kilos de CANTIDAD en el
+   *  peso y el cursor en Cantidad de Cajas. */
+  sinTaraPorDefecto?: boolean;
   onClose: () => void;
   onConfirm: (product: POSProduct, finalQuantity: number, priceLevel: 1 | 2 | 3 | 4 | 5, finalUnitPrice: number, taraInfo: TaraInfo) => void;
 }
 
-export function POSTaraModal({ product, quantity, priceLevel, client, onClose, onConfirm }: POSTaraModalProps) {
+const SIN_TARA_NOMBRE = 'SIN TARA/VENTA POR PIEZA';
+// Se usa mientras cargan las taras (o sin internet); luego se cambia por la de la lista.
+const SIN_TARA_LOCAL = { id: 'sin-tara', nombre: SIN_TARA_NOMBRE, peso: 0 };
+const esSinTara = (tara: { nombre?: string } | null | undefined) =>
+  !!tara && String(tara.nombre || '').trim().toUpperCase().startsWith('SIN TARA');
+
+export function POSTaraModal({ product, quantity, priceLevel, client, sinTaraPorDefecto = false, onClose, onConfirm }: POSTaraModalProps) {
   const { taras, loading: tarasLoading } = useTaras();
-  const [selectedTara, setSelectedTara] = useState<any>(null);
-  const [pesoBruto, setPesoBruto] = useState(0);
+  const [selectedTara, setSelectedTara] = useState<any>(sinTaraPorDefecto ? SIN_TARA_LOCAL : null);
+  const [pesoBruto, setPesoBruto] = useState(sinTaraPorDefecto && quantity > 0 ? quantity : 0);
   // Texto del campo Cantidad de Cajas: empieza en 1 y, al entrar al campo, el
   // 1 queda seleccionado para que lo que se escriba lo reemplace.
   const [cajasText, setCajasText] = useState('1');
   // SIN TARA también lleva cajas (no descuentan peso) y ahí se permite 0.
-  const isSinTara = selectedTara?.nombre === 'SIN TARA/VENTA POR PIEZA';
+  const isSinTara = esSinTara(selectedTara);
   const minCajas = isSinTara ? 0 : 1;
   const cajasEscritas = parseInt(cajasText);
   const cantidadCajas = Number.isNaN(cajasEscritas) ? 1 : Math.max(minCajas, cajasEscritas);
@@ -29,6 +38,7 @@ export function POSTaraModal({ product, quantity, priceLevel, client, onClose, o
   const [taraInputValue, setTaraInputValue] = useState('');
   const taraInputRef = useRef<HTMLInputElement>(null);
   const pesoInputRef = useRef<HTMLInputElement>(null);
+  const cajasInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!client) {
@@ -40,10 +50,26 @@ export function POSTaraModal({ product, quantity, priceLevel, client, onClose, o
   }, [client, onClose]);
 
   useEffect(() => {
+    if (sinTaraPorDefecto) return;
     if (!tarasLoading && taras.length > 0 && taraInputRef.current) {
       taraInputRef.current.focus();
     }
   }, [tarasLoading, taras]);
+
+  // Sin tara: el cursor empieza en Cantidad de Cajas con el 1 seleccionado,
+  // así lo que se escriba lo reemplaza.
+  useEffect(() => {
+    if (!sinTaraPorDefecto) return;
+    cajasInputRef.current?.focus();
+    cajasInputRef.current?.select();
+  }, []);
+
+  // Al llegar la lista de taras se usa su SIN TARA en lugar de la provisional.
+  useEffect(() => {
+    if (selectedTara?.id !== SIN_TARA_LOCAL.id) return;
+    const deLaLista = taras.find(esSinTara);
+    if (deLaLista) setSelectedTara(deLaLista);
+  }, [taras]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -109,7 +135,7 @@ export function POSTaraModal({ product, quantity, priceLevel, client, onClose, o
       return;
     }
 
-    if (pesoBruto <= 0 && selectedTara.nombre !== 'SIN TARA/VENTA POR PIEZA') {
+    if (pesoBruto <= 0 && !isSinTara) {
       alert('El peso bruto debe ser mayor a 0');
       return;
     }
@@ -117,7 +143,7 @@ export function POSTaraModal({ product, quantity, priceLevel, client, onClose, o
     let finalQuantity: number;
     let finalUnitPrice: number;
     
-    if (selectedTara.nombre === 'SIN TARA/VENTA POR PIEZA') {
+    if (isSinTara) {
       if (pesoBruto <= 0) {
         alert('Debe ingresar los kilos para venta sin tara');
         return;
@@ -131,11 +157,6 @@ export function POSTaraModal({ product, quantity, priceLevel, client, onClose, o
     
     if (finalQuantity <= 0) {
       alert('La cantidad final no puede ser cero o negativa');
-      return;
-    }
-
-    if (finalQuantity > product.stock) {
-      alert(`Stock insuficiente. Disponible: ${product.stock.toFixed(3)} ${product.unit}, Solicitado: ${finalQuantity.toFixed(3)} ${product.unit}`);
       return;
     }
 
@@ -207,7 +228,7 @@ export function POSTaraModal({ product, quantity, priceLevel, client, onClose, o
                   onKeyDown={handleTaraKeyDown}
                   className="w-full px-4 py-3 border-2 border-orange-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500 text-2xl font-mono text-center bg-orange-50"
                   placeholder="Ej: 1, 2, 3..."
-                  autoFocus
+                  autoFocus={!sinTaraPorDefecto}
                 />
               </div>
               
@@ -276,7 +297,7 @@ export function POSTaraModal({ product, quantity, priceLevel, client, onClose, o
               <div className="space-y-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">
-                    {selectedTara?.nombre === 'SIN TARA/VENTA POR PIEZA' ? 'Kilos a Vender *' : 'Peso Bruto (KG) *'}
+                    {isSinTara ? 'Kilos a Vender *' : 'Peso Bruto (KG) *'}
                   </label>
                   <input
                     autoComplete="off"
@@ -286,7 +307,7 @@ export function POSTaraModal({ product, quantity, priceLevel, client, onClose, o
                     value={pesoBruto || ''}
                     onChange={(e) => setPesoBruto(parseFloat(e.target.value) || 0)}
                     className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500 text-lg font-mono text-center"
-                    placeholder={selectedTara?.nombre === 'SIN TARA/VENTA POR PIEZA' ? 'Ej: 0.5, 1.4, 2.75' : 'Peso bruto'}
+                    placeholder={isSinTara ? 'Ej: 0.5, 1.4, 2.75' : 'Peso bruto'}
                     min="0"
                   />
                   <p className="mt-1 text-xs text-gray-500">Acepta decimales: 0.5, 1.4, 2.75, etc.</p>
@@ -298,6 +319,7 @@ export function POSTaraModal({ product, quantity, priceLevel, client, onClose, o
                   </label>
                   <input
                     autoComplete="off"
+                    ref={cajasInputRef}
                     type="number"
                     value={cajasText}
                     onChange={(e) => setCajasText(e.target.value.replace(/[^0-9]/g, ''))}
@@ -320,7 +342,7 @@ export function POSTaraModal({ product, quantity, priceLevel, client, onClose, o
                       <span className="text-gray-600">Peso Bruto:</span>
                       <span className="font-mono font-bold text-gray-900">{pesoBruto.toFixed(3)} kg</span>
                     </div>
-                    {selectedTara?.nombre !== 'SIN TARA/VENTA POR PIEZA' && (
+                    {!isSinTara && (
                     <div className="flex justify-between">
                       <span className="text-gray-600">Peso Tara Total:</span>
                       <span className="font-mono font-bold text-red-600">-{pesoTaraTotal.toFixed(3)} kg</span>
@@ -328,12 +350,12 @@ export function POSTaraModal({ product, quantity, priceLevel, client, onClose, o
                     )}
                     <div className="border-t border-gray-300 pt-2 flex justify-between">
                       <span className="font-semibold text-gray-900">
-                        {selectedTara?.nombre === 'SIN TARA/VENTA POR PIEZA' ? 'Kilos a Vender:' : 'Peso Neto:'}
+                        {isSinTara ? 'Kilos a Vender:' : 'Peso Neto:'}
                       </span>
                       <span className={`font-mono font-bold text-lg ${
-                        (selectedTara?.nombre === 'SIN TARA/VENTA POR PIEZA' ? pesoBruto : pesoNeto) > 0 ? 'text-green-600' : 'text-red-600'
+                        (isSinTara ? pesoBruto : pesoNeto) > 0 ? 'text-green-600' : 'text-red-600'
                       }`}>
-                        {(selectedTara?.nombre === 'SIN TARA/VENTA POR PIEZA' ? pesoBruto : pesoNeto).toFixed(3)} kg
+                        {(isSinTara ? pesoBruto : pesoNeto).toFixed(3)} kg
                       </span>
                     </div>
                     <div className="flex justify-between">
@@ -343,13 +365,13 @@ export function POSTaraModal({ product, quantity, priceLevel, client, onClose, o
                     <div className="border-t border-gray-300 pt-2 flex justify-between">
                       <span className="font-bold text-gray-900 text-lg">Precio Final:</span>
                       <span className="font-mono font-bold text-orange-600 text-xl">
-                        ${(selectedTara?.nombre === 'SIN TARA/VENTA POR PIEZA' ? pesoBruto * precioKilo : precioFinal).toFixed(2)}
+                        ${(isSinTara ? pesoBruto * precioKilo : precioFinal).toFixed(2)}
                       </span>
                     </div>
                   </div>
                 </div>
 
-                {selectedTara?.nombre !== 'SIN TARA/VENTA POR PIEZA' && pesoNeto <= 0 && pesoBruto > 0 && (
+                {!isSinTara && pesoNeto <= 0 && pesoBruto > 0 && (
                   <div className="bg-red-50 border border-red-200 rounded-lg p-3">
                     <div className="flex items-center">
                       <X className="w-4 h-4 text-red-600 mr-2" />
@@ -360,7 +382,7 @@ export function POSTaraModal({ product, quantity, priceLevel, client, onClose, o
                   </div>
                 )}
 
-                {(selectedTara?.nombre === 'SIN TARA/VENTA POR PIEZA' ? pesoBruto : pesoNeto) > product.stock && (
+                {(isSinTara ? pesoBruto : pesoNeto) > product.stock && (
                   <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3">
                     <div className="flex items-center">
                       <Package className="w-4 h-4 text-yellow-600 mr-2" />
@@ -388,7 +410,7 @@ export function POSTaraModal({ product, quantity, priceLevel, client, onClose, o
               </button>
               <button
                 onClick={handleConfirm}
-                disabled={!selectedTara || (selectedTara.nombre !== 'SIN TARA/VENTA POR PIEZA' && pesoNeto <= 0) || (selectedTara.nombre === 'SIN TARA/VENTA POR PIEZA' && pesoBruto <= 0)}
+                disabled={!selectedTara || (!isSinTara && pesoNeto <= 0) || (isSinTara && pesoBruto <= 0)}
                 className="px-6 py-3 bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600 disabled:bg-gray-400 disabled:cursor-not-allowed text-white rounded-lg font-bold transition-colors shadow-lg"
               >
                 Agregar al Pedido
