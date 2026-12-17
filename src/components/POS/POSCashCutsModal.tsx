@@ -936,6 +936,7 @@ ${new Date().toLocaleString('es-MX')}
                 <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1">Filtrar por Fecha</label>
 
                 <input
+                  autoComplete="off"
 
                   type="date"
 

@@ -982,6 +982,7 @@ Atendio: ${user?.name || 'Usuario POS'}
                 <div className="relative">
                   <Search className="absolute left-3 top-2.5 h-4 w-4 text-gray-400" />
                   <input
+                    autoComplete="off"
                     type="text"
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
@@ -1173,6 +1174,7 @@ Atendio: ${user?.name || 'Usuario POS'}
                 <div className="flex items-center justify-between">
                   <label className="flex items-center">
                     <input
+                      autoComplete="off"
                       type="checkbox"
                       checked={payByAmountMode}
                       onChange={(e) => {
@@ -1193,6 +1195,7 @@ Atendio: ${user?.name || 'Usuario POS'}
                     <div className="flex items-center space-x-2">
                       <span className="text-blue-700">$</span>
                       <input
+                        autoComplete="off"
                         type="number"
                         value={payByAmountValue}
                         onChange={(e) => handlePayByAmount(parseFloat(e.target.value) || 0)}
@@ -1218,6 +1221,7 @@ Atendio: ${user?.name || 'Usuario POS'}
                     <tr>
                       <th className="p-3 w-10">
                         <input
+                          autoComplete="off"
                           type="checkbox"
                           checked={saleSelections.every(s => s.selected)}
                           onChange={(e) => {
@@ -1248,6 +1252,7 @@ Atendio: ${user?.name || 'Usuario POS'}
                           <tr key={sale.id} className={`border-b ${index % 2 === 0 ? 'bg-white' : 'bg-gray-50'} ${selection.selected ? 'bg-green-50' : ''}`}>
                             <td className="p-3">
                               <input
+                                autoComplete="off"
                                 type="checkbox"
                                 checked={selection.selected}
                                 onChange={() => toggleSaleSelection(sale.id)}
@@ -1265,6 +1270,7 @@ Atendio: ${user?.name || 'Usuario POS'}
                             <td className="p-3 text-right font-mono text-red-600">${selection.original_balance.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</td>
                             <td className="p-3 text-right">
                               <input
+                                autoComplete="off"
                                 type="number"
                                 value={selection.amount_to_pay}
                                 onChange={(e) => updateSaleAmount(sale.id, parseFloat(e.target.value) || 0)}
@@ -1333,6 +1339,7 @@ Atendio: ${user?.name || 'Usuario POS'}
                 <div className="flex items-center justify-between bg-gray-50 p-3 rounded-lg">
                   <label className="font-medium text-gray-700 w-32">EFECTIVO</label>
                   <input
+                    autoComplete="off"
                     type="number"
                     value={paymentData.efectivo || ''}
                     onChange={(e) => setPaymentData(prev => ({ ...prev, efectivo: parseFloat(e.target.value) || 0 }))}
@@ -1364,6 +1371,7 @@ Atendio: ${user?.name || 'Usuario POS'}
                       {paymentData.tarjetas.map((tarjeta, index) => (
                         <div key={index} className="grid grid-cols-4 gap-2">
                           <input
+                            autoComplete="off"
                             type="number"
                             value={tarjeta.importe || ''}
                             onChange={(e) => updateCardPayment(index, 'importe', parseFloat(e.target.value) || 0)}
@@ -1379,6 +1387,7 @@ Atendio: ${user?.name || 'Usuario POS'}
                             <option value="credito">Crédito</option>
                           </select>
                           <input
+                            autoComplete="off"
                             type="text"
                             value={tarjeta.terminal}
                             onChange={(e) => updateCardPayment(index, 'terminal', e.target.value)}
@@ -1407,6 +1416,7 @@ Atendio: ${user?.name || 'Usuario POS'}
                     <div>
                       <span className="text-xs text-gray-500">Monto</span>
                       <input
+                        autoComplete="off"
                         type="number"
                         value={paymentData.cheque.monto || ''}
                         onChange={(e) => setPaymentData(prev => ({
@@ -1420,6 +1430,7 @@ Atendio: ${user?.name || 'Usuario POS'}
                     <div>
                       <span className="text-xs text-gray-500">Banco Emisor</span>
                       <input
+                        autoComplete="off"
                         type="text"
                         value={paymentData.cheque.banco_emisor}
                         onChange={(e) => setPaymentData(prev => ({
@@ -1433,6 +1444,7 @@ Atendio: ${user?.name || 'Usuario POS'}
                     <div>
                       <span className="text-xs text-gray-500">No. Cuenta Pago</span>
                       <input
+                        autoComplete="off"
                         type="text"
                         value={paymentData.cheque.numero_cuenta_pago}
                         onChange={(e) => setPaymentData(prev => ({
@@ -1472,6 +1484,7 @@ Atendio: ${user?.name || 'Usuario POS'}
                     <div>
                       <span className="text-xs text-gray-500">Monto</span>
                       <input
+                        autoComplete="off"
                         type="number"
                         value={paymentData.transferencia.monto || ''}
                         onChange={(e) => {
@@ -1543,6 +1556,7 @@ Atendio: ${user?.name || 'Usuario POS'}
                       {clientVales.map(vale => (
                         <label key={vale.id} className="flex items-center gap-2 p-1 hover:bg-gray-50 cursor-pointer">
                           <input
+                            autoComplete="off"
                             type="checkbox"
                             checked={selectedVales.includes(vale.id)}
                             onChange={(e) => {
@@ -1583,6 +1597,7 @@ Atendio: ${user?.name || 'Usuario POS'}
                           <div key={ant.id} className={`p-2 rounded ${isSelected ? 'bg-green-50 border border-green-200' : 'hover:bg-gray-50'}`}>
                             <label className="flex items-center gap-2 cursor-pointer">
                               <input
+                                autoComplete="off"
                                 type="checkbox"
                                 checked={isSelected}
                                 onChange={(e) => {
@@ -1602,6 +1617,7 @@ Atendio: ${user?.name || 'Usuario POS'}
                               <div className="mt-2 ml-6 flex items-center gap-2">
                                 <span className="text-xs text-gray-600">Usar:</span>
                                 <input
+                                  autoComplete="off"
                                   type="number"
                                   min="0"
                                   max={Math.min(ant.remaining_amount, totalToPay)}

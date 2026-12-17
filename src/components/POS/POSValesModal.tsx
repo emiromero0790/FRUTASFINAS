@@ -993,6 +993,7 @@ ${separator}
                   <div className="flex items-center gap-1">
                     <span className="text-xs text-gray-500">Inicio</span>
                     <input
+                      autoComplete="off"
                       type="date"
                       value={dateRangeStart}
                       onChange={(e) => setDateRangeStart(e.target.value)}
@@ -1002,6 +1003,7 @@ ${separator}
                   <div className="flex items-center gap-1">
                     <span className="text-xs text-gray-500">Fin</span>
                     <input
+                      autoComplete="off"
                       type="date"
                       value={dateRangeEnd}
                       onChange={(e) => setDateRangeEnd(e.target.value)}
@@ -1019,6 +1021,7 @@ ${separator}
               <div className="relative">
                 <Search className="absolute left-3 top-2.5 h-4 w-4 text-gray-400" />
                 <input
+                  autoComplete="off"
                   type="text"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
@@ -1217,6 +1220,7 @@ ${separator}
                     Buscar Venta Origen
                   </label>
                   <input
+                    autoComplete="off"
                     type="text"
                     value={salesSearchTerm}
                     onChange={(e) => {
@@ -1399,6 +1403,7 @@ ${separator}
                                 -
                               </button>
                               <input
+                                autoComplete="off"
                                 type="number"
                                 min="0"
                                 max={item.available_quantity ?? item.quantity}
@@ -1484,6 +1489,7 @@ ${separator}
                     Factura (opcional)
                   </label>
                   <input
+                    autoComplete="off"
                     type="text"
                     value={newVale.factura}
                     onChange={(e) => setNewVale(prev => ({ ...prev, factura: e.target.value }))}

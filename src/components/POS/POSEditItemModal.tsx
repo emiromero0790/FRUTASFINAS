@@ -156,6 +156,7 @@ export function POSEditItemModal({ item, product, onClose, onSave }: POSEditItem
                   Cantidad
                 </label>
                 <input
+                  autoComplete="off"
                   type="number"
                   step="1"
                   value={quantity}
@@ -207,6 +208,7 @@ export function POSEditItemModal({ item, product, onClose, onSave }: POSEditItem
                   {[1, 2, 3, 4, 5].map(level => (
                     <label key={level} className="flex items-center space-x-3 p-3 border border-gray-200 rounded-lg hover:bg-gray-50 cursor-pointer">
                       <input
+                        autoComplete="off"
                         type="radio"
                         name="priceLevel"
                         value={level}
@@ -243,6 +245,7 @@ export function POSEditItemModal({ item, product, onClose, onSave }: POSEditItem
               <div>
                 <div className="flex items-center mb-3">
                   <input
+                    autoComplete="off"
                     type="checkbox"
                     id="useCustomPrice"
                     checked={useCustomPrice}
@@ -267,6 +270,7 @@ export function POSEditItemModal({ item, product, onClose, onSave }: POSEditItem
                   </label>
                 </div>
                 <input
+                  autoComplete="off"
                   type="number"
                   step="0.01"
                   value={customPrice}
@@ -508,6 +512,7 @@ export function POSEditItemModal({ item, product, onClose, onSave }: POSEditItem
                       Contraseña de Administrador
                     </label>
                     <input
+                      autoComplete="off"
                       type="password"
                       value={adminPassword}
                       onChange={(e) => setAdminPassword(e.target.value)}

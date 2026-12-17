@@ -1665,6 +1665,7 @@ SISTEMA ERP DURAN
                     Contraseña de Administrador
                   </label>
                   <input
+                    autoComplete="off"
                     type="password"
                     value={adminPassword}
                     onChange={(e) => setAdminPassword(e.target.value)}

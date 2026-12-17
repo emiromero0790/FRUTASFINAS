@@ -472,6 +472,7 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
               <div>
                 <label className="block text-gray-700 font-medium mb-3">Monto Inicial</label>
                 <input
+                  autoComplete="off"
                   type="text"
                   value={openingAmount}
                   readOnly
@@ -590,6 +591,7 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
                 <div>
                   <label className="block text-gray-600 text-sm mb-2 text-center">Cantidad Real en Caja</label>
                   <input
+                    autoComplete="off"
                     type="number"
                     step="0.01"
                     value={closingAmount}

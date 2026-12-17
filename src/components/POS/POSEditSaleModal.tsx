@@ -420,6 +420,7 @@ export function POSEditSaleModal({ order, onClose, onSaleUpdated }: POSEditSaleM
                           <Minus size={14} />
                         </button>
                         <input
+                          autoComplete="off"
                           type="number"
                           value={item.quantity}
                           onChange={(e) => handleQuantityChange(item.id, parseFloat(e.target.value) || 0)}

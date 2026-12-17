@@ -754,6 +754,7 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
             <div className="flex items-center gap-2">
               <input
+                autoComplete="off"
                 type="text"
                 placeholder="Buscar cliente..."
                 value={searchTerm}
@@ -930,6 +931,7 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
                   <div className="flex items-center gap-1">
                     <label className="text-xs text-gray-600">Desde:</label>
                     <input
+                      autoComplete="off"
                       type="date"
                       value={fechaInicio}
                       onChange={(e) => setFechaInicio(e.target.value)}
@@ -939,6 +941,7 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
                   <div className="flex items-center gap-1">
                     <label className="text-xs text-gray-600">Hasta:</label>
                     <input
+                      autoComplete="off"
                       type="date"
                       value={fechaFin}
                       onChange={(e) => setFechaFin(e.target.value)}
@@ -1091,6 +1094,7 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
                 <div className="flex-1">
                   <label className="text-xs text-gray-500">Desde</label>
                   <input
+                    autoComplete="off"
                     type="date"
                     value={ticketFechaInicio}
                     onChange={(e) => setTicketFechaInicio(e.target.value)}
@@ -1100,6 +1104,7 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
                 <div className="flex-1">
                   <label className="text-xs text-gray-500">Hasta</label>
                   <input
+                    autoComplete="off"
                     type="date"
                     value={ticketFechaFin}
                     onChange={(e) => setTicketFechaFin(e.target.value)}

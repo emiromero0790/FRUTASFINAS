@@ -981,6 +981,7 @@ ${separator}
                       <div>
                         <label className="block text-xs font-medium text-gray-700 mb-1">Inicio</label>
                         <input
+                          autoComplete="off"
                           type="date"
                           value={customStartDate}
                           onChange={(e) => setCustomStartDate(e.target.value)}
@@ -990,6 +991,7 @@ ${separator}
                       <div>
                         <label className="block text-xs font-medium text-gray-700 mb-1">Fin</label>
                         <input
+                          autoComplete="off"
                           type="date"
                           value={customEndDate}
                           onChange={(e) => setCustomEndDate(e.target.value)}
@@ -1049,6 +1051,7 @@ ${separator}
                 <div className="relative flex-1 w-full">
                   <Search className="absolute left-3 top-2.5 h-4 w-4 text-gray-400" />
                   <input
+                    autoComplete="off"
                     type="text"
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
@@ -1219,6 +1222,7 @@ ${separator}
                     ) : (
                       <>
                         <input
+                          autoComplete="off"
                           type="text"
                           value={clientSearchTerm}
                           onChange={(e) => {
@@ -1274,6 +1278,7 @@ ${separator}
                     <div className="relative">
                       <span className="absolute left-3 top-2.5 text-gray-500">$</span>
                       <input
+                        autoComplete="off"
                         type="number"
                         value={newAdvance.amount || ''}
                         onChange={(e) => setNewAdvance(prev => ({ ...prev, amount: parseFloat(e.target.value) || 0 }))}
@@ -1488,6 +1493,7 @@ ${separator}
                 <div className="flex items-center justify-between bg-gray-50 p-3 rounded-lg">
                   <label className="font-medium text-gray-700 w-32">EFECTIVO</label>
                   <input
+                    autoComplete="off"
                     type="number"
                     value={paymentData.efectivo || ''}
                     onChange={(e) => setPaymentData(prev => ({ ...prev, efectivo: parseFloat(e.target.value) || 0 }))}
@@ -1506,6 +1512,7 @@ ${separator}
                     <div>
                       <label className="block text-xs text-gray-600 mb-1">Monto</label>
                       <input
+                        autoComplete="off"
                         type="number"
                         value={paymentData.cheque.monto || ''}
                         onChange={(e) => setPaymentData(prev => ({
@@ -1519,6 +1526,7 @@ ${separator}
                     <div>
                       <label className="block text-xs text-gray-600 mb-1">Banco Emisor</label>
                       <input
+                        autoComplete="off"
                         type="text"
                         value={paymentData.cheque.banco_emisor}
                         onChange={(e) => setPaymentData(prev => ({
@@ -1532,6 +1540,7 @@ ${separator}
                     <div>
                       <label className="block text-xs text-gray-600 mb-1">No. Cuenta Pago</label>
                       <input
+                        autoComplete="off"
                         type="text"
                         value={paymentData.cheque.numero_cuenta_pago}
                         onChange={(e) => setPaymentData(prev => ({
@@ -1573,6 +1582,7 @@ ${separator}
                     <div>
                       <label className="block text-xs text-gray-600 mb-1">Monto</label>
                       <input
+                        autoComplete="off"
                         type="number"
                         value={paymentData.transferencia.monto || ''}
                         onChange={(e) => setPaymentData(prev => ({
@@ -1734,6 +1744,7 @@ ${separator}
                 <div className="flex items-center gap-2">
                   <span className="text-xl font-bold text-gray-600">$</span>
                   <input
+                    autoComplete="off"
                     type="number"
                     value={liquidateAmount || ''}
                     onChange={(e) => handleLiquidateAmountChange(parseFloat(e.target.value) || 0)}

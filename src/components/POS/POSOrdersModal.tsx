@@ -663,6 +663,7 @@ return (
         <div className="relative mb-3">
           <Search className="absolute left-3 top-2.5 h-4 w-4 text-gray-400" />
           <input
+            autoComplete="off"
             type="text"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
@@ -715,6 +716,7 @@ return (
                 <div className="flex items-center gap-2">
                   <span className="text-gray-600 text-xs font-medium">Inicio</span>
                   <input
+                    autoComplete="off"
                     type="date"
                     value={startDate}
                     onChange={(e) => setStartDate(e.target.value)}
@@ -724,6 +726,7 @@ return (
                 <div className="flex items-center gap-2">
                   <span className="text-gray-600 text-xs font-medium">Fin</span>
                   <input
+                    autoComplete="off"
                     type="date"
                     value={endDate}
                     onChange={(e) => setEndDate(e.target.value)}

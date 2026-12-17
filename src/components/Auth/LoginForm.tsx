@@ -371,6 +371,7 @@ const buttonGradient = isERP
                     </div>
                     <input
                       id="email"
+                      autoComplete="username"
                       type="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
@@ -392,6 +393,7 @@ const buttonGradient = isERP
                     </div>
                     <input
                       id="password"
+                      autoComplete="current-password"
                       type={showPassword ? 'text' : 'password'}
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}

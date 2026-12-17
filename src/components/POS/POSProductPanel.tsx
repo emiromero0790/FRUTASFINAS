@@ -179,6 +179,7 @@ export function POSProductPanel({
           <div className="col-span-3 sm:col-span-2">
             <label className="block text-orange-50 text-[10px] sm:text-xs mb-0.5 sm:mb-1 font-medium">Cant.</label>
             <input
+              autoComplete="off"
               ref={quantityInputRef}
               id="product-quantity"
               type="text"
@@ -234,6 +235,7 @@ export function POSProductPanel({
             <div className="relative">
               <Search className="absolute left-1 sm:left-2 lg:left-3 top-1 sm:top-1.5 lg:top-2.5 h-3 w-3 sm:h-4 sm:w-4 text-gray-400" />
               <input
+                autoComplete="off"
                 ref={searchInputRef}
                 id="product-search"
                 type="text"

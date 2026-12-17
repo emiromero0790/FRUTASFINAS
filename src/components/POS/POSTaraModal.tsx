@@ -181,6 +181,7 @@ export function POSTaraModal({ product, quantity, priceLevel, client, onClose, o
                   Ingresa el número de tara (1-{taras.length})
                 </label>
                 <input
+                  autoComplete="off"
                   ref={taraInputRef}
                   type="text"
                   value={taraInputValue}
@@ -260,6 +261,7 @@ export function POSTaraModal({ product, quantity, priceLevel, client, onClose, o
                     {selectedTara?.nombre === 'SIN TARA/VENTA POR PIEZA' ? 'Kilos a Vender *' : 'Peso Bruto (KG) *'}
                   </label>
                   <input
+                    autoComplete="off"
                     ref={pesoInputRef}
                     type="number"
                     step="0.001"
@@ -277,6 +279,7 @@ export function POSTaraModal({ product, quantity, priceLevel, client, onClose, o
                     Cantidad de Cajas
                   </label>
                   <input
+                    autoComplete="off"
                     type="number"
                     value={cantidadCajas}
                     onChange={(e) => setCantidadCajas(parseInt(e.target.value) || 1)}

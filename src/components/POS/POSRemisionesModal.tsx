@@ -584,6 +584,7 @@ export function POSRemisionesModal({ onClose }: POSRemisionesModalProps) {
               <div className="relative mb-3">
                 <Search className="absolute left-3 top-2.5 h-4 w-4 text-gray-400" />
                 <input
+                  autoComplete="off"
                   type="text"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
@@ -640,6 +641,7 @@ export function POSRemisionesModal({ onClose }: POSRemisionesModalProps) {
                     <div>
                       <label className="block text-xs font-medium text-gray-700 mb-1">Inicio</label>
                       <input
+                        autoComplete="off"
                         type="date"
                         value={mainCustomStartDate}
                         onChange={(e) => setMainCustomStartDate(e.target.value)}
@@ -649,6 +651,7 @@ export function POSRemisionesModal({ onClose }: POSRemisionesModalProps) {
                     <div>
                       <label className="block text-xs font-medium text-gray-700 mb-1">Fin</label>
                       <input
+                        autoComplete="off"
                         type="date"
                         value={mainCustomEndDate}
                         onChange={(e) => setMainCustomEndDate(e.target.value)}
@@ -818,6 +821,7 @@ export function POSRemisionesModal({ onClose }: POSRemisionesModalProps) {
                       Folio de Remisión
                     </label>
                     <input
+                      autoComplete="off"
                       type="text"
                       value={selectedSaleId ? `REM-${saleFolio(selectedSaleId)}` : '—'}
                       readOnly
@@ -932,6 +936,7 @@ export function POSRemisionesModal({ onClose }: POSRemisionesModalProps) {
                     <div>
                       <label className="block text-xs font-medium text-gray-700 mb-1">Inicio</label>
                       <input
+                        autoComplete="off"
                         type="date"
                         value={historialCustomStartDate}
                         onChange={(e) => setHistorialCustomStartDate(e.target.value)}
@@ -941,6 +946,7 @@ export function POSRemisionesModal({ onClose }: POSRemisionesModalProps) {
                     <div>
                       <label className="block text-xs font-medium text-gray-700 mb-1">Fin</label>
                       <input
+                        autoComplete="off"
                         type="date"
                         value={historialCustomEndDate}
                         onChange={(e) => setHistorialCustomEndDate(e.target.value)}
@@ -962,6 +968,7 @@ export function POSRemisionesModal({ onClose }: POSRemisionesModalProps) {
                 <div className="relative flex-1 min-w-48">
                   <Search className="absolute left-3 top-2.5 h-4 w-4 text-gray-400" />
                   <input
+                    autoComplete="off"
                     type="text"
                     value={historialSearch}
                     onChange={(e) => setHistorialSearch(e.target.value)}

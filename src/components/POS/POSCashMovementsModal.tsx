@@ -675,6 +675,7 @@ ${new Date().toLocaleString('es-MX')}
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">Fecha Inicio</label>
                     <input
+                      autoComplete="off"
                       type="date"
                       value={customStartDate}
                       onChange={(e) => setCustomStartDate(e.target.value)}
@@ -684,6 +685,7 @@ ${new Date().toLocaleString('es-MX')}
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">Fecha Fin</label>
                     <input
+                      autoComplete="off"
                       type="date"
                       value={customEndDate}
                       onChange={(e) => setCustomEndDate(e.target.value)}
@@ -1147,6 +1149,7 @@ ${new Date().toLocaleString('es-MX')}
                           </select>
                         ) : (
                           <input
+                            autoComplete="off"
                             id="mov-proveedor"
                             type="text"
                             value={newMovement.proveedor}
@@ -1188,6 +1191,7 @@ ${new Date().toLocaleString('es-MX')}
                     Monto
                   </label>
                   <input
+                    autoComplete="off"
                     type="number"
                     step="0.01"
                     value={newMovement.monto}
@@ -1208,6 +1212,7 @@ ${new Date().toLocaleString('es-MX')}
                       Cargo / Concepto
                     </label>
                     <input
+                      autoComplete="off"
                       type="text"
                       value={newMovement.cargo}
                       onChange={(e) => setNewMovement(prev => ({ ...prev, cargo: e.target.value }))}
@@ -1239,6 +1244,7 @@ ${new Date().toLocaleString('es-MX')}
                       Persona que Recibió
                     </label>
                     <input
+                      autoComplete="off"
                       type="text"
                       value={newMovement.persona_recibio}
                       onChange={(e) => setNewMovement(prev => ({ ...prev, persona_recibio: e.target.value }))}

@@ -1972,6 +1972,7 @@ SISTEMA ERP DURAN
                       <span className="text-[10px] text-green-600 font-medium">Afecta caja</span>
                     </div>
                     <input
+                      autoComplete="off"
                       type="number"
                       step="0.01"
                       min="0"
@@ -2002,6 +2003,7 @@ SISTEMA ERP DURAN
                       <span className="text-[10px] text-blue-600 font-medium">No caja</span>
                     </div>
                     <input
+                      autoComplete="off"
                       type="number"
                       step="0.01"
                       min="0"
@@ -2030,6 +2032,7 @@ SISTEMA ERP DURAN
                       <span className="text-[10px] text-purple-600 font-medium">No caja</span>
                     </div>
                     <input
+                      autoComplete="off"
                       type="number"
                       step="0.01"
                       min="0"
@@ -2090,6 +2093,7 @@ SISTEMA ERP DURAN
                       <span className="text-[10px] text-gray-500 font-medium">No caja</span>
                     </div>
                     <input
+                      autoComplete="off"
                       type="number"
                       step="0.01"
                       min="0"
@@ -2104,6 +2108,7 @@ SISTEMA ERP DURAN
                     {unifiedPayments.cheque > 0 && (
                       <div className="flex flex-col gap-2 mt-2">
                         <input
+                          autoComplete="off"
                           type="text"
                           value={chequeDetails.banco_emisor}
                           onChange={(e) => setChequeDetails(prev => ({ ...prev, banco_emisor: e.target.value }))}
@@ -2111,6 +2116,7 @@ SISTEMA ERP DURAN
                           placeholder="Banco emisor (ej: BBVA)"
                         />
                         <input
+                          autoComplete="off"
                           type="text"
                           value={chequeDetails.numero_cheque}
                           onChange={(e) => setChequeDetails(prev => ({ ...prev, numero_cheque: e.target.value }))}
@@ -2141,6 +2147,7 @@ SISTEMA ERP DURAN
                     <label className="flex items-center justify-between cursor-pointer">
                       <div className="flex items-center gap-2">
                         <input
+                          autoComplete="off"
                           type="checkbox"
                           checked={unifiedPayments.credito > 0}
                           onChange={(e) => {
@@ -2185,6 +2192,7 @@ SISTEMA ERP DURAN
                     </div>
                     {clientVales.length > 0 && (!client || client.name === 'Cliente General') && (
                       <input
+                        autoComplete="off"
                         type="text"
                         value={valeFolioSearch}
                         onChange={(e) => setValeFolioSearch(e.target.value.trim().toUpperCase())}
@@ -2208,6 +2216,7 @@ SISTEMA ERP DURAN
                               className={`flex items-center gap-2 p-1 rounded cursor-pointer hover:bg-pink-50 ${isSelected ? 'bg-pink-100' : ''}`}
                             >
                               <input
+                                autoComplete="off"
                                 type="checkbox"
                                 checked={isSelected}
                                 onChange={(e) => {
@@ -2228,6 +2237,7 @@ SISTEMA ERP DURAN
                       </div>
                     ) : (
                       <input
+                        autoComplete="off"
                         type="text"
                         disabled
                         placeholder="Sin vales"
@@ -2259,6 +2269,7 @@ SISTEMA ERP DURAN
                               className={`flex items-center gap-2 p-1 rounded cursor-pointer hover:bg-teal-50 ${isSelected ? 'bg-teal-100' : ''}`}
                             >
                               <input
+                                autoComplete="off"
                                 type="checkbox"
                                 checked={isSelected}
                                 onChange={(e) => {
@@ -2280,6 +2291,7 @@ SISTEMA ERP DURAN
                       </div>
                     ) : (
                       <input
+                        autoComplete="off"
                         type="text"
                         disabled
                         placeholder="Sin anticipos"
@@ -2302,6 +2314,7 @@ SISTEMA ERP DURAN
                       )}
                     </div>
                     <input
+                      autoComplete="off"
                       type="number"
                       step="0.01"
                       min="0"
@@ -2658,6 +2671,7 @@ SISTEMA ERP DURAN
                     </label>
 
                     <input
+                      autoComplete="off"
 
                       type="password"
 

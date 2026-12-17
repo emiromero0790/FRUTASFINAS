@@ -22,6 +22,7 @@ function CartQuantityInput({ quantity, onChange }: { quantity: number; onChange:
 
   return (
     <input
+      autoComplete="off"
       type="number"
       step="0.5"
       min="0.5"
@@ -747,6 +748,7 @@ SISTEMA ERP DURAN
       <div>
         <label className="block text-gray-600 text-[8px] sm:text-[10px] mb-0.5 sm:mb-1 font-medium">Observaciones</label>
         <input
+          autoComplete="off"
           type="text"
           value={observations}
           onChange={(e) => setObservations(e.target.value)}
@@ -897,6 +899,7 @@ SISTEMA ERP DURAN
               </div>
               <div className="mt-3">
                 <input
+                  autoComplete="off"
                   type="text"
                   value={searchClient}
                   onChange={(e) => setSearchClient(e.target.value)}
@@ -1088,6 +1091,7 @@ SISTEMA ERP DURAN
                     Contraseña de Administrador
                   </label>
                   <input
+                    autoComplete="off"
                     type="password"
                     value={adminPassword}
                     onChange={(e) => setAdminPassword(e.target.value)}

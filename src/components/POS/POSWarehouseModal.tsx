@@ -635,6 +635,7 @@ export function POSWarehouseModal({ product, quantity, currentIndex, totalProduc
                       Cantidad a restar de {warehouse.nombre} ({product.name})
                     </label>
                     <input
+                      autoComplete="off"
                       type="number"
                       step="0.001"
                       value={currentDistribution}
