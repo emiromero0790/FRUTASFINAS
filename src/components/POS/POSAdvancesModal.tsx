@@ -9,6 +9,7 @@ import { getRegisterCash } from '../../utils/registerCash';
 import { registerBankMovement } from '../../utils/bankMovement';
 import { confirmDialog } from '../Common/AppDialogs';
 import { activeAdvanceUses } from '../../utils/advanceUsage';
+import { compactTicket } from '../../utils/ticketItems';
 
 interface CuentaBancaria {
   id: string;
@@ -743,7 +744,7 @@ ${separator}
 ${separator}
 `;
 
-    const ticketFinal = ticketContent.trim() + '\n\x0C';
+    const ticketFinal = compactTicket(ticketContent.trim()) + '\n\x0C';
     const blob = new Blob([ticketFinal], { type: 'text/plain' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');

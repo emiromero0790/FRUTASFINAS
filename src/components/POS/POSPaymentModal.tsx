@@ -12,7 +12,7 @@ import { useOnlineStatus } from '../../context/OnlineStatusContext';
 import { getOfflineClients, OfflineClient } from '../../db/indexeddb';
 import { formatDateMX, getMexicoCityDateString } from '../../utils/timezone';
 import { amountInWords as toAmountInWords } from '../../utils/amountInWords';
-import { ticketItemsText, wrapText, TICKET_WIDTH } from '../../utils/ticketItems';
+import { ticketItemsText, wrapText, TICKET_WIDTH, compactTicket, centerText } from '../../utils/ticketItems';
 import { mergeByProduct } from '../../utils/orderLines';
 
 
@@ -1374,7 +1374,6 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
     const driver = order.driver && order.driver.trim() ? order.driver : 'Sin chofer';
     const seller = order.seller && order.seller.trim() ? order.seller : 'Sin vendedor';
     const route = order.route && order.route.trim() ? order.route : 'Sin ruta';
-    const userAvatar = user?.avatar || 'Sin avatar';
 
     const getPaymentMethodText = () => {
       // Check if we have vales/anticipos combined with other payments
@@ -1591,14 +1590,13 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
       return '';
     };
 
-    const ticketContent = `
-DURAN ERP - PUNTO DE VENTA
-------------------------
+    // Ticket compacto (compactTicket quita renglones vacíos y ajusta las líneas).
+    const ticketContent = compactTicket(`
+${centerText('DURAN ERP - PUNTO DE VENTA')}
 CAJA: ${user?.name || 'POS'}
 PEPINO 18-19, CENTRAL DE ABASTOS,
 MORELIA, MICHOACAN CP 58118
-TEL: 4433336812 / 4434270991
-WHATS: 4437334131
+4433336812 Y 4434270991 WHATS: 4437334131
 EMAIL: administracion@duranfrutasfinas.com
 ------------------------
 FOLIO: ${(order.sale_id || order.id).slice(-6).toUpperCase()}
@@ -1615,11 +1613,10 @@ ${getPaymentDetails()}${isAlreadyPaid ? `SALDO ANT: $${amountPaid.toFixed(2)}\nP
 CHOFER: ${driver || '-'}
 VENDEDOR: ${seller || '-'}
 RUTA: ${route || '-'}
-ATIENDE: ${user?.name || 'Usuario'} (${userAvatar})
+ATIENDE: ${user?.name || 'Usuario'}${user?.avatar ? ` (${user.avatar})` : ''}
 ------------------------
-GRACIAS POR SU COMPRA
-${new Date().toLocaleString('es-MX')}
-    `;
+${centerText('GRACIAS POR SU COMPRA')}
+    `);
 
     // Create and download .txt file only when Imprimir Ticket is checked
     if (printTicket) {

@@ -8,6 +8,7 @@ import { getMexicoCityDateString } from '../../utils/timezone';
 import { allocateByMethod, splitTender } from '../../utils/paymentSplit';
 import { addToRegister, insertCashIncome } from '../../utils/cashIncome';
 import { registerBankMovement } from '../../utils/bankMovement';
+import { compactTicket, centerText } from '../../utils/ticketItems';
 
 const cents = (n: number) => Math.round((Number(n) || 0) * 100) / 100;
 
@@ -807,8 +808,8 @@ export function POSCreditPaymentsModal({ onClose, onPaymentProcessed }: POSCredi
       : null;
 
     // Generate ticket content
-    const ticketContent = `
-COMPROBANTE DE ABONO A CREDITO
+    const ticketContent = compactTicket(`
+${centerText('COMPROBANTE DE ABONO A CREDITO')}
 ================================================
 Ref: ${refNumber}
 Fecha: ${formatDateMX(new Date())}
@@ -864,7 +865,7 @@ Atendio: ${user?.name || 'Usuario POS'}
 
          SISTEMA ERP DURAN
         ${new Date().toLocaleString('es-MX')}
-`.trim();
+`.trim());
 
     // Download as .txt file ending with ffd
     const blob = new Blob([ticketContent + '\n\x0C'], { type: 'text/plain' });

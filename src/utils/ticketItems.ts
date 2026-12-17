@@ -130,3 +130,45 @@ export function parseTicketItemLines(lines: string[]): Array<{ qty: string; name
 export function centerText(text: string, width: number = TICKET_WIDTH): string {
   return text.length >= width ? text : text.padStart(Math.floor((width + text.length) / 2));
 }
+
+const RULE_LINE = /^\s*([=-])\1{9,}\s*$/;
+const SIGNATURE_LINE = /^\s*_{5,}\s*$/;
+const AMOUNT_ONLY = /^\$\s*[\d.,]+$/;
+
+/** Título en mayúsculas sin datos, como "MONTO DEL VALE": sin ":", "$", números
+ *  ni comas (así una dirección en dos renglones no se centra). */
+function isHeading(text: string): boolean {
+  return /[A-ZÁÉÍÓÚÑ]/.test(text) && !/[a-záéíóúñ]/.test(text) && !/[:$@=,\d]/.test(text) && !/^[-•*]\s/.test(text);
+}
+
+/** Deja un ticket más corto sin cambiar sus datos: quita los renglones vacíos
+ *  (salvo hasta 2 antes de una línea de firma), pone las líneas de "=" y "-"
+ *  del ancho del ticket sin repetirlas, y centra de nuevo los títulos y montos
+ *  que ya venían centrados. Cada dato queda al inicio de su renglón, como lo
+ *  leen la reimpresión y los reportes. */
+export function compactTicket(text: string, width: number = TICKET_WIDTH): string {
+  const formFeed = /\x0C\s*$/.test(text);
+  const out: string[] = [];
+  let blanks = 0;
+  for (const raw of text.replace(/\r/g, '').replace(/\x0C/g, '').split('\n')) {
+    const line = raw.replace(/\s+$/, '');
+    const trimmed = line.trim();
+    if (!trimmed) {
+      blanks++;
+      continue;
+    }
+    const rule = line.match(RULE_LINE);
+    if (rule) {
+      const previous = out[out.length - 1];
+      if (previous === undefined || !RULE_LINE.test(previous)) out.push(rule[1].repeat(width));
+    } else {
+      if (SIGNATURE_LINE.test(line)) {
+        for (let i = 0; i < Math.min(blanks, 2); i++) out.push('');
+      }
+      const centered = /^\s{3,}/.test(line) && (isHeading(trimmed) || AMOUNT_ONLY.test(trimmed));
+      out.push(centered ? centerText(trimmed, width) : line);
+    }
+    blanks = 0;
+  }
+  return out.join('\n') + (formFeed ? '\n\x0C' : '');
+}

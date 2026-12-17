@@ -8,7 +8,7 @@ import { useEmpleados } from '../../hooks/useEmpleados';
 import { supabase } from '../../lib/supabase';
 import { formatDateMX } from '../../utils/timezone';
 import { staffForRole, staffName } from '../../utils/staffRoles';
-import { orderBoxes, formatBoxes, ticketItemsText } from '../../utils/ticketItems';
+import { orderBoxes, formatBoxes, ticketItemsText, compactTicket, centerText } from '../../utils/ticketItems';
 import { mergeByProduct } from '../../utils/orderLines';
 
 // Cantidad de una partida del carrito. Guarda lo que se va escribiendo ("0", "0.")
@@ -245,16 +245,15 @@ export function POSOrderPanel({
   };
 
   const generatePreTicketContent = (order: POSOrder): string => {
-    const ticketContent = `
-DURAN ERP - PUNTO DE VENTA
-==========================
+    const ticketContent = compactTicket(`
+${centerText('DURAN ERP - PUNTO DE VENTA')}
 CAJA: ${user?.name || 'POS'}
 PEPINO 18-19, CENTRAL DE ABASTOS,
 MORELIA, MICHOACAN CP 58118
 4433336812 Y 4434270991 WHATS: 4437334131
 EMAIL: administracion@duranfrutasfinas.com
-
-PRE-TICKET (PEDIDO GUARDADO)
+==========================
+${centerText('PRE-TICKET (PEDIDO GUARDADO)')}
 
 ID VENTA: ${order.sale_id || order.id}
 FOLIO: ${(order.sale_id || order.id).slice(-6).toUpperCase()}
@@ -263,7 +262,6 @@ HORA: ${new Date().toLocaleTimeString('es-MX')}
 
 CLIENTE: ${order.client_name}
 
-PRODUCTOS:
 --------------------------
 ${ticketItemsText(order.items)}
 --------------------------
@@ -277,12 +275,11 @@ OBSERVACIONES: ${order.observations || 'ninguna'}
 
 LE ATENDIO: ${user?.name || 'Usuario'}
 
-PEDIDO GUARDADO - PENDIENTE DE COBRO
 ==========================
-${new Date().toLocaleString('es-MX')}
-SISTEMA ERP DURAN
+${centerText('PEDIDO GUARDADO - PENDIENTE DE COBRO')}
+${centerText('SISTEMA ERP DURAN')}
 
-    `;
+    `);
     return ticketContent;
   };
 

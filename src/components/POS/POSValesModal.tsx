@@ -7,6 +7,7 @@ import { summarizeReturns } from '../../utils/returns';
 import { writeWithOptional } from '../../utils/tolerantWrite';
 import { newId, saleFolio as folioOf } from '../../utils/ids';
 import { confirmDialog } from '../Common/AppDialogs';
+import { compactTicket } from '../../utils/ticketItems';
 
 type DateFilterType = 'today' | 'week' | 'month' | 'all' | 'range';
 
@@ -630,7 +631,7 @@ ${separator}
 ${separator}
 `;
 
-    const blob = new Blob([ticketContent.trim()], { type: 'text/plain' });
+    const blob = new Blob([compactTicket(ticketContent.trim())], { type: 'text/plain' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -689,7 +690,8 @@ ${separator}
 `.trim();
   };
 
-  const downloadTicket = (content: string, fileName: string) => {
+  const downloadTicket = (rawContent: string, fileName: string) => {
+    const content = compactTicket(rawContent);
     const blob = new Blob([content + '\n\x0C'], { type: 'text/plain' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');

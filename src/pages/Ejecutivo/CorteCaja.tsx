@@ -4,6 +4,7 @@ import { DataTable } from '../../components/Common/DataTable';
 import { useExpenses } from '../../hooks/useExpenses';
 import { DollarSign, TrendingUp, TrendingDown, Calculator, Download, Calendar } from 'lucide-react';
 import { formatDateMX, getMexicoCityDateString } from '../../utils/timezone';
+import { compactTicket } from '../../utils/ticketItems';
 
 interface CorteCaja {
   fecha: string;
@@ -130,7 +131,7 @@ EFECTIVO:
 Generado el ${new Date().toLocaleString('es-MX')}
     `;
 
-    const blob = new Blob([contenido], { type: 'text/plain' });
+    const blob = new Blob([compactTicket(contenido.trim())], { type: 'text/plain' });
     const url = window.URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;

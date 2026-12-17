@@ -8,7 +8,7 @@ import { getTicketDataForSale, ParsedTicketData } from '../../utils/ticketParser
 import { formatDateMX, getMexicoCityDateString } from '../../utils/timezone';
 import { removeSale } from '../../utils/saleRemoval';
 import { askConfirm, confirmDialog } from '../Common/AppDialogs';
-import { ticketItemsText, parseTicketItemLines } from '../../utils/ticketItems';
+import { ticketItemsText, parseTicketItemLines, compactTicket, centerText } from '../../utils/ticketItems';
 
 type DateFilter = 'hoy' | 'semana' | 'mes' | 'todo' | 'rango';
 
@@ -364,15 +364,14 @@ export function POSOrdersModal({ orders, onClose, onSelectOrder, onEditOrder, on
 
     const productLines = ticketItemsText(order.items);
 
-    const content = `DURAN ERP - PUNTO DE VENTA
-==========================
+    const content = `${centerText('DURAN ERP - PUNTO DE VENTA')}
 CAJA: ${user?.name || 'POS'}
 PEPINO 18-19, CENTRAL DE ABASTOS,
 MORELIA, MICHOACAN CP 58118
 4433336812 Y 4434270991 WHATS: 4437334131
 EMAIL: administracion@duranfrutasfinas.com
-
-TICKET DE PAGO (REIMPRESION)
+==========================
+${centerText('TICKET DE PAGO (REIMPRESION)')}
 
 ID VENTA: ${order.id}
 FOLIO: ${folio}
@@ -381,7 +380,6 @@ HORA: ${date.toLocaleTimeString('es-MX')}
 
 CLIENTE: ${order.client_name}
 
-PRODUCTOS:
 --------------------------
 ${productLines}
 --------------------------
@@ -391,14 +389,13 @@ ${Number(order.remaining_balance || 0) > 0 && order.status === 'pending' ? `SALD
 METODO DE PAGO: ${paymentMethodText}
 ${paymentLines}
 
-*** REIMPRESION - NO ES EL TICKET ORIGINAL ***
-GRACIAS POR SU COMPRA
 ==========================
-${date.toLocaleString('es-MX')}
-SISTEMA ERP DURAN
+${centerText('*** REIMPRESION - NO ES EL TICKET ORIGINAL ***')}
+${centerText('GRACIAS POR SU COMPRA')}
+${centerText('SISTEMA ERP DURAN')}
 `;
 
-    return content.trim() + '\n\x0C';
+    return compactTicket(content.trim()) + '\n\x0C';
   };
 
   const handleReprintTicket = async (order: POSOrder) => {
@@ -422,7 +419,7 @@ SISTEMA ERP DURAN
 
         if (!downloadError && fileData) {
           // Ticket found in storage - download it
-          const ticketContent = await fileData.text();
+          const ticketContent = compactTicket(await fileData.text());
           
           // Create download link
           const blob = new Blob([ticketContent], { type: 'text/plain;charset=utf-8' });

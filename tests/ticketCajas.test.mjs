@@ -82,3 +82,25 @@ test('títulos centrados en el ancho del ticket', () => {
   assert.ok(titulo.length <= t.TICKET_WIDTH);
   assert.ok(Math.abs((titulo.length - titulo.trim().length) - (t.TICKET_WIDTH - titulo.length)) <= 1);
 });
+
+test('ticket compacto: sin renglones vacíos, líneas del ancho del ticket y mismos datos', () => {
+  const original = [
+    '', '================================================', '               FRUTAS FINAS DURAN',
+    '================================================', '', 'FOLIO VALE: VAL-0001', 'EFECTIVO EN CAJA: $500.00', '',
+    '------------------------', '', '------------------------', '   123.0    12.5    110.5    $34.00   $3757.00',
+    '             $1,500.00', '      Documento sin valor fiscal', '', '', '', '', '________________________________', 'FIRMA', '',
+  ].join('\n') + '\n\x0C';
+  const compacto = t.compactTicket(original).split('\n');
+  const W = t.TICKET_WIDTH;
+  assert.deepEqual(compacto, [
+    '='.repeat(W), t.centerText('FRUTAS FINAS DURAN'), '='.repeat(W),
+    'FOLIO VALE: VAL-0001', 'EFECTIVO EN CAJA: $500.00', '-'.repeat(W),
+    '   123.0    12.5    110.5    $34.00   $3757.00', t.centerText('$1,500.00'), '      Documento sin valor fiscal',
+    '', '', '________________________________', 'FIRMA', '\x0C',
+  ]);
+});
+
+test('ticket compacto: el segundo renglón de una dirección no se centra', () => {
+  const linea = '           MORELIA, MICHOACAN CP 58118';
+  assert.equal(t.compactTicket(`DIRECCION: PEPINO 18-19\n${linea}`).split('\n')[1], linea);
+});

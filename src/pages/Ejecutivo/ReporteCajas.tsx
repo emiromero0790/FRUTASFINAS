@@ -9,6 +9,7 @@ import { Calculator, DollarSign, TrendingUp, Eye, Download, Calendar, User } fro
 import { getTicketDataForSale } from '../../utils/ticketParser';
 import { formatDateMX, toMexicoDateString } from '../../utils/timezone';
 import { summarizeDeletedSales } from '../../utils/cashRegisterDeletions';
+import { compactTicket } from '../../utils/ticketItems';
 
 interface CashRegisterReport {
   id: string;
@@ -424,7 +425,7 @@ Generado el ${new Date().toLocaleString('es-MX')}
     `;
 
     // Create and download .txt file
-    const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+    const blob = new Blob([compactTicket(content.trim())], { type: 'text/plain;charset=utf-8' });
     const url = window.URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
