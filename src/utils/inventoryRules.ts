@@ -27,6 +27,39 @@ export function warehouseFromExpenseDescription(description: string | null | und
   return match ? match[1].trim() : null;
 }
 
+/** A qué producto entra una compra.
+ *
+ *  Se usa el producto escogido en la lista, por su id. Antes se buscaba por
+ *  nombre: si dos productos se llamaban igual (la caja y el kilo de CIRUELA
+ *  PASA SIN HUESO), la búsqueda fallaba y la compra creaba un producto nuevo
+ *  con el mismo código, duplicado.
+ *
+ *  Si no se escogió ninguno y el nombre escrito ya existe, no se crea otro: hay
+ *  que escogerlo de la lista. Solo un nombre que no existe crea un producto. */
+export type PurchaseProductTarget =
+  | { kind: 'existing'; productId: string }
+  | { kind: 'choose'; matches: number }
+  | { kind: 'new' };
+
+export function purchaseProductTarget(
+  selectedProductId: string | null | undefined,
+  typedName: string,
+  products: Array<{ name: string }>
+): PurchaseProductTarget {
+  const id = String(selectedProductId || '').trim();
+  if (id) return { kind: 'existing', productId: id };
+  const wanted = String(typedName || '').trim().toLowerCase();
+  const matches = wanted
+    ? products.filter(p => String(p.name || '').trim().toLowerCase() === wanted).length
+    : 0;
+  return matches > 0 ? { kind: 'choose', matches } : { kind: 'new' };
+}
+
+/** Texto para buscar un nombre exacto con ilike: % y _ se toman como letras. */
+export function escapeLikePattern(text: string): string {
+  return String(text || '').replace(/[\\%_]/g, ch => `\\${ch}`);
+}
+
 /** Precio con impuestos, redondeado a centavos. */
 export function priceWithTax(price: number, taxRate: number): number {
   return Math.round((Number(price) || 0) * (1 + (Number(taxRate) || 0) / 100) * 100) / 100;

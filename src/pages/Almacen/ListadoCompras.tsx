@@ -15,10 +15,13 @@ import { confirmDialog } from '../../components/Common/AppDialogs';
 import {
   priceWithTax,
   purchaseReference,
+  purchaseProductTarget,
+  escapeLikePattern,
   suggestedPrices,
   warehouseFromExpenseDescription,
   warehouseFromPurchaseReference
 } from '../../utils/inventoryRules';
+import type { Database } from '../../types/database';
 
 interface Proveedor {
   id: string;
@@ -41,6 +44,9 @@ interface CompraDetallada {
 }
 
 interface DetalleCompra {
+  // Id del producto escogido en la lista ('' si se escribe uno nuevo). La compra
+  // entra a este producto; ya no se busca por nombre.
+  product_id: string;
   producto: string;
   codigo_barras: string;
   marca: string;
@@ -89,6 +95,7 @@ export function ListadoCompras() {
   const [selectedCompra, setSelectedCompra] = useState<CompraDetallada | null>(null);
 
   const [newDetalle, setNewDetalle] = useState<DetalleCompra>({
+    product_id: '',
     producto: '',
     codigo_barras: '',
     marca: '',
@@ -177,6 +184,7 @@ export function ListadoCompras() {
         // Reset form si no hay compra para editar
         setOriginalWarehouseId(null);
         setNewDetalle({
+          product_id: '',
           producto: '',
           codigo_barras: '',
           marca: '',
@@ -225,6 +233,7 @@ export function ListadoCompras() {
           setOriginalWarehouseId(origin.warehouseId);
 
           setNewDetalle({
+            product_id: firstItem.product_id,
             producto: firstItem.product_name,
             codigo_barras: productData?.barcode || '',
             marca: productData?.brand || '',
@@ -469,15 +478,24 @@ export function ListadoCompras() {
       const originalAmount = originalPurchase.total;
       const originalQuantity = originalItem.quantity || 0;
 
-      // 2. Buscar el producto
+      // 2. El producto de la compra, por su id. Antes se buscaba por nombre y, si
+      // dos productos se llamaban igual, no se encontraba. Aquí solo se ajusta la
+      // diferencia de cantidad, así que no se puede cambiar a otro producto.
+      if (newDetalle.product_id && newDetalle.product_id !== originalItem.product_id) {
+        throw new Error('No se puede cambiar el producto de una compra. Bórrala y captúrala de nuevo con el producto correcto.');
+      }
       const { data: existingProduct } = await supabase
         .from('products')
         .select()
-        .ilike('name', newDetalle.producto)
+        .eq('id', originalItem.product_id)
         .maybeSingle();
 
       if (!existingProduct) {
         throw new Error('Producto no encontrado');
+      }
+      const typedName = newDetalle.producto.trim().toLowerCase();
+      if (!newDetalle.product_id && typedName !== String(existingProduct.name || '').trim().toLowerCase()) {
+        throw new Error('No se puede cambiar el producto de una compra. Bórrala y captúrala de nuevo con el producto correcto.');
       }
 
       // 3. Obtener el almacén seleccionado actual
@@ -722,6 +740,7 @@ export function ListadoCompras() {
 
       // Limpiar formulario
       setNewDetalle({
+        product_id: '',
         producto: '',
         codigo_barras: '',
         marca: '',
@@ -876,14 +895,42 @@ export function ListadoCompras() {
 
       console.log('Using warehouse:', warehouseData);
 
-      // First, try to find an existing product by name (case-insensitive)
-      const { data: existingProduct, error: checkError } = await supabase
-        .from('products')
-        .select()
-        .ilike('name', newDetalle.producto)
-        .maybeSingle();
+      // La compra entra al producto escogido en la lista, por su id. Antes se
+      // buscaba por nombre: si dos productos se llamaban igual (caja y kilo), la
+      // búsqueda fallaba y se creaba un producto duplicado con el mismo código.
+      let target = purchaseProductTarget(newDetalle.product_id, newDetalle.producto, products);
+      if (target.kind === 'new') {
+        // La lista de esta pantalla puede no tener un producto que otra persona
+        // acaba de dar de alta: se revisa también en la base.
+        const { data: sameName, error: sameNameError } = await supabase
+          .from('products')
+          .select('name')
+          .ilike('name', escapeLikePattern(newDetalle.producto.trim()))
+          .limit(5);
+        if (sameNameError) throw sameNameError;
+        target = purchaseProductTarget('', newDetalle.producto, sameName || []);
+      }
+      if (target.kind === 'choose') {
+        setValidationErrors({
+          producto: `Ya existe un producto llamado "${newDetalle.producto.trim()}". Escógelo de la lista (con su código) para no duplicarlo.`
+        });
+        return;
+      }
 
-      if (checkError && checkError.code !== 'PGRST116') throw checkError;
+      let existingProduct: Database['public']['Tables']['products']['Row'] | null = null;
+      if (target.kind === 'existing') {
+        const { data: chosenProduct, error: chosenError } = await supabase
+          .from('products')
+          .select()
+          .eq('id', target.productId)
+          .maybeSingle();
+        if (chosenError) throw chosenError;
+        if (!chosenProduct) {
+          setValidationErrors({ producto: 'No se encontró el producto escogido. Vuelve a escogerlo de la lista.' });
+          return;
+        }
+        existingProduct = chosenProduct;
+      }
 
       let productId;
       
@@ -1022,6 +1069,7 @@ export function ListadoCompras() {
       console.log(`✅ Gasto registrado en contabilidad por $${newDetalle.importe.toFixed(2)}`);
 
       setNewDetalle({
+        product_id: '',
         producto: '',
         codigo_barras: '',
         marca: '',
@@ -1064,12 +1112,9 @@ export function ListadoCompras() {
     processSave();
   };
 
-  // El producto ya existe si su nombre coincide (sin importar mayúsculas), igual
-  // que al guardar la compra.
-  const isExistingProduct = (name: string) => {
-    const wanted = String(name || '').trim().toLowerCase();
-    return !!wanted && products.some(p => p.name.trim().toLowerCase() === wanted);
-  };
+  // El producto ya existe si se escogió de la lista, igual que al guardar la
+  // compra (que entra a ese producto por su id).
+  const isExistingProduct = (detalle: { product_id: string }) => !!detalle.product_id;
 
   const handleInputChange = (field: string, value: any) => {
     setNewDetalle(prev => {
@@ -1084,7 +1129,7 @@ export function ListadoCompras() {
         // Los precios sugeridos solo se ponen en un producto nuevo (o sin precios).
         // En un producto que ya existe se conservan sus precios actuales; si se
         // quieren cambiar, se escriben a mano.
-        if (!isExistingProduct(updated.producto) || !updated.precio1) {
+        if (!isExistingProduct(updated) || !updated.precio1) {
           Object.assign(updated, suggestedPrices(updated.costo_unitario));
         }
       }
@@ -1365,6 +1410,7 @@ export function ListadoCompras() {
                       onChange={(productId) => {
                         const selectedProduct = products.find(p => p.id === productId);
                         if (selectedProduct) {
+                          handleInputChange('product_id', selectedProduct.id);
                           handleInputChange('producto', selectedProduct.name);
                           handleInputChange('proveedor_id', ''); // Reset proveedor
                           handleInputChange('codigo_barras', selectedProduct.code);
@@ -1377,7 +1423,11 @@ export function ListadoCompras() {
                           handleInputChange('precio4', selectedProduct.price4 || 0);
                           handleInputChange('precio5', selectedProduct.price5 || 0);
                         } else {
-                          // If no product selected, allow manual entry
+                          // Se escribe un producto nuevo: ya no es el de la lista,
+                          // ni se queda con su código (si no, el nuevo saldría con
+                          // el código de otro producto).
+                          handleInputChange('product_id', '');
+                          handleInputChange('codigo_barras', '');
                           handleInputChange('producto', productId);
                         }
                       }}
@@ -1618,7 +1668,7 @@ export function ListadoCompras() {
               {/* Sección de 5 Precios */}
               <div className="bg-gradient-to-br from-blue-50 to-indigo-50 p-6 rounded-xl border border-blue-200">
                 <h3 className="text-lg font-bold text-gray-900 mb-4">5 Precios Posibles del Producto</h3>
-                {isExistingProduct(newDetalle.producto) && (
+                {isExistingProduct(newDetalle) && (
                   <p className="text-sm text-gray-600 -mt-2 mb-4">
                     Son los precios actuales del producto y no cambian con el costo. Si quieres cambiarlos, escríbelos aquí.
                   </p>
