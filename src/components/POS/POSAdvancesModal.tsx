@@ -10,6 +10,7 @@ import { registerBankMovement } from '../../utils/bankMovement';
 import { confirmDialog } from '../Common/AppDialogs';
 import { activeAdvanceUses } from '../../utils/advanceUsage';
 import { compactTicket } from '../../utils/ticketItems';
+import { matchesSearchWords } from '../../utils/textSearch';
 
 interface CuentaBancaria {
   id: string;
@@ -245,9 +246,7 @@ export function POSAdvancesModal({ onClose, cashRegisterId, isCashRegisterOpen =
     }
   };
 
-  const filteredClients = clients.filter(client =>
-    client.name.toLowerCase().includes(clientSearchTerm.toLowerCase())
-  ).slice(0, 15);
+  const filteredClients = clients.filter(client => matchesSearchWords(client.name, clientSearchTerm)).slice(0, 15);
 
   const handleSelectClient = (client: any) => {
     setNewAdvance(prev => ({ ...prev, client_id: client.id }));

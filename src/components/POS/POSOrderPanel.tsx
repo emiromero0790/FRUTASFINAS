@@ -10,6 +10,8 @@ import { formatDateMX } from '../../utils/timezone';
 import { staffForRole, staffName } from '../../utils/staffRoles';
 import { orderBoxes, formatBoxes, ticketItemsText, compactTicket, centerText } from '../../utils/ticketItems';
 import { mergeByProduct } from '../../utils/orderLines';
+import { matchesSearchWords } from '../../utils/textSearch';
+import { clientChangeAltersPrices } from '../../utils/priceLevel';
 
 // Cantidad de una partida del carrito. Guarda lo que se va escribiendo ("0", "0.")
 // para poder llegar a 0.5, y solo manda cantidades mayores a 0. Las flechas
@@ -149,10 +151,8 @@ export function POSOrderPanel({
     }
   }, [observations, driver, seller, route, order?.id, onUpdateOrder]);
 
-  const filteredClients = clients.filter(c =>
-    c.name.toLowerCase().includes(searchClient.toLowerCase()) ||
-    c.rfc.toLowerCase().includes(searchClient.toLowerCase())
-  );
+  // Busca por palabras, sin acentos y aunque estén incompletas: "jos torres" encuentra "JOSÉ TORRES".
+  const filteredClients = clients.filter(c => matchesSearchWords([c.name, c.rfc], searchClient));
 
   // Reset navigation index when search changes
   React.useEffect(() => {
@@ -537,8 +537,10 @@ ${centerText('SISTEMA ERP DURAN')}
       return;
     }
 
-    const hasEditedPrices = order.items.some(item => item.price_edited);
-    if (hasEditedPrices) {
+    // Si con el nuevo cliente cambiaría algún precio de la nota, primero se
+    // pregunta: Sí pone los precios del nuevo cliente, No deja los que ya tenía.
+    const targetPriceLevel = (client.default_price_level || 1) as 1 | 2 | 3 | 4 | 5;
+    if (clientChangeAltersPrices(order.items, products, targetPriceLevel)) {
       setShowClientModal(false);
       setSearchClient('');
       setPendingClientChange(client);
@@ -996,20 +998,20 @@ ${centerText('SISTEMA ERP DURAN')}
                 <span className="text-orange-600 font-medium">(Precio {pendingClientChange.default_price_level || 1})</span>
               </p>
               <p className="text-gray-800 font-medium">
-                ¿Deseas mantener estos precios o recalcular los precios al cliente seleccionado?
+                El cliente tiene un precio asignado diferente, ¿recalcular pedido actual?
               </p>
               <div className="flex flex-col sm:flex-row gap-2 pt-2">
                 <button
                   onClick={() => applyClientChange(pendingClientChange, 'keep')}
                   className="flex-1 px-4 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-800 font-semibold rounded-lg border border-gray-300 transition-colors text-sm"
                 >
-                  Mantener precios
+                  No
                 </button>
                 <button
                   onClick={() => applyClientChange(pendingClientChange, 'recalculate')}
                   className="flex-1 px-4 py-2.5 bg-gradient-to-r from-orange-500 to-red-600 hover:from-orange-600 hover:to-red-700 text-white font-semibold rounded-lg shadow transition-colors text-sm"
                 >
-                  Recalcular precios
+                  Sí
                 </button>
               </div>
             </div>

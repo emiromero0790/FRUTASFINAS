@@ -74,6 +74,11 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
   const { user, hasPermission } = useAuth();
 
   const [paymentMethod, setPaymentMethod] = useState<'cash' | 'card' | 'transfer' | 'credit' | 'mixed' | 'vales' | 'anticipo'>('cash');
+  // A Cliente General no se le vende a crédito: no se muestra el recuadro CRÉDITO.
+  // Se decide por el cliente de la nota: si es un cliente real cuyos datos aún no
+  // cargan, el recuadro sigue apareciendo.
+  const isGeneralClientSale = !order.client_id || order.client_id === 'general'
+    || client?.id === 'general' || client?.name === 'Cliente General';
 
   const [paymentBreakdown, setPaymentBreakdown] = useState<PaymentBreakdown>({
 
@@ -2114,45 +2119,48 @@ ${center('SISTEMA ERP DURAN')}
                   </div>
                 </div>
 
-                {/* CRÉDITO - Checkbox para pagar TODO a crédito */}
-                <div className={`flex items-center gap-2 bg-white rounded-lg p-2 border ${unifiedPayments.credito > 0 ? 'border-yellow-400 bg-yellow-50' : 'border-yellow-200'}`}>
-                  <div className="w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 bg-yellow-100">
-                    <CreditCard size={14} className="text-yellow-600" />
+                {/* CRÉDITO - Checkbox para pagar TODO a crédito. A Cliente General no se
+                    le vende a crédito: el recuadro no aparece. */}
+                {!isGeneralClientSale && (
+                  <div className={`flex items-center gap-2 bg-white rounded-lg p-2 border ${unifiedPayments.credito > 0 ? 'border-yellow-400 bg-yellow-50' : 'border-yellow-200'}`}>
+                    <div className="w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 bg-yellow-100">
+                      <CreditCard size={14} className="text-yellow-600" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <label className="flex items-center justify-between cursor-pointer">
+                        <div className="flex items-center gap-2">
+                          <input
+                            autoComplete="off"
+                            type="checkbox"
+                            checked={unifiedPayments.credito > 0}
+                            onChange={(e) => {
+                              if (e.target.checked) {
+                                // Put ENTIRE remaining amount to credit
+                                const otherPayments = unifiedPayments.efectivo + unifiedPayments.tarjeta + unifiedPayments.transferencia + unifiedPayments.cheque + totalValesAmount + totalAnticiposAmount;
+                                const remainingForCredit = Math.max(0, actualAmountToPay - otherPayments);
+                                setUnifiedPayments(prev => ({ ...prev, credito: remainingForCredit }));
+                                setPaymentMethod('credit');
+                              } else {
+                                setUnifiedPayments(prev => ({ ...prev, credito: 0 }));
+                              }
+                            }}
+                            className="w-5 h-5 text-yellow-600 border-gray-300 rounded focus:ring-yellow-500"
+                          />
+                          <span className="font-semibold text-sm text-gray-700">CRÉDITO</span>
+                        </div>
+                        <div className="text-right">
+                          {unifiedPayments.credito > 0 ? (
+                            <span className="text-sm font-mono font-bold text-yellow-700">${unifiedPayments.credito.toFixed(2)}</span>
+                          ) : (
+                            <span className="text-[10px] font-medium text-yellow-600">
+                              Deuda
+                            </span>
+                          )}
+                        </div>
+                      </label>
+                    </div>
                   </div>
-                  <div className="flex-1 min-w-0">
-                    <label className="flex items-center justify-between cursor-pointer">
-                      <div className="flex items-center gap-2">
-                        <input
-                          autoComplete="off"
-                          type="checkbox"
-                          checked={unifiedPayments.credito > 0}
-                          onChange={(e) => {
-                            if (e.target.checked) {
-                              // Put ENTIRE remaining amount to credit
-                              const otherPayments = unifiedPayments.efectivo + unifiedPayments.tarjeta + unifiedPayments.transferencia + unifiedPayments.cheque + totalValesAmount + totalAnticiposAmount;
-                              const remainingForCredit = Math.max(0, actualAmountToPay - otherPayments);
-                              setUnifiedPayments(prev => ({ ...prev, credito: remainingForCredit }));
-                              setPaymentMethod('credit');
-                            } else {
-                              setUnifiedPayments(prev => ({ ...prev, credito: 0 }));
-                            }
-                          }}
-                          className="w-5 h-5 text-yellow-600 border-gray-300 rounded focus:ring-yellow-500"
-                        />
-                        <span className="font-semibold text-sm text-gray-700">CRÉDITO</span>
-                      </div>
-                      <div className="text-right">
-                        {unifiedPayments.credito > 0 ? (
-                          <span className="text-sm font-mono font-bold text-yellow-700">${unifiedPayments.credito.toFixed(2)}</span>
-                        ) : (
-                          <span className="text-[10px] font-medium text-yellow-600">
-                            {client && client.name !== 'Cliente General' ? 'Deuda' : 'Req. admin'}
-                          </span>
-                        )}
-                      </div>
-                    </label>
-                  </div>
-                </div>
+                )}
 
                 {/* VALES - Siempre visible - Multi-select con checkboxes */}
                 <div className={`flex items-start gap-2 bg-white rounded-lg p-2 border ${clientVales.length > 0 ? 'border-pink-200' : 'border-gray-200'}`}>

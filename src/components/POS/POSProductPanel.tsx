@@ -18,6 +18,8 @@ interface POSProductPanelProps {
   selectedClient?: { default_price_level: 1 | 2 | 3 | 4 | 5 } | null;
   /** Cambia cada vez que se agrega un producto: la cantidad vuelve a quedar vacía. */
   resetSignal?: number;
+  /** Cambia al pasar a otra nota: se muestra la cantidad que tenía esa nota. */
+  tabSignal?: number;
 }
 
 export function POSProductPanel({
@@ -33,7 +35,8 @@ export function POSProductPanel({
   onEditProduct,
   onGetEffectivePrice,
   selectedClient,
-  resetSignal
+  resetSignal,
+  tabSignal
 }: POSProductPanelProps) {
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [showEditModal, setShowEditModal] = useState(false);
@@ -61,6 +64,13 @@ export function POSProductPanel({
   useEffect(() => {
     setQuantityInput('');
   }, [resetSignal]);
+
+  // Al pasar a otra nota se muestra la cantidad de esa nota (vacía si es 1).
+  useEffect(() => {
+    if (tabSignal === undefined) return;
+    setQuantityInput(quantity === 0 || quantity === 1 ? '' : String(Number(quantity.toFixed(3))));
+    pickedWithArrowsRef.current = false;
+  }, [tabSignal]);
 
   // Use client's default price level or fallback to selectedPriceLevel
   const effectivePriceLevel = selectedClient?.default_price_level || selectedPriceLevel;

@@ -3,6 +3,7 @@ import { X, Users, DollarSign, Eye, Download, FileSpreadsheet, Calendar, Filter,
 import { supabase } from '../../lib/supabase';
 import { useClients } from '../../hooks/useClients';
 import { getMexicoCityDate, getMexicoCityDateString } from '../../utils/timezone';
+import { matchesSearchWords } from '../../utils/textSearch';
 
 interface AbonoTicketFile {
   name: string;
@@ -132,7 +133,7 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
 
   const clientesFiltrados = useMemo(() => {
     return clientesCreditoData.filter(c => {
-      const matchesSearch = c.nombre.toLowerCase().includes(searchTerm.toLowerCase());
+      const matchesSearch = matchesSearchWords(c.nombre, searchTerm);
       const matchesDebt = !showOnlyWithDebt || c.saldo_adeudo > 0;
       return matchesSearch && matchesDebt;
     });

@@ -184,6 +184,28 @@ export function POSLayout() {
   const [selectedProduct, setSelectedProduct] = useState<POSProduct | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [quantity, setQuantity] = useState(1);
+  // Cada nota (pestaña) tiene su propio buscador de productos y su cantidad: al
+  // cambiar de nota se guarda lo escrito en la anterior y se recupera lo de la
+  // nueva (vacío en una nota nueva).
+  const productInputByTab = useRef<Record<string, { searchTerm: string; quantity: number }>>({});
+  const productInputTabId = useRef('');
+  const [tabInputSignal, setTabInputSignal] = useState(0);
+  useEffect(() => {
+    const previousTabId = productInputTabId.current;
+    if (previousTabId === activeTabId) return;
+    productInputTabId.current = activeTabId;
+    if (previousTabId && tabs.some(tab => tab.id === previousTabId)) {
+      productInputByTab.current[previousTabId] = { searchTerm, quantity };
+    }
+    // Las notas cerradas ya no guardan nada.
+    for (const tabId of Object.keys(productInputByTab.current)) {
+      if (!tabs.some(tab => tab.id === tabId)) delete productInputByTab.current[tabId];
+    }
+    const saved = productInputByTab.current[activeTabId];
+    setSearchTerm(saved?.searchTerm ?? '');
+    setQuantity(saved?.quantity ?? 1);
+    setTabInputSignal(signal => signal + 1);
+  }, [activeTabId]);
   const [lastOrder, setLastOrder] = useState<any>(null);
   const [showCreditAuthModal, setShowCreditAuthModal] = useState(false);
   const [adminPassword, setAdminPassword] = useState('');
@@ -1367,6 +1389,7 @@ ${centerText('SISTEMA ERP DURAN')}
             onGetEffectivePrice={getEffectivePrice}
             selectedClient={selectedClient}
             resetSignal={productAddedCount}
+            tabSignal={tabInputSignal}
           />
         </div>
       </fieldset>

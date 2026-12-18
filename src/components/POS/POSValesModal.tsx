@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, Fragment } from 'react';
-import { X, FileText, Search, Plus, DollarSign, ShoppingCart, Calendar, Filter, Trash2, ChevronDown, ChevronRight, Package } from 'lucide-react';
+import { X, FileText, Search, Plus, DollarSign, ShoppingCart, Calendar, Filter, Trash2, ChevronDown, ChevronRight, Package, Printer } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../context/AuthContext';
 import { formatDateMX, getMexicoCityDateString } from '../../utils/timezone';
@@ -8,6 +8,8 @@ import { writeWithOptional } from '../../utils/tolerantWrite';
 import { newId, saleFolio as folioOf } from '../../utils/ids';
 import { confirmDialog } from '../Common/AppDialogs';
 import { compactTicket } from '../../utils/ticketItems';
+import { matchesSearchWords } from '../../utils/textSearch';
+import { valeReprintLines, valeTicketLineText, ValeTicketLine } from '../../utils/valeTicket';
 
 type DateFilterType = 'today' | 'week' | 'month' | 'all' | 'range';
 
@@ -24,6 +26,9 @@ interface Vale {
   factura: string;
   descripcion_devolucion?: string;
   venta_id?: string;
+  /** Productos devueltos guardados en el vale (para reimprimir el ticket). */
+  productos?: Array<{ product_id: string; product_name: string; quantity: number }> | null;
+  created_at?: string;
 }
 
 interface SaleResult {
@@ -124,6 +129,7 @@ export function POSValesModal({ onClose }: POSValesModalProps) {
     venta_id: ''
   });
   const [expandedValeId, setExpandedValeId] = useState<string | null>(null);
+  const [reprintingValeId, setReprintingValeId] = useState<string | null>(null);
   const [expandedValeItems, setExpandedValeItems] = useState<{ [valeId: string]: SaleItem[] | 'loading' | 'not_found' }>({});
 
   useEffect(() => {
@@ -201,7 +207,9 @@ export function POSValesModal({ onClose }: POSValesModalProps) {
         disponible: item.disponible,
         estatus: item.estatus,
         tipo: item.tipo,
-        factura: item.factura
+        factura: item.factura,
+        productos: Array.isArray(item.productos) ? item.productos : null,
+        created_at: item.created_at
       }));
       
       setVales(formattedVales);
@@ -483,7 +491,9 @@ export function POSValesModal({ onClose }: POSValesModalProps) {
           tipo: data.tipo,
           factura: data.factura,
           descripcion_devolucion: returnDescription,
-          venta_id: selectedSale?.id
+          venta_id: selectedSale?.id,
+          productos: returnedProducts,
+          created_at: data.created_at
         };
 
         downloadValeTicket(formattedVale);
@@ -569,18 +579,24 @@ export function POSValesModal({ onClose }: POSValesModalProps) {
     }
   };
 
-  const downloadValeTicket = (vale: Vale) => {
+  /** Descarga el ticket del vale para imprimirlo. Al crearlo, los productos son
+   *  los que se están devolviendo; al reimprimir llegan en options.lines. */
+  const downloadValeTicket = (vale: Vale, options: { lines?: ValeTicketLine[]; reprint?: boolean } = {}) => {
     const separator = '================================================';
     const separatorThin = '------------------------------------------------';
     const dateStr = formatDateMX(vale.fecha_expedicion);
-    const timeStr = new Date().toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
+    const timeStr = (options.reprint && vale.created_at ? new Date(vale.created_at) : new Date())
+      .toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
+    const lines: ValeTicketLine[] = options.lines ?? saleItems
+      .filter(i => i.return_quantity > 0)
+      .map(i => ({ quantity: i.return_quantity, product_name: i.product_name, price: i.price }));
 
     let ticketContent = `
 ${separator}
                FRUTAS FINAS DURAN
 ${separator}
          VALE POR DEVOLUCION
-${separator}
+${options.reprint ? '  *** REIMPRESION - NO ES EL TICKET ORIGINAL ***\n' : ''}${separator}
 
 ESTABLECIMIENTO: BODEGA PRINCIPAL
 DIRECCION: PEPINO 18-19, CENTRAL DE ABASTOS
@@ -604,17 +620,18 @@ CLIENTE: ${vale.cliente}
     ticketContent += `
 ${separatorThin}
 PRODUCTOS DEVUELTOS:
-${saleItems.filter(i => i.return_quantity > 0).length > 0 
-  ? saleItems.filter(i => i.return_quantity > 0).map(i => 
-      `  ${i.return_quantity} x ${i.product_name} @ $${i.price.toFixed(2)} = $${(i.return_quantity * i.price).toFixed(2)}`
-    ).join('\n')
+${lines.length > 0
+  ? lines.map(valeTicketLineText).join('\n')
   : vale.descripcion_devolucion || 'Sin descripción'}
 ${separatorThin}
 
 ${separator}
               MONTO DEL VALE
              $${vale.importe.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-${separator}
+${separator}${options.reprint ? `
+ESTATUS: ${vale.estatus}
+DISPONIBLE: $${Number(vale.disponible || 0).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+${separator}` : ''}
 
 AVISO IMPORTANTE:
 
@@ -635,7 +652,11 @@ ${separator}
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `vale_devolucion_${vale.folio_vale}_ffd.txt`;
+    // Cada reimpresión con nombre distinto: el navegador no le agrega " (1)" y el
+    // archivo sigue terminando en _ffd.txt.
+    a.download = options.reprint
+      ? `Reimpresion_vale_devolucion_${vale.folio_vale}_${Date.now().toString().slice(-6)}_ffd.txt`
+      : `vale_devolucion_${vale.folio_vale}_ffd.txt`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -745,6 +766,57 @@ ${separator}
     return /^[0-9A-F]{8}$/.test(folio.toUpperCase());
   };
 
+  /** Productos de la venta de donde salió el vale, o null si no se encuentra. */
+  const findOriginSaleItems = async (vale: Vale) => {
+    if (!isValidFolioRemision(vale.folio_remision)) return null;
+    const folio = vale.folio_remision.toLowerCase();
+
+    const { data: salesByClient, error: clientError } = await supabase
+      .from('sales')
+      .select('id')
+      .ilike('client_name', vale.cliente)
+      .in('status', ['paid', 'pending', 'cancelled']);
+
+    let matchingSale = salesByClient?.find(s => s.id.toLowerCase().endsWith(folio));
+
+    if (!matchingSale && !clientError) {
+      const { data: recentSales } = await supabase
+        .from('sales')
+        .select('id')
+        .gte('created_at', `${vale.fecha_expedicion}T00:00:00`)
+        .lte('created_at', `${vale.fecha_expedicion}T23:59:59`);
+      matchingSale = recentSales?.find(s => s.id.toLowerCase().endsWith(folio));
+    }
+
+    if (!matchingSale) return null;
+
+    const { data: itemsData, error: itemsError } = await supabase
+      .from('sale_items')
+      .select('id, product_id, product_name, quantity, price, total')
+      .eq('sale_id', matchingSale.id);
+
+    if (itemsError || !itemsData || itemsData.length === 0) return null;
+    return itemsData;
+  };
+
+  /** Vuelve a imprimir el ticket de un vale ya hecho (marcado como REIMPRESION). */
+  const handleReprintVale = async (vale: Vale) => {
+    if (reprintingValeId) return;
+    setReprintingValeId(vale.id);
+    try {
+      let originItems: Awaited<ReturnType<typeof findOriginSaleItems>> = null;
+      try {
+        originItems = await findOriginSaleItems(vale);
+      } catch (err) {
+        // Sin la venta origen se imprime igual, solo sin precios.
+        console.error('Error buscando la venta del vale:', err);
+      }
+      downloadValeTicket(vale, { reprint: true, lines: valeReprintLines(vale.productos, originItems) });
+    } finally {
+      setReprintingValeId(null);
+    }
+  };
+
   const handleValeRowClick = async (vale: Vale) => {
     if (expandedValeId === vale.id) {
       setExpandedValeId(null);
@@ -763,38 +835,9 @@ ${separator}
     setExpandedValeItems(prev => ({ ...prev, [vale.id]: 'loading' }));
 
     try {
-      const folio = vale.folio_remision.toLowerCase();
+      const itemsData = await findOriginSaleItems(vale);
 
-      const { data: salesByClient, error: clientError } = await supabase
-        .from('sales')
-        .select('id')
-        .ilike('client_name', vale.cliente)
-        .in('status', ['paid', 'pending', 'cancelled']);
-
-      let matchingSale = salesByClient?.find(s => s.id.toLowerCase().endsWith(folio));
-
-      if (!matchingSale && !clientError) {
-        const { data: recentSales } = await supabase
-          .from('sales')
-          .select('id')
-          .gte('created_at', `${vale.fecha_expedicion}T00:00:00`)
-          .lte('created_at', `${vale.fecha_expedicion}T23:59:59`);
-        matchingSale = recentSales?.find(s => s.id.toLowerCase().endsWith(folio));
-      }
-
-      if (!matchingSale) {
-        setExpandedValeItems(prev => ({ ...prev, [vale.id]: 'not_found' }));
-        return;
-      }
-
-      const saleId = matchingSale.id;
-
-      const { data: itemsData, error: itemsError } = await supabase
-        .from('sale_items')
-        .select('id, product_id, product_name, quantity, price, total')
-        .eq('sale_id', saleId);
-
-      if (itemsError || !itemsData || itemsData.length === 0) {
+      if (!itemsData) {
         setExpandedValeItems(prev => ({ ...prev, [vale.id]: 'not_found' }));
         return;
       }
@@ -845,7 +888,7 @@ ${separator}
   const filteredValesRef = useRef<Vale[]>([]);
 
   const filteredVales = vales.filter(vale => {
-    const matchesSearch = vale.cliente.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    const matchesSearch = matchesSearchWords(vale.cliente, searchTerm) ||
                          vale.folio_vale.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          vale.folio_remision.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesStatus = !statusFilter || vale.estatus === statusFilter;
@@ -1126,6 +1169,15 @@ ${separator}
                               >
                                 <Package size={12} />
                                 {isExpanded ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
+                              </button>
+                              <button
+                                onClick={() => handleReprintVale(vale)}
+                                disabled={reprintingValeId === vale.id}
+                                className="text-blue-600 hover:text-blue-800 hover:bg-blue-50 p-1.5 rounded transition-colors disabled:opacity-50"
+                                title="Reimprimir ticket del vale"
+                                aria-label="Reimprimir ticket del vale"
+                              >
+                                <Printer size={15} />
                               </button>
                               <button
                                 onClick={() => handleDeleteVale(vale)}

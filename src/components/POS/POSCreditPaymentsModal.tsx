@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef } from 'react';
+import { useState, useEffect, useMemo, useRef, Fragment } from 'react';
 import { X, Search, DollarSign, User, AlertCircle, Eye } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../context/AuthContext';
@@ -9,6 +9,12 @@ import { allocateByMethod, splitTender } from '../../utils/paymentSplit';
 import { addToRegister, insertCashIncome } from '../../utils/cashIncome';
 import { registerBankMovement } from '../../utils/bankMovement';
 import { compactTicket, centerText } from '../../utils/ticketItems';
+import { matchesSearchWords } from '../../utils/textSearch';
+import { fetchAll } from '../../utils/fetchAll';
+import {
+  CREDIT_SETTLEMENT_PAYMENTS_FILTER, CreditHistoryFilter, CreditHistoryRow,
+  filterCreditHistory, lastPaymentAt, paymentMethodLabel
+} from '../../utils/creditHistory';
 
 const cents = (n: number) => Math.round((Number(n) || 0) * 100) / 100;
 
@@ -102,6 +108,13 @@ export function POSCreditPaymentsModal({ onClose, onPaymentProcessed }: POSCredi
   // View states
   const [selectedClient, setSelectedClient] = useState<ClientDebt | null>(null);
   const [viewMode, setViewMode] = useState<'list' | 'view_sales' | 'pay_sales'>('list');
+  // Pestañas de la lista: clientes con deuda (como siempre) o historial de ventas a crédito.
+  const [listTab, setListTab] = useState<'deuda' | 'historial'>('deuda');
+  const [historyFilter, setHistoryFilter] = useState<CreditHistoryFilter>('liquidadas');
+  const [settledCreditSales, setSettledCreditSales] = useState<CreditHistoryRow[]>([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [historyError, setHistoryError] = useState('');
+  const [expandedHistoryId, setExpandedHistoryId] = useState<string | null>(null);
   
   // Payment selection state
   const [saleSelections, setSaleSelections] = useState<SalePaymentSelection[]>([]);
@@ -191,6 +204,58 @@ export function POSCreditPaymentsModal({ onClose, onPaymentProcessed }: POSCredi
       setLoading(false);
     }
   };
+
+  /** Ventas a crédito ya liquidadas: pagadas por completo y con al menos un abono,
+   *  vale o devolución hecho después de venderlas. */
+  const fetchSettledCreditSales = async () => {
+    setHistoryLoading(true);
+    setHistoryError('');
+    try {
+      const settlementPayments = await fetchAll<{ sale_id: string }>((from, to) => supabase
+        .from('payments')
+        .select('sale_id')
+        .or(CREDIT_SETTLEMENT_PAYMENTS_FILTER)
+        .order('created_at', { ascending: true })
+        .range(from, to));
+      const saleIds = Array.from(new Set(settlementPayments.map(p => p.sale_id).filter(Boolean)));
+
+      const rows: CreditHistoryRow[] = [];
+      for (let i = 0; i < saleIds.length; i += 100) {
+        const { data, error } = await supabase
+          .from('sales')
+          .select('id, client_name, date, created_at, total, amount_paid, remaining_balance, status, payments (id, amount, payment_method, reference, date, created_at)')
+          .in('id', saleIds.slice(i, i + 100))
+          .eq('status', 'paid');
+        if (error) throw error;
+        for (const sale of (data || []) as any[]) {
+          const payments = sale.payments || [];
+          rows.push({
+            id: sale.id,
+            client_name: sale.client_name || 'Sin nombre',
+            date: sale.date,
+            created_at: sale.created_at,
+            total: Number(sale.total) || 0,
+            amount_paid: Number(sale.amount_paid) || 0,
+            balance: Number(sale.remaining_balance) || 0,
+            state: 'liquidada',
+            settled_at: lastPaymentAt(payments),
+            payments
+          });
+        }
+      }
+      setSettledCreditSales(rows);
+    } catch (err) {
+      console.error('Error fetching settled credit sales:', err);
+      setHistoryError('No se pudo cargar el historial de ventas liquidadas. Intente de nuevo.');
+    } finally {
+      setHistoryLoading(false);
+    }
+  };
+
+  // Cada vez que se abre el Historial se vuelve a consultar (puede haber abonos nuevos).
+  useEffect(() => {
+    if (listTab === 'historial') void fetchSettledCreditSales();
+  }, [listTab]);
 
   const fetchClients = async () => {
     try {
@@ -336,10 +401,23 @@ export function POSCreditPaymentsModal({ onClose, onPaymentProcessed }: POSCredi
   }, [creditSales]);
 
   const filteredClients = useMemo(() => {
-    return clientDebts.filter(client =>
-      client.client_name.toLowerCase().includes(searchTerm.toLowerCase())
-    );
+    return clientDebts.filter(client => matchesSearchWords(client.client_name, searchTerm));
   }, [clientDebts, searchTerm]);
+
+  const historyRows = useMemo(() => {
+    const pendingRows: CreditHistoryRow[] = creditSales.map(sale => ({
+      id: sale.id,
+      client_name: sale.client_name,
+      date: sale.date,
+      created_at: sale.created_at,
+      total: sale.original_total,
+      amount_paid: sale.amount_paid,
+      balance: sale.balance,
+      state: sale.amount_paid > 0 ? 'parcial' : 'pendiente',
+      payments: (sale.payments || []) as CreditHistoryRow['payments']
+    }));
+    return filterCreditHistory([...settledCreditSales, ...pendingRows], historyFilter, searchTerm);
+  }, [creditSales, settledCreditSales, historyFilter, searchTerm]);
 
   const [selectedClientIdx, setSelectedClientIdx] = useState(0);
   const clientsBodyRef = useRef<HTMLTableSectionElement>(null);
@@ -908,7 +986,7 @@ Atendio: ${user?.name || 'Usuario POS'}
         <div className="bg-gradient-to-br from-orange-400 via-red-500 to-red-400 p-2 sm:p-4 border-b border-orange-600">
           <div className="flex items-center justify-between">
             <h2 className="text-white font-bold text-sm sm:text-lg lg:text-xl">
-              {viewMode === 'list' && 'Abonar a Crédito - Clientes con Deuda'}
+              {viewMode === 'list' && (listTab === 'deuda' ? 'Abonar a Crédito - Clientes con Deuda' : 'Abonar a Crédito - Historial de Ventas a Crédito')}
               {viewMode === 'view_sales' && `Ventas a Crédito - ${selectedClient?.client_name}`}
               {viewMode === 'pay_sales' && `Abonar Deuda - ${selectedClient?.client_name}`}
             </h2>
@@ -939,6 +1017,25 @@ Atendio: ${user?.name || 'Usuario POS'}
           {/* CLIENT LIST VIEW */}
           {viewMode === 'list' && (
             <>
+              {/* Pestañas: clientes con deuda / historial de ventas a crédito */}
+              <div className="flex gap-2 mb-3 sm:mb-4">
+                <button
+                  type="button"
+                  onClick={() => setListTab('deuda')}
+                  className={`px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold border transition ${listTab === 'deuda' ? 'bg-orange-500 text-white border-orange-500' : 'bg-white text-gray-700 border-gray-300 hover:bg-orange-50'}`}
+                >
+                  Clientes con deuda
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setListTab('historial')}
+                  className={`px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold border transition ${listTab === 'historial' ? 'bg-orange-500 text-white border-orange-500' : 'bg-white text-gray-700 border-gray-300 hover:bg-orange-50'}`}
+                >
+                  Historial (liquidadas y pendientes)
+                </button>
+              </div>
+
+              {listTab === 'deuda' && (<>
               {/* Summary Cards */}
               <div className="grid grid-cols-3 gap-2 sm:gap-4 mb-4 sm:mb-6">
                 <div className="bg-orange-50 border border-orange-200 rounded-lg p-2 sm:p-4 shadow-sm">
@@ -1078,6 +1175,151 @@ Atendio: ${user?.name || 'Usuario POS'}
                   </tbody>
                 </table>
               </div>
+              </>)}
+
+              {/* HISTORIAL: ventas a crédito liquidadas y/o pendientes */}
+              {listTab === 'historial' && (
+                <div className="space-y-3">
+                  <div className="flex flex-col sm:flex-row gap-2 sm:items-center">
+                    <div className="relative flex-1">
+                      <Search className="absolute left-3 top-2.5 h-4 w-4 text-gray-400" />
+                      <input
+                        autoComplete="off"
+                        type="text"
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                        className="pl-10 pr-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-orange-500 w-full"
+                        placeholder="Buscar cliente o folio..."
+                      />
+                    </div>
+                    <div className="flex rounded-lg border border-gray-300 overflow-hidden text-xs sm:text-sm">
+                      {(['liquidadas', 'pendientes', 'todas'] as const).map(option => (
+                        <button
+                          key={option}
+                          type="button"
+                          onClick={() => setHistoryFilter(option)}
+                          className={`px-3 py-2 font-medium transition ${historyFilter === option ? 'bg-orange-500 text-white' : 'bg-white text-gray-700 hover:bg-orange-50'}`}
+                        >
+                          {option === 'liquidadas' ? 'Liquidadas' : option === 'pendientes' ? 'Pendientes' : 'Todas'}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="text-xs sm:text-sm text-gray-600">
+                    {historyRows.length} {historyRows.length === 1 ? 'venta' : 'ventas'} · Total ${historyRows.reduce((sum, row) => sum + row.total, 0).toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                    {historyFilter !== 'liquidadas' && (
+                      <> · Saldo pendiente <span className="font-semibold text-red-600">${historyRows.reduce((sum, row) => sum + row.balance, 0).toLocaleString('es-MX', { minimumFractionDigits: 2 })}</span></>
+                    )}
+                  </div>
+
+                  {historyError && (
+                    <div className="bg-red-50 border border-red-200 text-red-700 rounded-lg p-2 text-sm">{historyError}</div>
+                  )}
+
+                  <div className="bg-white border border-gray-200 rounded-lg overflow-x-auto shadow">
+                    <table className="w-full text-xs sm:text-sm">
+                      <thead className="bg-gradient-to-r from-orange-100 to-red-100">
+                        <tr>
+                          <th className="text-left p-2 sm:p-3 text-gray-700 font-semibold">Cliente</th>
+                          <th className="text-left p-2 sm:p-3 text-gray-700 font-semibold">Folio</th>
+                          <th className="text-left p-2 sm:p-3 text-gray-700 font-semibold">Fecha venta</th>
+                          <th className="text-right p-2 sm:p-3 text-gray-700 font-semibold">Total</th>
+                          <th className="text-right p-2 sm:p-3 text-gray-700 font-semibold">Abonado</th>
+                          <th className="text-right p-2 sm:p-3 text-gray-700 font-semibold">Saldo</th>
+                          <th className="text-center p-2 sm:p-3 text-gray-700 font-semibold">Estado</th>
+                          <th className="text-center p-2 sm:p-3 text-gray-700 font-semibold">Abonos</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {loading || (historyLoading && historyFilter !== 'pendientes') ? (
+                          <tr>
+                            <td colSpan={8} className="p-8 text-center text-gray-500">
+                              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-orange-500 mx-auto"></div>
+                            </td>
+                          </tr>
+                        ) : historyRows.length === 0 ? (
+                          <tr>
+                            <td colSpan={8} className="p-8 text-center text-gray-500">
+                              No hay ventas a crédito con ese filtro
+                            </td>
+                          </tr>
+                        ) : (
+                          historyRows.map((row, index) => (
+                            <Fragment key={row.id}>
+                              <tr className={`border-b border-gray-200 ${index % 2 === 0 ? 'bg-white' : 'bg-gray-50'}`}>
+                                <td className="p-2 sm:p-3 font-medium text-gray-900">{row.client_name}</td>
+                                <td className="p-2 sm:p-3 font-mono text-orange-600">#{row.id.slice(-6).toUpperCase()}</td>
+                                <td className="p-2 sm:p-3 text-gray-700">{formatDateMX(row.date)}</td>
+                                <td className="p-2 sm:p-3 text-right font-mono">${row.total.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</td>
+                                <td className="p-2 sm:p-3 text-right font-mono text-green-600">${row.amount_paid.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</td>
+                                <td className={`p-2 sm:p-3 text-right font-mono font-bold ${row.balance > 0 ? 'text-red-600' : 'text-gray-400'}`}>${row.balance.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</td>
+                                <td className="p-2 sm:p-3 text-center">
+                                  {row.state === 'liquidada' ? (
+                                    <div>
+                                      <span className="bg-green-100 text-green-800 px-2 py-1 rounded-full text-xs font-medium">Liquidada</span>
+                                      {row.settled_at && (
+                                        <div className="text-[10px] sm:text-xs text-gray-500 mt-1">el {formatDateMX(row.settled_at)}</div>
+                                      )}
+                                    </div>
+                                  ) : row.state === 'parcial' ? (
+                                    <span className="bg-blue-100 text-blue-800 px-2 py-1 rounded-full text-xs font-medium">Parcial</span>
+                                  ) : (
+                                    <span className="bg-yellow-100 text-yellow-800 px-2 py-1 rounded-full text-xs font-medium">Pendiente</span>
+                                  )}
+                                </td>
+                                <td className="p-2 sm:p-3 text-center">
+                                  <button
+                                    type="button"
+                                    onClick={() => setExpandedHistoryId(prev => prev === row.id ? null : row.id)}
+                                    className="inline-flex items-center px-2 py-1 bg-blue-500 hover:bg-blue-600 text-white rounded text-xs"
+                                    title="Ver pagos de esta venta"
+                                  >
+                                    <Eye size={12} className="mr-1" />
+                                    {row.payments.length}
+                                  </button>
+                                </td>
+                              </tr>
+                              {expandedHistoryId === row.id && (
+                                <tr className="border-b border-orange-200">
+                                  <td colSpan={8} className="px-3 sm:px-6 py-2 bg-orange-50">
+                                    {row.payments.length === 0 ? (
+                                      <p className="text-sm text-gray-500 italic">Todavía no tiene abonos.</p>
+                                    ) : (
+                                      <table className="w-full text-xs sm:text-sm">
+                                        <thead>
+                                          <tr className="text-xs text-gray-500 uppercase border-b border-orange-200">
+                                            <th className="text-left pb-1 pr-3">Fecha</th>
+                                            <th className="text-left pb-1 pr-3">Forma de pago</th>
+                                            <th className="text-left pb-1 pr-3">Referencia</th>
+                                            <th className="text-right pb-1">Monto</th>
+                                          </tr>
+                                        </thead>
+                                        <tbody>
+                                          {[...row.payments]
+                                            .sort((a, b) => new Date(a.created_at || a.date || 0).getTime() - new Date(b.created_at || b.date || 0).getTime())
+                                            .map((payment, paymentIndex) => (
+                                              <tr key={payment.id || paymentIndex} className="border-b border-orange-100 last:border-0">
+                                                <td className="py-1 pr-3 text-gray-700">{formatDateMX(payment.created_at || payment.date)}</td>
+                                                <td className="py-1 pr-3 text-gray-700">{paymentMethodLabel(payment.payment_method)}</td>
+                                                <td className="py-1 pr-3 font-mono text-gray-600">{payment.reference || '—'}</td>
+                                                <td className="py-1 text-right font-semibold text-gray-900">${(Number(payment.amount) || 0).toLocaleString('es-MX', { minimumFractionDigits: 2 })}</td>
+                                              </tr>
+                                            ))}
+                                        </tbody>
+                                      </table>
+                                    )}
+                                  </td>
+                                </tr>
+                              )}
+                            </Fragment>
+                          ))
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
             </>
           )}
 

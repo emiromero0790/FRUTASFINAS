@@ -8,6 +8,7 @@ import { newId } from '../../utils/ids';
 import { getRegisterCash } from '../../utils/registerCash';
 import { registerBankMovement, reverseBankMovement, BankAccountRef } from '../../utils/bankMovement';
 import { confirmDialog } from '../Common/AppDialogs';
+import { expenseConceptWithPerson } from '../../utils/expenseConcept';
 
 type DateFilterType = 'today' | 'week' | 'month' | 'custom' | 'all';
 
@@ -118,6 +119,7 @@ export function POSCashMovementsModal({ onClose, cashRegisterId, cashRegisterNum
     cargo: '',
     descripcion: '',
     persona_recibio: '',
+    persona_gasto: '',
     cuenta_id: '',
     proveedor: ''
   });
@@ -131,6 +133,7 @@ export function POSCashMovementsModal({ onClose, cashRegisterId, cashRegisterNum
       cargo: '',
       descripcion: '',
       persona_recibio: '',
+      persona_gasto: '',
       cuenta_id: '',
       proveedor: ''
     });
@@ -352,7 +355,8 @@ export function POSCashMovementsModal({ onClose, cashRegisterId, cashRegisterNum
       tipoMovimiento = newMovement.tipo_movimiento || 'gasto';
       // For gastos, use categoria as cargo; for others use tipo label + descripcion
       if (newMovement.tipo_movimiento === 'gasto') {
-        cargoFinal = newMovement.categoria_gasto;
+        // Con la persona que hizo el gasto: "ALMUERZOS-EMILIANO".
+        cargoFinal = expenseConceptWithPerson(newMovement.categoria_gasto, newMovement.persona_gasto);
       } else {
         const tipoLabel = TIPOS_MOVIMIENTO.find(t => t.value === newMovement.tipo_movimiento)?.label || '';
         const detalle = account
@@ -454,6 +458,7 @@ export function POSCashMovementsModal({ onClose, cashRegisterId, cashRegisterNum
         cargo: '',
         descripcion: '',
         persona_recibio: '',
+        persona_gasto: '',
         cuenta_id: '',
         proveedor: ''
       });
@@ -1100,6 +1105,29 @@ export function POSCashMovementsModal({ onClose, cashRegisterId, cashRegisterNum
                             <option key={cat} value={cat}>{cat}</option>
                           ))}
                         </select>
+                      </div>
+                    )}
+
+                    {/* Quién hizo el gasto (opcional): en la lista sale "ALMUERZOS-EMILIANO". */}
+                    {newMovement.tipo_movimiento === 'gasto' && (
+                      <div>
+                        <label htmlFor="mov-persona-gasto" className="block text-sm font-medium text-gray-700 mb-2">
+                          Persona <span className="font-normal text-gray-400">(opcional)</span>
+                        </label>
+                        <input
+                          id="mov-persona-gasto"
+                          autoComplete="off"
+                          type="text"
+                          value={newMovement.persona_gasto}
+                          onChange={(e) => setNewMovement(prev => ({ ...prev, persona_gasto: e.target.value }))}
+                          className="w-full px-3 py-2 border border-gray-300 rounded-lg uppercase focus:outline-none focus:ring-2 focus:ring-orange-500"
+                          placeholder="Nombre de quien hizo el gasto"
+                        />
+                        {newMovement.categoria_gasto && newMovement.persona_gasto.trim() && (
+                          <p className="mt-1 text-xs text-gray-500">
+                            Se guarda como: <span className="font-semibold">{expenseConceptWithPerson(newMovement.categoria_gasto, newMovement.persona_gasto)}</span>
+                          </p>
+                        )}
                       </div>
                     )}
 
