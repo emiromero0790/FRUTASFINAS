@@ -14,6 +14,7 @@ import { formatDateMX, getMexicoCityDateString } from '../../utils/timezone';
 import { amountInWords as toAmountInWords } from '../../utils/amountInWords';
 import { ticketItemsText, wrapText, TICKET_WIDTH, compactTicket, centerText } from '../../utils/ticketItems';
 import { mergeByProduct } from '../../utils/orderLines';
+import { shouldChargeOnEnter, paymentCoversAmount } from '../../utils/enterToCharge';
 
 
 
@@ -467,7 +468,7 @@ export function POSPaymentModal({order, client, onClose, onConfirm, onProcessPay
   
   // Use unified payments for validation (includes all payment types including vales, anticipos, cheque)
   const totalUnifiedPaymentsForValidation = unifiedPayments.efectivo + unifiedPayments.tarjeta + unifiedPayments.transferencia + unifiedPayments.credito + unifiedPayments.cheque + totalValesAmount + totalAnticiposAmount;
-  const paymentComplete = totalUnifiedPaymentsForValidation >= actualAmountToPay - 0.01;
+  const paymentComplete = paymentCoversAmount(totalUnifiedPaymentsForValidation, actualAmountToPay);
 
   
 
@@ -700,6 +701,24 @@ export function POSPaymentModal({order, client, onClose, onConfirm, onProcessPay
       setAutoDistributeErrors(['Error al auto-distribuir: ' + (err instanceof Error ? err.message : 'Error desconocido')]);
     } finally {
       setAutoDistributeLoading(false);
+    }
+  };
+
+  // Enter en un monto (o en la casilla de crédito) cobra la venta sin mouse,
+  // solo si lo capturado ya cubre lo que falta por pagar.
+  const handleAmountKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (shouldChargeOnEnter({
+      key: e.key,
+      isComposing: e.nativeEvent.isComposing,
+      repeat: e.repeat,
+      paymentComplete,
+      isProcessingPayment,
+      otherModalOpen: showCreditAuthModal || showStockValidation || showPermissionModal
+    })) {
+      handleConfirm();
     }
   };
 
@@ -1973,6 +1992,7 @@ ${center('SISTEMA ERP DURAN')}
                       min="0"
                       autoFocus
                       value={unifiedPayments.efectivo || ''}
+                      onKeyDown={handleAmountKeyDown}
                       onChange={(e) => {
                         const val = parseFloat(e.target.value) || 0;
                         setUnifiedPayments(prev => ({ ...prev, efectivo: val }));
@@ -2003,6 +2023,7 @@ ${center('SISTEMA ERP DURAN')}
                       step="0.01"
                       min="0"
                       value={unifiedPayments.tarjeta || ''}
+                      onKeyDown={handleAmountKeyDown}
                       onChange={(e) => {
                         const val = parseFloat(e.target.value) || 0;
                         setUnifiedPayments(prev => ({ ...prev, tarjeta: val }));
@@ -2032,6 +2053,7 @@ ${center('SISTEMA ERP DURAN')}
                       step="0.01"
                       min="0"
                       value={unifiedPayments.transferencia || ''}
+                      onKeyDown={handleAmountKeyDown}
                       onChange={(e) => {
                         const val = parseFloat(e.target.value) || 0;
                         setUnifiedPayments(prev => ({ ...prev, transferencia: val }));
@@ -2093,6 +2115,7 @@ ${center('SISTEMA ERP DURAN')}
                       step="0.01"
                       min="0"
                       value={unifiedPayments.cheque || ''}
+                      onKeyDown={handleAmountKeyDown}
                       onChange={(e) => {
                         const val = parseFloat(e.target.value) || 0;
                         setUnifiedPayments(prev => ({ ...prev, cheque: val }));
@@ -2147,6 +2170,7 @@ ${center('SISTEMA ERP DURAN')}
                             autoComplete="off"
                             type="checkbox"
                             checked={unifiedPayments.credito > 0}
+                            onKeyDown={handleAmountKeyDown}
                             onChange={(e) => {
                               if (e.target.checked) {
                                 // Put ENTIRE remaining amount to credit
