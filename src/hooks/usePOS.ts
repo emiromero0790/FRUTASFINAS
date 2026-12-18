@@ -10,6 +10,7 @@ import { writeWithOptional, writeWithFallbacks } from '../utils/tolerantWrite';
 import { addTara, TaraInfo } from '../utils/ticketItems';
 import { mergeByProduct, quantityInOrder } from '../utils/orderLines';
 import { resolvePriceLevel } from '../utils/priceLevel';
+import { orderProductIds, missingProductNames, missingProductsMessage } from '../utils/missingProducts';
 
 /** Datos del pedido que se guardan solo si la base de datos ya tiene las columnas. */
 const orderExtras = (order: Partial<POSOrder>) => ({
@@ -321,7 +322,8 @@ export function usePOS() {
     stockOverride = false
   ): Promise<POSOrder> => {
     try {
-      const saleItemsFor = (saleId: string, extra: Record<string, any>) => order.items.map(item => ({
+      const saleItemsFor = (saleId: string, extra: Record<string, any>, ids?: string[]) => order.items.map((item, index) => ({
+        ...(ids ? { id: ids[index] } : {}),
         sale_id: saleId,
         product_id: item.product_id,
         product_name: item.product_name,
@@ -334,10 +336,23 @@ export function usePOS() {
       // Columnas tara y cajas: sql/sale_items_tara_cajas.sql. Mientras no existan,
       // el pedido se guarda sin ellas.
       const hasTara = order.items.some(item => (item.tara || 0) > 0 || (item.cajas || 0) > 0);
-      const insertItems = (saleId: string) => writeWithFallbacks(
-        extra => supabase.from('sale_items').insert(saleItemsFor(saleId, extra)),
+      const insertItems = (saleId: string, ids?: string[]) => writeWithFallbacks(
+        extra => supabase.from('sale_items').insert(saleItemsFor(saleId, extra, ids)),
         hasTara ? [{ price_level: true, tara: true }, { price_level: true }] : [{ price_level: true }]
       );
+
+      // Antes de escribir nada: cada producto de la nota debe seguir en el catálogo.
+      // Uno que se unificó o se borró haría fallar el guardado a medias.
+      const productIds = orderProductIds(order.items);
+      if (productIds.length > 0) {
+        const { data: existingProducts, error: productsError } = await supabase
+          .from('products').select('id').in('id', productIds);
+        // Sin respuesta (p. ej. sin conexión) no se bloquea: la base valida al escribir.
+        if (!productsError && existingProducts) {
+          const missing = missingProductNames(order.items, existingProducts.map((p: { id: string }) => p.id));
+          if (missing.length > 0) throw new Error(missingProductsMessage(missing));
+        }
+      }
 
       let isNewOrder = order.id.startsWith('temp-');
       if (isNewOrder) {
@@ -407,18 +422,30 @@ export function usePOS() {
 
         // For existing orders, update items only
         
-        // Update sale items (delete and recreate to handle edits)
-        const { error: deleteItemsError } = await supabase
+        // Los renglones nuevos se escriben ANTES de borrar los anteriores: si la
+        // escritura falla, la nota se queda como estaba y no pierde sus productos.
+        const { data: previousRows, error: previousError } = await supabase
           .from('sale_items')
-          .delete()
+          .select('id')
           .eq('sale_id', order.id);
+        if (previousError) throw previousError;
 
-        if (deleteItemsError) throw deleteItemsError;
-
-        // Recreate sale items with current data
-        const { error: itemsError } = await insertItems(order.id);
-
+        const newItemIds = order.items.map(() => newId());
+        const { error: itemsError } = await insertItems(order.id, newItemIds);
         if (itemsError) throw itemsError;
+
+        const previousIds = (previousRows || []).map((row: { id: string }) => row.id);
+        if (previousIds.length > 0) {
+          const { error: deleteItemsError } = await supabase
+            .from('sale_items')
+            .delete()
+            .in('id', previousIds);
+          if (deleteItemsError) {
+            // Se quitan los renglones recién escritos para no dejar la nota duplicada.
+            await supabase.from('sale_items').delete().in('id', newItemIds);
+            throw deleteItemsError;
+          }
+        }
 
         const { error: updateError } = await writeWithOptional(
           extra => supabase
@@ -443,7 +470,10 @@ export function usePOS() {
       }
     } catch (err) {
       console.error('Error in saveOrder:', err);
-      throw new Error(err instanceof Error ? err.message : 'Error saving order');
+      // Los errores de Supabase no son Error: se conserva su mensaje para la caja.
+      const message = err instanceof Error ? err.message
+        : (err && typeof err === 'object' && 'message' in err ? String((err as { message: unknown }).message) : '');
+      throw new Error(message || 'Error saving order');
     }
   };
 

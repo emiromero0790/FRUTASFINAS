@@ -969,7 +969,7 @@ ${centerText('SISTEMA ERP DURAN')}
         alert('Pedido guardado');
       } catch (err) {
         console.error('Error saving order:', err);
-        alert('Error al guardar el pedido');
+        alert('Error al guardar el pedido' + (err instanceof Error && err.message ? `: ${err.message}` : ''));
       }
     }
   };
@@ -1096,7 +1096,7 @@ ${centerText('SISTEMA ERP DURAN')}
         alert('Pedido guardado con autorización de administrador');
       } catch (err) {
         console.error('Error saving order:', err);
-        alert('Error al guardar el pedido');
+        alert('Error al guardar el pedido' + (err instanceof Error && err.message ? `: ${err.message}` : ''));
       }
     } else if (pendingAction === 'pay' && pendingPaymentData && !isOnlineRef.current && currentOrder?.edit_of) {
       alert('Sin conexión no se puede cobrar una venta en edición: la original debe cancelarse al mismo tiempo. Intente cuando vuelva la conexión.');
