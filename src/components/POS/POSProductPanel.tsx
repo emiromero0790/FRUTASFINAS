@@ -1,7 +1,8 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { Search, Package, Edit } from 'lucide-react';
 import { POSProduct } from '../../types/pos';
 import { POSEditItemModal } from './POSEditItemModal';
+import { normalizeSearchText, searchWords, containsAllWords } from '../../utils/textSearch';
 
 interface POSProductPanelProps {
   products: POSProduct[];
@@ -74,14 +75,24 @@ export function POSProductPanel({
 
   // Use client's default price level or fallback to selectedPriceLevel
   const effectivePriceLevel = selectedClient?.default_price_level || selectedPriceLevel;
-  const filteredProducts = products.filter(product => {
-    if (!showZeroStock && product.stock <= 0) return false;
-    return (
-      product.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      product.code.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      product.line.toLowerCase().includes(searchTerm.toLowerCase())
-    );
-  });
+  // Búsqueda igual a la de clientes: cada palabra puede ir incompleta, en otro
+  // orden y sin acentos ("man gol" encuentra MANDARINA GOLDEN y MANZ. GOLDEN).
+  // Busca en el nombre, el código y la línea. El texto de cada producto se
+  // prepara una sola vez para que escribir siga siendo rápido.
+  const productSearchText = useMemo(
+    () => new Map(products.map(product => [
+      product.id,
+      normalizeSearchText([product.name, product.code, product.line].filter(Boolean).join(' '))
+    ])),
+    [products]
+  );
+  const filteredProducts = useMemo(() => {
+    const words = searchWords(searchTerm);
+    return products.filter(product => {
+      if (!showZeroStock && product.stock <= 0) return false;
+      return containsAllWords(productSearchText.get(product.id) ?? '', words);
+    });
+  }, [products, productSearchText, searchTerm, showZeroStock]);
 
   // Keyboard navigation
   useEffect(() => {

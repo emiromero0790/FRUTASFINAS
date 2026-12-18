@@ -16,8 +16,18 @@ export function matchesSearchWords(
   texts: string | null | undefined | Array<string | null | undefined>,
   query: string | null | undefined
 ): boolean {
-  const words = normalizeSearchText(query).split(' ').filter(Boolean);
+  const words = searchWords(query);
   if (words.length === 0) return true;
-  const target = normalizeSearchText((Array.isArray(texts) ? texts : [texts]).join(' '));
-  return words.every(word => target.includes(word));
+  return containsAllWords(normalizeSearchText((Array.isArray(texts) ? texts : [texts]).join(' ')), words);
+}
+
+/** Palabras de una búsqueda, ya normalizadas: "Man  GOL" → ["man", "gol"]. */
+export function searchWords(query: string | null | undefined): string[] {
+  return normalizeSearchText(query).split(' ').filter(Boolean);
+}
+
+/** true si el texto (ya normalizado con normalizeSearchText) contiene cada palabra.
+ *  Para listas grandes: el texto de cada registro se normaliza una sola vez. */
+export function containsAllWords(normalizedText: string, words: string[]): boolean {
+  return words.every(word => normalizedText.includes(word));
 }
