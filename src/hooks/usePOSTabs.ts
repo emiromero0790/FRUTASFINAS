@@ -11,6 +11,8 @@ interface OrderTab {
   isLocked?: boolean;
   lockedBy?: string;
   hasUnsavedChanges?: boolean;
+  /** Pestaña recuperada al recargar la página: falta apartar el pedido en esta sesión. */
+  relockAfterReload?: boolean;
 }
 
 export function usePOSTabs() {
@@ -38,7 +40,10 @@ export function usePOSTabs() {
           : [];
         if (savedTabs.length > 0) {
           const activeId = savedTabs.some(t => t.id === saved.activeTabId) ? saved.activeTabId : savedTabs[0].id;
-          setTabs(savedTabs.map(t => ({ ...t, isActive: t.id === activeId, isLocked: false, lockedBy: undefined })));
+          setTabs(savedTabs.map(t => ({
+            ...t, isActive: t.id === activeId, isLocked: false, lockedBy: undefined,
+            relockAfterReload: !t.order.id.startsWith('temp-')
+          })));
           setActiveTabId(activeId);
           return;
         }
@@ -243,22 +248,32 @@ export function usePOSTabs() {
     const renew = async () => {
       for (const tab of tabsRef.current) {
         if (tab.order.id && !tab.order.id.startsWith('temp-') && !tab.isLocked) {
-          const retained = await extendLock(tab.order.id);
-          if (!cancelled && !retained) {
-            setTabs(prev => prev.map(t => t.id === tab.id ? { ...t, isLocked: true } : t));
+          // Una pestaña recuperada al recargar (F5 o Ctrl+Shift+R) todavía no tiene
+          // apartado en esta sesión: se aparta si ninguna otra caja lo tiene. Si otra
+          // caja lo tiene, se pausa la edición como siempre.
+          const retained = tab.relockAfterReload
+            ? (await createLock(tab.order.id)).acquired
+            : await extendLock(tab.order.id);
+          if (!cancelled && (tab.relockAfterReload || !retained)) {
+            setTabs(prev => prev.map(t => t.id === tab.id
+              ? { ...t, relockAfterReload: false, isLocked: t.isLocked || !retained }
+              : t));
           }
         }
       }
     };
+    // Las pestañas recuperadas al recargar se apartan enseguida, sin esperar 30 s.
+    const firstRenew = setTimeout(() => void renew(), 3000);
     const interval = setInterval(() => void renew(), 30000);
     const onFocus = () => void renew();
     window.addEventListener('focus', onFocus);
     return () => {
       cancelled = true;
+      clearTimeout(firstRenew);
       clearInterval(interval);
       window.removeEventListener('focus', onFocus);
     };
-  }, [extendLock]);
+  }, [extendLock, createLock]);
 
   return {
     tabs,

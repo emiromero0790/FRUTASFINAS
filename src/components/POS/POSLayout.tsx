@@ -1402,18 +1402,10 @@ ${centerText('SISTEMA ERP DURAN')}
           beforeProcessPayment={ensureActiveOrderLock}
           onClose={() => setShowPaymentModal(false)}
           onConfirm={(paymentData) => {
-            // Check credit limit for credit sales
-            if (paymentData.method === 'credit' && selectedClient) {
-              const totalAfterSale = selectedClient.balance + currentOrder.total;
-              if (totalAfterSale > selectedClient.credit_limit) {
-                setPendingAction('pay');
-                setPendingPaymentData(paymentData);
-                setShowCreditAuthModal(true);
-                setShowPaymentModal(false);
-                return;
-              }
-            }
-            
+            // El límite de crédito ya lo revisó la ventana de cobro (con contraseña de
+            // administrador si se excede). Aquí no se vuelve a pedir: una segunda
+            // autorización cancelada dejaba la venta sin registrar.
+
             // Add warehouse distribution to payment data from localStorage
             const warehouseDistribution = JSON.parse(localStorage.getItem('warehouseDistribution') || '{}');
             paymentData.warehouseDistribution = warehouseDistribution;

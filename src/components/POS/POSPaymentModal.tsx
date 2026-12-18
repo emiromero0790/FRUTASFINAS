@@ -69,7 +69,36 @@ interface POSPaymentModalProps {
 
 
 
-export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPayment, beforeProcessPayment }: POSPaymentModalProps) {
+/** Ticket listo para descargarse (la caja imprime los archivos *_ffd.txt). */
+interface TicketDownload {
+  content: string;
+  fileName: string;
+  /** Espera antes de descargarlo, para que la impresora no junte dos tickets. */
+  delayMs?: number;
+}
+
+function downloadTicketFile({ content, fileName }: TicketDownload) {
+  const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+  const url = window.URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = fileName;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  window.URL.revokeObjectURL(url);
+}
+
+/** Imprime los tickets juntados durante el cobro. Se llama solo cuando la venta
+ *  ya quedó guardada: si el cobro falla o se detiene, no sale ningún ticket. */
+function printTicketDownloads(downloads: TicketDownload[]) {
+  for (const download of downloads) {
+    if (download.delayMs) setTimeout(() => downloadTicketFile(download), download.delayMs);
+    else downloadTicketFile(download);
+  }
+}
+
+export function POSPaymentModal({order, client, onClose, onConfirm, onProcessPayment, beforeProcessPayment }: POSPaymentModalProps) {
   const { products } = useProducts();
   const { user, hasPermission } = useAuth();
 
@@ -896,18 +925,20 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
         setIsProcessingPayment(false);
         return;
       }
-      // Generate tickets based on payment method and capture content for later upload
+      // Se arman los tickets, pero se imprimen hasta que la venta quede guardada
+      // (después de onConfirm). Así un cobro que no se registra no deja tickets.
       let ticketContent = '';
       let creditTickets: { clientTicket: string; cajaTicket: string } = { clientTicket: '', cajaTicket: '' };
-      
+      const ticketDownloads: TicketDownload[] = [];
+
       if (paymentMethod === 'credit' || unifiedPayments.credito > 0) {
         // Con saldo a crédito: copia para el cliente y copia para caja con el pagaré.
-        creditTickets = generateCreditTickets();
+        creditTickets = generateCreditTickets(ticketDownloads);
         // La copia del cliente también se guarda como ticket normal para reimprimir.
         ticketContent = creditTickets.clientTicket;
       } else {
         // For other payment methods, generate single ticket
-        ticketContent = generateAndDownloadTicket();
+        ticketContent = generateAndDownloadTicket(ticketDownloads);
       }
       
       // Los saldos de vales y anticipos se descuentan solo cuando la venta ya quedó
@@ -1354,6 +1385,7 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
       // mientras tanto y no se puede confirmar otra vez.
       const charged = await onConfirm(paymentData);
       if (charged === true) {
+        printTicketDownloads(ticketDownloads);
         try {
           await consumeValesAndAnticipos();
         } catch (consumeError) {
@@ -1371,7 +1403,7 @@ export function POSPaymentModal({ order, client, onClose, onConfirm, onProcessPa
     }
   };
 
-  const generateAndDownloadTicket = (): string => {
+  const generateAndDownloadTicket = (downloads: TicketDownload[]): string => {
     if (!order) return '';
 
     // Get order details with proper validation
@@ -1623,25 +1655,20 @@ ATIENDE: ${user?.name || 'Usuario'}${user?.avatar ? ` (${user.avatar})` : ''}
 ${centerText('GRACIAS POR SU COMPRA')}
     `);
 
-    // Create and download .txt file only when Imprimir Ticket is checked
+    // El ticket se imprime (descarga) solo con "Imprimir Ticket" marcado y cuando
+    // la venta ya quedó guardada.
     if (printTicket) {
-      const ticketFinal = ticketContent.trim() + '\n\x0C';
-      const blob = new Blob([ticketFinal], { type: 'text/plain;charset=utf-8' });
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `Ticket_${(order.sale_id || order.id).slice(-6).toUpperCase()}_ffd.txt`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      window.URL.revokeObjectURL(url);
+      downloads.push({
+        content: ticketContent.trim() + '\n\x0C',
+        fileName: `Ticket_${(order.sale_id || order.id).slice(-6).toUpperCase()}_ffd.txt`
+      });
     }
 
     // Return ticket content for upload with real sale ID in POSLayout
     return ticketContent;
   };
 
-  const generateCreditTickets = (): { clientTicket: string; cajaTicket: string } => {
+  const generateCreditTickets = (downloads: TicketDownload[]): { clientTicket: string; cajaTicket: string } => {
     if (!order) return { clientTicket: '', cajaTicket: '' };
 
     const observations = order.observations && order.observations.trim() ? order.observations : 'ninguna';
@@ -1737,31 +1764,18 @@ ${center('SISTEMA ERP DURAN')}
     `;
 
     if (printTicket) {
-      // Download client ticket
-      const clientFinal = clientTicketContent.trim() + '\n\x0C';
-      const clientBlob = new Blob([clientFinal], { type: 'text/plain;charset=utf-8' });
-      const clientUrl = window.URL.createObjectURL(clientBlob);
-      const clientA = document.createElement('a');
-      clientA.href = clientUrl;
-      clientA.download = `Ticket_Credito_Cliente_${(order.sale_id || order.id).slice(-6).toUpperCase()}_ffd.txt`;
-      document.body.appendChild(clientA);
-      clientA.click();
-      document.body.removeChild(clientA);
-      window.URL.revokeObjectURL(clientUrl);
-
-      // Download caja ticket after 2 seconds
-      setTimeout(() => {
-        const cajaFinal = cajaTicketContent.trim() + '\n\x0C';
-        const cajaBlob = new Blob([cajaFinal], { type: 'text/plain;charset=utf-8' });
-        const cajaUrl = window.URL.createObjectURL(cajaBlob);
-        const cajaA = document.createElement('a');
-        cajaA.href = cajaUrl;
-        cajaA.download = `Ticket_Credito_Caja_${(order.sale_id || order.id).slice(-6).toUpperCase()}_ffd.txt`;
-        document.body.appendChild(cajaA);
-        cajaA.click();
-        document.body.removeChild(cajaA);
-        window.URL.revokeObjectURL(cajaUrl);
-      }, 2000);
+      // Copia del cliente y, 2 segundos después, copia de caja. Se imprimen cuando
+      // la venta ya quedó guardada.
+      const folio = (order.sale_id || order.id).slice(-6).toUpperCase();
+      downloads.push({
+        content: clientTicketContent.trim() + '\n\x0C',
+        fileName: `Ticket_Credito_Cliente_${folio}_ffd.txt`
+      });
+      downloads.push({
+        content: cajaTicketContent.trim() + '\n\x0C',
+        fileName: `Ticket_Credito_Caja_${folio}_ffd.txt`,
+        delayMs: 2000
+      });
     }
 
     // Return ticket contents for upload with real sale ID in POSLayout
