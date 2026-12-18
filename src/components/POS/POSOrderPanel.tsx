@@ -1000,18 +1000,19 @@ ${centerText('SISTEMA ERP DURAN')}
               <p className="text-gray-800 font-medium">
                 El cliente tiene un precio asignado diferente, ¿recalcular pedido actual?
               </p>
+              {/* Sí a la izquierda, No a la derecha. */}
               <div className="flex flex-col sm:flex-row gap-2 pt-2">
-                <button
-                  onClick={() => applyClientChange(pendingClientChange, 'keep')}
-                  className="flex-1 px-4 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-800 font-semibold rounded-lg border border-gray-300 transition-colors text-sm"
-                >
-                  No
-                </button>
                 <button
                   onClick={() => applyClientChange(pendingClientChange, 'recalculate')}
                   className="flex-1 px-4 py-2.5 bg-gradient-to-r from-orange-500 to-red-600 hover:from-orange-600 hover:to-red-700 text-white font-semibold rounded-lg shadow transition-colors text-sm"
                 >
                   Sí
+                </button>
+                <button
+                  onClick={() => applyClientChange(pendingClientChange, 'keep')}
+                  className="flex-1 px-4 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-800 font-semibold rounded-lg border border-gray-300 transition-colors text-sm"
+                >
+                  No
                 </button>
               </div>
             </div>

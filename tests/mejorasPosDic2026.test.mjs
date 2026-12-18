@@ -92,6 +92,12 @@ test('el aviso de cambio de cliente dice el texto pedido con Sí y No', async ()
   assert.ok(panel.includes('El cliente tiene un precio asignado diferente, ¿recalcular pedido actual?'));
   assert.match(panel, /applyClientChange\(pendingClientChange, 'keep'\)}[^<]*>\s*No\s*<\/button>/);
   assert.match(panel, /applyClientChange\(pendingClientChange, 'recalculate'\)}[^<]*>\s*Sí\s*<\/button>/);
+  // Sí a la izquierda: va antes que No.
+  assert.ok(
+    panel.indexOf("applyClientChange(pendingClientChange, 'recalculate')}")
+      < panel.indexOf("applyClientChange(pendingClientChange, 'keep')}"),
+    'el botón Sí va primero'
+  );
   assert.ok(panel.includes('clientChangeAltersPrices(order.items, products, targetPriceLevel)'));
 });
 
