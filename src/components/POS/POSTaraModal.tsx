@@ -25,7 +25,9 @@ const esSinTara = (tara: { nombre?: string } | null | undefined) =>
 export function POSTaraModal({ product, quantity, priceLevel, client, sinTaraPorDefecto = false, onClose, onConfirm }: POSTaraModalProps) {
   const { taras, loading: tarasLoading } = useTaras();
   const [selectedTara, setSelectedTara] = useState<any>(sinTaraPorDefecto ? SIN_TARA_LOCAL : null);
-  const [pesoBruto, setPesoBruto] = useState(sinTaraPorDefecto && quantity > 0 ? quantity : 0);
+  // La cantidad escrita en CANTIDAD llega como peso, tenga o no tara el
+  // producto (en uno con tara es el Peso Bruto, en kg).
+  const [pesoBruto, setPesoBruto] = useState(quantity > 0 ? quantity : 0);
   // Texto del campo Cantidad de Cajas: empieza en 1 y, al entrar al campo, el
   // 1 queda seleccionado para que lo que se escriba lo reemplace.
   const [cajasText, setCajasText] = useState('1');
@@ -78,6 +80,9 @@ export function POSTaraModal({ product, quantity, priceLevel, client, sinTaraPor
         e.stopPropagation();
         onClose();
       }
+      // Enter en el número de tara solo escoge la tara y pasa al peso (ahora el
+      // peso ya viene lleno; sin esto, "1 + Enter" cobraría sin revisarlo).
+      if (e.key === 'Enter' && e.target === taraInputRef.current) return;
       if (e.key === 'Enter' && selectedTara && pesoBruto > 0) {
         e.preventDefault();
         e.stopPropagation();
