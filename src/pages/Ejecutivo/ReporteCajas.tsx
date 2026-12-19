@@ -248,6 +248,7 @@ const fetchReportes = useCallback(async () => {
         .from('cash_movements')
         .select('*')
         .or(`numero_caja.eq.CAJA-${reporte.id},and(numero_caja.eq.CAJA-01,usuario.eq."${userName}")`)
+        .neq('estatus', false)
         .gte('created_at', cashRegister.opened_at);
 
       if (cashRegister.closed_at) {
