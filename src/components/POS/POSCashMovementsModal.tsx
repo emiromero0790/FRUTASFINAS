@@ -8,6 +8,7 @@ import { newId } from '../../utils/ids';
 import { getRegisterCash } from '../../utils/registerCash';
 import { registerBankMovement, reverseBankMovement, BankAccountRef } from '../../utils/bankMovement';
 import { confirmDialog } from '../Common/AppDialogs';
+import { creditPaymentReference, reverseCreditPayment } from '../../utils/creditPaymentReversal';
 import { expenseConceptWithPerson } from '../../utils/expenseConcept';
 
 type DateFilterType = 'today' | 'week' | 'month' | 'custom' | 'all';
@@ -501,11 +502,12 @@ export function POSCashMovementsModal({ onClose, cashRegisterId, cashRegisterNum
   const handleCancelMovement = async (movement: CashMovement) => {
     const isIncomeEntry = movement.cargo?.startsWith('INGRESO:') || movement.monto < 0;
     const isBoveda = movement.tipo === 'caja_mayor';
-    const tipoTexto = isBoveda ? 'bóveda' : isIncomeEntry ? 'ingreso' : 'gasto';
+    const abonoRef = movement.cargo === 'Abono a Crédito' ? creditPaymentReference(movement.descripcion) : null;
+    const tipoTexto = abonoRef ? 'abono a crédito' : isBoveda ? 'bóveda' : isIncomeEntry ? 'ingreso' : 'gasto';
     
     const accepted = await confirmDialog({
       title: 'Cancelar movimiento',
-      message: `¿Está seguro de cancelar este movimiento de ${tipoTexto} por $${Math.abs(movement.monto).toLocaleString('es-MX')}?\n\nEsto revertirá el monto correspondiente y se moverá a la pestaña Cancelados.`,
+      message: `¿Está seguro de cancelar este movimiento de ${tipoTexto} por $${Math.abs(movement.monto).toLocaleString('es-MX')}?\n\nEsto revertirá el monto correspondiente y se moverá a la pestaña Cancelados.${abonoRef ? `\n\nEl abono ${abonoRef} se quitará de las ventas: volverán a quedar pendientes de pago y el saldo regresará al cliente.` : ''}`,
       confirmLabel: 'Sí, cancelar movimiento',
       cancelLabel: 'No',
       danger: true
@@ -528,6 +530,17 @@ export function POSCashMovementsModal({ onClose, cashRegisterId, cashRegisterNum
         return;
       }
 
+      // Un abono cancelado debe regresar la nota al cliente.
+      let abonoNote = '';
+      if (abonoRef) {
+        const reversal = await reverseCreditPayment(abonoRef);
+        abonoNote = reversal.sales
+          ? `\n\nSe revirtió el abono ${abonoRef}: ${reversal.sales} venta(s) volvieron a pendiente por $${reversal.amount.toLocaleString('es-MX', { minimumFractionDigits: 2 })}.`
+            + (reversal.registerAdjusted ? '' : '\nLa caja donde se cobró ya está cerrada: ajuste el corte manualmente.')
+            + (reversal.manualMethods.length ? `\nRevise a mano lo pagado con: ${reversal.manualMethods.join(', ')}.` : '')
+          : `\n\nNo se encontraron pagos con el folio ${abonoRef}.`;
+      }
+
       // El gasto del ERP y el movimiento del banco llevan el mismo id.
       await supabase.from('expenses').delete().eq('id', movement.id);
       if (movement.tipo === 'deposito_bancario') {
@@ -535,7 +548,7 @@ export function POSCashMovementsModal({ onClose, cashRegisterId, cashRegisterNum
       }
 
       setMovements(prev => prev.map(m => m.id === movement.id ? { ...m, estatus: false } : m));
-      alert(`Movimiento de ${tipoTexto} cancelado y revertido exitosamente.`);
+      alert(`Movimiento de ${tipoTexto} cancelado y revertido exitosamente.${abonoNote}`);
     } catch (err) {
       console.error('Error cancelling movement:', err);
       alert('Error al cancelar el movimiento');
