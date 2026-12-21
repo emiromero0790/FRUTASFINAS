@@ -11,6 +11,8 @@ import autoTable from 'jspdf-autotable';
 import { formatDateMX } from '../../utils/timezone';
 import { summarizeDeletedSales } from '../../utils/cashRegisterDeletions';
 import { getRegisterCash } from '../../utils/registerCash';
+import { cashCutTicketText, activeTime } from '../../utils/cashCutTicket';
+import { fetchCashCutSales, fetchCashCutMovements, downloadTicketText } from '../../utils/cashCutDetail';
 import { toDateString } from '../../utils/timezone';
 
 
@@ -525,29 +527,6 @@ export function POSCashCutsModal({ onClose, isOnline = true }: POSCashCutsModalP
 
 
 
-      // Fetch sales for this cash register session.
-      // Use a 1-hour buffer before opened_at to capture offline sales whose
-      // created_at timestamp may be slightly earlier than the register opening.
-      const openedAtBuffered = new Date(new Date(openRegister.opened_at).getTime() - 60 * 60 * 1000).toISOString();
-
-      const { data: salesData, error: salesError } = await supabase
-
-        .from('sales')
-
-        .select('id, total, created_at, client_name')
-
-        .eq('created_by', user?.id)
-
-        .neq('status', 'saved') // un pedido guardado todavía no es venta
-
-        .gte('created_at', openedAtBuffered)
-
-        .lte('created_at', new Date().toISOString());
-
-
-
-      if (salesError) throw salesError;
-
       // Anticipos are now added directly to total_cash when created,
       // so they are already included in openRegister.total_cash
 
@@ -566,128 +545,42 @@ export function POSCashCutsModal({ onClose, isOnline = true }: POSCashCutsModalP
       
       console.log('Abonos a crédito encontrados:', abonosCredito.length, 'Total:', totalAbonosCredito);
 
-      // Use the same register-specific, signed outflow calculation as the
-      // closing dialog. Advances/credit payments use CAJA-01 and are already
-      // in total_cash; POS expenses and vault transfers use this register ID.
-      const numeroCaja = `CAJA-${openRegister.id.toString().padStart(2, '0')}`;
-      const { data: gastosData } = await supabase
-        .from('cash_movements')
-        .select('monto')
-        .eq('numero_caja', numeroCaja)
-        .neq('estatus', false)
-        .gte('created_at', openRegister.opened_at)
-        .lte('created_at', new Date().toISOString());
-
-      const gastosMovimientos = gastosData || [];
-      const totalGastos = gastosMovimientos.reduce((sum: number, g: any) => sum + Number(g.monto || 0), 0);
-      
-      console.log('Gastos/Movimientos encontrados para usuario', user?.name, ':', gastosMovimientos.length, 'Total:', totalGastos);
-
-      const ticketCount = salesData?.length || 0;
       // Mismo cálculo que el corte: los cobros de la caja menos lo cancelado.
       const registerCash = await getRegisterCash(openRegister.id);
       if (!registerCash) throw new Error('No se pudo leer la caja');
       const totalSales = registerCash.totalSales;
-      const averageTicket = ticketCount > 0 ? totalSales / ticketCount : 0;
       const expectedCash = registerCash.expectedCash;
-      openRegister.total_cash = registerCash.cash;
-      openRegister.total_card = registerCash.card;
-      openRegister.total_transfer = registerCash.transfer;
 
 
 
-      // Create print content directly and print automatically
-      const printContent = `
-PRE CORTE DE CAJA
-================================================
-
-RESUMEN GENERAL:
-- Usuario: ${openRegister.users?.name || 'Usuario'}
-- Fecha: ${formatDateMX(new Date())}
-- Hora: ${new Date().toLocaleTimeString('es-MX')}
-- Caja ID: ${openRegister.id.slice(-6).toUpperCase()}
-
-APERTURA DE CAJA:
-- Monto de Apertura: $${openRegister.opening_amount.toFixed(2)}
-- Hora de Apertura: ${new Date(openRegister.opened_at).toLocaleTimeString('es-MX')}
-- Tiempo Activo: ${Math.floor((Date.now() - new Date(openRegister.opened_at).getTime()) / (1000 * 60 * 60))}h ${Math.floor(((Date.now() - new Date(openRegister.opened_at).getTime()) % (1000 * 60 * 60)) / (1000 * 60))}m
-
-VENTAS REALIZADAS:
-- Total de Ventas: $${totalSales.toFixed(2)}
-- Número de Tickets: ${ticketCount}
-- Ticket Promedio: $${averageTicket.toFixed(2)}
-- Efectivo recibido (ventas, anticipos y abonos): $${openRegister.total_cash.toFixed(2)}
-- Ventas con Tarjeta: $${openRegister.total_card.toFixed(2)}
-- Ventas Transferencia: $${openRegister.total_transfer.toFixed(2)}
-${abonosCredito.length > 0 ? `
-
-ABONOS A CREDITO (${abonosCredito.length}):
-${abonosCredito.map((abono: any, i: number) => `  ${i + 1}. ${abono.descripcion || 'Abono'}: $${Math.abs(abono.monto).toFixed(2)}`).join('\n')}
-- Total Abonos: $${totalAbonosCredito.toFixed(2)}
-` : ''}
-EFECTIVO ESPERADO:
-- Apertura: $${openRegister.opening_amount.toFixed(2)}
-- + Efectivo recibido: $${openRegister.total_cash.toFixed(2)}${totalAbonosCredito > 0 ? `
-- Abonos Credito incluidos: $${totalAbonosCredito.toFixed(2)}` : ''}${totalGastos > 0 ? `
-- - Salidas: $${totalGastos.toFixed(2)}` : ''}
-- = Efectivo Esperado: $${expectedCash.toFixed(2)}
-
-DETALLE DE VENTAS:
-================================================
-${salesData?.map((sale, index) => `
-${index + 1}. FOLIO: #${sale.id.slice(-6).toUpperCase()}
-    CLIENTE: ${sale.client_name}
-    HORA: ${new Date(sale.created_at).toLocaleTimeString('es-MX')}
-    TOTAL: $${sale.total.toFixed(2)}
-`).join('\n')}
-
-================================================
-ESTE ES UN PRE-CORTE
-NO ES EL CORTE OFICIAL
-================================================
-
-SISTEMA ERP DURAN
-${new Date().toLocaleString('es-MX')}
-      `;
-
-      // Create print window and auto-print
-      const printWindow = window.open('', '_blank', 'width=800,height=600');
-      if (printWindow) {
-        printWindow.document.write(`
-          <html>
-            <head>
-              <title>Pre Corte de Caja</title>
-              <style>
-                @media print {
-                  body {
-                    font-family: 'Courier New', monospace;
-                    font-size: 12px;
-                    line-height: 1.4;
-                    white-space: pre-wrap;
-                    margin: 20px;
-                  }
-                }
-                body {
-                  font-family: 'Courier New', monospace;
-                  font-size: 12px;
-                  line-height: 1.4;
-                  white-space: pre-wrap;
-                  margin: 20px;
-                }
-              </style>
-            </head>
-            <body>${printContent}</body>
-          </html>
-        `);
-        printWindow.document.close();
-        printWindow.focus();
-        
-        // Auto-print after content loads
-        setTimeout(() => {
-          printWindow.print();
-          printWindow.close();
-        }, 250);
-      }
+      // Ticket de texto compacto (mismo formato que el pre-corte y el corte de la caja).
+      const [ventas, movimientos] = await Promise.all([
+        fetchCashCutSales(openRegister, user?.id).catch(err => { console.error('Error leyendo ventas del pre-corte:', err); return []; }),
+        fetchCashCutMovements(openRegister).catch(err => { console.error('Error leyendo movimientos del pre-corte:', err); return []; })
+      ]);
+      const cajero = openRegister.users?.name || user?.name || 'Usuario';
+      const abonosDeEstaCaja = abonosCredito.filter((a: any) => !a.usuario || a.usuario === cajero);
+      const now = new Date();
+      const preCutText = cashCutTicketText({
+        kind: 'PRE CORTE DE CAJA',
+        cajero,
+        cajaId: openRegister.id.slice(-6).toUpperCase(),
+        fecha: formatDateMX(now),
+        hora: now.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' }),
+        horaApertura: new Date(openRegister.opened_at).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' }),
+        tiempoActivo: activeTime(openRegister.opened_at, now),
+        apertura: Number(openRegister.opening_amount) || 0,
+        totalVentas: totalSales,
+        efectivo: registerCash.cash,
+        tarjeta: registerCash.card,
+        transferencia: registerCash.transfer,
+        abonosEfectivo: abonosDeEstaCaja.reduce((sum: number, a: any) => sum + Math.abs(Number(a.monto) || 0), 0),
+        salidas: registerCash.movements,
+        esperado: expectedCash,
+        movimientos,
+        ventas
+      });
+      downloadTicketText(preCutText, `Pre_Corte_Caja_${cajero.replace(/\s+/g, '_')}_${Date.now()}_ffd.txt`);
 
     } catch (err) {
 
