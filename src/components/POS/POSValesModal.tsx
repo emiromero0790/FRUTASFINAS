@@ -10,6 +10,7 @@ import { confirmDialog } from '../Common/AppDialogs';
 import { compactTicket } from '../../utils/ticketItems';
 import { matchesSearchWords } from '../../utils/textSearch';
 import { valeReprintLines, valeTicketLineText, ValeTicketLine } from '../../utils/valeTicket';
+import { cashReturnRow, CASH_RETURN_PREFIX } from '../../utils/cashReturns';
 
 type DateFilterType = 'today' | 'week' | 'month' | 'all' | 'range';
 
@@ -21,10 +22,15 @@ interface Vale {
   cliente: string;
   importe: number;
   disponible: number;
-  estatus: 'HABILITADO' | 'USADO' | 'VENCIDO';
+  estatus: 'HABILITADO' | 'USADO' | 'VENCIDO' | 'EFECTIVO';
   tipo: string;
   factura: string;
   descripcion_devolucion?: string;
+  /** Devolución en efectivo (movimiento de caja, no es un vale). */
+  esEfectivo?: boolean;
+  /** Devolución en efectivo: lo entregado y lo abonado a la deuda. */
+  efectivo?: number;
+  abono?: number;
   venta_id?: string;
   /** Productos devueltos guardados en el vale (para reimprimir el ticket). */
   productos?: Array<{ product_id: string; product_name: string; quantity: number }> | null;
@@ -190,12 +196,22 @@ export function POSValesModal({ onClose }: POSValesModalProps) {
 
   const fetchVales = async () => {
     try {
-      const { data, error } = await supabase
-        .from('vales_devolucion')
-        .select('*')
-        .order('created_at', { ascending: false });
+      const [{ data, error }, { data: cashReturns, error: cashError }] = await Promise.all([
+        supabase
+          .from('vales_devolucion')
+          .select('*')
+          .order('created_at', { ascending: false }),
+        // Las devoluciones en efectivo no son vales: también se muestran en el historial.
+        supabase
+          .from('cash_movements')
+          .select('id, cargo, descripcion, monto, fecha, created_at, usuario')
+          .ilike('cargo', `${CASH_RETURN_PREFIX}%`)
+          .neq('estatus', false)
+          .order('created_at', { ascending: false })
+      ]);
 
       if (error) throw error;
+      if (cashError) console.error('Error fetching cash returns:', cashError);
 
       const formattedVales: Vale[] = data.map(item => ({
         id: item.id,
@@ -211,8 +227,10 @@ export function POSValesModal({ onClose }: POSValesModalProps) {
         productos: Array.isArray(item.productos) ? item.productos : null,
         created_at: item.created_at
       }));
-      
-      setVales(formattedVales);
+      const cashRows: Vale[] = (cashReturns || []).map((movement: any) => cashReturnRow(movement));
+
+      setVales([...formattedVales, ...cashRows].sort((a, b) =>
+        new Date(b.created_at || b.fecha_expedicion).getTime() - new Date(a.created_at || a.fecha_expedicion).getTime()));
     } catch (err) {
       console.error('Error fetching vales:', err);
       setVales([]);
@@ -457,6 +475,8 @@ export function POSValesModal({ onClose }: POSValesModalProps) {
         alert(abonoAmount > 0
           ? `Devolución registrada: $${abonoAmount.toFixed(2)} se abonaron a la venta a crédito${cashOut > 0 ? ` y se entregan $${cashOut.toFixed(2)} en efectivo` : '. No se entrega efectivo'}.`
           : `Devolución en efectivo registrada: $${returnTotal.toFixed(2)}`);
+        // Aparece en el historial junto a los vales.
+        fetchVales();
       } else {
         const folio = `VAL-${folioOf(newId())}`;
 
@@ -930,12 +950,14 @@ ${separator}
 
   const totalDisponible = filteredVales.reduce((sum, v) => sum + v.disponible, 0);
   const valesHabilitados = filteredVales.filter(v => v.estatus === 'HABILITADO').length;
+  const devolucionesEfectivo = filteredVales.filter(v => v.esEfectivo);
 
   const getStatusColor = (estatus: string) => {
     switch (estatus) {
       case 'HABILITADO': return 'bg-green-100 text-green-800';
       case 'USADO': return 'bg-gray-100 text-gray-800';
       case 'VENCIDO': return 'bg-red-100 text-red-800';
+      case 'EFECTIVO': return 'bg-purple-100 text-purple-800';
       default: return 'bg-gray-100 text-gray-800';
     }
   };
@@ -986,8 +1008,13 @@ ${separator}
               <div className="flex items-center">
                 <FileText className="h-6 w-6 text-yellow-600 mr-3" />
                 <div>
-                  <div className="text-xl font-bold text-yellow-600">{filteredVales.length}</div>
+                  <div className="text-xl font-bold text-yellow-600">{filteredVales.length - devolucionesEfectivo.length}</div>
                   <div className="text-sm text-yellow-700">Total Vales</div>
+                  {devolucionesEfectivo.length > 0 && (
+                    <div className="text-xs text-yellow-700">
+                      + {devolucionesEfectivo.length} devoluci{devolucionesEfectivo.length === 1 ? 'ón' : 'ones'} en efectivo
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
@@ -1084,6 +1111,7 @@ ${separator}
                 <option value="HABILITADO">Habilitado</option>
                 <option value="USADO">Usado</option>
                 <option value="VENCIDO">Vencido</option>
+                <option value="EFECTIVO">Devolución en efectivo</option>
               </select>
             </div>
 
@@ -1170,6 +1198,7 @@ ${separator}
                                 <Package size={12} />
                                 {isExpanded ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
                               </button>
+                              {!vale.esEfectivo && (<>
                               <button
                                 onClick={() => handleReprintVale(vale)}
                                 disabled={reprintingValeId === vale.id}
@@ -1186,6 +1215,7 @@ ${separator}
                               >
                                 <Trash2 size={15} />
                               </button>
+                              </>)}
                             </div>
                           </td>
                         </tr>
@@ -1196,6 +1226,13 @@ ${separator}
                                 <Package size={14} className="text-orange-600" />
                                 <span className="text-sm font-semibold text-orange-700">Productos de la venta origen ({vale.folio_remision})</span>
                               </div>
+                              {vale.esEfectivo && (
+                                <p className="text-sm text-purple-800 mb-2">
+                                  Devolución en efectivo: {vale.descripcion_devolucion || 'sin detalle'}.
+                                  {' '}Entregado: ${(vale.efectivo || 0).toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                                  {(vale.abono || 0) > 0 && <> · Abonado a la deuda: ${(vale.abono || 0).toLocaleString('es-MX', { minimumFractionDigits: 2 })}</>}
+                                </p>
+                              )}
                               {valeItems === 'loading' && (
                                 <div className="flex items-center gap-2 text-gray-500 text-sm py-1">
                                   <div className="animate-spin h-4 w-4 border-2 border-orange-400 border-t-transparent rounded-full"></div>

@@ -752,12 +752,23 @@ export function POSCreditPaymentsModal({ onClose, onPaymentProcessed }: POSCredi
         }
       }
 
-      // Entrada de efectivo (solo lo que se queda en caja, ya sin el cambio).
+      // Entrada de efectivo (solo lo que se queda en caja, ya sin el cambio). La
+      // descripción dice también con qué más se pagó (vale, transferencia, etc.).
       if (netCashReceived > 0) {
+        const otherMethods = [
+          ['Vale', tender.valeApplied],
+          ['Anticipo', anticipoAmount],
+          ['Transferencia', transferAmount],
+          ['Tarjeta', cardAmount],
+          ['Cheque', chequeAmount],
+          ['Descuento', discountAmount]
+        ].filter(([, amount]) => Number(amount) > 0.004)
+          .map(([label, amount]) => ` + ${label} $${Number(amount).toFixed(2)}`)
+          .join('');
         const { error: cashMoveError } = await insertCashIncome({
           monto: netCashReceived,
           cargo: 'Abono a Crédito',
-          descripcion: `Abono a crédito de ${selectedClient?.client_name} - Efectivo${tender.change > 0 ? ` (Cambio: $${tender.change.toFixed(2)})` : ''} - ${reference}`,
+          descripcion: `Abono a crédito de ${selectedClient?.client_name} - Efectivo${otherMethods ? ` $${netCashReceived.toFixed(2)}${otherMethods}` : ''}${tender.change > 0 ? ` (Cambio: $${tender.change.toFixed(2)})` : ''} - ${reference}`,
           usuario: user?.name || 'Sistema',
           numero_caja: 'CAJA-01',
           fecha: getMexicoCityDateString()
