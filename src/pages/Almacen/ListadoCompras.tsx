@@ -21,6 +21,15 @@ import {
   warehouseFromExpenseDescription,
   warehouseFromPurchaseReference
 } from '../../utils/inventoryRules';
+import {
+  equivalenceLabel,
+  hasPriceBelowCost,
+  linkedPresentation,
+  linkedQuantity,
+  linkedUnitCost,
+  type LinkedPresentation
+} from '../../utils/productConversions';
+import { money } from '../../utils/money';
 import type { Database } from '../../types/database';
 
 interface Proveedor {
@@ -67,6 +76,19 @@ interface DetalleCompra {
   precio4: number;
   precio5: number;
 }
+
+// La otra presentación del producto de la compra (la pieza de una caja, o la
+// caja de una pieza): comparten inventario y aquí se le ponen sus precios.
+interface ProductoLigado {
+  forProductId: string;
+  link: LinkedPresentation;
+  id: string;
+  name: string;
+  code: string;
+  unit: string;
+}
+
+const PRECIO_NIVELES = ['General', 'Mayoreo', 'Distribuidor', 'VIP', 'Especial'];
 
 export function ListadoCompras() {
   const { orders, loading, error, createOrder, fetchOrders } = usePurchaseOrders();
@@ -119,6 +141,73 @@ export function ListadoCompras() {
 
   const [showCostWarning, setShowCostWarning] = useState(false);
   const [pendingSubmit, setPendingSubmit] = useState(false);
+  const [ligado, setLigado] = useState<ProductoLigado | null>(null);
+  const [preciosLigado, setPreciosLigado] = useState<number[]>([0, 0, 0, 0, 0]);
+
+  // Si el producto escogido tiene caja/pieza ligada, se trae para enseñar sus
+  // precios. Sin la tabla de equivalencias (o sin conexión) se compra como antes.
+  useEffect(() => {
+    const productId = newDetalle.product_id;
+    setLigado(null);
+    setPreciosLigado([0, 0, 0, 0, 0]);
+    if (!productId) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const { data: row, error } = await supabase
+          .from('product_conversions')
+          .select('larger_product_id, smaller_product_id, factor')
+          .or(`larger_product_id.eq.${productId},smaller_product_id.eq.${productId}`)
+          .limit(1)
+          .maybeSingle();
+        if (error) throw error;
+        const link = linkedPresentation(row, productId);
+        if (!link || cancelled) return;
+        const { data: partner, error: partnerError } = await supabase
+          .from('products')
+          .select('id, name, code, unit, price1, price2, price3, price4, price5')
+          .eq('id', link.partnerId)
+          .maybeSingle();
+        if (partnerError) throw partnerError;
+        if (!partner || cancelled) return;
+        setLigado({
+          forProductId: productId,
+          link,
+          id: partner.id,
+          name: partner.name || '',
+          code: partner.code || '',
+          unit: partner.unit || ''
+        });
+        setPreciosLigado([partner.price1, partner.price2, partner.price3, partner.price4, partner.price5]
+          .map((p: unknown) => Number(p) || 0));
+      } catch (err) {
+        console.warn('No se pudo leer la presentación ligada del producto:', err);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [newDetalle.product_id]);
+
+  // Precios y costo de la presentación ligada (costo = el de la compra entre
+  // lo que equivale: caja $120 de 12 piezas -> $10 la pieza). La existencia no
+  // se toca aquí: la mueve la base de datos. Regresa el error, si hubo.
+  const guardarPreciosLigado = async (productId: string): Promise<string | null> => {
+    if (!ligado || ligado.forProductId !== productId) return null;
+    const [price1, price2, price3, price4, price5] = preciosLigado;
+    const { error } = await supabase
+      .from('products')
+      .update({
+        cost: linkedUnitCost(newDetalle.costo_unitario, ligado.link.perUnit),
+        price1,
+        price2,
+        price3,
+        price4,
+        price5
+      })
+      .eq('id', ligado.id);
+    return error ? `los precios de ${ligado.name} (${error.message})` : null;
+  };
 
   // Fetch proveedores
   useEffect(() => {
@@ -545,6 +634,7 @@ export function ListadoCompras() {
           price5: newDetalle.precio5
         })
         .eq('id', existingProduct.id);
+      const errorLigado = await guardarPreciosLigado(existingProduct.id);
 
       // 5. Manejar movimiento de stock entre almacenes
       if (warehouseChanged) {
@@ -767,7 +857,8 @@ export function ListadoCompras() {
       setShowCostWarning(false);
       setValidationErrors({});
       
-      alert(`✅ Compra actualizada exitosamente. Nuevo gasto: $${newDetalle.importe.toFixed(2)}`);
+      alert(`✅ Compra actualizada exitosamente. Nuevo gasto: $${newDetalle.importe.toFixed(2)}` +
+        (errorLigado ? `\n\n⚠ No se pudieron guardar ${errorLigado}. Cámbialos a mano en el producto.` : ''));
       
       // Refrescar datos sin recargar la página
       await fetchOrders();
@@ -811,7 +902,8 @@ export function ListadoCompras() {
     
     // Check if cost is greater than any price
     const precios = [newDetalle.precio1, newDetalle.precio2, newDetalle.precio3, newDetalle.precio4, newDetalle.precio5];
-    const hasCostGreaterThanPrice = precios.some(precio => precio > 0 && newDetalle.costo_unitario > precio);
+    const hasCostGreaterThanPrice = hasPriceBelowCost(newDetalle.costo_unitario, precios) ||
+      (!!ligado && hasPriceBelowCost(linkedUnitCost(newDetalle.costo_unitario, ligado.link.perUnit), preciosLigado));
     
     if (hasCostGreaterThanPrice && !pendingSubmit) {
       setShowCostWarning(true);
@@ -1034,6 +1126,10 @@ export function ListadoCompras() {
       // puede revertir en el almacén correcto y borrar solo su gasto.
       const reference = purchaseReference(warehouseData.nombre, String(createdOrder.id ?? Date.now()));
       const pendientes: string[] = [];
+      if (existingProduct) {
+        const errorLigado = await guardarPreciosLigado(existingProduct.id);
+        if (errorLigado) pendientes.push(errorLigado);
+      }
 
       // Crear movimiento de inventario
       const { error: movementError } = await supabase
@@ -1667,7 +1763,11 @@ export function ListadoCompras() {
 
               {/* Sección de 5 Precios */}
               <div className="bg-gradient-to-br from-blue-50 to-indigo-50 p-6 rounded-xl border border-blue-200">
-                <h3 className="text-lg font-bold text-gray-900 mb-4">5 Precios Posibles del Producto</h3>
+                <h3 className="text-lg font-bold text-gray-900 mb-4">
+                  {ligado
+                    ? `Precios de ${newDetalle.producto} (${newDetalle.unidad_medida || 'sin unidad'})`
+                    : '5 Precios Posibles del Producto'}
+                </h3>
                 {isExistingProduct(newDetalle) && (
                   <p className="text-sm text-gray-600 -mt-2 mb-4">
                     Son los precios actuales del producto y no cambian con el costo. Si quieres cambiarlos, escríbelos aquí.
@@ -1701,6 +1801,41 @@ export function ListadoCompras() {
                     </div>
                   ))}
                 </div>
+
+                {ligado && (
+                  <div className="mt-6 pt-6 border-t border-blue-200">
+                    <h3 className="text-lg font-bold text-gray-900">
+                      Precios de {ligado.name} ({ligado.unit || 'sin unidad'})
+                    </h3>
+                    <p className="text-sm text-gray-600 mt-1 mb-4">
+                      Presentación ligada, {equivalenceLabel(ligado.link, newDetalle.unidad_medida, ligado.unit)}.
+                      Comparten inventario: {newDetalle.cantidad} {newDetalle.unidad_medida} ={' '}
+                      {linkedQuantity(newDetalle.cantidad, ligado.link.perUnit)} {ligado.unit}.
+                      Costo por {ligado.unit || 'unidad'}: {money(linkedUnitCost(newDetalle.costo_unitario, ligado.link.perUnit))}.
+                    </p>
+                    <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
+                      {PRECIO_NIVELES.map((nombreNivel, i) => (
+                        <div key={nombreNivel} className="bg-white p-4 rounded-lg border border-gray-200 shadow-sm">
+                          <label className="block text-sm font-bold text-gray-700 mb-2">
+                            Precio {i + 1}
+                          </label>
+                          <input
+                            type="number"
+                            step="0.01"
+                            value={preciosLigado[i]}
+                            onChange={(e) => {
+                              const valor = parseFloat(e.target.value) || 0;
+                              setPreciosLigado(prev => prev.map((p, j) => (j === i ? valor : p)));
+                            }}
+                            className="w-full px-4 py-3 text-lg font-bold border-2 rounded-lg focus:outline-none focus:ring-3 focus:ring-red-300 transition-all border-red-200 bg-red-50"
+                            placeholder="0.00"
+                          />
+                          <div className="text-xs text-gray-500 mt-1">{nombreNivel}</div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* General validation errors */}
@@ -1774,6 +1909,16 @@ export function ListadoCompras() {
                     <p>Precio 3: ${newDetalle.precio3.toFixed(2)}</p>
                     <p>Precio 4: ${newDetalle.precio4.toFixed(2)}</p>
                     <p>Precio 5: ${newDetalle.precio5.toFixed(2)}</p>
+                    {ligado && (
+                      <>
+                        <p className="mt-2 font-semibold">
+                          {ligado.name}: costo {money(linkedUnitCost(newDetalle.costo_unitario, ligado.link.perUnit))}
+                        </p>
+                        {preciosLigado.map((precio, i) => (
+                          <p key={i}>Precio {i + 1}: {money(precio)}</p>
+                        ))}
+                      </>
+                    )}
                   </div>
                 </div>
               </div>
