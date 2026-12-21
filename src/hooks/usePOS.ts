@@ -862,6 +862,8 @@ export function usePOS() {
       if (orderData.status !== 'saved' && orderData.status !== 'draft') {
         throw new Error(`Este pedido ya fue cobrado (folio ${orderId.slice(-6).toUpperCase()}). Revise Mis Pedidos antes de volver a cobrar.`);
       }
+      // La venta queda en la caja de quien la cobra (la nota pudo hacerla otra persona).
+      const chargedRegister = cashRegister?.id ? { caja_id: cashRegister.id } : {};
 
       console.log('🔍 DEBUG usePOS processPayment - Checking payment routes:', {
         method: paymentData.method,
@@ -900,7 +902,8 @@ export function usePOS() {
             total: orderData.total, // Keep original total
             amount_paid: cashCardTransferTotal,
             remaining_balance: creditAmount,
-            status: 'pending' // Mark as pending since there's credit remaining
+            status: 'pending', // Mark as pending since there's credit remaining
+            ...chargedRegister
           })
           .eq('id', orderId);
 
@@ -979,7 +982,8 @@ export function usePOS() {
               total: orderData.total, // Keep original total
               amount_paid: totalPaid,
               remaining_balance: 0,
-              status: 'paid' // Mark as paid since no credit
+              status: 'paid', // Mark as paid since no credit
+              ...chargedRegister
             })
             .eq('id', orderId);
 
@@ -1021,7 +1025,8 @@ export function usePOS() {
           .update({
             status: 'pending',
             amount_paid: 0,
-            remaining_balance: orderData.total // This makes it appear in credit payments modal
+            remaining_balance: orderData.total, // This makes it appear in credit payments modal
+            ...chargedRegister
           })
           .eq('id', orderId);
 
@@ -1161,7 +1166,8 @@ export function usePOS() {
             total: orderData.total, // Keep real sale total (anticipo is a payment method, not a discount)
             amount_paid: totalPaidNow, // Amount paid without credit
             remaining_balance: creditAmount, // Credit goes to remaining balance
-            status: hasCredit ? 'pending' : 'paid' // Pending if there's credit
+            status: hasCredit ? 'pending' : 'paid', // Pending if there's credit
+            ...chargedRegister
           })
           .eq('id', orderId);
 
@@ -1233,7 +1239,8 @@ export function usePOS() {
           .update({
             amount_paid: totalPaid,
             remaining_balance: creditAmount,
-            status: saleStatus
+            status: saleStatus,
+            ...chargedRegister
           })
           .eq('id', orderId);
         if (updateError) throw new Error('Error al actualizar la venta');
@@ -1308,7 +1315,8 @@ export function usePOS() {
           .update({
             amount_paid: newAmountPaid,
             remaining_balance: newRemainingBalance,
-            status: newStatus
+            status: newStatus,
+            ...chargedRegister
           })
           .eq('id', orderId);
 

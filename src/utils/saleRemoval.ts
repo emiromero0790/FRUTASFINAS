@@ -5,12 +5,14 @@ import { getMexicoCityDateString } from './timezone';
 import { writeWithOptional } from './tolerantWrite';
 import { saleFolio } from './ids';
 import { reverseSaleTransfer } from './bankMovement';
+import { pickChargePayment, pickRegisterAt } from './chargeRegister';
 
 export interface RemovalOptions {
   type: 'deleted' | 'edited';
   reason: string;
   user: { id?: string | null; name?: string | null };
-  /** Caja abierta de quien cancela: de ahí sale el dinero que se devuelve. */
+  /** Caja abierta de quien cancela: de ahí sale el dinero que se devuelve.
+   *  En una edición se usa la caja donde se cobró la venta original. */
   cajaId: string | null;
 }
 
@@ -125,6 +127,24 @@ async function restoreValesAndAdvances(saleId: string, payments: any[]): Promise
   }
 }
 
+/** Caja donde entró el dinero de la venta: la que tenía abierta quien la cobró.
+ *  Si no hay pagos (venta a crédito), la caja guardada en la venta. */
+async function chargeRegisterId(sale: any, payments: any[]): Promise<string | null> {
+  const charge = pickChargePayment(payments);
+  if (charge?.created_by && charge.created_at) {
+    const { data: registers } = await supabase
+      .from('cash_registers')
+      .select('id, opened_at, closed_at')
+      .eq('user_id', charge.created_by)
+      .lte('opened_at', charge.created_at)
+      .order('opened_at', { ascending: false })
+      .limit(10);
+    const register = pickRegisterAt(registers || [], charge.created_at);
+    if (register) return register.id;
+  }
+  return sale.caja_id || null;
+}
+
 /** Cancela una venta o pedido: la archiva, la borra y regresa existencias,
  *  crédito, vales y anticipos. Cada efecto se aplica solo una vez. */
 export async function removeSale(saleId: string, options: RemovalOptions): Promise<RemovalResult> {
@@ -140,7 +160,7 @@ export async function removeSale(saleId: string, options: RemovalOptions): Promi
 
   const [{ data: items, error: itemsError }, { data: payments, error: paymentsError }] = await Promise.all([
     supabase.from('sale_items').select('product_id, product_name, quantity').eq('sale_id', saleId),
-    supabase.from('payments').select('amount, payment_method, reference').eq('sale_id', saleId)
+    supabase.from('payments').select('amount, payment_method, reference, created_by, created_at').eq('sale_id', saleId)
   ]);
   if (itemsError || paymentsError) throw itemsError || paymentsError;
 
@@ -148,6 +168,13 @@ export async function removeSale(saleId: string, options: RemovalOptions): Promi
   const wasCharged = sale.status === 'paid' || sale.status === 'pending';
 
   const paymentMethod = archivePaymentMethod(payments || [], sale);
+
+  // Una venta editada se resta de la caja donde se cobró, aunque la copia se cobre
+  // en otra: así la caja original deja de contarla y la nueva suma el cobro completo.
+  // Al cancelar, el dinero se devuelve de la caja de quien cancela.
+  const archiveCajaId = options.type === 'edited' && wasCharged
+    ? (await chargeRegisterId(sale, payments || [])) || options.cajaId
+    : options.cajaId;
 
   // 1. Archivo: el corte resta las ventas canceladas a partir de este registro.
   const archive = {
@@ -171,7 +198,7 @@ export async function removeSale(saleId: string, options: RemovalOptions): Promi
     deleted_at: new Date().toISOString(),
     deleted_by: options.user.id || null,
     deletion_type: options.type,
-    caja_id: options.cajaId
+    caja_id: archiveCajaId
   };
   const { data: archived, error: archiveError } = await writeWithOptional(
     extra => supabase.from('deleted_sales').insert({ ...archive, ...extra }).select('id').single(),
