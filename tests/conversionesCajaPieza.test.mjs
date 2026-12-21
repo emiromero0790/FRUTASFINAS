@@ -122,3 +122,16 @@ test('el SQL de la segunda parte liga 7 parejas confirmadas, desactiva 6 repetid
   assert.ok(respaldo < sql2.indexOf('insert into public.product_conversions'));
   assert.match(sql2, /alter table public\.respaldo_productos_conversiones2_dic2026 enable row level security/);
 });
+
+test('el ajuste por conteo respalda antes, apaga la liga solo mientras corrige y la vuelve a prender', async () => {
+  const sql3 = await read('sql/ajuste_conteo_caja_pieza_dic2026.sql');
+  const filas = sql3.slice(sql3.indexOf('insert into tmp_conteo'), sql3.indexOf('-- Existencia nueva'));
+  assert.equal((filas.match(/\('[A-Z0-9-]+', (\d+|null)\)/g) || []).length, 12);
+  const respaldo = sql3.indexOf('create table if not exists public.respaldo_existencias_conteo_dic2026');
+  const apagar = sql3.indexOf('disable trigger trg_sync_conversion_product_stock');
+  assert.ok(respaldo > 0 && respaldo < apagar);
+  assert.ok(apagar < sql3.indexOf('update public.products p set stock'));
+  assert.ok(sql3.indexOf('enable trigger trg_sync_conversion_product_stock') > sql3.indexOf('update public.stock_almacenes s set stock'));
+  assert.ok(sql3.indexOf('enable trigger trg_sync_conversion_warehouse_stock') < sql3.lastIndexOf('commit;'));
+  assert.match(sql3, /alter table public\.respaldo_existencias_conteo_dic2026 enable row level security/);
+});
