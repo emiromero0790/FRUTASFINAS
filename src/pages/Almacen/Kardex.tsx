@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { productNameWithUnit } from '../../utils/productLabel';
 import { Card } from '../../components/Common/Card';
 import { DataTable } from '../../components/Common/DataTable';
 import { useInventoryMovements } from '../../hooks/useInventoryMovements';
@@ -183,7 +184,7 @@ export function Kardex() {
               className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
               <option value="">Todos los productos</option>
               {products.map(product => (
-                <option key={product.id} value={product.id}>{product.name}</option>
+                <option key={product.id} value={product.id}>{productNameWithUnit(product)}</option>
               ))}
             </select>
           </div>

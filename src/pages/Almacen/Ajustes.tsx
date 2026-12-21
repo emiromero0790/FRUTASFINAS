@@ -6,6 +6,7 @@ import { useProducts } from '../../hooks/useProducts';
 import { useWarehouseTransfers } from '../../hooks/useWarehouseTransfers';
 import { useAuth } from '../../context/AuthContext';
 import { AutocompleteInput } from '../../components/Common/AutocompleteInput';
+import { productNameWithUnit } from '../../utils/productLabel';
 import { Plus, Package, TrendingUp, TrendingDown, AlertTriangle, Lock, X } from 'lucide-react';
 import { formatDateMX, getMexicoCityDateString } from '../../utils/timezone';
 
@@ -261,7 +262,7 @@ export function AjustesInventario() {
                   <AutocompleteInput
                     options={products.map(product => ({
                       id: product.id,
-                      label: `${product.name} - Stock: ${product.stock}`,
+                      label: `${productNameWithUnit(product)} - Stock: ${product.stock}`,
                       value: product.id
                     }))}
                     value={newMovement.product_id}

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { productNameWithUnit } from '../../utils/productLabel';
 import { Card } from '../../components/Common/Card';
 import { DataTable } from '../../components/Common/DataTable';
 import { useProducts } from '../../hooks/useProducts';
@@ -438,7 +439,7 @@ export function EstadoTraspaso() {
                   <AutocompleteInput
                     options={products.map(product => ({
                       id: product.id,
-                      label: `${product.name} - Stock: ${getWarehouseStock(newTraspaso.from_warehouse_id, product.id)}`,
+                      label: `${productNameWithUnit(product)} - Stock: ${getWarehouseStock(newTraspaso.from_warehouse_id, product.id)}`,
                       value: product.id
                     }))}
                     value={newTraspaso.product_id}
@@ -490,7 +491,7 @@ export function EstadoTraspaso() {
                   <option value="">Seleccionar producto</option>
                   {products.map(product => (
                     <option key={product.id} value={product.id}>
-                      {product.name} - Stock: {getWarehouseStock(newTraspaso.from_warehouse_id, product.id)}
+                      {productNameWithUnit(product)} - Stock: {getWarehouseStock(newTraspaso.from_warehouse_id, product.id)}
                     </option>
                   ))}
                 </select>

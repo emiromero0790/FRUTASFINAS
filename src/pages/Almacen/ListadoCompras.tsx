@@ -30,6 +30,7 @@ import {
   type LinkedPresentation
 } from '../../utils/productConversions';
 import { money } from '../../utils/money';
+import { productNameWithUnit } from '../../utils/productLabel';
 import type { Database } from '../../types/database';
 
 interface Proveedor {
@@ -1499,7 +1500,7 @@ export function ListadoCompras() {
                     <AutocompleteInput
                       options={products.map(product => ({
                         id: product.id,
-                        label: `${product.name} - ${product.code}`,
+                        label: `${productNameWithUnit(product)} - ${product.code}`,
                         value: product.id
                       }))}
                       value={newDetalle.producto}
