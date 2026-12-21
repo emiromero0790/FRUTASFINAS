@@ -5,6 +5,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useSales } from '../../hooks/useSales';
 import { getMexicoCityDate, getMexicoCityDateString, formatDateMX } from '../../utils/timezone';
 import { saleFolio } from '../../utils/ids';
+import { money } from '../../utils/money';
 
 /** Crea la remisión con el mismo folio de la venta (REM-XXXXXX). Si otra venta ya
  *  usa esos 6 caracteres, se usa un folio más largo; si esta venta ya tiene
@@ -151,7 +152,7 @@ export function POSRemisionesModal({ onClose }: POSRemisionesModalProps) {
                   <tr>
                     <td>${item.product_name}</td>
                     <td style="text-align: center;">${item.quantity}</td>
-                    <td style="text-align: right;">$${item.total.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</td>
+                    <td style="text-align: right;">${money(item.total)}</td>
                   </tr>
                 `).join('')}
               </tbody>
@@ -164,7 +165,7 @@ export function POSRemisionesModal({ onClose }: POSRemisionesModalProps) {
     const hasAbonos = isCredito && items.length > 0 && Math.abs(originalSaleTotal - remision.importe) > 0.5;
     const previousTotalHtml = hasAbonos ? `
           <div style="text-align: center; font-size: 14px; color: #6B7280; margin-bottom: 8px;">
-            Total de la venta antes de abonos: <strong style="color:#374151;">$${originalSaleTotal.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</strong>
+            Total de la venta antes de abonos: <strong style="color:#374151;">${money(originalSaleTotal)}</strong>
           </div>
     ` : '';
 
@@ -224,7 +225,7 @@ export function POSRemisionesModal({ onClose }: POSRemisionesModalProps) {
           </div>
           ${productsTableHtml}
           ${previousTotalHtml}
-          <div class="total-amount">TOTAL: $${remision.importe.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</div>
+          <div class="total-amount">TOTAL: ${money(remision.importe)}</div>
           ${remision.observaciones ? `<div style="background:#FFFBEB;padding:15px;border-radius:8px;margin:20px 0;"><strong>Observaciones:</strong> ${remision.observaciones}</div>` : ''}
           <div class="signature-section">
             <div class="signature-box"><div class="signature-line"></div><div>ENTREGÓ</div></div>
@@ -724,7 +725,7 @@ export function POSRemisionesModal({ onClose }: POSRemisionesModalProps) {
                             </span>
                           </td>
                           <td className="p-2 sm:p-3 text-right font-mono font-bold text-green-600">
-                            ${sale.total.toLocaleString('es-MX')}
+                            {money(sale.total)}
                           </td>
                           <td className="p-2 sm:p-3 text-center">
                             <span className={`px-2 py-1 rounded-full text-xs font-medium ${
@@ -774,7 +775,7 @@ export function POSRemisionesModal({ onClose }: POSRemisionesModalProps) {
                     <div className="flex justify-between items-center mt-2 pt-2 border-t border-gray-100">
                       <span className="text-sm text-gray-600">{selectedSale.items.length} productos</span>
                       <span className="text-lg font-bold text-green-600">
-                        ${selectedSale.total.toLocaleString('es-MX')}
+                        {money(selectedSale.total)}
                       </span>
                     </div>
                   </div>
@@ -807,7 +808,7 @@ export function POSRemisionesModal({ onClose }: POSRemisionesModalProps) {
                             <tr key={idx} className={idx % 2 === 0 ? 'bg-white' : 'bg-gray-50'}>
                               <td className="p-2 text-gray-800 truncate max-w-[120px]" title={item.product_name}>{item.product_name}</td>
                               <td className="p-2 text-center font-medium text-blue-600">{item.quantity}</td>
-                              <td className="p-2 text-right font-medium text-green-600">${item.total.toLocaleString('es-MX')}</td>
+                              <td className="p-2 text-right font-medium text-green-600">{money(item.total)}</td>
                             </tr>
                           ))}
                         </tbody>
@@ -1075,7 +1076,7 @@ export function POSRemisionesModal({ onClose }: POSRemisionesModalProps) {
                           )}
                         </td>
                         <td className="p-3 text-right font-mono font-bold text-green-600">
-                          ${remision.importe.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                          {money(remision.importe)}
                         </td>
                         <td className="p-3 text-center">
                           <span className={`px-2 py-1 rounded-full text-xs font-medium ${

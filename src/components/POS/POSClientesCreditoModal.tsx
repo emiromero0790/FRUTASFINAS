@@ -4,6 +4,8 @@ import { supabase } from '../../lib/supabase';
 import { useClients } from '../../hooks/useClients';
 import { getMexicoCityDate, getMexicoCityDateString } from '../../utils/timezone';
 import { matchesSearchWords } from '../../utils/textSearch';
+import { money } from '../../utils/money';
+import { abonoTicketTotal } from '../../utils/abonoTicket';
 
 interface AbonoTicketFile {
   name: string;
@@ -342,8 +344,8 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
           const { data: fileData } = await supabase.storage.from('Tickets').download(ticket.name);
           if (fileData) {
             const text = await fileData.text();
-            const match = text.match(/TOTAL ABONADO:\s*\$?([\d,]+\.?\d*)/);
-            if (match) return { name: ticket.name, monto: parseFloat(match[1].replace(',', '')) };
+            const monto = abonoTicketTotal(text);
+            if (monto !== undefined) return { name: ticket.name, monto };
           }
         } catch {}
         return { name: ticket.name, monto: undefined };
@@ -501,18 +503,18 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
               <tr>
                 <td>${v.folio}</td>
                 <td>${v.fecha.split(' ')[0]}</td>
-                <td class="text-right">$${v.total.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</td>
-                <td class="text-right">${v.abonos > 0 ? `$${v.abonos.toLocaleString('es-MX', { minimumFractionDigits: 2 })}` : '$ -'}</td>
-                <td class="text-right">$${v.saldo.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</td>
+                <td class="text-right">${money(v.total)}</td>
+                <td class="text-right">${v.abonos > 0 ? `${money(v.abonos)}` : '$ -'}</td>
+                <td class="text-right">${money(v.saldo)}</td>
               </tr>
             `).join('')}
           </tbody>
         </table>
         
         <div class="summary">
-          <div class="summary-row">Total ventas: $${totalVentas.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</div>
-          <div class="summary-row">Total abonos: $${totalAbonos.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</div>
-          <div class="summary-row">Total saldo: $${totalSaldo.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</div>
+          <div class="summary-row">Total ventas: ${money(totalVentas)}</div>
+          <div class="summary-row">Total abonos: ${money(totalAbonos)}</div>
+          <div class="summary-row">Total saldo: ${money(totalSaldo)}</div>
         </div>
       </body>
       </html>
@@ -614,15 +616,15 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
           </div>
           <div class="summary-item">
             <div>Credito Total</div>
-            <div class="summary-value">$${totalCredito.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</div>
+            <div class="summary-value">${money(totalCredito)}</div>
           </div>
           <div class="summary-item">
             <div>Credito Usado</div>
-            <div class="summary-value debt">$${totalUsado.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</div>
+            <div class="summary-value debt">${money(totalUsado)}</div>
           </div>
           <div class="summary-item">
             <div>Credito Disponible</div>
-            <div class="summary-value available">$${totalDisponible.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</div>
+            <div class="summary-value available">${money(totalDisponible)}</div>
           </div>
         </div>
         
@@ -640,10 +642,10 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
             ${clientesFiltrados.map(c => `
               <tr>
                 <td>${c.nombre}</td>
-                <td>$${c.credito_limite.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</td>
-                <td class="debt">$${c.credito_usado.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</td>
-                <td class="available">$${c.credito_disponible.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</td>
-                <td class="debt">$${c.saldo_adeudo.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</td>
+                <td>${money(c.credito_limite)}</td>
+                <td class="debt">${money(c.credito_usado)}</td>
+                <td class="available">${money(c.credito_disponible)}</td>
+                <td class="debt">${money(c.saldo_adeudo)}</td>
               </tr>
             `).join('')}
           </tbody>
@@ -728,7 +730,7 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
                 <DollarSign className="h-5 w-5 text-green-600" />
                 <div>
                   <p className="text-xs text-gray-600">Crédito Total</p>
-                  <p className="text-lg font-bold text-green-600">${totalCredito.toLocaleString('es-MX')}</p>
+                  <p className="text-lg font-bold text-green-600">{money(totalCredito)}</p>
                 </div>
               </div>
             </div>
@@ -737,7 +739,7 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
                 <DollarSign className="h-5 w-5 text-red-600" />
                 <div>
                   <p className="text-xs text-gray-600">Crédito Usado</p>
-                  <p className="text-lg font-bold text-red-600">${totalUsado.toLocaleString('es-MX')}</p>
+                  <p className="text-lg font-bold text-red-600">{money(totalUsado)}</p>
                 </div>
               </div>
             </div>
@@ -821,11 +823,11 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
                     clientesFiltrados.map((cliente, index) => (
                       <tr key={cliente.id} data-index={index} className={`border-b cursor-pointer transition-colors ${index === selectedClientIndex ? 'bg-blue-100 border-blue-300' : index % 2 === 0 ? 'bg-white hover:bg-blue-50' : 'bg-gray-50 hover:bg-blue-50'}`}>
                         <td className="p-3 font-medium">{cliente.nombre}</td>
-                        <td className="p-3 text-right font-mono">${cliente.credito_limite.toLocaleString('es-MX')}</td>
-                        <td className="p-3 text-right font-mono text-red-600 font-semibold">${cliente.credito_usado.toLocaleString('es-MX')}</td>
-                        <td className="p-3 text-right font-mono text-green-600">${cliente.credito_disponible.toLocaleString('es-MX')}</td>
+                        <td className="p-3 text-right font-mono">{money(cliente.credito_limite)}</td>
+                        <td className="p-3 text-right font-mono text-red-600 font-semibold">{money(cliente.credito_usado)}</td>
+                        <td className="p-3 text-right font-mono text-green-600">{money(cliente.credito_disponible)}</td>
                         <td className={`p-3 text-right font-mono font-bold ${cliente.saldo_adeudo > 0 ? 'text-red-600' : 'text-gray-600'}`}>
-                          ${cliente.saldo_adeudo.toLocaleString('es-MX')}
+                          {money(cliente.saldo_adeudo)}
                         </td>
                         <td className="p-3 text-center">
                           <div className="flex items-center justify-center gap-1">
@@ -894,20 +896,20 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
                 <div className="bg-gray-50 p-3 rounded-lg">
                   <p className="text-xs text-gray-600">Límite</p>
-                  <p className="text-lg font-bold">${selectedCliente.credito_limite.toLocaleString('es-MX')}</p>
+                  <p className="text-lg font-bold">{money(selectedCliente.credito_limite)}</p>
                 </div>
                 <div className="bg-red-50 p-3 rounded-lg">
                   <p className="text-xs text-gray-600">Usado</p>
-                  <p className="text-lg font-bold text-red-600">${selectedCliente.credito_usado.toLocaleString('es-MX')}</p>
+                  <p className="text-lg font-bold text-red-600">{money(selectedCliente.credito_usado)}</p>
                 </div>
                 <div className="bg-green-50 p-3 rounded-lg">
                   <p className="text-xs text-gray-600">Disponible</p>
-                  <p className="text-lg font-bold text-green-600">${selectedCliente.credito_disponible.toLocaleString('es-MX')}</p>
+                  <p className="text-lg font-bold text-green-600">{money(selectedCliente.credito_disponible)}</p>
                 </div>
                 <div className="bg-yellow-50 p-3 rounded-lg">
                   <p className="text-xs text-gray-600">Adeudo</p>
                   <p className="text-lg font-bold text-yellow-700">
-                    ${ventasCredito.reduce((sum, v) => sum + v.saldo, 0).toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                    {money(ventasCredito.reduce((sum, v) => sum + v.saldo, 0))}
                   </p>
                 </div>
               </div>
@@ -994,12 +996,12 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
                               <div className="text-xs text-gray-400">{venta.fecha.split('|')[1]}</div>
                             )}
                           </td>
-                          <td className="p-2 text-right font-mono">${venta.total.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</td>
+                          <td className="p-2 text-right font-mono">{money(venta.total)}</td>
                           <td className="p-2 text-right font-mono text-green-600">
-                            ${venta.abonos.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                            {money(venta.abonos)}
                           </td>
                           <td className="p-2 text-right font-mono font-bold text-red-600">
-                            ${venta.saldo.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                            {money(venta.saldo)}
                           </td>
                           <td className="p-2 text-center">
                             {venta.status === 'paid' ? (
@@ -1021,19 +1023,19 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
                 <div className="flex justify-between text-sm py-1">
                   <span className="font-semibold">Total ventas{showOnlyPendingSaldo ? ' (pendientes)' : ''}:</span>
                   <span className="font-mono font-bold">
-                    ${ventasCreditoFiltradas.reduce((sum, v) => sum + v.total, 0).toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                    {money(ventasCreditoFiltradas.reduce((sum, v) => sum + v.total, 0))}
                   </span>
                 </div>
                 <div className="flex justify-between text-sm py-1">
                   <span className="font-semibold">Total abonos{showOnlyPendingSaldo ? ' (pendientes)' : ''}:</span>
                   <span className="font-mono text-green-600 font-bold">
-                    ${ventasCreditoFiltradas.reduce((sum, v) => sum + v.abonos, 0).toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                    {money(ventasCreditoFiltradas.reduce((sum, v) => sum + v.abonos, 0))}
                   </span>
                 </div>
                 <div className="flex justify-between text-sm py-1 border-t border-gray-300 pt-2 mt-1">
                   <span className="font-semibold">Total saldo{showOnlyPendingSaldo ? ' (pendientes)' : ''}:</span>
                   <span className="font-mono text-red-600 font-bold">
-                    ${ventasCreditoFiltradas.reduce((sum, v) => sum + v.saldo, 0).toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                    {money(ventasCreditoFiltradas.reduce((sum, v) => sum + v.saldo, 0))}
                   </span>
                 </div>
               </div>
@@ -1154,7 +1156,7 @@ export function POSClientesCreditoModal({ onClose }: POSClientesCreditoModalProp
                               {ref ? `Ref: ${ref}` : 'Abono'}
                             </p>
                             {ticket.monto !== undefined && (
-                              <span className="text-sm font-bold text-green-700">${ticket.monto.toFixed(2)}</span>
+                              <span className="text-sm font-bold text-green-700">{money(ticket.monto)}</span>
                             )}
                           </div>
                           <p className="text-xs text-gray-500">

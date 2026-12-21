@@ -4,6 +4,7 @@ import { POSOrder, POSOrderItem } from '../../types/pos';
 import { useAuth } from '../../context/AuthContext';
 import { supabase } from '../../lib/supabase';
 import { getMexicoCityDateString } from '../../utils/timezone';
+import { money } from '../../utils/money';
 
 interface POSEditSaleModalProps {
   order: POSOrder;
@@ -443,10 +444,10 @@ export function POSEditSaleModal({ order, onClose, onSaleUpdated }: POSEditSaleM
                       )}
                     </td>
                     <td className="p-3 text-right font-mono text-gray-600">
-                      ${item.unit_price.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                      {money(item.unit_price)}
                     </td>
                     <td className="p-3 text-right font-mono font-bold text-green-600">
-                      ${item.total.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                      {money(item.total)}
                     </td>
                     <td className="p-3 text-center">
                       {item.isDeleted ? (
@@ -486,11 +487,11 @@ export function POSEditSaleModal({ order, onClose, onSaleUpdated }: POSEditSaleM
         <div className="border-t border-gray-200 p-4 bg-gray-50">
           <div className="flex items-center justify-between mb-4">
             <div className="text-sm text-gray-600">
-              <span className="font-medium">Total Original:</span> ${order.total.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+              <span className="font-medium">Total Original:</span> {money(order.total)}
             </div>
             <div className="text-right">
               <div className="text-2xl font-bold text-gray-900">
-                ${newTotal.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                {money(newTotal)}
               </div>
               {totalDiff !== 0 && (
                 <div className={`text-sm ${totalDiff > 0 ? 'text-red-600' : 'text-green-600'}`}>

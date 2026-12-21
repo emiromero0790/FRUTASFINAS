@@ -11,6 +11,7 @@ import { compactTicket } from '../../utils/ticketItems';
 import { matchesSearchWords } from '../../utils/textSearch';
 import { valeReprintLines, valeTicketLineText, ValeTicketLine } from '../../utils/valeTicket';
 import { cashReturnRow, CASH_RETURN_PREFIX } from '../../utils/cashReturns';
+import { money } from '../../utils/money';
 
 type DateFilterType = 'today' | 'week' | 'month' | 'all' | 'range';
 
@@ -173,7 +174,7 @@ export function POSValesModal({ onClose }: POSValesModalProps) {
   const handleDeleteVale = async (vale: Vale) => {
     const isHabilitado = vale.estatus === 'HABILITADO';
     const confirmMsg = isHabilitado
-      ? `⚠️ Este vale está HABILITADO con saldo disponible de $${vale.disponible.toLocaleString('es-MX')}.\n\n¿Está seguro de eliminar el vale ${vale.folio_vale} del cliente ${vale.cliente}? Esta acción no se puede deshacer.`
+      ? `⚠️ Este vale está HABILITADO con saldo disponible de ${money(vale.disponible)}.\n\n¿Está seguro de eliminar el vale ${vale.folio_vale} del cliente ${vale.cliente}? Esta acción no se puede deshacer.`
       : `¿Eliminar el vale ${vale.folio_vale} del cliente ${vale.cliente}? Esta acción no se puede deshacer.`;
 
     if (!(await confirmDialog({ title: 'Eliminar vale', message: confirmMsg, confirmLabel: 'Eliminar', danger: true }))) return;
@@ -398,8 +399,8 @@ export function POSValesModal({ onClose }: POSValesModalProps) {
         if (returnTotal > maxAllowed + 0.01) {
           alert(
             maxAllowed <= 0
-              ? `Esta venta (${saleFolio}) ya fue devuelta en su totalidad ($${state.returnedAmount.toFixed(2)}).`
-              : `El monto a devolver ($${returnTotal.toFixed(2)}) supera el saldo devolvible de esta venta ($${maxAllowed.toFixed(2)} disponibles; ya devuelto: $${state.returnedAmount.toFixed(2)}).`
+              ? `Esta venta (${saleFolio}) ya fue devuelta en su totalidad (${money(state.returnedAmount)}).`
+              : `El monto a devolver (${money(returnTotal)}) supera el saldo devolvible de esta venta (${money(maxAllowed)} disponibles; ya devuelto: ${money(state.returnedAmount)}).`
           );
           return;
         }
@@ -473,8 +474,8 @@ export function POSValesModal({ onClose }: POSValesModalProps) {
         downloadTicket(refundTicket, `Devolucion_Efectivo_${selectedClient.name.replace(/\s+/g, '_')}_${Date.now()}_ffd.txt`);
 
         alert(abonoAmount > 0
-          ? `Devolución registrada: $${abonoAmount.toFixed(2)} se abonaron a la venta a crédito${cashOut > 0 ? ` y se entregan $${cashOut.toFixed(2)} en efectivo` : '. No se entrega efectivo'}.`
-          : `Devolución en efectivo registrada: $${returnTotal.toFixed(2)}`);
+          ? `Devolución registrada: ${money(abonoAmount)} se abonaron a la venta a crédito${cashOut > 0 ? ` y se entregan ${money(cashOut)} en efectivo` : '. No se entrega efectivo'}.`
+          : `Devolución en efectivo registrada: ${money(returnTotal)}`);
         // Aparece en el historial junto a los vales.
         fetchVales();
       } else {
@@ -571,7 +572,7 @@ export function POSValesModal({ onClose }: POSValesModalProps) {
             .eq('id', formattedVale.id);
           setVales(prev => prev.map(v => v.id === formattedVale.id ? { ...formattedVale } : v));
 
-          alert(`Vale registrado y aplicado como abono de $${abonoAmount.toFixed(2)} a la venta a crédito. Saldo restante de la venta: $${newRemainingBalance.toFixed(2)}${leftover > 0 ? `. El vale conserva $${leftover.toFixed(2)}.` : ''}`);
+          alert(`Vale registrado y aplicado como abono de ${money(abonoAmount)} a la venta a crédito. Saldo restante de la venta: ${money(newRemainingBalance)}${leftover > 0 ? `. El vale conserva ${money(leftover)}.` : ''}`);
         } else {
           alert('Vale registrado exitosamente');
         }
@@ -647,10 +648,10 @@ ${separatorThin}
 
 ${separator}
               MONTO DEL VALE
-             $${vale.importe.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+             ${money(vale.importe)}
 ${separator}${options.reprint ? `
 ESTATUS: ${vale.estatus}
-DISPONIBLE: $${Number(vale.disponible || 0).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+DISPONIBLE: ${money(Number(vale.disponible || 0))}
 ${separator}` : ''}
 
 AVISO IMPORTANTE:
@@ -714,12 +715,12 @@ CLIENTE: ${clientName}
 
 PRODUCTOS DEVUELTOS:
 ${saleItems.filter(i => i.return_quantity > 0).map(i => 
-  `  ${i.return_quantity} x ${i.product_name} @ $${i.price.toFixed(2)} = $${(i.return_quantity * i.price).toFixed(2)}`
+  `  ${i.return_quantity} x ${i.product_name} @ ${money(i.price)} = ${money(i.return_quantity * i.price)}`
 ).join('\n')}
 
 ${separator}
           TOTAL DEVUELTO EN EFECTIVO
-             $${amount.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+             ${money(amount)}
 ${separator}
 
 Atendio: ${user?.name || 'Usuario POS'}
@@ -997,7 +998,7 @@ ${separator}
                 <DollarSign className="h-6 w-6 text-blue-600 mr-3" />
                 <div>
                   <div className="text-xl font-bold text-blue-600">
-                    ${totalDisponible.toLocaleString('es-MX')}
+                    {money(totalDisponible)}
                   </div>
                   <div className="text-sm text-blue-700">Total Disponible</div>
                 </div>
@@ -1172,10 +1173,10 @@ ${separator}
                           </td>
                           <td className="p-3 text-gray-900 font-medium">{vale.cliente}</td>
                           <td className="p-3 text-right font-mono text-gray-900">
-                            ${vale.importe.toLocaleString('es-MX')}
+                            {money(vale.importe)}
                           </td>
                           <td className="p-3 text-right font-mono font-bold text-green-600">
-                            ${vale.disponible.toLocaleString('es-MX')}
+                            {money(vale.disponible)}
                           </td>
                           <td className="p-3 text-center">
                             <span className={`px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(vale.estatus)}`}>
@@ -1229,8 +1230,8 @@ ${separator}
                               {vale.esEfectivo && (
                                 <p className="text-sm text-purple-800 mb-2">
                                   Devolución en efectivo: {vale.descripcion_devolucion || 'sin detalle'}.
-                                  {' '}Entregado: ${(vale.efectivo || 0).toLocaleString('es-MX', { minimumFractionDigits: 2 })}
-                                  {(vale.abono || 0) > 0 && <> · Abonado a la deuda: ${(vale.abono || 0).toLocaleString('es-MX', { minimumFractionDigits: 2 })}</>}
+                                  {' '}Entregado: {money(vale.efectivo || 0)}
+                                  {(vale.abono || 0) > 0 && <> · Abonado a la deuda: {money(vale.abono || 0)}</>}
                                 </p>
                               )}
                               {valeItems === 'loading' && (
@@ -1262,10 +1263,10 @@ ${separator}
                                           {Number.isInteger(item.quantity) ? item.quantity : item.quantity.toFixed(3)}
                                         </td>
                                         <td className="py-1 pr-4 text-right text-gray-700">
-                                          ${item.price.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                                          {money(item.price)}
                                         </td>
                                         <td className="py-1 text-right font-semibold text-gray-900">
-                                          ${item.total.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                                          {money(item.total)}
                                         </td>
                                       </tr>
                                     ))}
@@ -1358,7 +1359,7 @@ ${separator}
                               >
                                 <td className="px-3 py-2 font-mono text-blue-600">{sale.id.slice(-8).toUpperCase()}</td>
                                 <td className="px-3 py-2 text-gray-700">{formatDateMX(sale.created_at)}</td>
-                                <td className="px-3 py-2 text-right text-green-600 font-medium">${sale.total.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</td>
+                                <td className="px-3 py-2 text-right text-green-600 font-medium">{money(sale.total)}</td>
                                 <td className="px-3 py-2 text-gray-800">{sale.client_name}</td>
                                 <td className="px-3 py-2 text-center">
                                   {sale.status === 'pending' ? (
@@ -1392,16 +1393,16 @@ ${separator}
                               <div className="text-xs mt-1 space-y-0.5">
                                 <div className="flex justify-between">
                                   <span className="text-gray-500">Monto Original:</span>
-                                  <span className="font-medium">${selectedSale.total.toFixed(2)}</span>
+                                  <span className="font-medium">{money(selectedSale.total)}</span>
                                 </div>
                                 <div className="flex justify-between">
                                   <span className="text-gray-500">Abonado:</span>
-                                  <span className="font-medium text-green-600">${paid.toFixed(2)}</span>
+                                  <span className="font-medium text-green-600">{money(paid)}</span>
                                 </div>
                                 <div className="flex justify-between">
                                   <span className="text-gray-500">Restante por pagar:</span>
                                   <span className={`font-bold ${remaining > 0 ? 'text-red-600' : 'text-green-600'}`}>
-                                    ${remaining.toFixed(2)}
+                                    {money(remaining)}
                                   </span>
                                 </div>
                               </div>
@@ -1474,7 +1475,7 @@ ${separator}
                             <div className="flex-1 min-w-0">
                               <p className="text-sm font-medium text-gray-800 truncate">{item.product_name}</p>
                               <p className="text-xs text-gray-500">
-                                Comprados: {item.quantity} | Precio: ${item.price.toFixed(2)}
+                                Comprados: {item.quantity} | Precio: {money(item.price)}
                               </p>
                               {(item.returned_quantity ?? 0) > 0 && (
                                 <p className={`text-xs font-medium ${item.available_quantity ? 'text-amber-700' : 'text-red-600'}`}>
@@ -1523,7 +1524,7 @@ ${separator}
                             </div>
                             {item.return_quantity > 0 && (
                               <span className="text-sm font-bold text-red-600 min-w-[70px] text-right">
-                                -${(item.return_quantity * item.price).toFixed(2)}
+                                -{money(item.return_quantity * item.price)}
                               </span>
                             )}
                           </div>
@@ -1535,7 +1536,7 @@ ${separator}
                       <div className="mt-3 p-3 bg-red-50 border border-red-200 rounded-lg">
                         <div className="flex justify-between items-center">
                           <span className="text-sm font-medium text-red-700">Total Devolución:</span>
-                          <span className="text-lg font-bold text-red-700">${returnTotal.toFixed(2)}</span>
+                          <span className="text-lg font-bold text-red-700">{money(returnTotal)}</span>
                         </div>
                         <p className="text-xs text-red-500 mt-1">{returnDescription}</p>
                       </div>

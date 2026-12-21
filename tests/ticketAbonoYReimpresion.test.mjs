@@ -13,10 +13,11 @@ const transpile = src => ts.transpileModule(src, {
 }).outputText;
 const toUrl = code => `data:text/javascript,${encodeURIComponent(code).replace(/'/g, '%27')}`;
 
-const ticketItemsUrl = toUrl(transpile(await read('src/utils/ticketItems.ts')));
 const moneyUrl = toUrl(transpile(await read('src/utils/money.ts')));
+const ticketItemsUrl = toUrl(transpile(await read('src/utils/ticketItems.ts'))
+  .replace("from './money'", `from '${moneyUrl}'`));
 const { formatMoney, money, parseMoney } = await import(moneyUrl);
-const { abonoTicketText } = await import(toUrl(transpile(await read('src/utils/abonoTicket.ts'))
+const { abonoTicketText, abonoTicketTotal } = await import(toUrl(transpile(await read('src/utils/abonoTicket.ts'))
   .replace("from './ticketItems'", `from '${ticketItemsUrl}'`)
   .replace("from './money'", `from '${moneyUrl}'`)));
 const { TICKET_WIDTH } = await import(ticketItemsUrl);
@@ -79,4 +80,15 @@ test('reimprimir crédito saca la copia del cliente y la del pagaré', () => {
   // Solo si no es crédito se busca el ticket normal.
   assert.ok(body.indexOf('creditFiles') < body.indexOf('`Ticket_${order.id}.txt`'));
   assert.doesNotMatch(body, /break; \/\/ Stop after first ticket found/);
+});
+
+test('la lista de tickets de abono lee el monto del ticket nuevo y de los anteriores', () => {
+  const texto = abonoTicketText({
+    cajero: 'PRUEBA QA', fecha: '21/12/2026', hora: '10:00', cliente: 'PRUEBA QA', referencia: 'ABN-000001',
+    rows: [{ folio: 'AAAAAA', anterior: 12500, pago: 10000 }, { folio: 'BBBBBB', anterior: 300, pago: 300 }],
+    pagos: [['SU PAGO EFECTIVO', 10500]], cambio: 200
+  });
+  assert.equal(abonoTicketTotal(texto), 10300, 'suma la columna PAGO, sin el cambio');
+  assert.equal(abonoTicketTotal('ABONO\nTOTAL ABONADO: $1,234.50\n'), 1234.5);
+  assert.equal(abonoTicketTotal('otro ticket'), undefined);
 });

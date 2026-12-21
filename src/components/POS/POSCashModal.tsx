@@ -8,6 +8,7 @@ import { useAuth } from '../../context/AuthContext';
 import { formatDateMX } from '../../utils/timezone';
 import { cashCutTicketText, activeTime } from '../../utils/cashCutTicket';
 import { fetchCashCutSales, fetchCashCutMovements, downloadTicketText } from '../../utils/cashCutDetail';
+import { money } from '../../utils/money';
 
 interface Anticipo {
   id: string;
@@ -584,7 +585,7 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
                   <div className="text-center">
                     <div className="text-blue-600 text-sm font-medium">Monto de Apertura</div>
                     <div className="text-blue-800 font-mono text-xl font-bold">
-                      ${cashRegister.opening_amount.toFixed(2)}
+                      {money(cashRegister.opening_amount)}
                     </div>
                     <div className="text-blue-500 text-xs mt-1">
                       {new Date(cashRegister.opened_at).toLocaleString('es-MX')}
@@ -609,7 +610,7 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
                     {loadingSales ? (
                       <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-green-600 mx-auto"></div>
                     ) : (
-                      `$${totalSales.toFixed(2)}`
+                      `${money(totalSales)}`
                     )}
                   </div>
                   <div className="text-green-500 text-xs mt-1">ventas realizadas en este turno</div>
@@ -623,7 +624,7 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
                   <div className="text-center">
                     <div className="text-red-600 text-sm font-medium">Gastos + Bóveda</div>
                     <div className="text-red-800 font-mono text-2xl font-bold">
-                      -${totalCashMovements.toFixed(2)}
+                      -{money(totalCashMovements)}
                     </div>
                     <div className="text-red-500 text-xs mt-1">movimientos registrados en este turno</div>
                   </div>
@@ -636,7 +637,7 @@ export function POSCashModal({ cashRegister, onClose, onOpenRegister, onCloseReg
                 <div className="text-center">
                   <div className="text-yellow-600 text-sm font-medium">Cálculo Automático</div>
                   <div className="text-yellow-800 font-mono text-2xl font-bold">
-                    ${expectedCash.toFixed(2)}
+                    {money(expectedCash)}
                   </div>
                   <div className="text-yellow-500 text-xs mt-1">
                     (Apertura + Efectivo recibido - Salidas)

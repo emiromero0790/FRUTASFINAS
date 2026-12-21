@@ -1,6 +1,7 @@
 import { useState, useMemo } from 'react';
 import { X, Search, Printer, Package, DollarSign, Eye, EyeOff } from 'lucide-react';
 import { useProducts } from '../../hooks/useProducts';
+import { money } from '../../utils/money';
 
 interface POSPrintPricesModalProps {
   onClose: () => void;
@@ -32,7 +33,7 @@ export function POSPrintPricesModal({ onClose }: POSPrintPricesModalProps) {
   const handlePrintPrices = () => {
     const priceList = filteredProducts.map(product => {
       const price = product[`price${selectedPriceLevel}` as keyof typeof product] || 0;
-      return `$${(price as number).toFixed(2)} - ${product.name.toUpperCase()}`;
+      return `${money(price as number)} - ${product.name.toUpperCase()}`;
     }).join('\n');
 
     const ticketContent = `
@@ -186,27 +187,27 @@ Generado: ${new Date().toLocaleString('es-MX')}
                       <td className={`p-3 text-right font-mono font-bold ${
                         selectedPriceLevel === 1 ? 'text-green-600 bg-green-50' : 'text-gray-400'
                       }`}>
-                        ${(product.price1 || 0).toFixed(2)}
+                        {money(product.price1 || 0)}
                       </td>
                       <td className={`p-3 text-right font-mono font-bold ${
                         selectedPriceLevel === 2 ? 'text-blue-600 bg-blue-50' : 'text-gray-400'
                       }`}>
-                        ${(product.price2 || 0).toFixed(2)}
+                        {money(product.price2 || 0)}
                       </td>
                       <td className={`p-3 text-right font-mono font-bold ${
                         selectedPriceLevel === 3 ? 'text-purple-600 bg-purple-50' : 'text-gray-400'
                       }`}>
-                        ${(product.price3 || 0).toFixed(2)}
+                        {money(product.price3 || 0)}
                       </td>
                       <td className={`p-3 text-right font-mono font-bold ${
                         selectedPriceLevel === 4 ? 'text-yellow-600 bg-yellow-50' : 'text-gray-400'
                       }`}>
-                        ${(product.price4 || 0).toFixed(2)}
+                        {money(product.price4 || 0)}
                       </td>
                       <td className={`p-3 text-right font-mono font-bold ${
                         selectedPriceLevel === 5 ? 'text-red-600 bg-red-50' : 'text-gray-400'
                       }`}>
-                        ${(product.price5 || 0).toFixed(2)}
+                        {money(product.price5 || 0)}
                       </td>
                       <td className="p-3 text-center">
                         <span className={`px-2 py-1 rounded-full text-xs font-medium ${

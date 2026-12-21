@@ -3,6 +3,7 @@ import { X, Edit, Lock, AlertTriangle, Package, DollarSign, Calculator, Trending
 import { POSProduct, POSOrderItem, TaraOption } from '../../types/pos';
 import { PermissionModal } from '../Common/PermissionModal';
 import { useAuth } from '../../context/AuthContext';
+import { money } from '../../utils/money';
 
 interface POSEditItemModalProps {
   item: POSOrderItem;
@@ -132,7 +133,7 @@ export function POSEditItemModal({ item, product, onClose, onSave }: POSEditItem
               <div className="text-center">
                 <div className="text-gray-600">Precio Actual</div>
                 <div className="font-bold text-lg text-blue-600">
-                  ${item.unit_price.toFixed(2)}
+                  {money(item.unit_price)}
                 </div>
                 <div className="text-xs text-gray-500">Nivel {item.price_level}</div>
               </div>
@@ -222,7 +223,7 @@ export function POSEditItemModal({ item, product, onClose, onSave }: POSEditItem
                       />
                       <div className="flex-1">
                         <div className="font-medium text-gray-900">Precio {level}</div>
-                        <div className="text-sm text-gray-600">${product.prices[`price${level}`].toFixed(2)}</div>
+                        <div className="text-sm text-gray-600">{money(product.prices[`price${level}`])}</div>
                       </div>
                       <div className={`px-2 py-1 rounded-full text-xs font-medium ${
                         level === 1 ? 'bg-blue-100 text-blue-800' :
@@ -324,16 +325,16 @@ export function POSEditItemModal({ item, product, onClose, onSave }: POSEditItem
                     <div className="flex justify-between items-center py-2 border-b border-gray-100">
                       <span className="text-gray-600">Precio Unit.:</span>
                       <div className="flex items-center space-x-2">
-                        <span className="text-gray-500">${item.unit_price.toFixed(2)}</span>
+                        <span className="text-gray-500">{money(item.unit_price)}</span>
                         <span className="text-gray-400">→</span>
                         <span className={`font-bold ${priceChange !== 0 ? 'text-green-600' : 'text-gray-900'}`}>
-                          ${currentPrice.toFixed(2)}
+                          {money(currentPrice)}
                         </span>
                         {priceChange !== 0 && (
                           <span className={`text-xs px-2 py-1 rounded-full ${
                             priceChange > 0 ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
                           }`}>
-                            {priceChange > 0 ? '+' : ''}${priceChange.toFixed(2)}
+                            {priceChange > 0 ? '+' : ''}{money(priceChange)}
                           </span>
                         )}
                       </div>
@@ -342,16 +343,16 @@ export function POSEditItemModal({ item, product, onClose, onSave }: POSEditItem
                     <div className="flex justify-between items-center py-2">
                       <span className="text-gray-600 font-medium">Total:</span>
                       <div className="flex items-center space-x-2">
-                        <span className="text-gray-500">${originalTotal.toFixed(2)}</span>
+                        <span className="text-gray-500">{money(originalTotal)}</span>
                         <span className="text-gray-400">→</span>
                         <span className={`font-bold text-lg ${totalChange !== 0 ? 'text-orange-600' : 'text-gray-900'}`}>
-                          ${totalAmount.toFixed(2)}
+                          {money(totalAmount)}
                         </span>
                         {totalChange !== 0 && (
                           <span className={`text-xs px-2 py-1 rounded-full ${
                             totalChange > 0 ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
                           }`}>
-                            {totalChange > 0 ? '+' : ''}${totalChange.toFixed(2)}
+                            {totalChange > 0 ? '+' : ''}{money(totalChange)}
                           </span>
                         )}
                       </div>
@@ -373,7 +374,7 @@ export function POSEditItemModal({ item, product, onClose, onSave }: POSEditItem
                   </div>
                   <div className="flex justify-between items-center">
                     <span className="text-gray-600">Precio unitario:</span>
-                    <span className="font-mono font-bold text-blue-600 text-lg">${currentPrice.toFixed(2)}</span>
+                    <span className="font-mono font-bold text-blue-600 text-lg">{money(currentPrice)}</span>
                   </div>
                   {useCustomPrice && (
                     <div className="flex justify-between items-center">
@@ -400,7 +401,7 @@ export function POSEditItemModal({ item, product, onClose, onSave }: POSEditItem
                   <div className="border-t border-orange-300 pt-3 flex justify-between items-center">
                     <span className="font-bold text-gray-900 text-lg">Total:</span>
                     <span className="font-mono font-bold text-orange-600 text-2xl">
-                      ${totalAmount.toFixed(2)}
+                      {money(totalAmount)}
                     </span>
                   </div>
                   
@@ -409,7 +410,7 @@ export function POSEditItemModal({ item, product, onClose, onSave }: POSEditItem
                     <div className={`p-2 rounded-lg text-center text-sm font-medium ${
                       totalChange > 0 ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
                     }`}>
-                      {totalChange > 0 ? 'Incremento' : 'Reducción'} de ${Math.abs(totalChange).toFixed(2)}
+                      {totalChange > 0 ? 'Incremento' : 'Reducción'} de {money(Math.abs(totalChange))}
                     </div>
                   )}
                 </div>
@@ -439,7 +440,7 @@ export function POSEditItemModal({ item, product, onClose, onSave }: POSEditItem
                       <div>
                         <div className="font-medium text-yellow-800">Autorización Requerida</div>
                         <div className="text-yellow-600 text-sm">
-                          Precio menor al costo estimado (${productCost.toFixed(2)})
+                          Precio menor al costo estimado ({money(productCost)})
                         </div>
                       </div>
                     </div>
@@ -502,7 +503,7 @@ export function POSEditItemModal({ item, product, onClose, onSave }: POSEditItem
                     Precio Menor al Costo
                   </h4>
                   <p className="text-gray-600 text-sm">
-                    El precio ingresado (${customPrice.toFixed(2)}) es menor al costo estimado (${productCost.toFixed(2)}).
+                    El precio ingresado ({money(customPrice)}) es menor al costo estimado ({money(productCost)}).
                     Se requiere autorización de administrador.
                   </p>
                 </div>

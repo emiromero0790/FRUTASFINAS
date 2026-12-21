@@ -14,6 +14,7 @@ import { getRegisterCash } from '../../utils/registerCash';
 import { cashCutTicketText, activeTime } from '../../utils/cashCutTicket';
 import { fetchCashCutSales, fetchCashCutMovements, downloadTicketText } from '../../utils/cashCutDetail';
 import { toDateString } from '../../utils/timezone';
+import { money } from '../../utils/money';
 
 
 
@@ -323,7 +324,7 @@ export function POSCashCutsModal({ onClose, isOnline = true }: POSCashCutsModalP
     const totalSales = cut.total_sales || 0;
     const totalExpenses = cut.total_expenses || 0;
 
-    const formatMoney = (amount: number) => `$${amount.toLocaleString('es-MX', { minimumFractionDigits: 2 })}`;
+    const formatMoney = (amount: number) => `${money(amount)}`;
 
     const doc = new jsPDF();
     const pageWidth = doc.internal.pageSize.getWidth();
@@ -608,22 +609,22 @@ RESUMEN GENERAL:
 - Caja ID: ${currentCashRegister.id.slice(-6).toUpperCase()}
 
 APERTURA DE CAJA:
-- Monto de Apertura: $${currentCashRegister.opening_amount.toFixed(2)}
+- Monto de Apertura: ${money(currentCashRegister.opening_amount)}
 - Hora de Apertura: ${new Date(currentCashRegister.opened_at).toLocaleTimeString('es-MX')}
 - Tiempo Activo: ${Math.floor((Date.now() - new Date(currentCashRegister.opened_at).getTime()) / (1000 * 60 * 60))}h ${Math.floor(((Date.now() - new Date(currentCashRegister.opened_at).getTime()) % (1000 * 60 * 60)) / (1000 * 60))}m
 
 VENTAS REALIZADAS:
-- Total de Ventas: $${currentCashRegister.calculated_sales.toFixed(2)}
+- Total de Ventas: ${money(currentCashRegister.calculated_sales)}
 - Número de Tickets: ${currentCashRegister.ticket_count}
-- Ticket Promedio: $${currentCashRegister.average_ticket.toFixed(2)}
-- Efectivo recibido (ventas, anticipos y abonos): $${currentCashRegister.total_cash.toFixed(2)}
-- Ventas con Tarjeta: $${currentCashRegister.total_card.toFixed(2)}
-- Ventas Transferencia: $${currentCashRegister.total_transfer.toFixed(2)}
+- Ticket Promedio: ${money(currentCashRegister.average_ticket)}
+- Efectivo recibido (ventas, anticipos y abonos): ${money(currentCashRegister.total_cash)}
+- Ventas con Tarjeta: ${money(currentCashRegister.total_card)}
+- Ventas Transferencia: ${money(currentCashRegister.total_transfer)}
 
 EFECTIVO ESPERADO:
-- Apertura: $${currentCashRegister.opening_amount.toFixed(2)}
-- + Efectivo recibido: $${currentCashRegister.total_cash.toFixed(2)}
-- = Efectivo Esperado: $${currentCashRegister.expected_cash.toFixed(2)}
+- Apertura: ${money(currentCashRegister.opening_amount)}
+- + Efectivo recibido: ${money(currentCashRegister.total_cash)}
+- = Efectivo Esperado: ${money(currentCashRegister.expected_cash)}
 
 DETALLE DE VENTAS:
 ================================================
@@ -631,7 +632,7 @@ ${currentCashRegister.sales_detail.map((sale, index) => `
 ${index + 1}. FOLIO: #${sale.id.slice(-6).toUpperCase()}
     CLIENTE: ${sale.client_name}
     HORA: ${new Date(sale.created_at).toLocaleTimeString('es-MX')}
-    TOTAL: $${sale.total.toFixed(2)}
+    TOTAL: ${money(sale.total)}
 `).join('\n')}
 
 ================================================
@@ -730,7 +731,7 @@ ${new Date().toLocaleString('es-MX')}
 
                   <div className="text-sm sm:text-lg lg:text-2xl font-bold text-green-600">
 
-                    ${totalSales.toLocaleString('es-MX')}
+                    {money(totalSales)}
 
                   </div>
 
@@ -778,7 +779,7 @@ ${new Date().toLocaleString('es-MX')}
 
                   <div className="text-sm sm:text-lg lg:text-2xl font-bold text-yellow-600">
 
-                    ${averageSales.toLocaleString('es-MX')}
+                    {money(averageSales)}
 
                   </div>
 
@@ -802,7 +803,7 @@ ${new Date().toLocaleString('es-MX')}
 
                   <div className="text-sm sm:text-lg lg:text-2xl font-bold text-red-600">
 
-                    ${totalDifferences.toLocaleString('es-MX')}
+                    {money(totalDifferences)}
 
                   </div>
 
@@ -959,19 +960,19 @@ ${new Date().toLocaleString('es-MX')}
 
                       <td className="p-1 sm:p-2 lg:p-3 text-right font-mono text-blue-600">
 
-                        ${cut.opening_amount.toLocaleString('es-MX')}
+                        {money(cut.opening_amount)}
 
                       </td>
 
                       <td className="p-1 sm:p-2 lg:p-3 text-right font-mono text-green-600">
 
-                        ${cut.closing_amount.toLocaleString('es-MX')}
+                        {money(cut.closing_amount)}
 
                       </td>
 
                       <td className="p-1 sm:p-2 lg:p-3 text-right font-mono font-bold text-orange-600">
 
-                        ${cut.total_sales.toLocaleString('es-MX')}
+                        {money(cut.total_sales)}
 
                       </td>
 
@@ -985,7 +986,7 @@ ${new Date().toLocaleString('es-MX')}
 
                         }`}>
 
-                          {cut.difference > 0 ? '+' : ''}${cut.difference.toLocaleString('es-MX')}
+                          {cut.difference > 0 ? '+' : ''}{money(cut.difference)}
 
                         </span>
 
@@ -1154,7 +1155,7 @@ ${new Date().toLocaleString('es-MX')}
 
                         <span className="text-gray-600">Apertura:</span>
 
-                        <span className="font-mono text-blue-600">${selectedCut.opening_amount.toFixed(2)}</span>
+                        <span className="font-mono text-blue-600">{money(selectedCut.opening_amount)}</span>
 
                       </div>
 
@@ -1162,7 +1163,7 @@ ${new Date().toLocaleString('es-MX')}
 
                         <span className="text-gray-600">Cierre:</span>
 
-                        <span className="font-mono text-green-600">${selectedCut.closing_amount.toFixed(2)}</span>
+                        <span className="font-mono text-green-600">{money(selectedCut.closing_amount)}</span>
 
                       </div>
 
@@ -1178,7 +1179,7 @@ ${new Date().toLocaleString('es-MX')}
 
                         }`}>
 
-                          {selectedCut.difference > 0 ? '+' : ''}${selectedCut.difference.toFixed(2)}
+                          {selectedCut.difference > 0 ? '+' : ''}{money(selectedCut.difference)}
 
                         </span>
 
@@ -1258,7 +1259,7 @@ ${new Date().toLocaleString('es-MX')}
 
                                 <td className="p-2">{new Date(sale.created_at).toLocaleTimeString('es-MX')}</td>
 
-                                <td className="p-2 text-right font-mono font-semibold text-orange-600">${sale.total.toFixed(2)}</td>
+                                <td className="p-2 text-right font-mono font-semibold text-orange-600">{money(sale.total)}</td>
 
                                 <td className="p-2">
 
@@ -1306,7 +1307,7 @@ ${new Date().toLocaleString('es-MX')}
 
                         <span className="text-lg sm:text-2xl font-bold text-orange-600">
 
-                          ${selectedCut.total_sales.toLocaleString('es-MX')}
+                          {money(selectedCut.total_sales)}
 
                         </span>
 
@@ -1378,10 +1379,10 @@ ${new Date().toLocaleString('es-MX')}
                                   {new Date(movement.created_at).toLocaleTimeString('es-MX')}
                                 </td>
                                 <td className={`p-2 text-right font-mono font-semibold ${isInflow ? 'text-green-600' : 'text-red-600'}`}>
-                                  {isInflow ? '+' : '-'}${Math.abs(movement.monto || 0).toFixed(2)}
+                                  {isInflow ? '+' : '-'}{money(Math.abs(movement.monto || 0))}
                                 </td>
                                 <td className="p-2 text-right font-mono">
-                                  {movement.recibido ? `$${movement.recibido.toFixed(2)}` : '-'}
+                                  {movement.recibido ? `${money(movement.recibido)}` : '-'}
                                 </td>
                               </tr>
                             );
@@ -1394,19 +1395,17 @@ ${new Date().toLocaleString('es-MX')}
                           <div>
                             <span className="text-gray-600">Total Entradas:</span>
                             <span className="ml-2 font-semibold text-green-600">
-                              ${selectedCutMovements
+                              {money(selectedCutMovements
                                 .filter(m => m.tipo === 'anticipo' || m.tipo === 'abono' || m.tipo === 'entrada')
-                                .reduce((sum, m) => sum + (m.monto || 0), 0)
-                                .toFixed(2)}
+                                .reduce((sum, m) => sum + (m.monto || 0), 0))}
                             </span>
                           </div>
                           <div>
                             <span className="text-gray-600">Total Salidas:</span>
                             <span className="ml-2 font-semibold text-red-600">
-                              ${selectedCutMovements
+                              {money(selectedCutMovements
                                 .filter(m => m.tipo !== 'anticipo' && m.tipo !== 'abono' && m.tipo !== 'entrada')
-                                .reduce((sum, m) => sum + Math.abs(m.monto || 0), 0)
-                                .toFixed(2)}
+                                .reduce((sum, m) => sum + Math.abs(m.monto || 0), 0))}
                             </span>
                           </div>
                         </div>
@@ -1531,7 +1530,7 @@ ${new Date().toLocaleString('es-MX')}
 
                     <span className="text-gray-600">Apertura:</span>
 
-                    <span className="font-mono text-blue-600">${currentCashRegister.opening_amount.toFixed(2)}</span>
+                    <span className="font-mono text-blue-600">{money(currentCashRegister.opening_amount)}</span>
 
                   </div>
 
@@ -1539,7 +1538,7 @@ ${new Date().toLocaleString('es-MX')}
 
                     <span className="text-gray-600">Ventas Totales:</span>
 
-                    <span className="font-mono text-green-600">${currentCashRegister.calculated_sales.toFixed(2)}</span>
+                    <span className="font-mono text-green-600">{money(currentCashRegister.calculated_sales)}</span>
 
                   </div>
 
@@ -1555,7 +1554,7 @@ ${new Date().toLocaleString('es-MX')}
 
                     <span className="text-gray-600">Efectivo Esperado:</span>
 
-                    <span className="font-bold text-orange-600">${currentCashRegister.expected_cash.toFixed(2)}</span>
+                    <span className="font-bold text-orange-600">{money(currentCashRegister.expected_cash)}</span>
 
                   </div>
 

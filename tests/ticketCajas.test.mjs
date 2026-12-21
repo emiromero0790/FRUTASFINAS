@@ -5,10 +5,12 @@ import { readFile } from 'node:fs/promises';
 import ts from 'typescript';
 
 const source = await readFile(new URL('../src/utils/ticketItems.ts', import.meta.url), 'utf8');
-const { outputText } = ts.transpileModule(source, {
+const transpile = src => ts.transpileModule(src, {
   compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2020 }
-});
-const t = await import(`data:text/javascript,${encodeURIComponent(outputText)}`);
+}).outputText;
+const toUrl = code => `data:text/javascript,${encodeURIComponent(code).replace(/'/g, '%27')}`;
+const moneyUrl = toUrl(transpile(await readFile(new URL('../src/utils/money.ts', import.meta.url), 'utf8')));
+const t = await import(toUrl(transpile(source).replace("from './money'", `from '${moneyUrl}'`)));
 
 test('kilos con los decimales necesarios, como el ticket anterior', () => {
   assert.equal(t.formatKg(123), '123.0');
@@ -43,7 +45,7 @@ test('renglones del ticket: nombre con cajas, luego P.BRUTO TARA P.NETO P.U. TOT
   const lines = text.split('\n');
   assert.deepEqual(lines[0].trim().split(/\s+/), ['P.BRUTO', 'TARA', 'P.NETO', 'P.U.', 'TOTAL']);
   assert.equal(lines[1], '5 Cj - PRUEBA QA MANZANA GRANEL');
-  assert.deepEqual(lines[2].trim().split(/\s+/), ['123.0', '12.5', '110.5', '$34.00', '$3757.00']);
+  assert.deepEqual(lines[2].trim().split(/\s+/), ['123.0', '12.5', '110.5', '$34.00', '$3,757.00']);
   assert.equal(lines[3], 'PRUEBA QA ALFAJOR');
   assert.deepEqual(lines[4].trim().split(/\s+/), ['3.4', '0.0', '3.4', '$78.00', '$265.20']);
   assert.equal(lines[5], 'CAJAS: 5');
@@ -70,7 +72,7 @@ test('la vista de ventas canceladas lee los productos del ticket nuevo', () => {
   ]);
   const lineas = ['CLIENTE: PRUEBA QA', '-----', ...texto.split('\n'), '-----', 'SUBTOTAL: $4022.20'];
   assert.deepEqual(t.parseTicketItemLines(lineas), [
-    { qty: '110.5', name: '5 Cj - MANZANA DELICIA', unitPrice: '34.00', total: '3757.00' },
+    { qty: '110.5', name: '5 Cj - MANZANA DELICIA', unitPrice: '34.00', total: '3,757.00' },
     { qty: '3.4', name: 'ALFAJOR', unitPrice: '78.00', total: '265.20' },
   ]);
   assert.deepEqual(t.parseTicketItemLines(['CANT.   PRODUCTO', '1.000 AJO $ 95.00 $ 95.00']), []);
@@ -103,4 +105,15 @@ test('ticket compacto: sin renglones vacíos, líneas del ancho del ticket y mis
 test('ticket compacto: el segundo renglón de una dirección no se centra', () => {
   const linea = '           MORELIA, MICHOACAN CP 58118';
   assert.equal(t.compactTicket(`DIRECCION: PEPINO 18-19\n${linea}`).split('\n')[1], linea);
+});
+
+test('importes con comas; si no caben en su columna, van sin comas', () => {
+  const [, numeros] = t.ticketItemLines({ product_name: 'PRUEBA QA', quantity: 10, unit_price: 1940, total: 19400 });
+  assert.deepEqual(numeros.trim().split(/\s+/), ['10.0', '0.0', '10.0', '$1,940.00', '$19,400.00']);
+  assert.ok(numeros.length <= t.TICKET_WIDTH);
+  const [, grande] = t.ticketItemLines({ product_name: 'PRUEBA QA', quantity: 1, unit_price: 150000, total: 150000 });
+  assert.deepEqual(grande.trim().split(/\s+/), ['1.0', '0.0', '1.0', '$150000.00', '$150000.00']);
+  // El lector de tickets entiende los dos formatos.
+  assert.deepEqual(t.parseTicketItemLines(['P.BRUTO TARA P.NETO P.U. TOTAL', 'PRUEBA QA', numeros]),
+    [{ qty: '10.0', name: 'PRUEBA QA', unitPrice: '1,940.00', total: '19,400.00' }]);
 });

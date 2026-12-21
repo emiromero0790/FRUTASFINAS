@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { CashRegister } from '../../types/pos';
 import { useAuth } from '../../context/AuthContext';
+import { money } from '../../utils/money';
 
 interface POSMenuBarProps {
   onOpenOrders: () => void;
@@ -445,7 +446,7 @@ export function POSMenuBar({
               <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
               {cashRegister.status === 'open' ? (
                 <span className="text-green-700 font-medium">
-                  Caja Abierta: ${cashRegister.opening_amount.toLocaleString('es-MX')}
+                  Caja Abierta: {money(cashRegister.opening_amount)}
                 </span>
               ) : (
                 <span className="text-gray-700 font-medium">
@@ -524,7 +525,7 @@ export function POSMenuBar({
               <div className="flex items-center space-x-0.5">
                 <DollarSign size={10} className="sm:w-3 sm:h-3 lg:w-3.5 lg:h-3.5 text-orange-600" />
                 <span className="text-green-600 font-bold text-[8px] sm:text-[10px] lg:text-xs">
-                  ${lastOrder.total.toLocaleString('es-MX')}
+                  {money(lastOrder.total)}
                 </span>
               </div>
             </div>

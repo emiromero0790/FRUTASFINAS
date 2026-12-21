@@ -11,6 +11,7 @@ import { confirmDialog } from '../Common/AppDialogs';
 import { activeAdvanceUses } from '../../utils/advanceUsage';
 import { compactTicket } from '../../utils/ticketItems';
 import { matchesSearchWords } from '../../utils/textSearch';
+import { money } from '../../utils/money';
 
 interface CuentaBancaria {
   id: string;
@@ -470,7 +471,7 @@ export function POSAdvancesModal({ onClose, cashRegisterId, isCashRegisterOpen =
 
     const accepted = await confirmDialog({
       title: 'Eliminar anticipo',
-      message: `¿Eliminar el anticipo de ${advance.client_name} por $${advance.original_amount.toFixed(2)}? También se resta de la caja. Esta acción no se puede deshacer.`,
+      message: `¿Eliminar el anticipo de ${advance.client_name} por ${money(advance.original_amount)}? También se resta de la caja. Esta acción no se puede deshacer.`,
       confirmLabel: 'Eliminar',
       danger: true
     });
@@ -617,8 +618,8 @@ export function POSAdvancesModal({ onClose, cashRegisterId, isCashRegisterOpen =
       setLiquidateAmount(0);
       
       const message = isPartialLiquidation 
-        ? `Liquidación parcial exitosa. Se entregaron $${amountToLiquidate.toLocaleString('es-MX', { minimumFractionDigits: 2 })} en efectivo. Saldo restante: $${newRemainingAmount.toLocaleString('es-MX', { minimumFractionDigits: 2 })}`
-        : `Anticipo liquidado correctamente. Se entregaron $${amountToLiquidate.toLocaleString('es-MX', { minimumFractionDigits: 2 })} en efectivo.`;
+        ? `Liquidación parcial exitosa. Se entregaron ${money(amountToLiquidate)} en efectivo. Saldo restante: ${money(newRemainingAmount)}`
+        : `Anticipo liquidado correctamente. Se entregaron ${money(amountToLiquidate)} en efectivo.`;
       alert(message);
       
     } catch (err) {
@@ -663,7 +664,7 @@ ${advance.description ? `CONCEPTO: ${advance.description.replace(/\|TOTAL:[\d.]+
 
 ${separator}
                      MONTO RECIBIDO
-             $${advance.original_amount.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+             ${money(advance.original_amount)}
 ${separator}
 `;
 
@@ -676,13 +677,13 @@ ${separatorThin}
 ${separatorThin}
 `;
       if (pi.efectivo > 0) {
-        ticketContent += `EFECTIVO:              $${pi.efectivo.toLocaleString('es-MX', { minimumFractionDigits: 2 })}\n`;
+        ticketContent += `EFECTIVO:              ${money(pi.efectivo)}\n`;
         if (pi.cambio > 0) {
-          ticketContent += `CAMBIO:                $${pi.cambio.toLocaleString('es-MX', { minimumFractionDigits: 2 })}\n`;
+          ticketContent += `CAMBIO:                ${money(pi.cambio)}\n`;
         }
       }
       if (pi.transferencia.monto > 0) {
-        ticketContent += `TRANSFERENCIA:         $${pi.transferencia.monto.toLocaleString('es-MX', { minimumFractionDigits: 2 })}\n`;
+        ticketContent += `TRANSFERENCIA:         ${money(pi.transferencia.monto)}\n`;
         if (pi.transferencia.banco_emisor) {
           ticketContent += `  Banco Emisor:        ${pi.transferencia.banco_emisor}\n`;
         }
@@ -691,7 +692,7 @@ ${separatorThin}
         }
       }
       if (pi.cheque.monto > 0) {
-        ticketContent += `CHEQUE:                $${pi.cheque.monto.toLocaleString('es-MX', { minimumFractionDigits: 2 })}\n`;
+        ticketContent += `CHEQUE:                ${money(pi.cheque.monto)}\n`;
         if (pi.cheque.banco_emisor) {
           ticketContent += `  Banco Emisor:        ${pi.cheque.banco_emisor}\n`;
         }
@@ -722,15 +723,15 @@ FOLIO VENTA          FECHA           IMPORTE
       ticketContent += `${separatorThin}\n`;
       const totalUsed = salesUsed.reduce((sum, s) => sum + s.amount, 0);
       const remaining = advance.original_amount - totalUsed;
-      ticketContent += `TOTAL APLICADO:                    $${totalUsed.toLocaleString('es-MX', { minimumFractionDigits: 2 })}\n`;
-      ticketContent += `SALDO RESTANTE:                    $${remaining.toLocaleString('es-MX', { minimumFractionDigits: 2 })}\n`;
+      ticketContent += `TOTAL APLICADO:                    ${money(totalUsed)}\n`;
+      ticketContent += `SALDO RESTANTE:                    ${money(remaining)}\n`;
     }
 
     ticketContent += `
 ${separator}
 AVISO IMPORTANTE:
 
-Este documento avala la cantidad de $${advance.original_amount.toLocaleString('es-MX', { minimumFractionDigits: 2 })} 
+Este documento avala la cantidad de ${money(advance.original_amount)} 
 pesos M.N., por concepto de ANTICIPO.
 
 Valido unicamente en el lugar de expedicion y 
@@ -1016,7 +1017,7 @@ ${separator}
                     <DollarSign className="h-6 w-6 sm:h-8 sm:w-8 text-green-600 mr-2" />
                     <div>
                       <div className="text-lg sm:text-2xl font-bold text-green-600">
-                        ${totalActive.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                        {money(totalActive)}
                       </div>
                       <div className="text-xs sm:text-sm text-green-700">Anticipos Disponibles</div>
                     </div>
@@ -1028,7 +1029,7 @@ ${separator}
                     <CheckCircle className="h-6 w-6 sm:h-8 sm:w-8 text-blue-600 mr-2" />
                     <div>
                       <div className="text-lg sm:text-2xl font-bold text-blue-600">
-                        ${totalApplied.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                        {money(totalApplied)}
                       </div>
                       <div className="text-xs sm:text-sm text-blue-700">Anticipos Aplicados</div>
                     </div>
@@ -1119,10 +1120,10 @@ ${separator}
                               {formatDateMX(advance.date)}
                             </td>
                             <td className="p-3 text-right font-mono text-gray-600">
-                              ${advance.original_amount.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                              {money(advance.original_amount)}
                             </td>
                             <td className="p-3 text-right font-mono font-bold text-green-600">
-                              ${advance.remaining_amount.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                              {money(advance.remaining_amount)}
                               {activeAdvanceUses(advance.usages) > 0 && (
                                 <div className="text-xs text-orange-500 font-normal mt-0.5">
                                   {activeAdvanceUses(advance.usages)} uso(s)
@@ -1258,8 +1259,8 @@ ${separator}
                                       className="hover:bg-green-50 cursor-pointer border-b border-gray-100 last:border-0"
                                     >
                                       <td className="px-3 py-2 text-gray-800 font-medium">{client.name}</td>
-                                      <td className="px-3 py-2 text-right text-blue-600">${(client.credit_limit || 0).toLocaleString('es-MX')}</td>
-                                      <td className="px-3 py-2 text-right text-orange-600">${(client.balance || 0).toLocaleString('es-MX')}</td>
+                                      <td className="px-3 py-2 text-right text-blue-600">{money(client.credit_limit || 0)}</td>
+                                      <td className="px-3 py-2 text-right text-orange-600">{money(client.balance || 0)}</td>
                                     </tr>
                                   ))}
                                 </tbody>
@@ -1338,7 +1339,7 @@ ${separator}
               <div className="text-center mt-3">
                 <div className="text-sm text-gray-500">Monto</div>
                 <div className="text-2xl font-bold text-green-600">
-                  ${lastCreatedAdvance.original_amount.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                  {money(lastCreatedAdvance.original_amount)}
                 </div>
               </div>
               <div className="text-center mt-3">
@@ -1391,11 +1392,11 @@ ${separator}
               </div>
               <div className="flex justify-between items-center mt-1">
                 <span className="text-sm text-gray-600">Monto Original:</span>
-                <span className="font-mono">${selectedAdvanceForUsages.original_amount.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</span>
+                <span className="font-mono">{money(selectedAdvanceForUsages.original_amount)}</span>
               </div>
               <div className="flex justify-between items-center mt-1">
                 <span className="text-sm text-gray-600">Saldo Disponible:</span>
-                <span className="font-mono font-bold text-green-600">${selectedAdvanceForUsages.remaining_amount.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</span>
+                <span className="font-mono font-bold text-green-600">{money(selectedAdvanceForUsages.remaining_amount)}</span>
               </div>
             </div>
 
@@ -1409,7 +1410,7 @@ ${separator}
                       <div className="text-xs text-gray-500">{formatDateMX(usage.date)}</div>
                     </div>
                     <div className="font-mono font-bold text-orange-600">
-                      -${usage.amount.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                      -{money(usage.amount)}
                     </div>
                   </div>
                 ))}
@@ -1430,7 +1431,7 @@ ${separator}
                         <div className="text-xs text-gray-500">{liq.date}</div>
                       </div>
                       <div className="font-mono font-bold text-blue-600">
-                        -${liq.amount.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                        -{money(liq.amount)}
                       </div>
                     </div>
                   ));
@@ -1485,7 +1486,7 @@ ${separator}
               {/* Total Display */}
               <div className="text-right mb-4">
                 <span className="text-gray-600">TOTAL ANTICIPO:</span>
-                <span className="ml-2 text-2xl font-bold text-gray-900">${newAdvance.amount.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</span>
+                <span className="ml-2 text-2xl font-bold text-gray-900">{money(newAdvance.amount)}</span>
               </div>
 
               <div className="space-y-4">
@@ -1642,13 +1643,13 @@ ${separator}
               <div className="flex justify-between items-center mb-3">
                 <span className="text-gray-700">POR PAGAR:</span>
                 <span className={`text-xl font-bold ${porPagar > 0 ? 'text-red-600' : 'text-green-600'}`}>
-                  ${porPagar.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                  {money(porPagar)}
                 </span>
               </div>
               <div className="flex justify-between items-center mb-4">
                 <span className="text-gray-700">CAMBIO:</span>
                 <span className="text-xl font-bold text-green-600">
-                  ${cambio.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                  {money(cambio)}
                 </span>
               </div>
               <div className="flex gap-3">
@@ -1711,8 +1712,8 @@ ${separator}
                   ⚠️ ADVERTENCIA: Fondos Insuficientes
                 </p>
                 <p className="text-red-700 text-sm">
-                  El efectivo esperado en caja (<span className="font-bold">${expectedCashAmount.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</span>) 
-                  es menor que el monto a liquidar (<span className="font-bold">${advanceToLiquidate.remaining_amount.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</span>).
+                  El efectivo esperado en caja (<span className="font-bold">{money(expectedCashAmount)}</span>) 
+                  es menor que el monto a liquidar (<span className="font-bold">{money(advanceToLiquidate.remaining_amount)}</span>).
                 </p>
                 <p className="text-red-600 text-xs mt-2">
                   Puede continuar si está seguro, pero el efectivo esperado quedará en negativo.
@@ -1731,12 +1732,12 @@ ${separator}
               </div>
               <div className="flex justify-between">
                 <span className="text-gray-600">Monto Original:</span>
-                <span className="font-mono">${advanceToLiquidate.original_amount.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</span>
+                <span className="font-mono">{money(advanceToLiquidate.original_amount)}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-gray-600">Saldo Disponible:</span>
                 <span className="font-mono font-bold text-green-600">
-                  ${advanceToLiquidate.remaining_amount.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                  {money(advanceToLiquidate.remaining_amount)}
                 </span>
               </div>
               <div className="border-t border-gray-200 pt-3 mt-2">
@@ -1763,7 +1764,7 @@ ${separator}
                   </button>
                 </div>
                 <p className="text-xs text-gray-500 mt-1">
-                  Ingrese el monto que desea liquidar (máximo: ${advanceToLiquidate.remaining_amount.toLocaleString('es-MX', { minimumFractionDigits: 2 })})
+                  Ingrese el monto que desea liquidar (máximo: {money(advanceToLiquidate.remaining_amount)})
                 </p>
               </div>
             </div>
@@ -1773,10 +1774,10 @@ ${separator}
                 <strong>Resultado de esta operación:</strong>
               </p>
               <ul className="text-yellow-700 text-sm mt-1 list-disc list-inside">
-                <li>Efectivo esperado: <span className="font-bold">-${liquidateAmount.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</span></li>
-                <li>Gasto en ERP: <span className="font-bold">+${liquidateAmount.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</span></li>
+                <li>Efectivo esperado: <span className="font-bold">-{money(liquidateAmount)}</span></li>
+                <li>Gasto en ERP: <span className="font-bold">+{money(liquidateAmount)}</span></li>
                 {liquidateAmount < advanceToLiquidate.remaining_amount && liquidateAmount > 0 && (
-                  <li>Saldo restante: <span className="font-bold text-green-600">${(advanceToLiquidate.remaining_amount - liquidateAmount).toLocaleString('es-MX', { minimumFractionDigits: 2 })}</span></li>
+                  <li>Saldo restante: <span className="font-bold text-green-600">{money(advanceToLiquidate.remaining_amount - liquidateAmount)}</span></li>
                 )}
               </ul>
             </div>
@@ -1805,7 +1806,7 @@ ${separator}
                 ) : (
                   <>
                     <Banknote size={18} className="mr-2" />
-                    Liquidar ${liquidateAmount.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                    Liquidar {money(liquidateAmount)}
                   </>
                 )}
               </button>

@@ -9,6 +9,7 @@ import { formatDateMX, getMexicoCityDateString } from '../../utils/timezone';
 import { removeSale } from '../../utils/saleRemoval';
 import { askConfirm, confirmDialog } from '../Common/AppDialogs';
 import { ticketItemsText, parseTicketItemLines, compactTicket, centerText } from '../../utils/ticketItems';
+import { money } from '../../utils/money';
 
 type DateFilter = 'hoy' | 'semana' | 'mes' | 'todo' | 'rango';
 
@@ -359,7 +360,7 @@ export function POSOrdersModal({ orders, onClose, onSelectOrder, onEditOrder, on
 
     const paymentLines = (order as any).payments?.map((p: any) => {
       const label = paymentMethodMap[p.payment_method] || p.payment_method.toUpperCase();
-      return `${label}: $${Number(p.amount).toFixed(2)}`;
+      return `${label}: ${money(Number(p.amount))}`;
     }).join('\n') || '';
 
     const productLines = ticketItemsText(order.items);
@@ -384,8 +385,8 @@ CLIENTE: ${order.client_name}
 ${productLines}
 --------------------------
 
-TOTAL: $${Number(order.sale_total ?? order.total).toFixed(2)}
-${Number(order.remaining_balance || 0) > 0 && order.status === 'pending' ? `SALDO PENDIENTE: $${Number(order.remaining_balance).toFixed(2)}\n` : ''}
+TOTAL: ${money(Number(order.sale_total ?? order.total))}
+${Number(order.remaining_balance || 0) > 0 && order.status === 'pending' ? `SALDO PENDIENTE: ${money(Number(order.remaining_balance))}\n` : ''}
 METODO DE PAGO: ${paymentMethodText}
 ${paymentLines}
 
@@ -561,7 +562,7 @@ ${centerText('SISTEMA ERP DURAN')}
           `FECHA VENTA: ${sale.date ? formatDateMX(sale.date) : '—'}`,
           `CANCELADO: ${sale.deleted_at ? new Date(sale.deleted_at).toLocaleString('es-MX') : '—'}`,
           `CLIENTE: ${sale.client_name || 'Cliente General'}`,
-          `TOTAL: $${Number(sale.total || 0).toFixed(2)}`,
+          `TOTAL: ${money(Number(sale.total || 0))}`,
           ``,
           `METODO DE PAGO: ${methodLabel}`,
           `*** VENTA CANCELADA ***`,
@@ -821,7 +822,7 @@ return (
           </div>
           <div>
             <div className="text-red-700 font-bold text-base leading-none font-mono">
-              ${totalAmount.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+              {money(totalAmount)}
             </div>
             <div className="text-red-400 text-xs mt-0.5">Importe cancelado (sin pedidos guardados)</div>
           </div>
@@ -889,7 +890,7 @@ return (
                 <div className="flex items-center gap-2 shrink-0">
                   <div className="text-right">
                     <div className="font-mono font-bold text-base text-red-600">
-                      ${(Number(sale.total) || 0).toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                      {money((Number(sale.total) || 0))}
                     </div>
                   </div>
                   <button
@@ -943,10 +944,10 @@ return (
                   )}
                 </td>
                 <td className="p-1 sm:p-2 lg:p-3 text-right font-mono text-green-600 font-bold">
-                  ${Number(order.sale_total ?? order.total).toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                  {money(Number(order.sale_total ?? order.total))}
                   {order.status === 'pending' && Number(order.remaining_balance || 0) > 0 && (
                     <div className="text-[10px] sm:text-xs font-normal text-orange-600">
-                      Debe ${Number(order.remaining_balance).toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                      Debe {money(Number(order.remaining_balance))}
                     </div>
                   )}
                 </td>
@@ -1124,10 +1125,9 @@ return (
           <div className="text-center font-mono col-span-2 lg:col-span-1">
             <div className="text-[10px] sm:text-xs lg:text-sm">Importe vendido</div>
             <div className="text-sm sm:text-base lg:text-lg font-bold">
-              ${filteredOrders
+              {money(filteredOrders
                 .filter(o => o.status === 'paid' || o.status === 'pending')
-                .reduce((sum, o) => sum + Number(o.sale_total ?? o.total), 0)
-                .toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                .reduce((sum, o) => sum + Number(o.sale_total ?? o.total), 0))}
             </div>
           </div>
           
@@ -1201,30 +1201,30 @@ return (
                 <div className="space-y-2 text-sm">
                   <div className="flex justify-between">
                     <span className="text-gray-600">Subtotal:</span>
-                    <span className="font-mono">${(saleTotalOf(selectedOrderDetail) + Number(selectedOrderDetail.discount_total || 0)).toFixed(2)}</span>
+                    <span className="font-mono">{money((saleTotalOf(selectedOrderDetail) + Number(selectedOrderDetail.discount_total || 0)))}</span>
                   </div>
                   {selectedOrderDetail.discount_total > 0 && (
                     <div className="flex justify-between">
                       <span className="text-gray-600">Descuento:</span>
-                      <span className="font-mono text-red-600">-${selectedOrderDetail.discount_total.toFixed(2)}</span>
+                      <span className="font-mono text-red-600">-{money(selectedOrderDetail.discount_total)}</span>
                     </div>
                   )}
                   <div className="flex justify-between border-t pt-2">
                     <span className="font-semibold text-gray-900">Total:</span>
-                    <span className="font-bold text-green-600 text-lg">${saleTotalOf(selectedOrderDetail).toFixed(2)}</span>
+                    <span className="font-bold text-green-600 text-lg">{money(saleTotalOf(selectedOrderDetail))}</span>
                   </div>
                   {(selectedOrderDetail.status === 'paid' || selectedOrderDetail.status === 'pending') && (
                     <>
                       <div className="flex justify-between">
                         <span className="text-gray-600">Pagado:</span>
                         <span className="font-mono text-blue-600">
-                          ${Math.max(0, saleTotalOf(selectedOrderDetail) - Number(selectedOrderDetail.status === 'pending' ? selectedOrderDetail.remaining_balance || 0 : 0)).toFixed(2)}
+                          {money(Math.max(0, saleTotalOf(selectedOrderDetail) - Number(selectedOrderDetail.status === 'pending' ? selectedOrderDetail.remaining_balance || 0 : 0)))}
                         </span>
                       </div>
                       <div className="flex justify-between">
                         <span className="text-gray-600">Saldo:</span>
                         <span className="font-mono text-red-600">
-                          ${Number(selectedOrderDetail.status === 'pending' ? selectedOrderDetail.remaining_balance || 0 : 0).toFixed(2)}
+                          {money(Number(selectedOrderDetail.status === 'pending' ? selectedOrderDetail.remaining_balance || 0 : 0))}
                         </span>
                       </div>
                     </>
@@ -1261,10 +1261,10 @@ return (
                           {item.quantity}
                         </td>
                         <td className="p-3 text-right font-mono text-green-600">
-                          ${item.unit_price.toFixed(2)}
+                          {money(item.unit_price)}
                         </td>
                         <td className="p-3 text-right font-mono font-bold text-gray-900">
-                          ${item.total.toFixed(2)}
+                          {money(item.total)}
                         </td>
                       </tr>
                     ))}
@@ -1275,7 +1275,7 @@ return (
                         TOTAL:
                       </td>
                       <td className="p-3 text-right font-bold text-green-600 text-lg">
-                        ${saleTotalOf(selectedOrderDetail).toFixed(2)}
+                        {money(saleTotalOf(selectedOrderDetail))}
                       </td>
                     </tr>
                   </tfoot>
@@ -1300,7 +1300,7 @@ return (
                       {!!ticketData.subtotal && ticketData.subtotal > 0 && (
                         <div className="flex justify-between">
                           <span className="text-gray-600">Monto Original:</span>
-                          <span className="font-bold text-green-700 text-lg">${ticketData.subtotal.toFixed(2)}</span>
+                          <span className="font-bold text-green-700 text-lg">{money(ticketData.subtotal)}</span>
                         </div>
                       )}
                       <div className="flex justify-between">
@@ -1332,43 +1332,43 @@ return (
                       {!!ticketData.cashReceived && ticketData.cashReceived > 0 && (
                         <div className="flex justify-between">
                           <span className="text-gray-600">Efectivo Recibido:</span>
-                          <span className="font-mono">${ticketData.cashReceived.toFixed(2)}</span>
+                          <span className="font-mono">{money(ticketData.cashReceived)}</span>
                         </div>
                       )}
                       {!!ticketData.change && ticketData.change > 0 && (
                         <div className="flex justify-between">
                           <span className="text-gray-600">Cambio:</span>
-                          <span className="font-mono text-orange-600">${ticketData.change.toFixed(2)}</span>
+                          <span className="font-mono text-orange-600">{money(ticketData.change)}</span>
                         </div>
                       )}
                       {!!ticketData.cardAmount && ticketData.cardAmount > 0 && (
                         <div className="flex justify-between">
                           <span className="text-gray-600">Tarjeta:</span>
-                          <span className="font-mono">${ticketData.cardAmount.toFixed(2)}</span>
+                          <span className="font-mono">{money(ticketData.cardAmount)}</span>
                         </div>
                       )}
                       {!!ticketData.transferAmount && ticketData.transferAmount > 0 && (
                         <div className="flex justify-between">
                           <span className="text-gray-600">Transferencia:</span>
-                          <span className="font-mono">${ticketData.transferAmount.toFixed(2)}</span>
+                          <span className="font-mono">{money(ticketData.transferAmount)}</span>
                         </div>
                       )}
                       {!!ticketData.anticipoAmount && ticketData.anticipoAmount > 0 && (
                         <div className="flex justify-between">
                           <span className="text-gray-600">Anticipo:</span>
-                          <span className="font-mono text-green-600">${ticketData.anticipoAmount.toFixed(2)}</span>
+                          <span className="font-mono text-green-600">{money(ticketData.anticipoAmount)}</span>
                         </div>
                       )}
                       {!!ticketData.valeAmount && ticketData.valeAmount > 0 && (
                         <div className="flex justify-between">
                           <span className="text-gray-600">Vale:</span>
-                          <span className="font-mono text-purple-600">${ticketData.valeAmount.toFixed(2)}</span>
+                          <span className="font-mono text-purple-600">{money(ticketData.valeAmount)}</span>
                         </div>
                       )}
                       {!!ticketData.creditAmount && ticketData.creditAmount > 0 && (
                         <div className="flex justify-between">
                           <span className="text-gray-600">A Crédito:</span>
-                          <span className="font-mono text-red-600">${ticketData.creditAmount.toFixed(2)}</span>
+                          <span className="font-mono text-red-600">{money(ticketData.creditAmount)}</span>
                         </div>
                       )}
                     </div>
@@ -1410,7 +1410,7 @@ return (
                       return Object.entries(totals).map(([method, amount]) => (
                         <div key={method} className="flex justify-between">
                           <span className="text-gray-600">{pmMap[method] || method}:</span>
-                          <span className="font-mono">${amount.toFixed(2)}</span>
+                          <span className="font-mono">{money(amount)}</span>
                         </div>
                       ));
                     })()}
@@ -1438,7 +1438,7 @@ return (
                             <div className="text-sm text-gray-500">{pmLabel}</div>
                           </div>
                           <div className="text-right">
-                            <div className="font-bold text-green-600">${payment.amount.toFixed(2)}</div>
+                            <div className="font-bold text-green-600">{money(payment.amount)}</div>
                           </div>
                         </div>
                       );
@@ -1707,7 +1707,7 @@ return (
                           {rows.map((p: any, i: number) => (
                             <div key={i} className="flex justify-between text-xs text-blue-700">
                               <span>{pmMap[(p.payment_method || '').toLowerCase()] || (p.payment_method || '').toUpperCase()}</span>
-                              <span className="font-mono font-semibold">${Number(p.amount || 0).toLocaleString('es-MX', { minimumFractionDigits: 2 })}</span>
+                              <span className="font-mono font-semibold">{money(Number(p.amount || 0))}</span>
                             </div>
                           ))}
                         </div>

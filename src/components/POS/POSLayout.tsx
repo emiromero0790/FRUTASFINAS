@@ -34,6 +34,7 @@ import { registerSaleTransfer } from '../../utils/bankMovement';
 import { confirmDialog } from '../Common/AppDialogs';
 import { ticketItemsText, compactTicket, centerText } from '../../utils/ticketItems';
 import { mergeByProduct } from '../../utils/orderLines';
+import { money } from '../../utils/money';
 
 // Helper function to upload ticket to Supabase Storage
 const uploadTicketToStorage = async (saleId: string, ticketContent: string, ticketType: 'regular' | 'credit_client' | 'credit_caja' | 'pre' = 'regular') => {
@@ -640,7 +641,7 @@ export function POSLayout() {
             uploadTicketToStorage(savedOrder.id, paymentData.creditTickets.clientTicket, 'credit_client');
             uploadTicketToStorage(savedOrder.id, paymentData.creditTickets.cajaTicket, 'credit_caja');
           }
-          alert(`✅ Venta de $${currentOrder.total.toFixed(2)} pagada con vale registrada correctamente`);
+          alert(`✅ Venta de ${money(currentOrder.total)} pagada con vale registrada correctamente`);
         } else if (paymentData.method === 'anticipo' && paymentData.selectedAnticipo || (paymentData.totalAnticiposAmount && paymentData.totalAnticiposAmount > 0)) {
           // For anticipo payments (legacy or unified design), save order first then process with anticipo data
           console.log('🔍 ANTICIPO ROUTE - paymentData received:', {
@@ -713,14 +714,14 @@ export function POSLayout() {
           
           if (complementCash > 0 || complementCard > 0 || complementTransfer > 0 || complementCheque > 0 || complementCredit > 0) {
             const parts = [];
-            if (complementCash > 0) parts.push(`Efectivo: $${complementCash.toFixed(2)}`);
-            if (complementCard > 0) parts.push(`Tarjeta: $${complementCard.toFixed(2)}`);
-            if (complementTransfer > 0) parts.push(`Transferencia: $${complementTransfer.toFixed(2)}`);
-            if (complementCheque > 0) parts.push(`Cheque: $${complementCheque.toFixed(2)}`);
-            if (complementCredit > 0) parts.push(`Crédito: $${complementCredit.toFixed(2)}`);
-            alert(`✅ Pago con anticipo procesado - ${parts.join(', ')}, Anticipo usado: $${anticipoAmount.toFixed(2)}`);
+            if (complementCash > 0) parts.push(`Efectivo: ${money(complementCash)}`);
+            if (complementCard > 0) parts.push(`Tarjeta: ${money(complementCard)}`);
+            if (complementTransfer > 0) parts.push(`Transferencia: ${money(complementTransfer)}`);
+            if (complementCheque > 0) parts.push(`Cheque: ${money(complementCheque)}`);
+            if (complementCredit > 0) parts.push(`Crédito: ${money(complementCredit)}`);
+            alert(`✅ Pago con anticipo procesado - ${parts.join(', ')}, Anticipo usado: ${money(anticipoAmount)}`);
           } else {
-            alert(`✅ Pago con anticipo procesado - Anticipo cubrió el total: $${anticipoAmount.toFixed(2)}`);
+            alert(`✅ Pago con anticipo procesado - Anticipo cubrió el total: ${money(anticipoAmount)}`);
           }
         } else {
           // For non-vale/non-anticipo payments, save order first then process payment
@@ -784,7 +785,7 @@ export function POSLayout() {
           } else if (result.newStatus === 'paid') {
             alert('✅ Pago procesado exitosamente - Pedido marcado como PAGADO');
           } else {
-            alert(`✅ Abono procesado exitosamente - Saldo restante: $${result.newRemainingBalance.toFixed(2)}`);
+            alert(`✅ Abono procesado exitosamente - Saldo restante: ${money(result.newRemainingBalance)}`);
           }
         }
       }
@@ -869,7 +870,7 @@ export function POSLayout() {
       setShowOrdersModal(false);
       alert(`Editando una copia de la venta #${originalRef}. La original sigue vigente y se cancelará solo cuando cobres esta copia. Si cierras la pestaña sin cobrar, no cambia nada.`
         + (alreadyPaid > 0
-          ? `\n\nOjo: esta venta a crédito ya tiene pagos por $${alreadyPaid.toFixed(2)}. Al cobrar la copia, esos pagos se cuentan como devueltos al cliente (salen del corte). Téngalo en cuenta al cobrar.`
+          ? `\n\nOjo: esta venta a crédito ya tiene pagos por ${money(alreadyPaid)}. Al cobrar la copia, esos pagos se cuentan como devueltos al cliente (salen del corte). Téngalo en cuenta al cobrar.`
           : ''));
     } catch (err) {
       console.error('Error in full edit sale:', err);
@@ -951,8 +952,8 @@ CLIENTE: ${savedOrder.client_name}
 ${ticketItemsText(savedOrder.items)}
 --------------------------
 
-SUBTOTAL: $${savedOrder.items.reduce((s: number, i: any) => s + i.total, 0).toFixed(2)}
-${savedOrder.discount_total > 0 ? `DESCUENTO: -$${savedOrder.discount_total.toFixed(2)}\n` : ''}TOTAL: $${savedOrder.total.toFixed(2)}
+SUBTOTAL: ${money(savedOrder.items.reduce((s: number, i: any) => s + i.total, 0))}
+${savedOrder.discount_total > 0 ? `DESCUENTO: -${money(savedOrder.discount_total)}\n` : ''}TOTAL: ${money(savedOrder.total)}
 
 METODO DE PAGO: Pendiente (Guardado)
 
@@ -1656,10 +1657,10 @@ ${centerText('SISTEMA ERP DURAN')}
                 {selectedClient && (
                   <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3 text-sm">
                     <div className="text-yellow-800">
-                      <p>Límite: ${selectedClient.credit_limit.toLocaleString('es-MX')}</p>
-                      <p>Saldo actual: ${selectedClient.balance.toLocaleString('es-MX')}</p>
-                      <p>Este pedido: ${currentOrder?.total.toLocaleString('es-MX')}</p>
-                      <p className="font-bold">Nuevo saldo: ${((selectedClient.balance || 0) + (currentOrder?.total || 0)).toLocaleString('es-MX')}</p>
+                      <p>Límite: {money(selectedClient.credit_limit)}</p>
+                      <p>Saldo actual: {money(selectedClient.balance)}</p>
+                      <p>Este pedido: {money(currentOrder?.total)}</p>
+                      <p className="font-bold">Nuevo saldo: {money(((selectedClient.balance || 0) + (currentOrder?.total || 0)))}</p>
                     </div>
                   </div>
                 )}

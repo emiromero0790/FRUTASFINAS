@@ -11,8 +11,9 @@ const transpile = src => ts.transpileModule(src, {
   compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2020 }
 }).outputText;
 const toUrl = code => `data:text/javascript,${encodeURIComponent(code).replace(/'/g, '%27')}`;
-const ticketItemsUrl = toUrl(transpile(await read('src/utils/ticketItems.ts')));
 const moneyUrl = toUrl(transpile(await read('src/utils/money.ts')));
+const ticketItemsUrl = toUrl(transpile(await read('src/utils/ticketItems.ts'))
+  .replace("from './money'", `from '${moneyUrl}'`));
 const { cashCutTicketText, amountLine, activeTime } = await import(toUrl(transpile(await read('src/utils/cashCutTicket.ts'))
   .replace("from './ticketItems'", `from '${ticketItemsUrl}'`)
   .replace("from './money'", `from '${moneyUrl}'`)));

@@ -3,6 +3,7 @@ import { Search, Package, Edit } from 'lucide-react';
 import { POSProduct } from '../../types/pos';
 import { POSEditItemModal } from './POSEditItemModal';
 import { normalizeSearchText, searchWords, containsAllWords } from '../../utils/textSearch';
+import { money } from '../../utils/money';
 
 interface POSProductPanelProps {
   products: POSProduct[];
@@ -371,7 +372,7 @@ export function POSProductPanel({
                       <span className={`font-mono font-bold ${
                         isSelected ? 'text-yellow-200' : 'text-green-600'
                       }`}>
-                        ${displayPrice.toFixed(2)}
+                        {money(displayPrice)}
                       </span>
                       {selectedClient && (
                         <div className={`text-[8px] sm:text-[10px] ${isSelected ? 'text-orange-100' : 'text-orange-600'}`}>

@@ -5,6 +5,8 @@
 // Así, si después se cambia la cantidad en el pedido, los tres pesos siguen
 // cuadrando.
 
+import { money } from './money';
+
 export interface TaraInfo {
   /** Kilos de tara de todo el renglón (peso de la tara × cajas). */
   tara: number;
@@ -62,6 +64,13 @@ export const TICKET_WIDTH = COLS.reduce((a, b) => a + b, 0) + COLS.length - 1;
 
 const row = (cells: string[]) => cells.map((c, i) => c.padStart(COLS[i])).join(' ');
 
+/** Importe con comas ($1,940.00). Si con comas no cabe en la columna, va sin
+ *  ellas ($150000.00), como antes, para no recorrer el renglón. */
+function columnMoney(value: number | string | null | undefined, width: number): string {
+  const withCommas = money(value);
+  return withCommas.length <= width ? withCommas : `$${(Number(value) || 0).toFixed(2)}`;
+}
+
 export const TICKET_ITEMS_HEADER = row(['P.BRUTO', 'TARA', 'P.NETO', 'P.U.', 'TOTAL']);
 
 /** Dos renglones por producto: nombre (con cajas si las hay) y números. */
@@ -75,8 +84,8 @@ export function ticketItemLines(item: TicketItem): string[] {
       formatKg(bruto),
       formatKg(tara),
       formatKg(neto),
-      `$${(Number(item.unit_price) || 0).toFixed(2)}`,
-      `$${(Number(item.total) || 0).toFixed(2)}`
+      columnMoney(item.unit_price, COLS[3]),
+      columnMoney(item.total, COLS[4])
     ])
   ];
 }

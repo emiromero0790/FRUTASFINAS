@@ -10,6 +10,7 @@ import { registerBankMovement, reverseBankMovement, BankAccountRef } from '../..
 import { confirmDialog } from '../Common/AppDialogs';
 import { creditPaymentReference, reverseCreditPayment } from '../../utils/creditPaymentReversal';
 import { expenseConceptWithPerson } from '../../utils/expenseConcept';
+import { money } from '../../utils/money';
 
 type DateFilterType = 'today' | 'week' | 'month' | 'custom' | 'all';
 
@@ -329,7 +330,7 @@ export function POSCashMovementsModal({ onClose, cashRegisterId, cashRegisterNum
       const cashInfo = currentCashRegisterId ? await getRegisterCash(currentCashRegisterId) : null;
       if (cashInfo && newMovement.monto > cashInfo.expectedCash + 0.005) {
         const available = cashInfo.expectedCash.toLocaleString('es-MX', { minimumFractionDigits: 2 });
-        alert(`No se puede registrar el movimiento.\n\nEl monto ($${newMovement.monto.toLocaleString('es-MX', { minimumFractionDigits: 2 })}) supera el efectivo disponible en caja ($${available}).`);
+        alert(`No se puede registrar el movimiento.\n\nEl monto (${money(newMovement.monto)}) supera el efectivo disponible en caja ($${available}).`);
         return;
       }
     }
@@ -507,7 +508,7 @@ export function POSCashMovementsModal({ onClose, cashRegisterId, cashRegisterNum
     
     const accepted = await confirmDialog({
       title: 'Cancelar movimiento',
-      message: `¿Está seguro de cancelar este movimiento de ${tipoTexto} por $${Math.abs(movement.monto).toLocaleString('es-MX')}?\n\nEsto revertirá el monto correspondiente y se moverá a la pestaña Cancelados.${abonoRef ? `\n\nEl abono ${abonoRef} se quitará de las ventas: volverán a quedar pendientes de pago y el saldo regresará al cliente.` : ''}`,
+      message: `¿Está seguro de cancelar este movimiento de ${tipoTexto} por ${money(Math.abs(movement.monto))}?\n\nEsto revertirá el monto correspondiente y se moverá a la pestaña Cancelados.${abonoRef ? `\n\nEl abono ${abonoRef} se quitará de las ventas: volverán a quedar pendientes de pago y el saldo regresará al cliente.` : ''}`,
       confirmLabel: 'Sí, cancelar movimiento',
       cancelLabel: 'No',
       danger: true
@@ -535,7 +536,7 @@ export function POSCashMovementsModal({ onClose, cashRegisterId, cashRegisterNum
       if (abonoRef) {
         const reversal = await reverseCreditPayment(abonoRef);
         abonoNote = reversal.sales
-          ? `\n\nSe revirtió el abono ${abonoRef}: ${reversal.sales} venta(s) volvieron a pendiente por $${reversal.amount.toLocaleString('es-MX', { minimumFractionDigits: 2 })}.`
+          ? `\n\nSe revirtió el abono ${abonoRef}: ${reversal.sales} venta(s) volvieron a pendiente por ${money(reversal.amount)}.`
             + (reversal.registerAdjusted ? '' : '\nLa caja donde se cobró ya está cerrada: ajuste el corte manualmente.')
             + (reversal.manualMethods.length ? `\nRevise a mano lo pagado con: ${reversal.manualMethods.join(', ')}.` : '')
           : `\n\nNo se encontraron pagos con el folio ${abonoRef}.`;
@@ -775,7 +776,7 @@ export function POSCashMovementsModal({ onClose, cashRegisterId, cashRegisterNum
                 <DollarSign className="h-8 w-8 text-blue-600 mr-3" />
                 <div>
                   <div className="text-2xl font-bold text-blue-600">
-                    {balance < 0 ? '-' : ''}${Math.abs(balance).toLocaleString('es-MX')}
+                    {balance < 0 ? '-' : ''}{money(Math.abs(balance))}
                   </div>
                   <div className="text-sm text-blue-700">Entradas menos salidas</div>
                 </div>
@@ -787,7 +788,7 @@ export function POSCashMovementsModal({ onClose, cashRegisterId, cashRegisterNum
                 <Receipt className="h-8 w-8 text-red-600 mr-3" />
                 <div>
                   <div className="text-2xl font-bold text-red-600">
-                    ${gastos.toLocaleString('es-MX')}
+                    {money(gastos)}
                   </div>
                   <div className="text-sm text-red-700">Gastos y salidas</div>
                 </div>
@@ -799,7 +800,7 @@ export function POSCashMovementsModal({ onClose, cashRegisterId, cashRegisterNum
                 <Vault className="h-8 w-8 text-indigo-600 mr-3" />
                 <div>
                   <div className="text-2xl font-bold text-indigo-600">
-                    ${boveda.toLocaleString('es-MX')}
+                    {money(boveda)}
                   </div>
                   <div className="text-sm text-indigo-700">Bóveda</div>
                 </div>
@@ -811,7 +812,7 @@ export function POSCashMovementsModal({ onClose, cashRegisterId, cashRegisterNum
                 <TrendingUp className="h-8 w-8 text-green-600 mr-3" />
                 <div>
                   <div className="text-2xl font-bold text-green-600">
-                    ${ingresos.toLocaleString('es-MX')}
+                    {money(ingresos)}
                   </div>
                   <div className="text-sm text-green-700">Ingresos</div>
                 </div>
@@ -975,7 +976,7 @@ export function POSCashMovementsModal({ onClose, cashRegisterId, cashRegisterNum
                         </span>
                       </td>
                       <td className={`p-3 text-right font-mono font-bold ${movement.cargo?.startsWith('INGRESO:') || movement.monto < 0 ? 'text-green-600' : 'text-red-600'}`}>
-                        ${Math.abs(movement.monto).toLocaleString('es-MX')}
+                        {money(Math.abs(movement.monto))}
                       </td>
                       <td className="p-3 text-gray-900 font-medium">{movement.cargo}</td>
                       <td className="p-3 text-center font-mono text-blue-600">{movement.numero_caja}</td>

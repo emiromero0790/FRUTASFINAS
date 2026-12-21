@@ -3,6 +3,7 @@ import { X, FileText, User, DollarSign, Calendar, Printer } from 'lucide-react';
 import { useSales } from '../../hooks/useSales';
 import { formatDateMX } from '../../utils/timezone';
 import { ticketItemsText } from '../../utils/ticketItems';
+import { money } from '../../utils/money';
 
 interface POSCollectOrderModalProps {
   onClose: () => void;
@@ -32,9 +33,9 @@ CLIENTE: ${selectedOrder.client_name}
 ${ticketItemsText(selectedOrder.items.map((item: any) => ({ ...item, unit_price: item.price })))}
 
 =====================================
-TOTAL: $${selectedOrder.total.toFixed(2)}
+TOTAL: ${money(selectedOrder.total)}
 
-POR PAGAR: $${selectedOrder.total.toFixed(2)}
+POR PAGAR: ${money(selectedOrder.total)}
 
 LE ATENDIÓ: Usuario Sistema
 
@@ -82,9 +83,9 @@ CÓDIGO DE BARRAS: ${selectedOrder.id}
           <div class="separator">=====================================</div>
           <pre style="font-family: inherit; font-size: inherit; margin: 0; white-space: pre;">${ticketItemsText(selectedOrder.items.map((item: any) => ({ ...item, unit_price: item.price }))).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</pre>
           <div class="separator">=====================================</div>
-          <div class="total">TOTAL: $${selectedOrder.total.toFixed(2)}</div>
+          <div class="total">TOTAL: ${money(selectedOrder.total)}</div>
           <br>
-          <div class="total">POR PAGAR: $${selectedOrder.total.toFixed(2)}</div>
+          <div class="total">POR PAGAR: ${money(selectedOrder.total)}</div>
           <br>
           <div>LE ATENDIÓ: Usuario Sistema</div>
           <br>
@@ -156,7 +157,7 @@ CÓDIGO DE BARRAS: ${selectedOrder.id}
                         </div>
                         <div className="text-right">
                           <div className="font-bold text-green-600">
-                            ${order.total.toLocaleString('es-MX')}
+                            {money(order.total)}
                           </div>
                           <div className={`text-xs px-2 py-1 rounded-full ${
                             order.status === 'pending' ? 'bg-yellow-100 text-yellow-800' : 'bg-blue-100 text-blue-800'
@@ -203,7 +204,7 @@ CÓDIGO DE BARRAS: ${selectedOrder.id}
                         <div>
                           <DollarSign className="h-6 w-6 text-purple-600 mx-auto mb-1" />
                           <div className="text-sm text-gray-600">TOTAL</div>
-                          <div className="font-bold text-purple-600">${selectedOrder.total.toLocaleString('es-MX')}</div>
+                          <div className="font-bold text-purple-600">{money(selectedOrder.total)}</div>
                         </div>
                       </div>
                     </div>
@@ -219,7 +220,7 @@ CÓDIGO DE BARRAS: ${selectedOrder.id}
                         <div key={index} className="px-4 py-2 border-b border-gray-100 font-mono text-sm">
                           <div className="flex justify-between">
                             <span>{item.quantity.toString().padStart(3)} {item.product_name.length > 25 ? item.product_name.substring(0, 25) + '...' : item.product_name.padEnd(28)}</span>
-                            <span>${item.price.toFixed(2).padStart(8)} ${item.total.toFixed(2).padStart(10)}</span>
+                            <span>{money(item.price).padStart(9)} {money(item.total).padStart(11)}</span>
                           </div>
                         </div>
                       ))}
@@ -227,7 +228,7 @@ CÓDIGO DE BARRAS: ${selectedOrder.id}
                     <div className="bg-gray-50 px-4 py-3 border-t border-gray-200">
                       <div className="flex justify-between font-bold">
                         <span>POR PAGAR:</span>
-                        <span className="text-red-600">${selectedOrder.total.toFixed(2)}</span>
+                        <span className="text-red-600">{money(selectedOrder.total)}</span>
                       </div>
                     </div>
                   </div>

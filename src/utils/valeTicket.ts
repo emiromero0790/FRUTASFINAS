@@ -1,3 +1,5 @@
+import { money } from './money';
+
 /** Renglón de productos devueltos en el ticket de un vale. */
 export interface ValeTicketLine {
   quantity: number;
@@ -10,7 +12,7 @@ export interface ValeTicketLine {
 export function valeTicketLineText(line: ValeTicketLine): string {
   const base = `  ${line.quantity} x ${line.product_name}`;
   if (line.price === undefined || !Number.isFinite(line.price)) return base;
-  return `${base} @ $${line.price.toFixed(2)} = $${(line.quantity * line.price).toFixed(2)}`;
+  return `${base} @ ${money(line.price)} = ${money(line.quantity * line.price)}`;
 }
 
 /** Renglones para reimprimir un vale: los productos guardados en el vale con el

@@ -12,6 +12,7 @@ import { orderBoxes, formatBoxes, ticketItemsText, compactTicket, centerText } f
 import { mergeByProduct } from '../../utils/orderLines';
 import { matchesSearchWords } from '../../utils/textSearch';
 import { clientChangeAltersPrices } from '../../utils/priceLevel';
+import { money } from '../../utils/money';
 
 // Cantidad de una partida del carrito. Guarda lo que se va escribiendo ("0", "0.")
 // para poder llegar a 0.5, y solo manda cantidades mayores a 0. Las flechas
@@ -269,8 +270,8 @@ CLIENTE: ${order.client_name}
 ${ticketItemsText(order.items)}
 --------------------------
 
-SUBTOTAL: $${order.items.reduce((s, i) => s + i.total, 0).toFixed(2)}
-${order.discount_total > 0 ? `DESCUENTO: -$${order.discount_total.toFixed(2)}\n` : ''}TOTAL: $${order.total.toFixed(2)}
+SUBTOTAL: ${money(order.items.reduce((s, i) => s + i.total, 0))}
+${order.discount_total > 0 ? `DESCUENTO: -${money(order.discount_total)}\n` : ''}TOTAL: ${money(order.total)}
 
 METODO DE PAGO: Pendiente (Guardado)
 
@@ -632,10 +633,10 @@ ${centerText('SISTEMA ERP DURAN')}
                     <div className="text-[8px] sm:text-xs text-gray-500 hidden md:block">{item.product_code}</div>
                   </td>
                   <td className="p-1 sm:p-2 lg:p-3 text-right text-green-600 font-mono font-semibold text-[10px] sm:text-xs lg:text-sm">
-                    ${item.unit_price.toFixed(2)}
+                    {money(item.unit_price)}
                   </td>
                   <td className="p-1 sm:p-2 lg:p-3 text-right text-orange-600 font-mono font-bold text-[10px] sm:text-xs lg:text-sm">
-                    ${item.total.toFixed(2)}
+                    {money(item.total)}
                   </td>
                   <td className="p-1 sm:p-2 lg:p-3 whitespace-nowrap">
                     <div className="flex items-center justify-center space-x-1 flex-nowrap">
@@ -703,13 +704,13 @@ ${centerText('SISTEMA ERP DURAN')}
       <div>
         <div className="text-gray-600 font-medium">Límite de Crédito</div>
         <div className="text-orange-600 font-mono font-semibold">
-          ${client.credit_limit.toLocaleString('es-MX')}
+          {money(client.credit_limit)}
         </div>
       </div>
       <div>
         <div className="text-gray-600 font-medium">Crédito Usado</div>
         <div className="text-amber-600 font-mono font-semibold">
-          ${creditUsed.toLocaleString('es-MX')}
+          {money(creditUsed)}
         </div>
       </div>
       <div>
@@ -719,7 +720,7 @@ ${centerText('SISTEMA ERP DURAN')}
             creditAvailable > 0 ? 'text-green-600' : 'text-red-600'
           }`}
         >
-          ${creditAvailable.toLocaleString('es-MX')}
+          {money(creditAvailable)}
         </div>
       </div>
     </div>
@@ -728,7 +729,7 @@ ${centerText('SISTEMA ERP DURAN')}
       <div className="mt-1 sm:mt-2 bg-red-50 border border-red-200 rounded-md p-1 sm:p-2 flex items-center space-x-1">
         <AlertTriangle size={12} className="sm:w-3.5 sm:h-3.5 text-red-600" />
         <span className="text-red-700 font-bold text-[10px] sm:text-xs">
-          ${(order?.total || 0).toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+          {money(order?.total || 0)}
         </span>
       </div>
     )}
@@ -840,7 +841,7 @@ ${centerText('SISTEMA ERP DURAN')}
   <div className="flex items-center justify-between mb-0.5 sm:mb-1 lg:mb-2">
     <span className="text-orange-50 text-[10px] sm:text-xs lg:text-sm font-semibold">TOTAL:</span>
     <span className="text-white font-bold text-sm sm:text-base lg:text-lg font-mono">
-      ${orderTotal.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+      {money(orderTotal)}
     </span>
   </div>
 
@@ -976,7 +977,7 @@ ${centerText('SISTEMA ERP DURAN')}
                       <td className="p-2 sm:p-3 text-gray-900 font-medium">{clientOption.name}</td>
                       <td className="p-2 sm:p-3 text-gray-600 hidden sm:table-cell">{clientOption.rfc}</td>
                       <td className="p-2 sm:p-3 text-right text-green-600 font-mono font-semibold">
-                        ${clientOption.credit_limit.toLocaleString('es-MX')}
+                        {money(clientOption.credit_limit)}
                       </td>
                       <td className="p-2 sm:p-3 text-center text-orange-600 font-semibold">
                         Precio {clientOption.default_price_level || 1}
@@ -1095,10 +1096,10 @@ ${centerText('SISTEMA ERP DURAN')}
                 {client && order && (
                   <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3 text-sm">
                     <div className="text-yellow-800">
-                      <p>Límite: ${client.credit_limit.toLocaleString('es-MX')}</p>
-                      <p>Saldo actual: ${client.balance.toLocaleString('es-MX')}</p>
-                      <p>Este pedido: ${order.total.toLocaleString('es-MX')}</p>
-                      <p className="font-bold">Nuevo saldo: ${(client.balance + order.total).toLocaleString('es-MX')}</p>
+                      <p>Límite: {money(client.credit_limit)}</p>
+                      <p>Saldo actual: {money(client.balance)}</p>
+                      <p>Este pedido: {money(order.total)}</p>
+                      <p className="font-bold">Nuevo saldo: {money(client.balance + order.total)}</p>
                     </div>
                   </div>
                 )}

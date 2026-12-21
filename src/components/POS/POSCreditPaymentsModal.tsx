@@ -15,6 +15,7 @@ import {
   CREDIT_SETTLEMENT_PAYMENTS_FILTER, CreditHistoryFilter, CreditHistoryRow,
   filterCreditHistory, lastPaymentAt, paymentMethodLabel
 } from '../../utils/creditHistory';
+import { money } from '../../utils/money';
 
 const cents = (n: number) => Math.round((Number(n) || 0) * 100) / 100;
 
@@ -1009,7 +1010,7 @@ export function POSCreditPaymentsModal({ onClose, onPaymentProcessed }: POSCredi
                     <DollarSign className="h-4 w-4 sm:h-6 sm:w-6 text-orange-600 mr-1 sm:mr-2" />
                     <div>
                       <div className="text-sm sm:text-lg lg:text-2xl font-bold text-orange-600">
-                        ${totalDebt.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                        {money(totalDebt)}
                       </div>
                       <div className="text-xs sm:text-sm text-orange-700">Total por Cobrar</div>
                     </div>
@@ -1021,7 +1022,7 @@ export function POSCreditPaymentsModal({ onClose, onPaymentProcessed }: POSCredi
                     <AlertCircle className="h-4 w-4 sm:h-6 sm:w-6 text-red-600 mr-1 sm:mr-2" />
                     <div>
                       <div className="text-sm sm:text-lg lg:text-2xl font-bold text-red-600">
-                        ${totalOverdue.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                        {money(totalOverdue)}
                       </div>
                       <div className="text-xs sm:text-sm text-red-700">Deuda Vencida</div>
                     </div>
@@ -1101,7 +1102,7 @@ export function POSCreditPaymentsModal({ onClose, onPaymentProcessed }: POSCredi
                           </td>
                           <td className="p-2 sm:p-3 text-right">
                             <div className="font-bold text-red-600 text-sm sm:text-base">
-                              ${client.total_debt.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                              {money(client.total_debt)}
                             </div>
                           </td>
                           <td className="p-2 sm:p-3 text-center">
@@ -1173,9 +1174,9 @@ export function POSCreditPaymentsModal({ onClose, onPaymentProcessed }: POSCredi
                   </div>
 
                   <div className="text-xs sm:text-sm text-gray-600">
-                    {historyRows.length} {historyRows.length === 1 ? 'venta' : 'ventas'} · Total ${historyRows.reduce((sum, row) => sum + row.total, 0).toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                    {historyRows.length} {historyRows.length === 1 ? 'venta' : 'ventas'} · Total {money(historyRows.reduce((sum, row) => sum + row.total, 0))}
                     {historyFilter !== 'liquidadas' && (
-                      <> · Saldo pendiente <span className="font-semibold text-red-600">${historyRows.reduce((sum, row) => sum + row.balance, 0).toLocaleString('es-MX', { minimumFractionDigits: 2 })}</span></>
+                      <> · Saldo pendiente <span className="font-semibold text-red-600">{money(historyRows.reduce((sum, row) => sum + row.balance, 0))}</span></>
                     )}
                   </div>
 
@@ -1217,9 +1218,9 @@ export function POSCreditPaymentsModal({ onClose, onPaymentProcessed }: POSCredi
                                 <td className="p-2 sm:p-3 font-medium text-gray-900">{row.client_name}</td>
                                 <td className="p-2 sm:p-3 font-mono text-orange-600">#{row.id.slice(-6).toUpperCase()}</td>
                                 <td className="p-2 sm:p-3 text-gray-700">{formatDateMX(row.date)}</td>
-                                <td className="p-2 sm:p-3 text-right font-mono">${row.total.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</td>
-                                <td className="p-2 sm:p-3 text-right font-mono text-green-600">${row.amount_paid.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</td>
-                                <td className={`p-2 sm:p-3 text-right font-mono font-bold ${row.balance > 0 ? 'text-red-600' : 'text-gray-400'}`}>${row.balance.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</td>
+                                <td className="p-2 sm:p-3 text-right font-mono">{money(row.total)}</td>
+                                <td className="p-2 sm:p-3 text-right font-mono text-green-600">{money(row.amount_paid)}</td>
+                                <td className={`p-2 sm:p-3 text-right font-mono font-bold ${row.balance > 0 ? 'text-red-600' : 'text-gray-400'}`}>{money(row.balance)}</td>
                                 <td className="p-2 sm:p-3 text-center">
                                   {row.state === 'liquidada' ? (
                                     <div>
@@ -1269,7 +1270,7 @@ export function POSCreditPaymentsModal({ onClose, onPaymentProcessed }: POSCredi
                                                 <td className="py-1 pr-3 text-gray-700">{formatDateMX(payment.created_at || payment.date)}</td>
                                                 <td className="py-1 pr-3 text-gray-700">{paymentMethodLabel(payment.payment_method)}</td>
                                                 <td className="py-1 pr-3 font-mono text-gray-600">{payment.reference || '—'}</td>
-                                                <td className="py-1 text-right font-semibold text-gray-900">${(Number(payment.amount) || 0).toLocaleString('es-MX', { minimumFractionDigits: 2 })}</td>
+                                                <td className="py-1 text-right font-semibold text-gray-900">{money((Number(payment.amount) || 0))}</td>
                                               </tr>
                                             ))}
                                         </tbody>
@@ -1300,7 +1301,7 @@ export function POSCreditPaymentsModal({ onClose, onPaymentProcessed }: POSCredi
                   </div>
                   <div className="text-right">
                     <div className="text-2xl font-bold text-red-600">
-                      ${selectedClient.total_debt.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                      {money(selectedClient.total_debt)}
                     </div>
                     <div className="text-sm text-gray-600">Deuda Total</div>
                   </div>
@@ -1329,9 +1330,9 @@ export function POSCreditPaymentsModal({ onClose, onPaymentProcessed }: POSCredi
                             <div className="text-xs text-gray-400">{new Date(sale.created_at).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', hour12: true })}</div>
                           )}
                         </td>
-                        <td className="p-3 text-right font-mono">${sale.original_total.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</td>
-                        <td className="p-3 text-right font-mono text-green-600">${sale.amount_paid.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</td>
-                        <td className="p-3 text-right font-mono font-bold text-red-600">${sale.balance.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</td>
+                        <td className="p-3 text-right font-mono">{money(sale.original_total)}</td>
+                        <td className="p-3 text-right font-mono text-green-600">{money(sale.amount_paid)}</td>
+                        <td className="p-3 text-right font-mono font-bold text-red-600">{money(sale.balance)}</td>
                         <td className="p-3 text-center">
                           {sale.days_overdue > 0 ? (
                             <span className="bg-red-100 text-red-800 px-2 py-1 rounded-full text-xs">Vencida</span>
@@ -1371,7 +1372,7 @@ export function POSCreditPaymentsModal({ onClose, onPaymentProcessed }: POSCredi
                   </div>
                   <div className="text-right">
                     <div className="text-2xl font-bold text-green-600">
-                      ${totalToPay.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                      {money(totalToPay)}
                     </div>
                     <div className="text-sm text-gray-600">Total a Pagar</div>
                   </div>
@@ -1476,7 +1477,7 @@ export function POSCreditPaymentsModal({ onClose, onPaymentProcessed }: POSCredi
                                 <div className="text-xs text-gray-400">{new Date(sale.created_at).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', hour12: true })}</div>
                               )}
                             </td>
-                            <td className="p-3 text-right font-mono text-red-600">${selection.original_balance.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</td>
+                            <td className="p-3 text-right font-mono text-red-600">{money(selection.original_balance)}</td>
                             <td className="p-3 text-right">
                               <input
                                 autoComplete="off"
@@ -1500,12 +1501,12 @@ export function POSCreditPaymentsModal({ onClose, onPaymentProcessed }: POSCredi
               <div className="flex justify-between items-center bg-gray-100 rounded-lg p-4">
                 <div>
                   <span className="text-gray-600">Deuda Total: </span>
-                  <span className="font-bold text-red-600">${selectedClient.total_debt.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</span>
+                  <span className="font-bold text-red-600">{money(selectedClient.total_debt)}</span>
                 </div>
                 <div className="flex items-center space-x-4">
                   <div>
                     <span className="text-gray-600">Total a Pagar: </span>
-                    <span className="font-bold text-green-600 text-xl">${totalToPay.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</span>
+                    <span className="font-bold text-green-600 text-xl">{money(totalToPay)}</span>
                   </div>
                   <button
                     onClick={handleOpenPaymentModal}
@@ -1540,7 +1541,7 @@ export function POSCreditPaymentsModal({ onClose, onPaymentProcessed }: POSCredi
               {/* Total Display */}
               <div className="text-right mb-4">
                 <span className="text-gray-600">TOTAL A PAGAR:</span>
-                <span className="ml-2 text-2xl font-bold text-gray-900">${totalToPay.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</span>
+                <span className="ml-2 text-2xl font-bold text-gray-900">{money(totalToPay)}</span>
               </div>
 
               <div className="space-y-4">
@@ -1614,7 +1615,7 @@ export function POSCreditPaymentsModal({ onClose, onPaymentProcessed }: POSCredi
                     </div>
                   )}
                   <div className="text-right mt-1">
-                    <span className="text-sm font-medium">Total: ${paymentData.tarjetas.reduce((s, t) => s + t.importe, 0).toFixed(2)}</span>
+                    <span className="text-sm font-medium">Total: {money(paymentData.tarjetas.reduce((s, t) => s + t.importe, 0))}</span>
                   </div>
                 </div>
 
@@ -1757,7 +1758,7 @@ export function POSCreditPaymentsModal({ onClose, onPaymentProcessed }: POSCredi
                   <label className="font-medium text-gray-700 block mb-2">
                     VALE DE DEVOLUCIÓN
                     {totalValesSeleccionados > 0 && (
-                      <span className="ml-2 text-green-600 font-bold">${totalValesSeleccionados.toFixed(2)}</span>
+                      <span className="ml-2 text-green-600 font-bold">{money(totalValesSeleccionados)}</span>
                     )}
                   </label>
                   {clientVales.length > 0 ? (
@@ -1778,7 +1779,7 @@ export function POSCreditPaymentsModal({ onClose, onPaymentProcessed }: POSCredi
                             className="w-4 h-4 text-green-600 rounded"
                           />
                           <span className="text-sm">
-                            {vale.folio} - <span className="font-mono font-bold text-green-600">${vale.disponible.toFixed(2)}</span>
+                            {vale.folio} - <span className="font-mono font-bold text-green-600">{money(vale.disponible)}</span>
                           </span>
                         </label>
                       ))}
@@ -1794,7 +1795,7 @@ export function POSCreditPaymentsModal({ onClose, onPaymentProcessed }: POSCredi
                   <label className="font-medium text-gray-700 block mb-2">
                     ANTICIPO
                     {totalAnticiposSeleccionados > 0 && (
-                      <span className="ml-2 text-green-600 font-bold">${totalAnticiposSeleccionados.toFixed(2)}</span>
+                      <span className="ml-2 text-green-600 font-bold">{money(totalAnticiposSeleccionados)}</span>
                     )}
                   </label>
                   {clientAnticipos.length > 0 ? (
@@ -1819,7 +1820,7 @@ export function POSCreditPaymentsModal({ onClose, onPaymentProcessed }: POSCredi
                                 className="w-4 h-4 text-green-600 rounded"
                               />
                               <span className="text-sm flex-1">
-                                {ant.ticket_number} - <span className="font-mono font-bold text-green-600">Disponible: ${ant.remaining_amount.toFixed(2)}</span>
+                                {ant.ticket_number} - <span className="font-mono font-bold text-green-600">Disponible: {money(ant.remaining_amount)}</span>
                               </span>
                             </label>
                             {isSelected && (
@@ -1872,18 +1873,18 @@ export function POSCreditPaymentsModal({ onClose, onPaymentProcessed }: POSCredi
                 <div className="text-lg">
                   <span className="text-gray-600">POR PAGAR:</span>
                   <span className={`ml-2 font-bold ${porPagar > 0 ? 'text-red-600' : 'text-green-600'}`}>
-                    ${porPagar.toFixed(2)}
+                    {money(porPagar)}
                   </span>
                 </div>
                 {tender.valeRemaining > 0 && (
                   <div className="text-lg">
                     <span className="text-gray-600">SALDO RESTANTE DEL VALE:</span>
-                    <span className="ml-2 font-bold text-blue-600">${tender.valeRemaining.toFixed(2)}</span>
+                    <span className="ml-2 font-bold text-blue-600">{money(tender.valeRemaining)}</span>
                   </div>
                 )}
                 <div className="text-lg">
                   <span className="text-gray-600">CAMBIO (EFECTIVO):</span>
-                  <span className="ml-2 font-bold text-green-600">${cambio.toFixed(2)}</span>
+                  <span className="ml-2 font-bold text-green-600">{money(cambio)}</span>
                 </div>
               </div>
               <div className="flex justify-end space-x-3">

@@ -4,6 +4,7 @@ import { POSProduct } from '../../types/pos';
 import { useTaras } from '../../hooks/useTaras';
 import { TaraInfo } from '../../utils/ticketItems';
 import { capturedTaraFor } from '../../utils/boxItems';
+import { money } from '../../utils/money';
 
 interface POSTaraModalProps {
   product: POSProduct;
@@ -249,7 +250,7 @@ export function POSTaraModal({ product, quantity, priceLevel, client, sinTaraPor
               </div>
               <div>
                 <span className="text-gray-600">Precio por kilo:</span>
-                <span className="ml-2 font-bold text-blue-600">${precioKilo.toFixed(2)}</span>
+                <span className="ml-2 font-bold text-blue-600">{money(precioKilo)}</span>
               </div>
             </div>
           </div>
@@ -403,12 +404,12 @@ export function POSTaraModal({ product, quantity, priceLevel, client, sinTaraPor
                     </div>
                     <div className="flex justify-between">
                       <span className="text-gray-600">Precio por kilo:</span>
-                      <span className="font-mono font-bold text-blue-600">${precioKilo.toFixed(2)}</span>
+                      <span className="font-mono font-bold text-blue-600">{money(precioKilo)}</span>
                     </div>
                     <div className="border-t border-gray-300 pt-2 flex justify-between">
                       <span className="font-bold text-gray-900 text-lg">Precio Final:</span>
                       <span className="font-mono font-bold text-orange-600 text-xl">
-                        ${(isSinTara ? pesoBruto * precioKilo : precioFinal).toFixed(2)}
+                        {money(isSinTara ? pesoBruto * precioKilo : precioFinal)}
                       </span>
                     </div>
                   </div>

@@ -30,7 +30,8 @@ const { module: textSearch, url: textSearchUrl } = await loadTs('src/utils/textS
 const { matchesSearchWords, normalizeSearchText } = textSearch;
 const { clientChangeAltersPrices } = (await loadTs('src/utils/priceLevel.ts')).module;
 const { expenseConceptWithPerson } = (await loadTs('src/utils/expenseConcept.ts')).module;
-const { valeReprintLines, valeTicketLineText } = (await loadTs('src/utils/valeTicket.ts')).module;
+const { url: moneyUrl } = await loadTs('src/utils/money.ts');
+const { valeReprintLines, valeTicketLineText } = (await loadTs('src/utils/valeTicket.ts', { './money': moneyUrl })).module;
 const creditHistory = (await loadTs('src/utils/creditHistory.ts', { './textSearch': textSearchUrl })).module;
 
 test('buscador de clientes: palabras incompletas, en otro orden y sin acentos', () => {

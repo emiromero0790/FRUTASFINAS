@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { FileText, User, ShoppingCart, DollarSign, Clock, Package } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAutoSync } from '../../hooks/useAutoSync';
+import { money } from '../../utils/money';
 
 export function HeaderOnly() {
   const [orders, setOrders] = useState<any[]>([]);
@@ -208,15 +209,15 @@ export function HeaderOnly() {
                       </td>
                       <td className="p-6 text-right">
                         <div className="text-3xl font-bold text-green-600 font-mono">
-                          ${order.total.toLocaleString('es-MX')}
+                          {money(order.total)}
                         </div>
                         {order.amount_paid > 0 && (
                           <div className="text-sm text-blue-600">
-                            Pagado: ${order.amount_paid.toLocaleString('es-MX')}
+                            Pagado: {money(order.amount_paid)}
                           </div>
                         )}
                         {order.original_total !== order.total && (
-                          <div className="text-xs text-gray-500">Total: ${order.original_total.toLocaleString('es-MX')}</div>
+                          <div className="text-xs text-gray-500">Total: {money(order.original_total)}</div>
                         )}
                       </td>
                       <td className="p-6 text-center">

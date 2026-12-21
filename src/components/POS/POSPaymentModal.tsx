@@ -15,6 +15,7 @@ import { amountInWords as toAmountInWords } from '../../utils/amountInWords';
 import { ticketItemsText, wrapText, TICKET_WIDTH, compactTicket, centerText } from '../../utils/ticketItems';
 import { mergeByProduct } from '../../utils/orderLines';
 import { shouldChargeOnEnter, paymentCoversAmount } from '../../utils/enterToCharge';
+import { money } from '../../utils/money';
 
 
 
@@ -762,7 +763,7 @@ export function POSPaymentModal({order, client, onClose, onConfirm, onProcessPay
     const maxNonCashAllowed = Math.max(0, actualAmountToPay - valesAppliedCheck - anticiposAppliedCheck - unifiedPayments.credito);
     const electronicPayments = unifiedPayments.tarjeta + unifiedPayments.transferencia + unifiedPayments.cheque;
     if (electronicPayments > maxNonCashAllowed + 0.01) {
-      alert(`El pago con tarjeta, transferencia o cheque ($${electronicPayments.toFixed(2)}) no puede superar el saldo por pagar ($${maxNonCashAllowed.toFixed(2)}). Solo el efectivo puede generar cambio.`);
+      alert(`El pago con tarjeta, transferencia o cheque (${money(electronicPayments)}) no puede superar el saldo por pagar (${money(maxNonCashAllowed)}). Solo el efectivo puede generar cambio.`);
       setIsProcessingPayment(false);
       return;
     }
@@ -773,7 +774,7 @@ export function POSPaymentModal({order, client, onClose, onConfirm, onProcessPay
     
     // Use unified payment validation for all payment methods
     if (!unifiedPaymentComplete) {
-      alert(`El total de pagos ($${totalUnifiedPayment.toFixed(2)}) debe ser igual o mayor al importe del pedido ($${actualAmountToPay.toFixed(2)})`);
+      alert(`El total de pagos (${money(totalUnifiedPayment)}) debe ser igual o mayor al importe del pedido (${money(actualAmountToPay)})`);
       setIsProcessingPayment(false);
       return;
     }
@@ -1121,48 +1122,48 @@ export function POSPaymentModal({order, client, onClose, onConfirm, onProcessPay
         if (paymentMethod === 'anticipo' && selectedAnticipo) {
           const anticipoUsed = Math.min(selectedAnticipo.remaining_amount, amountToPay);
           const remainder = Math.max(0, amountToPay - selectedAnticipo.remaining_amount);
-          text = `METODO DE PAGO: ANTICIPO (VALE)\nANTICIPO (VALE): ${selectedAnticipo.ticket_number}\nMONTO ANTICIPO: $${selectedAnticipo.remaining_amount.toFixed(2)}\nAPLICADO: $${anticipoUsed.toFixed(2)}\n`;
+          text = `METODO DE PAGO: ANTICIPO (VALE)\nANTICIPO (VALE): ${selectedAnticipo.ticket_number}\nMONTO ANTICIPO: ${money(selectedAnticipo.remaining_amount)}\nAPLICADO: ${money(anticipoUsed)}\n`;
           if (remainder > 0) {
-            text += `--------------------------\nDIFERENCIA A PAGAR: $${remainder.toFixed(2)}\n`;
+            text += `--------------------------\nDIFERENCIA A PAGAR: ${money(remainder)}\n`;
             if (anticipoComplementMethod === 'cash') {
-              text += `METODO COMPLEMENTO: EFECTIVO\nEFECTIVO RECIBIDO: $${anticipoCashReceived.toFixed(2)}\n`;
+              text += `METODO COMPLEMENTO: EFECTIVO\nEFECTIVO RECIBIDO: ${money(anticipoCashReceived)}\n`;
               const anticipoChange = anticipoCashReceived - remainder;
-              if (anticipoChange > 0) text += `CAMBIO: $${anticipoChange.toFixed(2)}\n`;
+              if (anticipoChange > 0) text += `CAMBIO: ${money(anticipoChange)}\n`;
             } else if (anticipoComplementMethod === 'transfer') {
-              text += `METODO COMPLEMENTO: TRANSFERENCIA\nTRANSFERENCIA: $${remainder.toFixed(2)}\n`;
+              text += `METODO COMPLEMENTO: TRANSFERENCIA\nTRANSFERENCIA: ${money(remainder)}\n`;
               if (bancoEmisor) text += `BANCO EMISOR: ${bancoEmisor}\n`;
             } else if (anticipoComplementMethod === 'mixed') {
               text += `METODO COMPLEMENTO: MIXTO\n`;
-              if (anticipoCashReceived > 0) text += `EFECTIVO: $${anticipoCashReceived.toFixed(2)}\n`;
+              if (anticipoCashReceived > 0) text += `EFECTIVO: ${money(anticipoCashReceived)}\n`;
               if (anticipoTransferAmount > 0) {
-                text += `TRANSFERENCIA: $${anticipoTransferAmount.toFixed(2)}\n`;
+                text += `TRANSFERENCIA: ${money(anticipoTransferAmount)}\n`;
                 if (bancoEmisor) text += `BANCO EMISOR: ${bancoEmisor}\n`;
               }
             }
           }
-          text += `\n*** PAGO CON ANTICIPO (VALE) ***\nFOLIO ANTICIPO: ${selectedAnticipo.ticket_number}\nSALDO ANTES: $${selectedAnticipo.remaining_amount.toFixed(2)}\nAPLICADO: $${anticipoUsed.toFixed(2)}\nSALDO DESPUES: $${Math.max(0, selectedAnticipo.remaining_amount - amountToPay).toFixed(2)}\n*** ANTICIPO YA REGISTRADO COMO INGRESO ***\n`;
+          text += `\n*** PAGO CON ANTICIPO (VALE) ***\nFOLIO ANTICIPO: ${selectedAnticipo.ticket_number}\nSALDO ANTES: ${money(selectedAnticipo.remaining_amount)}\nAPLICADO: ${money(anticipoUsed)}\nSALDO DESPUES: ${money(Math.max(0, selectedAnticipo.remaining_amount - amountToPay))}\n*** ANTICIPO YA REGISTRADO COMO INGRESO ***\n`;
         } else if (paymentMethod === 'vales' && selectedVale) {
           const valeRemainder = Math.max(0, amountToPay - selectedVale.disponible);
-          text = `METODO DE PAGO: VALES\nVALE: ${selectedVale.folio_vale}\nIMPORTE VALE: $${selectedVale.disponible.toFixed(2)}\nVALE USADO: $${Math.min(selectedVale.disponible, amountToPay).toFixed(2)}\n`;
+          text = `METODO DE PAGO: VALES\nVALE: ${selectedVale.folio_vale}\nIMPORTE VALE: ${money(selectedVale.disponible)}\nVALE USADO: ${money(Math.min(selectedVale.disponible, amountToPay))}\n`;
           if (valeRemainder > 0) {
-            text += `--------------------------\nDIFERENCIA A PAGAR: $${valeRemainder.toFixed(2)}\n`;
+            text += `--------------------------\nDIFERENCIA A PAGAR: ${money(valeRemainder)}\n`;
             if (valeComplementMethod === 'cash') {
-              text += `METODO COMPLEMENTO: EFECTIVO\nEFECTIVO RECIBIDO: $${valeCashReceived.toFixed(2)}\n`;
+              text += `METODO COMPLEMENTO: EFECTIVO\nEFECTIVO RECIBIDO: ${money(valeCashReceived)}\n`;
               const valeChange = valeCashReceived - valeRemainder;
-              if (valeChange > 0) text += `CAMBIO: $${valeChange.toFixed(2)}\n`;
+              if (valeChange > 0) text += `CAMBIO: ${money(valeChange)}\n`;
             } else if (valeComplementMethod === 'transfer') {
-              text += `METODO COMPLEMENTO: TRANSFERENCIA\nTRANSFERENCIA: $${valeRemainder.toFixed(2)}\n`;
+              text += `METODO COMPLEMENTO: TRANSFERENCIA\nTRANSFERENCIA: ${money(valeRemainder)}\n`;
               if (bancoEmisor) text += `BANCO EMISOR: ${bancoEmisor}\n`;
             } else if (valeComplementMethod === 'mixed') {
               text += `METODO COMPLEMENTO: MIXTO\n`;
-              if (valeCashReceived > 0) text += `EFECTIVO: $${valeCashReceived.toFixed(2)}\n`;
+              if (valeCashReceived > 0) text += `EFECTIVO: ${money(valeCashReceived)}\n`;
               if (valeTransferAmount > 0) {
-                text += `TRANSFERENCIA: $${valeTransferAmount.toFixed(2)}\n`;
+                text += `TRANSFERENCIA: ${money(valeTransferAmount)}\n`;
                 if (bancoEmisor) text += `BANCO EMISOR: ${bancoEmisor}\n`;
               }
             }
           }
-          text += `\n*** PAGO CON VALE DE DEVOLUCION ***\nVALE: ${selectedVale.folio_vale}\nVALE ANTES: $${selectedVale.disponible.toFixed(2)}\nVALE DESPUES: $${Math.max(0, selectedVale.disponible - Math.min(selectedVale.disponible, amountToPay)).toFixed(2)}\n*** NO SUMA A VENTAS TOTALES ***\n`;
+          text += `\n*** PAGO CON VALE DE DEVOLUCION ***\nVALE: ${selectedVale.folio_vale}\nVALE ANTES: ${money(selectedVale.disponible)}\nVALE DESPUES: ${money(Math.max(0, selectedVale.disponible - Math.min(selectedVale.disponible, amountToPay)))}\n*** NO SUMA A VENTAS TOTALES ***\n`;
         } else {
           // Use unified payments for all other methods - builds complete breakdown
           // Include vales and anticipos in the total calculation
@@ -1212,11 +1213,11 @@ export function POSPaymentModal({order, client, onClose, onConfirm, onProcessPay
             for (const vale of selectedVales) {
               const valeApplied = Math.min(vale.disponible, remainingValeAmount);
               if (valeApplied > 0) {
-                text += `  ${vale.folio_vale}: $${valeApplied.toFixed(2)}\n`;
+                text += `  ${vale.folio_vale}: ${money(valeApplied)}\n`;
                 remainingValeAmount -= valeApplied;
               }
             }
-            text += `TOTAL VALES: $${valesUsed.toFixed(2)} (no afecta caja)\n`;
+            text += `TOTAL VALES: ${money(valesUsed)} (no afecta caja)\n`;
           }
           
           // ANTICIPOS section - show all selected anticipos
@@ -1226,21 +1227,21 @@ export function POSPaymentModal({order, client, onClose, onConfirm, onProcessPay
             for (const anticipo of selectedAnticipos) {
               const anticipoApplied = Math.min(anticipo.remaining_amount, remainingAnticipoAmount);
               if (anticipoApplied > 0) {
-                text += `  ${anticipo.ticket_number}: $${anticipoApplied.toFixed(2)}\n`;
+                text += `  ${anticipo.ticket_number}: ${money(anticipoApplied)}\n`;
                 remainingAnticipoAmount -= anticipoApplied;
               }
             }
-            text += `TOTAL ANTICIPOS: $${anticiposUsed.toFixed(2)} (ya ingresado)\n`;
+            text += `TOTAL ANTICIPOS: ${money(anticiposUsed)} (ya ingresado)\n`;
           }
           
           if (unifiedPayments.efectivo > 0) {
-            text += `EFECTIVO RECIBIDO: $${unifiedPayments.efectivo.toFixed(2)}\n`;
+            text += `EFECTIVO RECIBIDO: ${money(unifiedPayments.efectivo)}\n`;
           }
           if (unifiedPayments.tarjeta > 0) {
-            text += `TARJETA: $${unifiedPayments.tarjeta.toFixed(2)}\n`;
+            text += `TARJETA: ${money(unifiedPayments.tarjeta)}\n`;
           }
           if (unifiedPayments.transferencia > 0) {
-            text += `TRANSFERENCIA: $${unifiedPayments.transferencia.toFixed(2)}\n`;
+            text += `TRANSFERENCIA: ${money(unifiedPayments.transferencia)}\n`;
             if (selectedBankAccount) {
               const last4 = selectedBankAccount.numero_cuenta.slice(-4);
               text += `  CUENTA: ${selectedBankAccount.banco} ****${last4}\n`;
@@ -1248,33 +1249,33 @@ export function POSPaymentModal({order, client, onClose, onConfirm, onProcessPay
             if (bancoEmisor) text += `  BANCO EMISOR: ${bancoEmisor}\n`;
           }
           if (unifiedPayments.credito > 0) {
-            text += `CREDITO: $${unifiedPayments.credito.toFixed(2)} (deuda cliente)\n`;
+            text += `CREDITO: ${money(unifiedPayments.credito)} (deuda cliente)\n`;
           }
           if (unifiedPayments.cheque > 0) {
-            text += `CHEQUE: $${unifiedPayments.cheque.toFixed(2)}\n`;
+            text += `CHEQUE: ${money(unifiedPayments.cheque)}\n`;
             if (chequeDetails.banco_emisor) text += `  BANCO EMISOR: ${chequeDetails.banco_emisor}\n`;
             if (chequeDetails.numero_cheque) text += `  NO. CHEQUE: ${chequeDetails.numero_cheque}\n`;
           }
           
           text += '--------------------------\n';
-          text += `TOTAL PAGADO: $${totalUnified.toFixed(2)}\n`;
+          text += `TOTAL PAGADO: ${money(totalUnified)}\n`;
           if (calculatedChange > 0) {
-            text += `CAMBIO: $${calculatedChange.toFixed(2)}\n`;
+            text += `CAMBIO: ${money(calculatedChange)}\n`;
           }
           
           // Add summary
           text += '\n*** RESUMEN ***\n';
           // Show net cash (received minus change) — this is what actually enters the register
-          text += `EFECTIVO EN CAJA: $${netCashAmount.toFixed(2)}\n`;
-          text += `OTROS METODOS: $${(unifiedPayments.tarjeta + unifiedPayments.transferencia + unifiedPayments.cheque).toFixed(2)}\n`;
+          text += `EFECTIVO EN CAJA: ${money(netCashAmount)}\n`;
+          text += `OTROS METODOS: ${money(unifiedPayments.tarjeta + unifiedPayments.transferencia + unifiedPayments.cheque)}\n`;
           if (valesUsed > 0) {
-            text += `VALES: $${valesUsed.toFixed(2)} (no suma a ventas)\n`;
+            text += `VALES: ${money(valesUsed)} (no suma a ventas)\n`;
           }
           if (anticiposUsed > 0) {
-            text += `ANTICIPOS: $${anticiposUsed.toFixed(2)} (ya ingresado)\n`;
+            text += `ANTICIPOS: ${money(anticiposUsed)} (ya ingresado)\n`;
           }
           if (unifiedPayments.credito > 0) {
-            text += `A CREDITO: $${unifiedPayments.credito.toFixed(2)}\n`;
+            text += `A CREDITO: ${money(unifiedPayments.credito)}\n`;
           }
         }
         return text;
@@ -1483,11 +1484,11 @@ export function POSPaymentModal({order, client, onClose, onConfirm, onProcessPay
           for (const vale of selectedVales) {
             const applied = Math.min(vale.disponible, remaining);
             if (applied > 0) {
-              details += `  ${vale.folio_vale}: $${applied.toFixed(2)}\n`;
+              details += `  ${vale.folio_vale}: ${money(applied)}\n`;
               remaining -= applied;
             }
           }
-          details += `TOTAL VALES: $${valesUsedAmount.toFixed(2)}\n`;
+          details += `TOTAL VALES: ${money(valesUsedAmount)}\n`;
         }
         
         // Show selected anticipos
@@ -1497,18 +1498,18 @@ export function POSPaymentModal({order, client, onClose, onConfirm, onProcessPay
           for (const anticipo of selectedAnticipos) {
             const applied = Math.min(anticipo.remaining_amount, remaining);
             if (applied > 0) {
-              details += `  ${anticipo.ticket_number}: $${applied.toFixed(2)}\n`;
+              details += `  ${anticipo.ticket_number}: ${money(applied)}\n`;
               remaining -= applied;
             }
           }
-          details += `TOTAL ANTICIPOS: $${anticiposUsedAmount.toFixed(2)}\n`;
+          details += `TOTAL ANTICIPOS: ${money(anticiposUsedAmount)}\n`;
         }
         
         // Show other payment methods
-        if (unifiedPayments.efectivo > 0) details += `EFECTIVO: $${unifiedPayments.efectivo.toFixed(2)}\n`;
-        if (unifiedPayments.tarjeta > 0) details += `TARJETA: $${unifiedPayments.tarjeta.toFixed(2)}\n`;
+        if (unifiedPayments.efectivo > 0) details += `EFECTIVO: ${money(unifiedPayments.efectivo)}\n`;
+        if (unifiedPayments.tarjeta > 0) details += `TARJETA: ${money(unifiedPayments.tarjeta)}\n`;
         if (unifiedPayments.transferencia > 0) {
-          details += `TRANSFERENCIA: $${unifiedPayments.transferencia.toFixed(2)}\n`;
+          details += `TRANSFERENCIA: ${money(unifiedPayments.transferencia)}\n`;
           if (selectedBankAccount) {
             const last4 = selectedBankAccount.numero_cuenta.slice(-4);
             details += `  CUENTA: ${selectedBankAccount.banco} ****${last4}\n`;
@@ -1516,13 +1517,13 @@ export function POSPaymentModal({order, client, onClose, onConfirm, onProcessPay
           if (bancoEmisor) details += `  BANCO EMISOR: ${bancoEmisor}\n`;
         }
         if (unifiedPayments.cheque > 0) {
-          details += `CHEQUE: $${unifiedPayments.cheque.toFixed(2)}\n`;
+          details += `CHEQUE: ${money(unifiedPayments.cheque)}\n`;
           if (chequeDetails.banco_emisor) details += `  BANCO: ${chequeDetails.banco_emisor}\n`;
           if (chequeDetails.numero_cheque) details += `  NO. CHEQUE: ${chequeDetails.numero_cheque}\n`;
         }
         
         const totalPaid = valesUsedAmount + anticiposUsedAmount + unifiedPayments.efectivo + unifiedPayments.tarjeta + unifiedPayments.transferencia + unifiedPayments.cheque;
-        details += `--------------------------\nTOTAL PAGADO: $${totalPaid.toFixed(2)}\n`;
+        details += `--------------------------\nTOTAL PAGADO: ${money(totalPaid)}\n`;
         
         return details;
       }
@@ -1535,13 +1536,13 @@ export function POSPaymentModal({order, client, onClose, onConfirm, onProcessPay
         const netCash2 = Math.max(0, unifiedPayments.efectivo - change2);
         let details = '';
         if (unifiedPayments.efectivo > 0) {
-          details += `EFECTIVO RECIBIDO: $${unifiedPayments.efectivo.toFixed(2)}\n`;
-          if (change2 > 0) details += `CAMBIO: $${change2.toFixed(2)}\n`;
-          details += `EFECTIVO EN CAJA: $${netCash2.toFixed(2)}\n`;
+          details += `EFECTIVO RECIBIDO: ${money(unifiedPayments.efectivo)}\n`;
+          if (change2 > 0) details += `CAMBIO: ${money(change2)}\n`;
+          details += `EFECTIVO EN CAJA: ${money(netCash2)}\n`;
         }
-        if (unifiedPayments.tarjeta > 0) details += `TARJETA: $${unifiedPayments.tarjeta.toFixed(2)}\n`;
+        if (unifiedPayments.tarjeta > 0) details += `TARJETA: ${money(unifiedPayments.tarjeta)}\n`;
         if (unifiedPayments.transferencia > 0) {
-          details += `TRANSFERENCIA: $${unifiedPayments.transferencia.toFixed(2)}\n`;
+          details += `TRANSFERENCIA: ${money(unifiedPayments.transferencia)}\n`;
           if (selectedBankAccount) {
             const last4 = selectedBankAccount.numero_cuenta.slice(-4);
             details += `CUENTA: ${selectedBankAccount.banco} ****${last4}\n`;
@@ -1550,11 +1551,11 @@ export function POSPaymentModal({order, client, onClose, onConfirm, onProcessPay
             details += `BANCO EMISOR: ${bancoEmisor}\n`;
           }
         }
-        if (unifiedPayments.credito > 0) details += `CREDITO: $${unifiedPayments.credito.toFixed(2)}\n`;
-        if (unifiedPayments.cheque > 0) details += `CHEQUE: $${unifiedPayments.cheque.toFixed(2)}\n`;
+        if (unifiedPayments.credito > 0) details += `CREDITO: ${money(unifiedPayments.credito)}\n`;
+        if (unifiedPayments.cheque > 0) details += `CHEQUE: ${money(unifiedPayments.cheque)}\n`;
         return details;
       } else if (paymentMethod === 'cash') {
-        return `EFECTIVO RECIBIDO: $${cashReceived.toFixed(2)}\nCAMBIO: $${change.toFixed(2)}\n`;
+        return `EFECTIVO RECIBIDO: ${money(cashReceived)}\nCAMBIO: ${money(change)}\n`;
       } else if (paymentMethod === 'transfer' && selectedBankAccount) {
         const last4 = selectedBankAccount.numero_cuenta.slice(-4);
         let transferDetails = `DEPOSITAR A:\nBANCO: ${selectedBankAccount.banco}\nCUENTA: ****${last4}\nTIPO: ${selectedBankAccount.tipo}\n`;
@@ -1564,32 +1565,32 @@ export function POSPaymentModal({order, client, onClose, onConfirm, onProcessPay
         return transferDetails;
       } else if (paymentMethod === 'vales' && selectedVale) {
         const valeRemainder = Math.max(0, amountToPay - selectedVale.disponible);
-        let details = `VALE: ${selectedVale.folio_vale}\nIMPORTE VALE: $${selectedVale.disponible.toFixed(2)}\n`;
-        details += `VALE USADO: $${Math.min(selectedVale.disponible, amountToPay).toFixed(2)}\n`;
+        let details = `VALE: ${selectedVale.folio_vale}\nIMPORTE VALE: ${money(selectedVale.disponible)}\n`;
+        details += `VALE USADO: ${money(Math.min(selectedVale.disponible, amountToPay))}\n`;
         
         if (valeRemainder > 0) {
           details += `--------------------------\n`;
-          details += `DIFERENCIA A PAGAR: $${valeRemainder.toFixed(2)}\n`;
+          details += `DIFERENCIA A PAGAR: ${money(valeRemainder)}\n`;
           if (valeComplementMethod === 'cash') {
             details += `METODO COMPLEMENTO: EFECTIVO\n`;
-            details += `EFECTIVO RECIBIDO: $${valeCashReceived.toFixed(2)}\n`;
+            details += `EFECTIVO RECIBIDO: ${money(valeCashReceived)}\n`;
             const valeChange = valeCashReceived - valeRemainder;
             if (valeChange > 0) {
-              details += `CAMBIO: $${valeChange.toFixed(2)}\n`;
+              details += `CAMBIO: ${money(valeChange)}\n`;
             }
           } else if (valeComplementMethod === 'transfer') {
             details += `METODO COMPLEMENTO: TRANSFERENCIA\n`;
-            details += `TRANSFERENCIA: $${valeRemainder.toFixed(2)}\n`;
+            details += `TRANSFERENCIA: ${money(valeRemainder)}\n`;
             if (bancoEmisor) {
               details += `BANCO EMISOR: ${bancoEmisor}\n`;
             }
           } else if (valeComplementMethod === 'mixed') {
             details += `METODO COMPLEMENTO: MIXTO\n`;
             if (valeCashReceived > 0) {
-              details += `EFECTIVO: $${valeCashReceived.toFixed(2)}\n`;
+              details += `EFECTIVO: ${money(valeCashReceived)}\n`;
             }
             if (valeTransferAmount > 0) {
-              details += `TRANSFERENCIA: $${valeTransferAmount.toFixed(2)}\n`;
+              details += `TRANSFERENCIA: ${money(valeTransferAmount)}\n`;
               if (bancoEmisor) {
                 details += `BANCO EMISOR: ${bancoEmisor}\n`;
               }
@@ -1597,7 +1598,7 @@ export function POSPaymentModal({order, client, onClose, onConfirm, onProcessPay
             const totalPaid = valeCashReceived + valeTransferAmount;
             const mixedChange = totalPaid - valeRemainder;
             if (mixedChange > 0) {
-              details += `CAMBIO: $${mixedChange.toFixed(2)}\n`;
+              details += `CAMBIO: ${money(mixedChange)}\n`;
             }
           }
         }
@@ -1605,31 +1606,31 @@ export function POSPaymentModal({order, client, onClose, onConfirm, onProcessPay
       } else if (paymentMethod === 'anticipo' && selectedAnticipo) {
         const anticipoUsed = Math.min(selectedAnticipo.remaining_amount, amountToPay);
         const anticipoRemainder = Math.max(0, amountToPay - selectedAnticipo.remaining_amount);
-        let details = `ANTICIPO (VALE): ${selectedAnticipo.ticket_number}\nMONTO ANTICIPO: $${selectedAnticipo.remaining_amount.toFixed(2)}\nAPLICADO: $${anticipoUsed.toFixed(2)}\n`;
+        let details = `ANTICIPO (VALE): ${selectedAnticipo.ticket_number}\nMONTO ANTICIPO: ${money(selectedAnticipo.remaining_amount)}\nAPLICADO: ${money(anticipoUsed)}\n`;
         
         if (anticipoRemainder > 0) {
           details += `--------------------------\n`;
-          details += `DIFERENCIA A PAGAR: $${anticipoRemainder.toFixed(2)}\n`;
+          details += `DIFERENCIA A PAGAR: ${money(anticipoRemainder)}\n`;
           if (anticipoComplementMethod === 'cash') {
             details += `METODO COMPLEMENTO: EFECTIVO\n`;
-            details += `EFECTIVO RECIBIDO: $${anticipoCashReceived.toFixed(2)}\n`;
+            details += `EFECTIVO RECIBIDO: ${money(anticipoCashReceived)}\n`;
             const anticipoChange = anticipoCashReceived - anticipoRemainder;
             if (anticipoChange > 0) {
-              details += `CAMBIO: $${anticipoChange.toFixed(2)}\n`;
+              details += `CAMBIO: ${money(anticipoChange)}\n`;
             }
           } else if (anticipoComplementMethod === 'transfer') {
             details += `METODO COMPLEMENTO: TRANSFERENCIA\n`;
-            details += `TRANSFERENCIA: $${anticipoRemainder.toFixed(2)}\n`;
+            details += `TRANSFERENCIA: ${money(anticipoRemainder)}\n`;
             if (bancoEmisor) {
               details += `BANCO EMISOR: ${bancoEmisor}\n`;
             }
           } else if (anticipoComplementMethod === 'mixed') {
             details += `METODO COMPLEMENTO: MIXTO\n`;
             if (anticipoCashReceived > 0) {
-              details += `EFECTIVO: $${anticipoCashReceived.toFixed(2)}\n`;
+              details += `EFECTIVO: ${money(anticipoCashReceived)}\n`;
             }
             if (anticipoTransferAmount > 0) {
-              details += `TRANSFERENCIA: $${anticipoTransferAmount.toFixed(2)}\n`;
+              details += `TRANSFERENCIA: ${money(anticipoTransferAmount)}\n`;
               if (bancoEmisor) {
                 details += `BANCO EMISOR: ${bancoEmisor}\n`;
               }
@@ -1637,7 +1638,7 @@ export function POSPaymentModal({order, client, onClose, onConfirm, onProcessPay
             const totalPaid = anticipoCashReceived + anticipoTransferAmount;
             const mixedChange = totalPaid - anticipoRemainder;
             if (mixedChange > 0) {
-              details += `CAMBIO: $${mixedChange.toFixed(2)}\n`;
+              details += `CAMBIO: ${money(mixedChange)}\n`;
             }
           }
         }
@@ -1662,10 +1663,10 @@ CLIENTE: ${order.client_name}
 ------------------------
 ${ticketItemsText(order.items)}
 ------------------------
-SUBTOTAL: $${order.items.reduce((s, i) => s + i.total, 0).toFixed(2)}
-${order.discount_total > 0 ? `DESCUENTO: -$${order.discount_total.toFixed(2)}\n` : ''}TOTAL: $${amountToPay.toFixed(2)}
+SUBTOTAL: ${money(order.items.reduce((s, i) => s + i.total, 0))}
+${order.discount_total > 0 ? `DESCUENTO: -${money(order.discount_total)}\n` : ''}TOTAL: ${money(amountToPay)}
 PAGO: ${getPaymentMethodText()}
-${getPaymentDetails()}${isAlreadyPaid ? `SALDO ANT: $${amountPaid.toFixed(2)}\nPAGO ACT: $${amountToPay.toFixed(2)}\n` : ''}${paymentMethod === 'vales' && selectedVale ? `VALE: ${selectedVale.folio_vale}\nVALE ANTES: $${selectedVale.disponible.toFixed(2)}\nVALE DESPUES: $${Math.max(0, selectedVale.disponible - Math.min(selectedVale.disponible, amountToPay)).toFixed(2)}\n` : ''}${paymentMethod === 'anticipo' && selectedAnticipo ? `ANTICIPO: ${selectedAnticipo.ticket_number}\nSALDO ANT: $${selectedAnticipo.remaining_amount.toFixed(2)}\nAPLICADO: $${Math.min(selectedAnticipo.remaining_amount, amountToPay).toFixed(2)}\nSALDO DESP: $${Math.max(0, selectedAnticipo.remaining_amount - amountToPay).toFixed(2)}\n` : ''}OBS: ${observations || 'ninguna'}
+${getPaymentDetails()}${isAlreadyPaid ? `SALDO ANT: ${money(amountPaid)}\nPAGO ACT: ${money(amountToPay)}\n` : ''}${paymentMethod === 'vales' && selectedVale ? `VALE: ${selectedVale.folio_vale}\nVALE ANTES: ${money(selectedVale.disponible)}\nVALE DESPUES: ${money(Math.max(0, selectedVale.disponible - Math.min(selectedVale.disponible, amountToPay)))}\n` : ''}${paymentMethod === 'anticipo' && selectedAnticipo ? `ANTICIPO: ${selectedAnticipo.ticket_number}\nSALDO ANT: ${money(selectedAnticipo.remaining_amount)}\nAPLICADO: ${money(Math.min(selectedAnticipo.remaining_amount, amountToPay))}\nSALDO DESP: ${money(Math.max(0, selectedAnticipo.remaining_amount - amountToPay))}\n` : ''}OBS: ${observations || 'ninguna'}
 CHOFER: ${driver || '-'}
 VENDEDOR: ${seller || '-'}
 RUTA: ${route || '-'}
@@ -1730,13 +1731,13 @@ ${centerText('GRACIAS POR SU COMPRA')}
       separator,
       ticketItemsText(order.items),
       separator,
-      `SUBTOTAL: $${order.items.reduce((s, i) => s + i.total, 0).toFixed(2)}`,
-      ...(order.discount_total > 0 ? [`DESCUENTO: -$${order.discount_total.toFixed(2)}`] : []),
-      `TOTAL: $${actualAmountToPay.toFixed(2)}`,
+      `SUBTOTAL: ${money(order.items.reduce((s, i) => s + i.total, 0))}`,
+      ...(order.discount_total > 0 ? [`DESCUENTO: -${money(order.discount_total)}`] : []),
+      `TOTAL: ${money(actualAmountToPay)}`,
       ...(initialPayment > 0.004
-        ? ['METODO DE PAGO: MIXTO CON CREDITO', `PAGO INICIAL: $${initialPayment.toFixed(2)}`, `SALDO A CREDITO: $${creditPortion.toFixed(2)}`]
-        : ['METODO DE PAGO: CREDITO', `SALDO A CREDITO: $${creditPortion.toFixed(2)}`]),
-      ...(isAlreadyPaid ? [`PAGADO ANTES: $${amountPaid.toFixed(2)}`] : []),
+        ? ['METODO DE PAGO: MIXTO CON CREDITO', `PAGO INICIAL: ${money(initialPayment)}`, `SALDO A CREDITO: ${money(creditPortion)}`]
+        : ['METODO DE PAGO: CREDITO', `SALDO A CREDITO: ${money(creditPortion)}`]),
+      ...(isAlreadyPaid ? [`PAGADO ANTES: ${money(amountPaid)}`] : []),
       separator,
       `OBSERVACIONES: ${observations || 'ninguna'}`,
       `CHOFER: ${driver || 'Sin chofer'}`,
@@ -1759,7 +1760,7 @@ ${centerText('GRACIAS POR SU COMPRA')}
     // ticket salga más corto; el texto legal es el mismo.
     const pagareText = wrapText(
       `DEBO Y PAGARE INCONDICIONALMENTE EN EL LUGAR DE EXPEDICION ESTE PAGARE A LA ORDEN DE CESAR DURAN NIETO, ` +
-      `LA CANTIDAD DE $${creditPortion.toFixed(2)} (${amountInWords}). ` +
+      `LA CANTIDAD DE ${money(creditPortion)} (${amountInWords}). ` +
       `VALOR RECIBIDO A MI ENTERA SATISFACCION. ESTE PAGARE CAUSARA INTERESES A RAZON DEL ____% MENSUAL ` +
       `DESDE LA FECHA DE VENCIMIENTO HASTA SU TOTAL LIQUIDACION, PAGADERO CONJUNTAMENTE CON EL PRINCIPAL.`
     ).join('\n');
@@ -1856,11 +1857,11 @@ ${center('SISTEMA ERP DURAN')}
               <span><strong>Artículos:</strong> {order.items.length}</span>
               {isAlreadyPaid && (
                 <>
-                  <span><strong>Original:</strong> ${orderTotal.toFixed(2)}</span>
-                  <span className="text-blue-600"><strong>Pagado:</strong> -${amountPaid.toFixed(2)}</span>
+                  <span><strong>Original:</strong> {money(orderTotal)}</span>
+                  <span className="text-blue-600"><strong>Pagado:</strong> -{money(amountPaid)}</span>
                 </>
               )}
-              <span><strong>{isAlreadyPaid ? 'Pendiente:' : 'Subtotal:'}</strong> ${(isAlreadyPaid ? remainingBalance : order.subtotal).toFixed(2)}</span>
+              <span><strong>{isAlreadyPaid ? 'Pendiente:' : 'Subtotal:'}</strong> {money(isAlreadyPaid ? remainingBalance : order.subtotal)}</span>
             </div>
             
             <div className="flex justify-between items-center">
@@ -1871,11 +1872,11 @@ ${center('SISTEMA ERP DURAN')}
                 {/* Show original price with strikethrough when there's a modal discount */}
                 {modalDiscount > 0 && modalDiscount !== (order.discount_total || 0) && (
                   <span className="text-gray-400 font-mono text-sm line-through decoration-red-500 decoration-2">
-                    ${amountToPay.toFixed(2)}
+                    {money(amountToPay)}
                   </span>
                 )}
                 <span className="text-red-600 font-bold text-xl font-mono">
-                  ${Math.max(0, amountToPay - modalDiscount + (order.discount_total || 0)).toFixed(2)}
+                  {money(Math.max(0, amountToPay - modalDiscount + (order.discount_total || 0)))}
                 </span>
               </div>
             </div>
@@ -1899,11 +1900,11 @@ ${center('SISTEMA ERP DURAN')}
 
                   <p className="text-red-600 text-sm">
 
-                    Límite: ${client?.credit_limit.toLocaleString('es-MX')} | 
+                    Límite: {money(client?.credit_limit)} | 
 
-                    Usado: ${client?.balance.toLocaleString('es-MX')} | 
+                    Usado: {money(client?.balance)} | 
 
-                    Este pedido: ${order.total.toLocaleString('es-MX')}
+                    Este pedido: {money(order.total)}
 
                   </p>
 
@@ -2188,7 +2189,7 @@ ${center('SISTEMA ERP DURAN')}
                         </div>
                         <div className="text-right">
                           {unifiedPayments.credito > 0 ? (
-                            <span className="text-sm font-mono font-bold text-yellow-700">${unifiedPayments.credito.toFixed(2)}</span>
+                            <span className="text-sm font-mono font-bold text-yellow-700">{money(unifiedPayments.credito)}</span>
                           ) : (
                             <span className="text-[10px] font-medium text-yellow-600">
                               Deuda
@@ -2209,7 +2210,7 @@ ${center('SISTEMA ERP DURAN')}
                     <div className="flex items-center justify-between mb-1">
                       <span className={`font-semibold text-xs ${clientVales.length > 0 ? 'text-gray-700' : 'text-gray-400'}`}>VALE</span>
                       {selectedVales.length > 0 && (
-                        <span className="text-[10px] font-mono text-pink-600 font-bold">${totalValesAmount.toFixed(2)}</span>
+                        <span className="text-[10px] font-mono text-pink-600 font-bold">{money(totalValesAmount)}</span>
                       )}
                     </div>
                     {clientVales.length > 0 && (!client || client.name === 'Cliente General') && (
@@ -2252,7 +2253,7 @@ ${center('SISTEMA ERP DURAN')}
                                 className="w-4 h-4 text-pink-600 border-gray-300 rounded focus:ring-pink-500"
                               />
                               <span className="text-xs text-gray-700 truncate">{vale.folio_vale}</span>
-                              <span className="text-xs font-mono text-pink-600 font-semibold ml-auto">${vale.disponible.toFixed(2)}</span>
+                              <span className="text-xs font-mono text-pink-600 font-semibold ml-auto">{money(vale.disponible)}</span>
                             </label>
                           );
                         })}
@@ -2278,7 +2279,7 @@ ${center('SISTEMA ERP DURAN')}
                     <div className="flex items-center justify-between mb-1">
                       <span className={`font-semibold text-xs ${clientAnticipos.length > 0 ? 'text-gray-700' : 'text-gray-400'}`}>ANTICIPO</span>
                       {selectedAnticipos.length > 0 && (
-                        <span className="text-[10px] font-mono text-teal-600 font-bold">${totalAnticiposAmount.toFixed(2)}</span>
+                        <span className="text-[10px] font-mono text-teal-600 font-bold">{money(totalAnticiposAmount)}</span>
                       )}
                     </div>
                     {clientAnticipos.length > 0 ? (
@@ -2305,7 +2306,7 @@ ${center('SISTEMA ERP DURAN')}
                                 className="w-4 h-4 text-teal-600 border-gray-300 rounded focus:ring-teal-500"
                               />
                               <span className="text-xs text-gray-700 truncate">
-                                {anticipo.ticket_number} - <span className="font-semibold text-teal-600">${anticipo.remaining_amount.toFixed(2)}</span>
+                                {anticipo.ticket_number} - <span className="font-semibold text-teal-600">{money(anticipo.remaining_amount)}</span>
                               </span>
                             </label>
                           );
@@ -2332,7 +2333,7 @@ ${center('SISTEMA ERP DURAN')}
                     <div className="flex items-center justify-between mb-1">
                       <span className="font-semibold text-gray-700 text-xs">DESCUENTO</span>
                       {modalDiscount > 0 && (
-                        <span className="text-[10px] font-mono text-red-600 font-bold">-${modalDiscount.toFixed(2)}</span>
+                        <span className="text-[10px] font-mono text-red-600 font-bold">-{money(modalDiscount)}</span>
                       )}
                     </div>
                     <input
@@ -2369,12 +2370,12 @@ ${center('SISTEMA ERP DURAN')}
                         <div className="grid grid-cols-2 gap-2 text-sm">
                           <div className="flex justify-between">
                             <span className="text-gray-600">Total Venta:</span>
-                            <span className="font-bold text-gray-900">${actualTotal.toFixed(2)}</span>
+                            <span className="font-bold text-gray-900">{money(actualTotal)}</span>
                           </div>
                           <div className="flex justify-between">
                             <span className="text-gray-600">Total Pagos:</span>
                             <span className={`font-bold ${isComplete ? 'text-green-600' : 'text-red-600'}`}>
-                              ${totalPagos.toFixed(2)}
+                              {money(totalPagos)}
                             </span>
                           </div>
                         </div>
@@ -2383,48 +2384,48 @@ ${center('SISTEMA ERP DURAN')}
                             {isComplete ? 'CAMBIO EN EFECTIVO:' : 'POR PAGAR:'}
                           </span>
                           <span className={`text-xl font-bold ${isComplete ? 'text-green-600' : 'text-red-600'}`}>
-                            ${(isComplete ? cashChange : porPagar).toFixed(2)}
+                            {money(isComplete ? cashChange : porPagar)}
                           </span>
                         </div>
                         {valeRemaining > 0 && (
                           <div className="mt-1 flex justify-between items-center text-xs text-pink-700 font-semibold">
                             <span>Saldo restante del vale:</span>
-                            <span className="font-mono">${valeRemaining.toFixed(2)}</span>
+                            <span className="font-mono">{money(valeRemaining)}</span>
                           </div>
                         )}
                         {anticipoRemaining > 0 && (
                           <div className="mt-1 flex justify-between items-center text-xs text-teal-700 font-semibold">
                             <span>Saldo restante del anticipo:</span>
-                            <span className="font-mono">${anticipoRemaining.toFixed(2)}</span>
+                            <span className="font-mono">{money(anticipoRemaining)}</span>
                           </div>
                         )}
                         <div className="mt-2 pt-2 border-t border-orange-200 text-xs space-y-1">
                           <div className="flex justify-between text-green-700">
                             <span>Efectivo que queda en caja (ya sin cambio):</span>
-                            <span className="font-mono">${Math.max(0, unifiedPayments.efectivo - cashChange).toFixed(2)}</span>
+                            <span className="font-mono">{money(Math.max(0, unifiedPayments.efectivo - cashChange))}</span>
                           </div>
                           {(unifiedPayments.tarjeta + unifiedPayments.transferencia) > 0 && (
                             <div className="flex justify-between text-blue-600">
                               <span>Tarjeta/Transfer (no afecta caja):</span>
-                              <span className="font-mono">${(unifiedPayments.tarjeta + unifiedPayments.transferencia).toFixed(2)}</span>
+                              <span className="font-mono">{money(unifiedPayments.tarjeta + unifiedPayments.transferencia)}</span>
                             </div>
                           )}
                           {unifiedPayments.credito > 0 && (
                             <div className="flex justify-between text-yellow-700">
                               <span>A crédito:</span>
-                              <span className="font-mono">${unifiedPayments.credito.toFixed(2)}</span>
+                              <span className="font-mono">{money(unifiedPayments.credito)}</span>
                             </div>
                           )}
                           {totalValesAmount > 0 && (
                             <div className="flex justify-between text-pink-700">
                               <span>Vales:</span>
-                              <span className="font-mono">${totalValesAmount.toFixed(2)}</span>
+                              <span className="font-mono">{money(totalValesAmount)}</span>
                             </div>
                           )}
                           {totalAnticiposAmount > 0 && (
                             <div className="flex justify-between text-teal-700">
                               <span>Anticipo:</span>
-                              <span className="font-mono">${totalAnticiposAmount.toFixed(2)}</span>
+                              <span className="font-mono">{money(totalAnticiposAmount)}</span>
                             </div>
                           )}
                         </div>
@@ -2663,10 +2664,10 @@ ${center('SISTEMA ERP DURAN')}
                   {creditAuthReason === 'exceeded' && (
                     <div className="mt-3 bg-yellow-50 border border-yellow-200 rounded-lg p-3">
                       <div className="text-sm text-yellow-800">
-                        <p>Límite: ${client?.credit_limit.toLocaleString('es-MX')}</p>
-                        <p>Saldo actual: ${client?.balance.toLocaleString('es-MX')}</p>
-                        <p>Este pedido: ${order.total.toLocaleString('es-MX')}</p>
-                        <p className="font-bold">Nuevo saldo: ${((client?.balance || 0) + order.total).toLocaleString('es-MX')}</p>
+                        <p>Límite: {money(client?.credit_limit)}</p>
+                        <p>Saldo actual: {money(client?.balance)}</p>
+                        <p>Este pedido: {money(order.total)}</p>
+                        <p className="font-bold">Nuevo saldo: {money(((client?.balance || 0) + order.total))}</p>
                       </div>
                     </div>
                   )}
@@ -2674,7 +2675,7 @@ ${center('SISTEMA ERP DURAN')}
                   {creditAuthReason === 'cliente_general' && (
                     <div className="mt-3 bg-orange-50 border border-orange-200 rounded-lg p-3">
                       <div className="text-sm text-orange-800">
-                        <p>Monto a crédito: ${unifiedPayments.credito.toLocaleString('es-MX')}</p>
+                        <p>Monto a crédito: {money(unifiedPayments.credito)}</p>
                         <p className="text-xs mt-1">Este monto quedará registrado como deuda de Cliente General.</p>
                       </div>
                     </div>
