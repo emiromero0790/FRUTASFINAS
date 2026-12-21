@@ -107,3 +107,18 @@ test('el SQL respalda antes de ligar, usa RLS y calcula con el total', () => {
   assert.match(sql, /pg_trigger_depth\(\) > 1/);
   assert.match(deshacer, /drop table if exists public\.product_conversions/);
 });
+
+test('el SQL de la segunda parte liga 7 parejas confirmadas, desactiva 6 repetidos y respalda antes', async () => {
+  const sql2 = await read('sql/conversiones_caja_pieza_2.sql');
+  const parejas = sql2.match(/^\s+\('[A-Z0-9-]+',\s+'[A-Z0-9-]+',\s+\d+\)/gm) || [];
+  assert.equal(parejas.length, 7);
+  assert.match(sql2, /\('GEN-00003', 'GEN-00004', 20\)/); // plátano costillón: 20 kg
+  const desactivar = sql2.slice(sql2.indexOf('insert into tmp_desactivar'), sql2.indexOf('-- Respaldo'));
+  assert.equal((desactivar.match(/\('[A-Z0-9-]+'\)/g) || []).length, 6);
+  assert.ok(!desactivar.includes("'GEN-00401'") && !desactivar.includes("'GEN-00061'"));
+  assert.ok(!/PLATANO MACHO'|GEN-00001/.test(sql2.replace(/--.*$/gm, '')));
+  const respaldo = sql2.indexOf('respaldo_productos_conversiones2_dic2026');
+  assert.ok(respaldo < sql2.indexOf("update public.products set status = 'disabled'"));
+  assert.ok(respaldo < sql2.indexOf('insert into public.product_conversions'));
+  assert.match(sql2, /alter table public\.respaldo_productos_conversiones2_dic2026 enable row level security/);
+});
