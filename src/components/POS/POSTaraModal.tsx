@@ -3,6 +3,7 @@ import { X, Package, Scale, Calculator } from 'lucide-react';
 import { POSProduct } from '../../types/pos';
 import { useTaras } from '../../hooks/useTaras';
 import { TaraInfo } from '../../utils/ticketItems';
+import { capturedTaraFor } from '../../utils/boxItems';
 
 interface POSTaraModalProps {
   product: POSProduct;
@@ -12,6 +13,15 @@ interface POSTaraModalProps {
   /** Producto que no usa tara: abre con SIN TARA, los kilos de CANTIDAD en el
    *  peso y el cursor en Cantidad de Cajas. */
   sinTaraPorDefecto?: boolean;
+  /** Renglón que ya está en el pedido: abre con su peso, tara, cajas y precio
+   *  para revisarlo o corregirlo. */
+  edit?: {
+    quantity: number;
+    tara: number;
+    cajas: number;
+    unitPrice: number;
+    priceLevel: 1 | 2 | 3 | 4 | 5;
+  };
   onClose: () => void;
   onConfirm: (product: POSProduct, finalQuantity: number, priceLevel: 1 | 2 | 3 | 4 | 5, finalUnitPrice: number, taraInfo: TaraInfo) => void;
 }
@@ -22,15 +32,27 @@ const SIN_TARA_LOCAL = { id: 'sin-tara', nombre: SIN_TARA_NOMBRE, peso: 0 };
 const esSinTara = (tara: { nombre?: string } | null | undefined) =>
   !!tara && String(tara.nombre || '').trim().toUpperCase().startsWith('SIN TARA');
 
-export function POSTaraModal({ product, quantity, priceLevel, client, sinTaraPorDefecto = false, onClose, onConfirm }: POSTaraModalProps) {
+export function POSTaraModal({ product, quantity, priceLevel, client, sinTaraPorDefecto = false, edit, onClose, onConfirm }: POSTaraModalProps) {
   const { taras, loading: tarasLoading } = useTaras();
-  const [selectedTara, setSelectedTara] = useState<any>(sinTaraPorDefecto ? SIN_TARA_LOCAL : null);
+  // Al revisar un renglón se parte de la tara que tiene (o SIN TARA si no tiene).
+  const [selectedTara, setSelectedTara] = useState<any>(() => {
+    if (edit) return capturedTaraFor(edit, []) || SIN_TARA_LOCAL;
+    return sinTaraPorDefecto ? SIN_TARA_LOCAL : null;
+  });
   // La cantidad escrita en CANTIDAD llega como peso, tenga o no tara el
-  // producto (en uno con tara es el Peso Bruto, en kg).
-  const [pesoBruto, setPesoBruto] = useState(quantity > 0 ? quantity : 0);
+  // producto (en uno con tara es el Peso Bruto, en kg). Al revisar un renglón,
+  // el peso bruto es su peso neto más su tara.
+  const [pesoBruto, setPesoBruto] = useState(() => {
+    if (edit) return Math.round((edit.quantity + (edit.tara || 0)) * 1000) / 1000;
+    return quantity > 0 ? quantity : 0;
+  });
   // Texto del campo Cantidad de Cajas: empieza en 1 y, al entrar al campo, el
   // 1 queda seleccionado para que lo que se escriba lo reemplace.
-  const [cajasText, setCajasText] = useState('1');
+  const [cajasText, setCajasText] = useState(() => {
+    if (!edit) return '1';
+    const cajas = Math.round(Number(edit.cajas) || 0);
+    return String(edit.tara > 0 ? Math.max(1, cajas) : Math.max(0, cajas));
+  });
   // SIN TARA también lleva cajas (no descuentan peso) y ahí se permite 0.
   const isSinTara = esSinTara(selectedTara);
   const minCajas = isSinTara ? 0 : 1;
@@ -48,11 +70,11 @@ export function POSTaraModal({ product, quantity, priceLevel, client, sinTaraPor
       onClose();
       return;
     }
-    setCurrentPriceLevel(client.default_price_level);
+    setCurrentPriceLevel(edit ? edit.priceLevel : client.default_price_level);
   }, [client, onClose]);
 
   useEffect(() => {
-    if (sinTaraPorDefecto) return;
+    if (sinTaraPorDefecto || edit) return;
     if (!tarasLoading && taras.length > 0 && taraInputRef.current) {
       taraInputRef.current.focus();
     }
@@ -61,10 +83,25 @@ export function POSTaraModal({ product, quantity, priceLevel, client, sinTaraPor
   // Sin tara: el cursor empieza en Cantidad de Cajas con el 1 seleccionado,
   // así lo que se escriba lo reemplaza.
   useEffect(() => {
-    if (!sinTaraPorDefecto) return;
+    if (!sinTaraPorDefecto || edit) return;
     cajasInputRef.current?.focus();
     cajasInputRef.current?.select();
   }, []);
+
+  // Al revisar un renglón el cursor empieza en el peso bruto, seleccionado.
+  useEffect(() => {
+    if (!edit) return;
+    pesoInputRef.current?.focus();
+    pesoInputRef.current?.select();
+  }, []);
+
+  // Al revisar un renglón, si una sola tara de la lista pesa lo mismo por caja,
+  // se muestra con su nombre.
+  useEffect(() => {
+    if (!edit || selectedTara?.id !== 'tara-capturada' || taras.length === 0) return;
+    const deLaLista = capturedTaraFor(edit, taras);
+    if (deLaLista && deLaLista.id !== 'tara-capturada') setSelectedTara(deLaLista);
+  }, [taras]);
 
   // Al llegar la lista de taras se usa su SIN TARA en lugar de la provisional.
   useEffect(() => {
@@ -127,7 +164,8 @@ export function POSTaraModal({ product, quantity, priceLevel, client, sinTaraPor
 
   const pesoTaraTotal = selectedTara && !isSinTara ? selectedTara.peso * cantidadCajas : 0;
   const pesoNeto = pesoBruto - pesoTaraTotal;
-  const precioKilo = product.prices[`price${currentPriceLevel}`] || 0;
+  // Al revisar un renglón se respeta su precio (puede estar editado).
+  const precioKilo = edit ? edit.unitPrice : (product.prices[`price${currentPriceLevel}`] || 0);
   const precioFinal = pesoNeto * precioKilo;
 
   if (!client) {
@@ -190,7 +228,7 @@ export function POSTaraModal({ product, quantity, priceLevel, client, sinTaraPor
         <div className="p-4 border-b border-gray-200 rounded-t-xl flex items-center justify-between sticky top-0 bg-white z-10">
           <div className="flex items-center space-x-2">
             <Scale className="text-orange-500" size={24} />
-            <h2 className="text-gray-800 font-bold text-xl">Configuración de Tara</h2>
+            <h2 className="text-gray-800 font-bold text-xl">{edit ? 'Revisar Tara' : 'Configuración de Tara'}</h2>
           </div>
           <button onClick={onClose} className="text-gray-400 hover:text-gray-600">
             <X size={24} />
@@ -418,7 +456,7 @@ export function POSTaraModal({ product, quantity, priceLevel, client, sinTaraPor
                 disabled={!selectedTara || (!isSinTara && pesoNeto <= 0) || (isSinTara && pesoBruto <= 0)}
                 className="px-6 py-3 bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600 disabled:bg-gray-400 disabled:cursor-not-allowed text-white rounded-lg font-bold transition-colors shadow-lg"
               >
-                Agregar al Pedido
+                {edit ? 'Guardar Cambios' : 'Agregar al Pedido'}
               </button>
             </div>
           </div>

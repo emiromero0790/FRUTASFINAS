@@ -9,6 +9,7 @@ import { getMexicoCityDateString } from '../utils/timezone';
 import { writeWithOptional, writeWithFallbacks } from '../utils/tolerantWrite';
 import { addTara, TaraInfo } from '../utils/ticketItems';
 import { mergeByProduct, quantityInOrder } from '../utils/orderLines';
+import { boxesFollowQuantity, boxesForQuantity } from '../utils/boxItems';
 import { resolvePriceLevel } from '../utils/priceLevel';
 import { orderProductIds, missingProductNames, missingProductsMessage } from '../utils/missingProducts';
 
@@ -257,13 +258,48 @@ export function usePOS() {
       }
     }
 
-    const updatedItems = order.items.map(item => 
-      item.id === itemId 
-        ? { ...item, quantity: newQuantity, total: newQuantity * item.unit_price }
-        : item
-    );
+    const updatedItems = order.items.map(item => {
+      if (item.id !== itemId) return item;
+      // Producto de caja sin tara: las cajas siguen a la cantidad.
+      const product = products.find(p => p.id === item.product_id);
+      const cajas = boxesFollowQuantity(product, item) ? { cajas: boxesForQuantity(newQuantity) } : {};
+      return { ...item, quantity: newQuantity, total: newQuantity * item.unit_price, ...cajas };
+    });
 
     const subtotal = updatedItems.reduce((sum, item) => sum + item.total, 0);
+    return {
+      ...order,
+      items: updatedItems,
+      subtotal,
+      total: subtotal - order.discount_total
+    };
+  };
+
+  // Corrige la tara de un renglón desde el botón de tara del pedido: cambia la
+  // cantidad (peso neto), los kilos de tara y las cajas; el precio se queda.
+  const updateItemTara = (order: POSOrder, itemId: string, newQuantity: number, taraInfo: TaraInfo): POSOrder => {
+    if (!order || newQuantity <= 0) throw new Error('Cantidad inválida');
+
+    const item = order.items.find(i => i.id === itemId);
+    if (!item) throw new Error('El producto ya no está en el pedido');
+    const product = products.find(p => p.id === item.product_id);
+    const otherLines = quantityInOrder(order.items, item.product_id, itemId);
+    if (product && otherLines + newQuantity > availableFor(order, product)) {
+      throw new Error(`Stock insuficiente. Disponible: ${Math.max(0, availableFor(order, product) - otherLines)} unidades`);
+    }
+
+    const updatedItems = order.items.map(i => {
+      if (i.id !== itemId) return i;
+      const { tara: _tara, cajas: _cajas, ...rest } = i;
+      return {
+        ...rest,
+        quantity: newQuantity,
+        total: newQuantity * i.unit_price,
+        ...addTara(undefined, taraInfo)
+      };
+    });
+
+    const subtotal = updatedItems.reduce((sum, i) => sum + i.total, 0);
     return {
       ...order,
       items: updatedItems,
@@ -1582,6 +1618,7 @@ export function usePOS() {
     addItemToOrder,
     removeItemFromOrder,
     updateItemQuantity,
+    updateItemTara,
     updateItemPrice,
     applyDiscount,
     saveOrder,

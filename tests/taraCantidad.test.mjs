@@ -6,8 +6,11 @@ import { readFile } from 'node:fs/promises';
 const source = await readFile(new URL('../src/components/POS/POSTaraModal.tsx', import.meta.url), 'utf8');
 
 test('la cantidad escrita llega al peso también en productos con tara', () => {
-  assert.ok(
-    source.includes('useState(quantity > 0 ? quantity : 0)'),
+  // Al agregar un producto (sin renglón que revisar) el peso es la cantidad escrita.
+  const pesoInicial = source.slice(source.indexOf('const [pesoBruto, setPesoBruto]'), source.indexOf('const [cajasText'));
+  assert.match(
+    pesoInicial,
+    /if \(edit\) return [^\n]+\n\s+return quantity > 0 \? quantity : 0;/,
     'el peso empieza con la cantidad escrita, sin depender de si el producto tiene tara'
   );
   assert.ok(!source.includes('useState(sinTaraPorDefecto && quantity > 0'), 'ya no solo sin tara');

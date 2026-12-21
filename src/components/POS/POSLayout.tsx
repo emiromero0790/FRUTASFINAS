@@ -23,7 +23,7 @@ import { POSWarehouseModal } from './POSWarehouseModal';
 import { usePOS } from '../../hooks/usePOS';
 import { usePOSTabs } from '../../hooks/usePOSTabs';
 import { useAutoSync } from '../../hooks/useAutoSync';
-import { POSProduct, POSClient, POSOrder } from '../../types/pos';
+import { POSProduct, POSClient, POSOrder, POSOrderItem } from '../../types/pos';
 import { queueOfflineSale, clearPendingSales } from '../../db/indexeddb';
 import { v4 as uuidv4 } from 'uuid';
 import { useAuth } from '../../context/AuthContext';
@@ -83,6 +83,7 @@ export function POSLayout() {
     addItemToOrder,
     removeItemFromOrder,
     updateItemQuantity,
+    updateItemTara,
     updateItemPrice,
     saveOrder,
     openCashRegister,
@@ -167,6 +168,8 @@ export function POSLayout() {
   const [showOrdersModal, setShowOrdersModal] = useState(false);
   const [showCashModal, setShowCashModal] = useState(false);
   const [showTaraModal, setShowTaraModal] = useState(false);
+  // Renglón del pedido cuya tara se está revisando con el botón de tara.
+  const [taraEditItem, setTaraEditItem] = useState<POSOrderItem | null>(null);
   const [showWarehouseModal, setShowWarehouseModal] = useState(false);
   const [currentDistributionIndex, setCurrentDistributionIndex] = useState(0);
   const [distributionProducts, setDistributionProducts] = useState<any[]>([]);
@@ -1337,6 +1340,7 @@ ${centerText('SISTEMA ERP DURAN')}
             client={selectedClient}
             onRemoveItem={handleRemoveItem}
             onUpdateQuantity={handleUpdateQuantity}
+            onEditTara={setTaraEditItem}
             onUpdateItemPrice={handleUpdateItemPrice}
             onSelectClient={handleSelectClient}
             onPay={handleOpenPaymentModal}
@@ -1472,6 +1476,36 @@ ${centerText('SISTEMA ERP DURAN')}
           }}
         />
       )}
+
+      {taraEditItem && currentOrder && (() => {
+        const product = products.find(p => p.id === taraEditItem.product_id);
+        if (!product) return null;
+        return (
+          <POSTaraModal
+            product={product}
+            quantity={taraEditItem.quantity}
+            priceLevel={taraEditItem.price_level}
+            client={selectedClient}
+            edit={{
+              quantity: taraEditItem.quantity,
+              tara: Number(taraEditItem.tara) || 0,
+              cajas: Number(taraEditItem.cajas) || 0,
+              unitPrice: taraEditItem.unit_price,
+              priceLevel: taraEditItem.price_level
+            }}
+            onClose={() => setTaraEditItem(null)}
+            onConfirm={(_product, finalQuantity, _level, _price, taraInfo) => {
+              // Si no alcanza el stock, la pantalla queda abierta para corregir.
+              try {
+                updateActiveOrder(updateItemTara(currentOrder, taraEditItem.id, finalQuantity, taraInfo));
+                setTaraEditItem(null);
+              } catch (err) {
+                alert(err instanceof Error ? err.message : 'Error al cambiar la tara');
+              }
+            }}
+          />
+        );
+      })()}
 
       {showWarehouseModal && distributionProducts.length > 0 && (
         <POSWarehouseModal

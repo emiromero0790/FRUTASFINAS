@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Plus, Edit, Trash2, User, AlertTriangle, X } from 'lucide-react';
+import { Plus, Edit, Trash2, User, AlertTriangle, X, Scale } from 'lucide-react';
 import { POSOrder, POSOrderItem, POSClient } from '../../types/pos';
 import { POSEditItemModal } from './POSEditItemModal';
 import { PermissionModal } from '../Common/PermissionModal';
@@ -65,6 +65,8 @@ interface POSOrderPanelProps {
   client: POSClient | null;
   onRemoveItem: (itemId: string) => void;
   onUpdateQuantity: (itemId: string, quantity: number) => void;
+  /** Abre la pantalla de tara con lo que se capturó en el renglón. */
+  onEditTara?: (item: POSOrderItem) => void;
   onUpdateItemPrice: (itemId: string, priceLevel: 1 | 2 | 3 | 4 | 5, customPrice?: number) => void;
   onSelectClient: (client: POSClient) => void;
   onPay: () => void;
@@ -85,6 +87,7 @@ export function POSOrderPanel({
   client,
   onRemoveItem,
   onUpdateQuantity,
+  onEditTara,
   onUpdateItemPrice,
   onSelectClient,
   onPay,
@@ -643,6 +646,15 @@ ${centerText('SISTEMA ERP DURAN')}
                       >
                         <Plus size={8} className="sm:w-2.5 sm:h-2.5 lg:w-3 lg:h-3" />
                       </button>
+                      {onEditTara && (
+                        <button
+                          onClick={() => onEditTara(item)}
+                          className="bg-blue-600 hover:bg-blue-700 text-white p-0.5 sm:p-1 rounded shadow-sm transition-colors"
+                          title={`Tara: ${(Number(item.cajas) || 0)} caja(s), ${(Number(item.tara) || 0).toFixed(3)} kg de tara`}
+                        >
+                          <Scale size={8} className="sm:w-2.5 sm:h-2.5 lg:w-3 lg:h-3" />
+                        </button>
+                      )}
                       <button
                         onClick={() => {
                           setEditingItem(item);
