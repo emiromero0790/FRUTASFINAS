@@ -400,42 +400,47 @@ ${centerText('SISTEMA ERP DURAN')}
 
   const handleReprintTicket = async (order: POSOrder) => {
     try {
-      // Try to find ticket in Supabase Storage bucket "Tickets"
-      // Check for regular ticket first, then credit tickets
-      const possibleFileNames = [
-        `Ticket_${order.id}.txt`,
-        `Ticket_Credito_Cliente_${order.id}.txt`,
-        `Ticket_Credito_Caja_${order.id}.txt`,
-        `PreTicket_${order.id}.txt`
-      ];
-
-      let ticketFound = false;
-
-      for (const fileName of possibleFileNames) {
-        // Try to download the ticket from storage
+      // Tickets guardados en Storage (bucket "Tickets"). Una venta a crédito tiene dos:
+      // la copia del cliente y la copia de caja con el pagaré; se reimprimen las dos,
+      // igual que al cobrar (la de caja 2 segundos después).
+      const downloadStored = async (fileName: string): Promise<string | null> => {
         const { data: fileData, error: downloadError } = await supabase.storage
           .from('Tickets')
           .download(fileName);
+        return !downloadError && fileData ? fileData.text() : null;
+      };
+      const saveReprint = (text: string, fileName: string) => {
+        const content = compactTicket(text.replace(/\x0C/g, '')) + '\n\x0C';
+        const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileName.endsWith('_ffd.txt') ? `Reimpresion_${fileName}` : `Reimpresion_${fileName.replace('.txt', '_ffd.txt')}`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        window.URL.revokeObjectURL(url);
+      };
 
-        if (!downloadError && fileData) {
-          // Ticket found in storage - download it
-          const ticketContent = compactTicket(await fileData.text());
-          
-          // Create download link
-          const blob = new Blob([ticketContent], { type: 'text/plain;charset=utf-8' });
-          const url = window.URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = url;
-          const reprintName = fileName.endsWith('_ffd.txt') ? `Reimpresion_${fileName}` : `Reimpresion_${fileName.replace('.txt', '_ffd.txt')}`;
-          a.download = reprintName;
-          document.body.appendChild(a);
-          a.click();
-          document.body.removeChild(a);
-          window.URL.revokeObjectURL(url);
+      let ticketFound = false;
 
-          console.log('✅ Ticket reimpreso desde Storage:', fileName);
-          ticketFound = true;
-          break; // Stop after first ticket found
+      const creditFiles = [`Ticket_Credito_Cliente_${order.id}.txt`, `Ticket_Credito_Caja_${order.id}.txt`];
+      const creditTexts = await Promise.all(creditFiles.map(downloadStored));
+      creditTexts.forEach((text, index) => {
+        if (!text) return;
+        ticketFound = true;
+        if (index === 0 || !creditTexts[0]) saveReprint(text, creditFiles[index]);
+        else setTimeout(() => saveReprint(text, creditFiles[index]), 2000);
+      });
+
+      if (!ticketFound) {
+        for (const fileName of [`Ticket_${order.id}.txt`, `PreTicket_${order.id}.txt`]) {
+          const text = await downloadStored(fileName);
+          if (text) {
+            saveReprint(text, fileName);
+            ticketFound = true;
+            break;
+          }
         }
       }
 

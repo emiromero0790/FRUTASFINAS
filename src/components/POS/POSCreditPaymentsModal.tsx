@@ -6,9 +6,9 @@ import { formatDateMX } from '../../utils/timezone';
 import { newId, saleFolio } from '../../utils/ids';
 import { getMexicoCityDateString } from '../../utils/timezone';
 import { allocateByMethod, splitTender } from '../../utils/paymentSplit';
+import { abonoTicketText } from '../../utils/abonoTicket';
 import { addToRegister, insertCashIncome } from '../../utils/cashIncome';
 import { registerBankMovement } from '../../utils/bankMovement';
-import { compactTicket, centerText } from '../../utils/ticketItems';
 import { matchesSearchWords } from '../../utils/textSearch';
 import { fetchAll } from '../../utils/fetchAll';
 import {
@@ -880,81 +880,36 @@ export function POSCreditPaymentsModal({ onClose, onPaymentProcessed }: POSCredi
   const printCreditPaymentReceipt = async () => {
     const tarjetasTotal = paymentData.tarjetas.reduce((sum, t) => sum + t.importe, 0);
     
-    // Get paid sales and remaining sales
+    // Ventas abonadas
     const paidSales = saleSelections.filter(s => s.selected && s.amount_to_pay > 0);
-    const unpaidSales = saleSelections.filter(s => !s.selected || s.amount_to_pay === 0);
-    const remainingBalance = selectedClient ? Math.max(0, selectedClient.total_debt - totalToPay) : 0;
-    
+
     // Generate reference number
     const refNumber = `ABN-${saleFolio(operationId.current)}`;
-    
-    // Get bank account names for transfer/cheque
-    const transferAccount = paymentData.transferencia.cuenta_receptora_id 
-      ? bankAccounts.find(b => b.id === paymentData.transferencia.cuenta_receptora_id)
-      : null;
-    const chequeAccount = paymentData.cheque.cuenta_receptora_id
-      ? bankAccounts.find(b => b.id === paymentData.cheque.cuenta_receptora_id)
-      : null;
 
-    // Generate ticket content
-    const ticketContent = compactTicket(`
-${centerText('COMPROBANTE DE ABONO A CREDITO')}
-================================================
-Ref: ${refNumber}
-Fecha: ${formatDateMX(new Date())}
-Hora: ${new Date().toLocaleTimeString('es-MX')}
-================================================
-CLIENTE: ${selectedClient?.client_name}
-================================================
-
-DEUDAS PAGADAS:
-FOLIO     ANTERIOR    PAGO     SALDO
-------------------------------------
-${paidSales.map((sale) => {
-  const folio = `#${sale.sale_id.slice(-6).toUpperCase()}`.padEnd(9);
-  const anterior = sale.original_balance.toFixed(2).padStart(9);
-  const pago = sale.amount_to_pay.toFixed(2).padStart(9);
-  const saldo = Math.max(0, sale.original_balance - sale.amount_to_pay).toFixed(2).padStart(8);
-  return `${folio} ${anterior} ${pago} ${saldo}`;
-}).join('\n')}
-
-------------------------------------------------
-TOTAL ABONADO: $${totalToPay.toFixed(2)}
-------------------------------------------------
-
-DESGLOSE DE PAGO:
-${paymentData.efectivo > 0 ? `  Efectivo: $${paymentData.efectivo.toFixed(2)}` : ''}
-${tarjetasTotal > 0 ? `  Tarjeta: $${tarjetasTotal.toFixed(2)}` : ''}
-${paymentData.cheque.monto > 0 ? `  Cheque: $${paymentData.cheque.monto.toFixed(2)}
-     Banco Emisor: ${paymentData.cheque.banco_emisor || 'N/A'}
-     Cta. Pago: ${paymentData.cheque.numero_cuenta_pago || 'N/A'}
-     Cta. Receptora: ${chequeAccount ? `${chequeAccount.banco} - ${chequeAccount.numero_cuenta}` : 'N/A'}` : ''}
-${paymentData.transferencia.monto > 0 ? `  Transferencia: $${paymentData.transferencia.monto.toFixed(2)}
-     Banco Emisor: ${paymentData.transferencia.banco_emisor || 'N/A'}
-     Cta. Receptora: ${transferAccount ? `${transferAccount.banco} - ${transferAccount.numero_cuenta}` : 'N/A'}` : ''}
-${totalValesSeleccionados > 0 ? `  Vales (${selectedVales.length}): $${totalValesSeleccionados.toFixed(2)}` : ''}
-${totalAnticiposSeleccionados > 0 ? `  Anticipos (${selectedAnticipos.length}): $${totalAnticiposSeleccionados.toFixed(2)}` : ''}
-${cambio > 0 ? `  Cambio (efectivo): $${cambio.toFixed(2)}` : ''}
-${tender.valeRemaining > 0 ? `  Saldo restante del vale: $${tender.valeRemaining.toFixed(2)} (no se entrega en efectivo)` : ''}
-${unpaidSales.length > 0 ? `
-DEUDAS PENDIENTES:
-FOLIO           DEBE
---------------------
-${unpaidSales.filter(s => s.original_balance > 0).map((sale) => {
-  const folio = `#${sale.sale_id.slice(-6).toUpperCase()}`.padEnd(12);
-  const debe = sale.original_balance.toFixed(2).padStart(8);
-  return `${folio} ${debe}`;
-}).join('\n')}
-` : ''}
-================================================
-SALDO TOTAL PENDIENTE: $${remainingBalance.toFixed(2)}
-================================================
-
-Atendio: ${user?.name || 'Usuario POS'}
-
-         SISTEMA ERP DURAN
-        ${new Date().toLocaleString('es-MX')}
-`.trim());
+    // Ticket con lo esencial: folio, anterior, pago, saldo y con qué pagó.
+    const ticketContent = abonoTicketText({
+      cajero: user?.name || 'POS',
+      fecha: formatDateMX(new Date()),
+      hora: new Date().toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' }),
+      cliente: selectedClient?.client_name || '',
+      referencia: refNumber,
+      rows: paidSales.map(sale => ({
+        folio: sale.sale_id.slice(-6),
+        anterior: sale.original_balance,
+        pago: sale.amount_to_pay
+      })),
+      pagos: [
+        ['SU PAGO EFECTIVO', paymentData.efectivo],
+        ['SU PAGO TARJETA', tarjetasTotal],
+        ['SU PAGO TRANSFERENCIA', paymentData.transferencia.monto],
+        ['SU PAGO CHEQUE', paymentData.cheque.monto],
+        ['VALE', tender.valeApplied],
+        ['ANTICIPO', totalAnticiposSeleccionados],
+        ['DESCUENTO', paymentData.descuento.monto]
+      ],
+      cambio,
+      saldoVale: tender.valeRemaining
+    });
 
     // Download as .txt file ending with ffd
     const blob = new Blob([ticketContent + '\n\x0C'], { type: 'text/plain' });
