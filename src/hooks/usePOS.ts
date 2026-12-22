@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { supabase } from '../lib/supabase';
 import { POSProduct, POSOrder, POSOrderItem, CashRegister, POSClient } from '../types/pos';
 import { useAuth } from '../context/AuthContext';
@@ -12,6 +12,7 @@ import { mergeByProduct, quantityInOrder } from '../utils/orderLines';
 import { boxesFollowQuantity, boxesForQuantity } from '../utils/boxItems';
 import { resolvePriceLevel } from '../utils/priceLevel';
 import { orderProductIds, missingProductNames, missingProductsMessage } from '../utils/missingProducts';
+import { changedSince, latestTimestamp, mergeById, mergeRecent } from '../utils/incrementalSync';
 
 /** Datos del pedido que se guardan solo si la base de datos ya tiene las columnas. */
 const orderExtras = (order: Partial<POSOrder>) => ({
@@ -26,6 +27,107 @@ const orderExtras = (order: Partial<POSOrder>) => ({
 const availableFor = (order: POSOrder, product: POSProduct): number =>
   product.stock + (order.edit_of?.returns?.[product.id] || 0);
 
+const PRODUCT_COLUMNS = 'id, name, code, line, subline, unit, stock, cost, price1, price2, price3, price4, price5, tara, status, updated_at';
+
+const toPOSProduct = (product: any): POSProduct => ({
+  id: product.id,
+  name: product.name,
+  code: product.code,
+  line: product.line,
+  subline: product.subline,
+  unit: product.unit,
+  stock: Number(product.stock) || 0,
+  cost: product.cost != null ? Number(product.cost) : undefined,
+  prices: {
+    price1: product.price1 || 0,
+    price2: product.price2 || (product.price1 || 0) * 1.1,
+    price3: product.price3 || (product.price1 || 0) * 1.2,
+    price4: product.price4 || (product.price1 || 0) * 1.3,
+    price5: product.price5 || (product.price1 || 0) * 1.4,
+  },
+  status: product.status,
+  tara: product.tara || false
+});
+
+const toPOSClient = (client: any): POSClient => ({
+  id: client.id,
+  name: client.name,
+  rfc: client.rfc,
+  credit_limit: Number(client.credit_limit) || 0,
+  balance: Number(client.balance) || 0,
+  default_price_level: client.default_price_level || 1,
+  zone: client.zone,
+  address: client.address || '',
+  email: client.email || ''
+});
+
+const ORDER_SELECT = `
+          *,
+          sale_items (
+            *,
+            products ( price1, price2, price3, price4, price5 )
+          ),
+          payments (
+            id,
+            amount,
+            payment_method,
+            reference,
+            date,
+            created_at
+          ),
+          users:created_by (
+            id,
+            name,
+            email
+          )
+        `;
+
+const toPOSOrder = (sale: any): POSOrder => ({
+  id: sale.id,
+  client_id: sale.client_id,
+  client_name: sale.client_name,
+  date: sale.date,
+  items: sale.sale_items.map((item: any) => {
+    const prices = item.products ? [item.products.price1, item.products.price2, item.products.price3, item.products.price4, item.products.price5] : [];
+    return {
+      id: item.id,
+      product_id: item.product_id,
+      product_name: item.product_name,
+      product_code: '',
+      quantity: item.quantity,
+      price_level: resolvePriceLevel(item.price, prices, item.price_level) ?? 1,
+      unit_price: item.price,
+      total: item.total,
+      ...(Number(item.tara) > 0 ? { tara: Number(item.tara) } : {}),
+      ...(Number(item.cajas) > 0 ? { cajas: Number(item.cajas) } : {})
+    };
+  }),
+  subtotal: Number(sale.total || 0),
+  discount_total: 0,
+  // total = lo que falta cobrar; sale_total = importe de la venta.
+  total: sale.remaining_balance || sale.total,
+  sale_total: Number(sale.total || 0),
+  amount_paid: Number(sale.amount_paid || 0),
+  remaining_balance: Number(sale.remaining_balance || 0),
+  status: sale.status,
+  is_credit: sale.status === 'pending' && Number(sale.remaining_balance || 0) > 0,
+  ...orderExtras(sale),
+  is_invoice: false,
+  is_quote: false,
+  is_external: false,
+  created_by: sale.created_by,
+  created_by_name: sale.users?.name || sale.users?.email || 'Usuario',
+  created_at: sale.created_at,
+  payments: sale.payments || []
+});
+
+/** Ventas más recientes que se vuelven a pedir cuando algo cambia. La lista
+ *  completa solo se baja al abrir el punto de venta y la ventana de pedidos. */
+const RECENT_ORDERS = 30;
+
+const byName = (a: { name: string }, b: { name: string }) =>
+  String(a.name || '').localeCompare(String(b.name || ''), 'es');
+
 export function usePOS() {
   const { user } = useAuth();
   const [products, setProducts] = useState<POSProduct[]>([]);
@@ -36,6 +138,18 @@ export function usePOS() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [productPriceOverrides, setProductPriceOverrides] = useState<Record<string, { price1?: number; price2?: number; price3?: number; price4?: number; price5?: number }>>({});
+
+  // Para bajar solo lo que cambió: lo que ya se tiene, la fecha más reciente
+  // que se vio y un contador que invalida una carga parcial si empezó una completa.
+  const productsRef = useRef<POSProduct[]>([]);
+  const productsSeenRef = useRef<string | null>(null);
+  const productsLoadRef = useRef(0);
+  const clientsRef = useRef<POSClient[]>([]);
+  const clientsSeenRef = useRef<string | null>(null);
+  const clientsLoadRef = useRef(0);
+  const ordersRef = useRef<POSOrder[]>([]);
+  const ordersLoadRef = useRef(0);
+  const fullOrdersLoadedRef = useRef(false);
 
   // Check for existing open cash register on component mount
   const checkExistingCashRegister = async () => {
@@ -64,6 +178,20 @@ export function usePOS() {
     await Promise.all([fetchProducts(), fetchClients(), fetchOrders()]);
   };
 
+  /**
+   * Actualiza solo lo que cambió. `tables` dice qué cambió ('products',
+   * 'clients', 'sales'); sin nada se revisan las tres. Con `fullOrders` se
+   * baja la lista completa de ventas (ventana de pedidos abierta).
+   */
+  const refreshChanged = async (tables?: string[], options: { fullOrders?: boolean } = {}) => {
+    const all = !tables || tables.length === 0;
+    const tasks: Promise<unknown>[] = [];
+    if (all || tables.includes('products')) tasks.push(refreshChangedProducts());
+    if (all || tables.includes('clients')) tasks.push(refreshChangedClients());
+    if (all || tables.includes('sales')) tasks.push(options.fullOrders ? fetchOrders() : refreshRecentOrders());
+    await Promise.all(tasks);
+  };
+
   // Update product prices temporarily
   const updateProductPrices = (productId: string, prices: { price1?: number; price2?: number; price3?: number; price4?: number; price5?: number }) => {
     setProductPriceOverrides(prev => ({
@@ -82,6 +210,7 @@ export function usePOS() {
   };
   // Fetch products with 5 price levels
   const fetchProducts = async () => {
+    const load = ++productsLoadRef.current;
     try {
       const PAGE_SIZE = 1000;
       let allPosRaw: any[] = [];
@@ -93,7 +222,7 @@ export function usePOS() {
         const to = from + PAGE_SIZE - 1;
         const { data: pageData, error: pageError } = await supabase
           .from('products')
-          .select('id, name, code, line, subline, unit, stock, cost, price1, price2, price3, price4, price5, tara, status')
+          .select(PRODUCT_COLUMNS)
           .eq('status', 'active')
           .order('name')
           .range(from, to);
@@ -103,63 +232,95 @@ export function usePOS() {
         posPage++;
       }
 
-      const data = allPosRaw;
-      const posProducts: POSProduct[] = data.map(product => ({
-        id: product.id,
-        name: product.name,
-        code: product.code,
-        line: product.line,
-        subline: product.subline,
-        unit: product.unit,
-        stock: Number(product.stock) || 0,
-        cost: product.cost != null ? Number(product.cost) : undefined,
-        prices: {
-          price1: product.price1 || 0,
-          price2: product.price2 || (product.price1 || 0) * 1.1,
-          price3: product.price3 || (product.price1 || 0) * 1.2,
-          price4: product.price4 || (product.price1 || 0) * 1.3,
-          price5: product.price5 || (product.price1 || 0) * 1.4,
-        },
-        status: product.status,
-        tara: product.tara || false
-      }));
-
+      if (load !== productsLoadRef.current) return;
+      const posProducts: POSProduct[] = allPosRaw.map(toPOSProduct);
+      productsSeenRef.current = latestTimestamp(allPosRaw, productsSeenRef.current);
+      productsRef.current = posProducts;
       setProducts(posProducts);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Error fetching products');
     }
   };
 
+  // Solo los productos que cambiaron desde la última vez (existencias, precios,
+  // altas y bajas). Si algo no cuadra se baja el catálogo completo.
+  const refreshChangedProducts = async () => {
+    const since = changedSince(productsSeenRef.current);
+    if (!since || productsRef.current.length === 0) return fetchProducts();
+    const load = productsLoadRef.current;
+    try {
+      const [changed, active] = await Promise.all([
+        supabase
+          .from('products')
+          .select(PRODUCT_COLUMNS)
+          .gte('updated_at', since)
+          .order('updated_at', { ascending: false })
+          .limit(1000),
+        supabase
+          .from('products')
+          .select('id', { count: 'exact', head: true })
+          .eq('status', 'active')
+      ]);
+      if (changed.error) throw changed.error;
+      if (active.error) throw active.error;
+      if (load !== productsLoadRef.current) return;
+      const rows = changed.data || [];
+      if (rows.length >= 1000) return fetchProducts();
+      const merged = mergeById(productsRef.current, rows.map(toPOSProduct), p => p.status === 'active', byName);
+      productsSeenRef.current = latestTimestamp(rows, productsSeenRef.current);
+      if (active.count != null && active.count !== merged.length) return fetchProducts();
+      productsRef.current = merged;
+      setProducts(merged);
+    } catch (err) {
+      console.warn('No se pudieron revisar los productos que cambiaron:', err);
+    }
+  };
+
   // Fetch clients
   const fetchClients = async () => {
+    const load = ++clientsLoadRef.current;
     try {
-      console.log('Fetching clients for POS...');
       const { data, error } = await supabase
         .from('clients')
         .select('*')
         .order('name');
 
       if (error) throw error;
-      
-      console.log('Raw client data from database:', data);
+      if (load !== clientsLoadRef.current) return;
 
-      const posClients: POSClient[] = data.map(client => ({
-        id: client.id,
-        name: client.name,
-        rfc: client.rfc,
-        credit_limit: Number(client.credit_limit) || 0,
-        balance: Number(client.balance) || 0,
-        default_price_level: client.default_price_level || 1,
-        zone: client.zone,
-        address: client.address || '',
-        email: client.email || ''
-      }));
-
-      console.log('Formatted POS clients:', posClients);
+      const posClients: POSClient[] = (data || []).map(toPOSClient);
+      clientsSeenRef.current = latestTimestamp(data, clientsSeenRef.current);
+      clientsRef.current = posClients;
       setClients(posClients);
     } catch (err) {
       console.error('Error in fetchClients:', err);
       setError(err instanceof Error ? err.message : 'Error fetching clients');
+    }
+  };
+
+  // Solo los clientes que cambiaron (saldo, datos, altas). Si el total no
+  // cuadra (se borró alguno) se baja la lista completa.
+  const refreshChangedClients = async () => {
+    const since = changedSince(clientsSeenRef.current);
+    if (!since || clientsRef.current.length === 0) return fetchClients();
+    const load = clientsLoadRef.current;
+    try {
+      const [changed, total] = await Promise.all([
+        supabase.from('clients').select('*').gte('updated_at', since).limit(1000),
+        supabase.from('clients').select('id', { count: 'exact', head: true })
+      ]);
+      if (changed.error) throw changed.error;
+      if (total.error) throw total.error;
+      if (load !== clientsLoadRef.current) return;
+      const rows = changed.data || [];
+      if (rows.length >= 1000) return fetchClients();
+      const merged = mergeById(clientsRef.current, rows.map(toPOSClient), () => true, byName);
+      clientsSeenRef.current = latestTimestamp(rows, clientsSeenRef.current);
+      if (total.count != null && total.count !== merged.length) return fetchClients();
+      clientsRef.current = merged;
+      setClients(merged);
+    } catch (err) {
+      console.warn('No se pudieron revisar los clientes que cambiaron:', err);
     }
   };
 
@@ -1408,9 +1569,8 @@ export function usePOS() {
         return { newAmountPaid, newRemainingBalance, newStatus };
         }
 
-      // Refresh products to update stock immediately in UI
-      await fetchProducts();
-      await fetchOrders();
+      // Refresh products to update stock immediately in UI (solo lo que cambió)
+      await Promise.all([refreshChangedProducts(), refreshRecentOrders()]);
       
       // Trigger automatic sync
       if (window.triggerSync) {
@@ -1427,75 +1587,43 @@ export function usePOS() {
 
   // Fetch orders
   const fetchOrders = async () => {
+    const load = ++ordersLoadRef.current;
     try {
       const { data, error } = await supabase
         .from('sales')
-        .select(`
-          *,
-          sale_items (
-            *,
-            products ( price1, price2, price3, price4, price5 )
-          ),
-          payments (
-            id,
-            amount,
-            payment_method,
-            reference,
-            date,
-            created_at
-          ),
-          users:created_by (
-            id,
-            name,
-            email
-          )
-        `)
+        .select(ORDER_SELECT)
         .order('created_at', { ascending: false });
 
       if (error) throw error;
+      if (load !== ordersLoadRef.current) return;
 
-      const posOrders: POSOrder[] = data.map(sale => ({
-        id: sale.id,
-        client_id: sale.client_id,
-        client_name: sale.client_name,
-        date: sale.date,
-        items: sale.sale_items.map((item: any) => {
-          const prices = item.products ? [item.products.price1, item.products.price2, item.products.price3, item.products.price4, item.products.price5] : [];
-          return {
-            id: item.id,
-            product_id: item.product_id,
-            product_name: item.product_name,
-            product_code: '',
-            quantity: item.quantity,
-            price_level: resolvePriceLevel(item.price, prices, item.price_level) ?? 1,
-            unit_price: item.price,
-            total: item.total,
-            ...(Number(item.tara) > 0 ? { tara: Number(item.tara) } : {}),
-            ...(Number(item.cajas) > 0 ? { cajas: Number(item.cajas) } : {})
-          };
-        }),
-        subtotal: Number(sale.total || 0),
-        discount_total: 0,
-        // total = lo que falta cobrar; sale_total = importe de la venta.
-        total: sale.remaining_balance || sale.total,
-        sale_total: Number(sale.total || 0),
-        amount_paid: Number(sale.amount_paid || 0),
-        remaining_balance: Number(sale.remaining_balance || 0),
-        status: sale.status,
-        is_credit: sale.status === 'pending' && Number(sale.remaining_balance || 0) > 0,
-        ...orderExtras(sale),
-        is_invoice: false,
-        is_quote: false,
-        is_external: false,
-        created_by: sale.created_by,
-        created_by_name: sale.users?.name || sale.users?.email || 'Usuario',
-        created_at: sale.created_at,
-        payments: sale.payments || []
-      }));
-
+      const posOrders: POSOrder[] = (data || []).map(toPOSOrder);
+      ordersRef.current = posOrders;
+      fullOrdersLoadedRef.current = true;
       setOrders(posOrders);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Error fetching orders');
+    }
+  };
+
+  // Solo las ventas más recientes: alcanza para el último pedido y lo que se
+  // acaba de cobrar, editar o cancelar en cualquier caja.
+  const refreshRecentOrders = async () => {
+    if (!fullOrdersLoadedRef.current) return fetchOrders();
+    const load = ordersLoadRef.current;
+    try {
+      const { data, error } = await supabase
+        .from('sales')
+        .select(ORDER_SELECT)
+        .order('created_at', { ascending: false })
+        .limit(RECENT_ORDERS);
+      if (error) throw error;
+      if (load !== ordersLoadRef.current) return;
+      const merged = mergeRecent(ordersRef.current, (data || []).map(toPOSOrder), RECENT_ORDERS);
+      ordersRef.current = merged;
+      setOrders(merged);
+    } catch (err) {
+      console.warn('No se pudieron revisar las ventas recientes:', err);
     }
   };
 
@@ -1595,8 +1723,8 @@ export function usePOS() {
         },
         (payload: any) => {
           console.log('Product change detected:', payload);
-          // Refresh products when any change occurs
-          fetchProducts();
+          // Solo los productos que cambiaron, no el catálogo completo.
+          refreshChangedProducts();
         }
       )
       .subscribe();
@@ -1627,6 +1755,7 @@ export function usePOS() {
     updateProductPrices,
     getEffectivePrice,
     refetch: refreshAllData,
+    refreshChanged,
     processPayment,
     processOfflineSale
   };

@@ -36,10 +36,10 @@ export function Header() {
         console.warn('Could not fetch database notifications (table may not exist):', dbError);
       }
 
-      // Obtener productos con stock bajo
-      const { data: products, error: productsError } = await supabase
+      // Obtener productos con stock bajo (solo cuántos son, sin bajar la lista)
+      const { count: lowStockCount, error: productsError } = await supabase
         .from('products')
-        .select('*')
+        .select('id', { count: 'exact', head: true })
         .lt('stock', 20)
         .eq('status', 'active');
 
@@ -48,7 +48,7 @@ export function Header() {
       // Obtener ventas pendientes
       const { data: sales, error: salesError } = await supabase
         .from('sales')
-        .select('*')
+        .select('total')
         .eq('status', 'pending');
 
       if (salesError) throw salesError;
@@ -71,11 +71,11 @@ export function Header() {
       }
 
       // Notificaciones de stock bajo
-      if (products && products.length > 0) {
+      if (lowStockCount && lowStockCount > 0) {
         newNotifications.push({
           id: 'stock-low',
           title: 'Stock Bajo',
-          message: `${products.length} productos con stock menor a 20 unidades`,
+          message: `${lowStockCount} productos con stock menor a 20 unidades`,
           type: 'warning',
           date: new Date().toISOString(),
           read: false

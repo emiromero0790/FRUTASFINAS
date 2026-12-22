@@ -92,6 +92,7 @@ export function POSLayout() {
     updateProductPrices,
     getEffectivePrice,
     refetch,
+    refreshChanged,
     processPayment
   } = usePOS();
 
@@ -108,10 +109,10 @@ export function POSLayout() {
   useEffect(() => {
     const unregister = registerSyncCallback(() => {
       console.log('🔄 Sincronización completada - refrescando productos...');
-      refetch();
+      refreshChanged();
     });
     return unregister;
-  }, [registerSyncCallback, refetch]);
+  }, [registerSyncCallback, refreshChanged]);
 
   // Also watch for sync status changes to auto-refetch when sync finishes
   const prevSyncingRef = useRef(syncStatus.isSyncing);
@@ -119,10 +120,10 @@ export function POSLayout() {
     // When isSyncing goes from true to false, refetch products
     if (prevSyncingRef.current === true && syncStatus.isSyncing === false) {
       console.log('🔄 Sincronización automática completada - refrescando productos...');
-      refetch();
+      refreshChanged();
     }
     prevSyncingRef.current = syncStatus.isSyncing;
-  }, [syncStatus.isSyncing, refetch]);
+  }, [syncStatus.isSyncing, refreshChanged]);
 
   const {
     tabs,
@@ -167,6 +168,8 @@ export function POSLayout() {
   const [selectedPriceLevel, setSelectedPriceLevel] = useState<1 | 2 | 3 | 4 | 5>(1);
   const [showPaymentModal, setShowPaymentModal] = useState(false);
   const [showOrdersModal, setShowOrdersModal] = useState(false);
+  const showOrdersModalRef = useRef(false);
+  showOrdersModalRef.current = showOrdersModal;
   const [showCashModal, setShowCashModal] = useState(false);
   const [showTaraModal, setShowTaraModal] = useState(false);
   // Renglón del pedido cuya tara se está revisando con el botón de tara.
@@ -247,9 +250,10 @@ export function POSLayout() {
     };
   }, []);
 
-  // Auto-sync for real-time updates
+  // Auto-sync for real-time updates: solo se baja lo que cambió. Con la
+  // ventana de pedidos abierta, la lista de ventas se baja completa.
   useAutoSync({
-    onDataUpdate: refetch,
+    onDataUpdate: changed => refreshChanged(changed, { fullOrders: showOrdersModalRef.current }),
     interval: 5000, // 5 seconds for real-time feel
     tables: ['sales', 'products', 'clients']
   });
@@ -1274,7 +1278,7 @@ ${centerText('SISTEMA ERP DURAN')}
     <div className="h-screen bg-gray-50 text-gray-900 overflow-hidden flex flex-col">
       {/* Menu Bar */}
       <POSMenuBar
-        onOpenOrders={() => { refetch(); setShowOrdersModal(true); }}
+        onOpenOrders={() => { refreshChanged(undefined, { fullOrders: true }); setShowOrdersModal(true); }}
         onOpenCash={() => {
           if (!isOnline) {
             setShowOfflineWarningModal(true);
@@ -1357,7 +1361,7 @@ ${centerText('SISTEMA ERP DURAN')}
             activeTabId={activeTabId}
             onCancel={handleCancelOrder}
             clients={clients}
-            onRefreshData={refetch}
+            onRefreshData={() => refreshChanged()}
             products={products}
             onUpdateOrder={updateActiveOrder}
             isOnline={isOnline}
@@ -1429,7 +1433,7 @@ ${centerText('SISTEMA ERP DURAN')}
             // Just view the order details, don't edit
           }}
           onEditOrder={handleEditOrder}
-          onOrderDeleted={refetch}
+          onOrderDeleted={() => refreshChanged(undefined, { fullOrders: true })}
           onFullEditSale={handleFullEditSale}
           cashRegisterId={cashRegister?.id}
         />
@@ -1570,7 +1574,7 @@ ${centerText('SISTEMA ERP DURAN')}
       {showCreditPaymentsModal && (
         <POSCreditPaymentsModal
           onClose={() => setShowCreditPaymentsModal(false)}
-          onPaymentProcessed={refetch}
+          onPaymentProcessed={() => refreshChanged()}
         />
       )}
 

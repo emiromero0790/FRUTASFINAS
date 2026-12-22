@@ -2,7 +2,6 @@ import React, { createContext, useContext, useState, ReactNode } from 'react';
 import { User } from '../types';
 import { supabase, signInWithEmail, signOut, getCurrentUser, PAGE_SYSTEM } from '../lib/supabase';
 import { markLoggedIn, markLoggedOut, wasLoggedIn } from '../utils/appSystem';
-import { useAutoSync } from '../hooks/useAutoSync';
 import { Database } from '../types/database';
 import { saveOfflineSession, getOfflineSession, clearOfflineSession } from '../db/indexeddb';
 import { syncClientsToOffline } from '../utils/sync';
@@ -41,16 +40,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   // Mientras se recupera una sesión abierta al recargar la página.
   const [restoring, setRestoring] = useState(true);
-
-  // Auto-sync for user-related data
-  useAutoSync({
-    onDataUpdate: () => {
-      // Refresh user data if needed
-      console.log('User data sync triggered');
-    },
-    interval: 10000, // 10 seconds
-    tables: ['users']
-  });
 
   const login = async (email: string, password: string): Promise<boolean> => {
     try {
