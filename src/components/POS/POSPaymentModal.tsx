@@ -5,7 +5,6 @@ import { X, CreditCard, DollarSign, Smartphone, Calculator, AlertTriangle, Lock,
 import { POSOrder, POSClient, PaymentBreakdown } from '../../types/pos';
 
 import { supabase } from '../../lib/supabase';
-import { useProducts } from '../../hooks/useProducts';
 import { useAuth } from '../../context/AuthContext';
 import { PermissionModal } from '../Common/PermissionModal';
 import { useOnlineStatus } from '../../context/OnlineStatusContext';
@@ -16,6 +15,7 @@ import { ticketItemsText, wrapText, TICKET_WIDTH, compactTicket, centerText } fr
 import { mergeByProduct } from '../../utils/orderLines';
 import { shouldChargeOnEnter, paymentCoversAmount } from '../../utils/enterToCharge';
 import { money } from '../../utils/money';
+import { findStockIssues, stockLookup } from '../../utils/stockCheck';
 
 
 
@@ -67,6 +67,9 @@ interface POSPaymentModalProps {
   onProcessPayment?: (orderId: string, paymentData: any) => Promise<any>;
   beforeProcessPayment?: () => Promise<boolean>;
 
+  /** Existencias que ya tiene la caja; se usan si no se puede leer la base al cobrar. */
+  products?: Array<{ id: string; stock: number }>;
+
 }
 
 
@@ -100,8 +103,7 @@ function printTicketDownloads(downloads: TicketDownload[]) {
   }
 }
 
-export function POSPaymentModal({order, client, onClose, onConfirm, onProcessPayment, beforeProcessPayment }: POSPaymentModalProps) {
-  const { products } = useProducts();
+export function POSPaymentModal({order, client, onClose, onConfirm, onProcessPayment, beforeProcessPayment, products = [] }: POSPaymentModalProps) {
   const { user, hasPermission } = useAuth();
 
   const [paymentMethod, setPaymentMethod] = useState<'cash' | 'card' | 'transfer' | 'credit' | 'mixed' | 'vales' | 'anticipo'>('cash');
@@ -840,23 +842,36 @@ export function POSPaymentModal({order, client, onClose, onConfirm, onProcessPay
     validateStockBeforePayment();
   };
 
+  /** Existencia real en la base, justo al cobrar, solo de los productos del
+   *  pedido. null si no hay internet o tarda: entonces se usa la de la caja. */
+  const fetchCurrentStock = async (productIds: string[]): Promise<Map<string, number> | null> => {
+    if (productIds.length === 0 || !navigator.onLine) return null;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 4000);
+    try {
+      const { data, error } = await supabase
+        .from('products')
+        .select('id, stock')
+        .in('id', productIds)
+        .abortSignal(controller.signal);
+      if (error) throw error;
+      return new Map((data || []).map((row: { id: string; stock: number | string }) => [row.id, Number(row.stock) || 0]));
+    } catch (err) {
+      console.warn('No se pudo leer la existencia actual; se usa la de la caja:', err);
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+
   const validateStockBeforePayment = async () => {
     try {
-      const issues: Array<{product_name: string, required: number, available: number}> = [];
-      
       // Check stock for each product in the order (sumando sus renglones)
-      for (const item of mergeByProduct(order.items)) {
-        const product = products.find(p => p.id === item.product_id);
-        // Al editar una venta, lo de la venta original regresa al inventario al cobrar.
-        const available = product ? product.stock + (order.edit_of?.returns?.[product.id] || 0) : 0;
-        if (product && item.quantity > available) {
-          issues.push({
-            product_name: item.product_name,
-            required: item.quantity,
-            available
-          });
-        }
-      }
+      const items = mergeByProduct(order.items);
+      const ids = Array.from(new Set(items.map(item => item.product_id).filter((id): id is string => !!id)));
+      const current = await fetchCurrentStock(ids);
+      // Al editar una venta, lo de la venta original regresa al inventario al cobrar.
+      const issues = findStockIssues(items, stockLookup(current, products), order.edit_of?.returns || {});
       
       if (issues.length > 0) {
         setStockIssues(issues);

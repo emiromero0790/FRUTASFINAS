@@ -1409,6 +1409,7 @@ ${centerText('SISTEMA ERP DURAN')}
           order={currentOrder}
           client={selectedClient}
           beforeProcessPayment={ensureActiveOrderLock}
+          products={products}
           onClose={() => setShowPaymentModal(false)}
           onConfirm={(paymentData) => {
             // El límite de crédito ya lo revisó la ventana de cobro (con contraseña de
