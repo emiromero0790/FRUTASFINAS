@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { POSOrder, POSOrderItem, POSClient } from '../types/pos';
 import { useAuth } from '../context/AuthContext';
 import { useOrderLocks } from './useOrderLocks';
-import { usePOS } from './usePOS';
+import { newPOSOrder } from '../utils/posOrders';
 
 interface OrderTab {
   id: string;
@@ -18,7 +18,13 @@ interface OrderTab {
 export function usePOSTabs() {
   const { user } = useAuth();
   const { createLock, releaseLock, extendLock } = useOrderLocks();
-  const { saveOrder, initializeOrder } = usePOS();
+  // Antes se abría aquí una segunda copia completa del punto de venta (que
+  // volvía a bajar catálogo, clientes y ventas) solo para crear pedidos nuevos.
+  const initializeOrder = useCallback(
+    (clientName: string = 'Cliente General', clientId: string | null = null) =>
+      newPOSOrder(user?.id, clientName, clientId),
+    [user?.id]
+  );
   
   const [tabs, setTabs] = useState<OrderTab[]>([]);
   const [activeTabId, setActiveTabId] = useState<string>('');

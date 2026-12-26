@@ -10,6 +10,8 @@ import { removeSale } from '../../utils/saleRemoval';
 import { askConfirm, confirmDialog } from '../Common/AppDialogs';
 import { ticketItemsText, parseTicketItemLines, compactTicket, centerText } from '../../utils/ticketItems';
 import { money } from '../../utils/money';
+import { ORDER_SELECT, toPOSOrder, fetchAllPages } from '../../utils/posOrders';
+import { olderOrdersRange, combineOrders } from '../../utils/ordersRange';
 
 type DateFilter = 'hoy' | 'semana' | 'mes' | 'todo' | 'rango';
 
@@ -21,11 +23,13 @@ interface POSOrdersModalProps {
   onOrderDeleted?: () => void;
   onFullEditSale?: (order: POSOrder) => void;
   cashRegisterId?: string;
+  /** La caja tiene las ventas desde este día (YYYY-MM-DD); las anteriores se piden aquí. */
+  ordersSince?: string;
 }
 
 type ViewMode = 'guardados' | 'todos' | 'canceladas';
 
-export function POSOrdersModal({ orders, onClose, onSelectOrder, onEditOrder, onOrderDeleted, onFullEditSale, cashRegisterId }: POSOrdersModalProps) {
+export function POSOrdersModal({ orders: cajaOrders, onClose, onSelectOrder, onEditOrder, onOrderDeleted: notifyOrderChanged, onFullEditSale, cashRegisterId, ordersSince }: POSOrdersModalProps) {
   const { user } = useAuth();
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('');
@@ -39,7 +43,8 @@ export function POSOrdersModal({ orders, onClose, onSelectOrder, onEditOrder, on
   const [orderToEdit, setOrderToEdit] = useState<POSOrder | null>(null);
   
   // Date filter states for "TODOS" view
-  const [dateFilter, setDateFilter] = useState<DateFilter>('todo');
+  // Abre en "Hoy": las ventas de días anteriores se piden solo si las escogen.
+  const [dateFilter, setDateFilter] = useState<DateFilter>('hoy');
   const [startDate, setStartDate] = useState<string>(getMexicoCityDateString());
   const [endDate, setEndDate] = useState<string>(getMexicoCityDateString());
 
@@ -55,6 +60,17 @@ export function POSOrdersModal({ orders, onClose, onSelectOrder, onEditOrder, on
   const [selectedOrderIdx, setSelectedOrderIdx] = useState(0);
   const ordersBodyRef = useRef<HTMLTableSectionElement>(null);
   const filteredOrdersRef = useRef<POSOrder[]>([]);
+
+  // Ventas de días anteriores: se piden a la base solo para el filtro escogido.
+  const [olderOrders, setOlderOrders] = useState<POSOrder[]>([]);
+  const [loadingOlder, setLoadingOlder] = useState(false);
+  const [olderError, setOlderError] = useState<string | null>(null);
+  const [olderReload, setOlderReload] = useState(0);
+  const olderLoadRef = useRef(0);
+  const onOrderDeleted = () => {
+    setOlderReload(n => n + 1);
+    if (notifyOrderChanged) notifyOrderChanged();
+  };
   
   // Helper function to get date range based on filter
   const getDateRange = (filter: DateFilter): { start: Date; end: Date } | null => {
@@ -87,6 +103,51 @@ export function POSOrdersModal({ orders, onClose, onSelectOrder, onEditOrder, on
         return null; // No date filter
     }
   };
+
+  const olderRange = viewMode === 'todos' && ordersSince
+    ? olderOrdersRange(getDateRange(dateFilter), ordersSince)
+    : null;
+  const olderKey = olderRange ? `${olderRange.from || ''}|${olderRange.to}` : '';
+
+  useEffect(() => {
+    const load = ++olderLoadRef.current;
+    if (!olderRange) {
+      setOlderOrders([]);
+      setOlderError(null);
+      setLoadingOlder(false);
+      return;
+    }
+    setLoadingOlder(true);
+    setOlderError(null);
+    // Espera un momento por si están escogiendo las fechas del rango.
+    const timer = setTimeout(async () => {
+      try {
+        const rows = await fetchAllPages<any>((from, to) => {
+          let query = supabase
+            .from('sales')
+            .select(ORDER_SELECT)
+            .lte('date', olderRange.to);
+          if (olderRange.from) query = query.gte('date', olderRange.from);
+          return query.order('created_at', { ascending: false }).range(from, to);
+        });
+        if (load !== olderLoadRef.current) return;
+        setOlderOrders(rows.map(toPOSOrder));
+      } catch (err) {
+        if (load !== olderLoadRef.current) return;
+        console.error('Error cargando ventas anteriores:', err);
+        setOlderOrders([]);
+        setOlderError(navigator.onLine
+          ? 'No se pudieron cargar las ventas de días anteriores. Intenta de nuevo.'
+          : 'Sin internet: solo se muestran las ventas de hoy.');
+      } finally {
+        if (load === olderLoadRef.current) setLoadingOlder(false);
+      }
+    }, 300);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [olderKey, olderReload]);
+
+  const orders = olderRange ? combineOrders(cajaOrders, olderOrders) : cajaOrders;
 
   useEffect(() => {
     if (selectedOrderDetail && showDetailModal) {
@@ -764,6 +825,8 @@ return (
           <div className="flex items-end">
             <div className="text-gray-600 text-xs sm:text-sm">
               Mostrando {filteredOrders.length} de {orders.length} pedidos
+              {loadingOlder && <span className="ml-2 text-blue-600">· Cargando ventas de días anteriores…</span>}
+              {olderError && <span className="ml-2 text-red-600">· {olderError}</span>}
             </div>
           </div>
         </div>

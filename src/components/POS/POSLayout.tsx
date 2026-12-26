@@ -79,6 +79,7 @@ export function POSLayout() {
     products,
     clients,
     orders,
+    ordersSince,
     cashRegister,
     loading,
     addItemToOrder,
@@ -1437,6 +1438,7 @@ ${centerText('SISTEMA ERP DURAN')}
           onOrderDeleted={() => refreshChanged(undefined, { fullOrders: true })}
           onFullEditSale={handleFullEditSale}
           cashRegisterId={cashRegister?.id}
+          ordersSince={ordersSince}
         />
       )}
 
