@@ -20,6 +20,10 @@ interface AutoSyncOptions {
  *
  * - No revisa mientras la ventana está oculta o minimizada; al volver a verla
  *   revisa de inmediato.
+ * - Sin internet no revisa (no hace falta una consulta de prueba: si la base no
+ *   responde, la revisión falla y se intenta en la siguiente vuelta). Al
+ *   regresar el internet revisa de inmediato y trae todo lo que cambió mientras
+ *   no hubo conexión.
  * - No empieza una revisión si la anterior no ha terminado (internet lento).
  */
 export function useAutoSync({ onDataUpdate, interval = 5000, tables: tablesProp = [] }: AutoSyncOptions) {
@@ -106,10 +110,11 @@ export function useAutoSync({ onDataUpdate, interval = 5000, tables: tablesProp 
       }
     };
 
-    // Al volver a ver la ventana se revisa de inmediato.
+    // Al volver a ver la ventana o al regresar el internet se revisa de inmediato.
     const onVisible = () => {
       if (document.visibilityState === 'visible') checkForUpdates();
     };
+    const onOnline = () => { checkForUpdates(); };
 
     // Initial check
     checkForUpdates();
@@ -117,12 +122,14 @@ export function useAutoSync({ onDataUpdate, interval = 5000, tables: tablesProp 
     // Set up interval
     intervalRef.current = setInterval(checkForUpdates, interval);
     document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('online', onOnline);
 
     return () => {
       if (intervalRef.current) {
         clearInterval(intervalRef.current);
       }
       document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('online', onOnline);
     };
   }, [interval, tables]);
 

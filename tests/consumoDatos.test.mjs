@@ -126,3 +126,10 @@ test('la campanita del ERP cuenta los productos con poca existencia sin bajarlos
   assert.match(src, /\$\{lowStockCount\} productos con stock menor a 20 unidades/);
   assert.doesNotMatch(src, /products\.length/);
 });
+
+test('al regresar el internet la revisión de cambios se hace de inmediato', async () => {
+  const src = await read('src/hooks/useAutoSync.ts');
+  assert.match(src, /window\.addEventListener\('online', onOnline\)/);
+  assert.match(src, /window\.removeEventListener\('online', onOnline\)/);
+  assert.match(src, /if \(!navigator\.onLine\) return;/);
+});
